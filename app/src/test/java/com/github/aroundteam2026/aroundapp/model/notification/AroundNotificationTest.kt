@@ -6,9 +6,12 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class AroundNotificationTest {
-  /** [PROOF_TO_REVIEW_DATA] with another [kind] or [route]. */
+  /**
+   * [PROOF_TO_REVIEW_DATA] with another [kind] or [route], and a chat id too, so any kind reads
+   * whether its subject is a reservation or a chat.
+   */
   private fun data(kind: String = "proof", route: String = "venue_dashboard") =
-      PROOF_TO_REVIEW_DATA + mapOf("kind" to kind, "route" to route)
+      PROOF_TO_REVIEW_DATA + mapOf("kind" to kind, "route" to route, "chatId" to "chat-1")
 
   @Test
   fun readsTheTextAndTheReservation() {
@@ -24,6 +27,7 @@ class AroundNotificationTest {
             ("reservation" to "venue_dashboard") to NotificationChannelKind.BOOKING_REQUESTS,
             ("proof" to "venue_dashboard") to NotificationChannelKind.PROOFS_TO_REVIEW,
             ("cancellation" to "venue_dashboard") to NotificationChannelKind.CANCELLATIONS,
+            ("message" to "chat") to NotificationChannelKind.MESSAGES,
         )
     channels.forEach { (message, channel) ->
       val (kind, route) = message
@@ -32,6 +36,30 @@ class AroundNotificationTest {
           channel,
           AroundNotification.fromData(data(kind, route))?.channel,
       )
+    }
+  }
+
+  // #737: a chat message is about its chat, which a newer message of the same chat replaces
+  @Test
+  fun readsAChatMessageWithItsChat() {
+    assertEquals(CHAT_MESSAGE, AroundNotification.fromData(CHAT_MESSAGE_DATA))
+  }
+
+  @Test
+  fun aChatMessageNeedsItsChatNotAReservation() {
+    val withoutChat = CHAT_MESSAGE_DATA - "chatId" + ("reservationId" to "r1")
+
+    assertNull(AroundNotification.fromData(withoutChat))
+    // The other fields are required alike for every kind: ignoresAMessageMissingAField covers them
+    assertNull(AroundNotification.fromData(CHAT_MESSAGE_DATA - "chatId"))
+  }
+
+  @Test
+  fun aMessageIsOnlyForAChatAndAChatOnlyForMessages() {
+    assertNull(AroundNotification.fromData(CHAT_MESSAGE_DATA + ("route" to "quests")))
+    assertNull(AroundNotification.fromData(CHAT_MESSAGE_DATA + ("route" to "venue_dashboard")))
+    listOf("reservation", "proof", "cancellation").forEach { kind ->
+      assertNull(kind, AroundNotification.fromData(CHAT_MESSAGE_DATA + ("kind" to kind)))
     }
   }
 

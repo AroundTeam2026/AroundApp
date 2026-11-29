@@ -58,7 +58,7 @@ export async function sendReservationAnswer(
     data: { kind: "reservation", route: "quests", reservationId },
   };
 
-  await sendToMembers("notifyReservationAnswered", reservationId, uids, message);
+  await sendToMembers("notifyReservationAnswered", uids, message);
 }
 
 export const notifyReservationAnswered = onDocumentUpdated(

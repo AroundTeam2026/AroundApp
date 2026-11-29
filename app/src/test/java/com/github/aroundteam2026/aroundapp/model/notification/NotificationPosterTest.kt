@@ -80,6 +80,28 @@ class NotificationPosterTest {
     )
   }
 
+  // #737: the explorer can turn chat messages off on their own, in the notification settings
+  @Test
+  fun showsAChatMessageOnItsOwnMessagesChannel() {
+    poster.post(CHAT_MESSAGE)
+
+    assertEquals(NotificationChannelKind.MESSAGES.id, shown().single().channelId)
+    val channel = manager.getNotificationChannel(NotificationChannelKind.MESSAGES.id)
+    assertEquals(app.getString(R.string.notification_channel_messages), channel.name)
+  }
+
+  @Test
+  fun aChatShowsOnlyItsLatestMessage() {
+    poster.post(CHAT_MESSAGE)
+    poster.post(CHAT_MESSAGE.copy(body = "Running late, 5 min"))
+    poster.post(CHAT_MESSAGE.copy(subjectId = "chat-2"))
+
+    assertEquals(
+        setOf("Running late, 5 min", CHAT_MESSAGE.body),
+        shown().map { it.extras.getString(Notification.EXTRA_TEXT) }.toSet(),
+    )
+  }
+
   @Test
   fun showsNothingWithoutThePermission() {
     shadowOf(app).denyPermissions(POST_NOTIFICATIONS)

@@ -10,3 +10,4 @@ export { notifyVenueCancellation } from "./venueCancellation";
 export { notifyVenueProof } from "./venueProof";
 export { notifyReservationAnswered } from "./reservationAnswered";
 export { notifyProofAnswered } from "./proofAnswered";
+export { notifyChatMessage } from "./chatMessage";

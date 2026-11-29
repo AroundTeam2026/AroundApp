@@ -17,19 +17,22 @@ enum class NotificationChannelKind(val id: String, @param:StringRes val label: I
   BOOKING_REQUESTS("booking_requests", R.string.notification_channel_booking_requests),
   PROOFS_TO_REVIEW("proofs_to_review", R.string.notification_channel_proofs_to_review),
   CANCELLATIONS("cancellations", R.string.notification_channel_cancellations),
+  /** A new message in one of the explorer's chats (#737). */
+  MESSAGES("messages", R.string.notification_channel_messages),
 }
 
 /**
  * A notification sent by the Cloud Functions (#632), read from the `data` of its FCM message.
  *
- * @property reservationId the reservation it is about: a newer notification about the same
- *   reservation, on the same channel, replaces this one.
+ * @property subjectId the reservation it is about, or for a chat message the chat: a newer
+ *   notification about the same one, on the same channel, replaces this one, so a chat shows only
+ *   its latest message.
  * @property channel where it is shown, picked by its kind and the role its route belongs to.
  */
 data class AroundNotification(
     val title: String,
     val body: String,
-    val reservationId: String,
+    val subjectId: String,
     val channel: NotificationChannelKind,
 ) {
   companion object {
@@ -37,33 +40,40 @@ data class AroundNotification(
      * Reads the notification in [data], as `sendToUser` in functions/src/notify.ts writes it, or
      * returns null when a field is missing or names a kind or route the app doesn't know.
      *
-     * The route tells the role: "quests" is the explorer's tab, "venue_dashboard" the venue's.
+     * The route tells the role: "quests" is the explorer's tab, "venue_dashboard" the venue's, and
+     * "chat" an explorer's chat. A chat message carries its `chatId`, every other kind its
+     * `reservationId`.
      */
     fun fromData(data: Map<String, String>): AroundNotification? {
-      val explorer =
-          when (data["route"]) {
-            "quests" -> true
-            "venue_dashboard" -> false
-            else -> return null
-          }
-      val channel =
-          when (data["kind"]) {
-            "reservation" ->
-                if (explorer) NotificationChannelKind.RESERVATIONS
-                else NotificationChannelKind.BOOKING_REQUESTS
-            "proof" ->
-                if (explorer) NotificationChannelKind.PROOFS
-                else NotificationChannelKind.PROOFS_TO_REVIEW
-            // Only venues are told about cancellations (#641)
-            "cancellation" -> if (explorer) return null else NotificationChannelKind.CANCELLATIONS
-            else -> return null
-          }
+      val channel = channelOf(data["kind"], data["route"]) ?: return null
+      val subject = if (channel == NotificationChannelKind.MESSAGES) "chatId" else "reservationId"
       return AroundNotification(
           title = data["title"] ?: return null,
           body = data["body"] ?: return null,
-          reservationId = data["reservationId"] ?: return null,
+          subjectId = data[subject] ?: return null,
           channel = channel,
       )
     }
+
+    /** The channel of a notification of [kind] for [route]'s role, or null for an unknown pair. */
+    private fun channelOf(kind: String?, route: String?): NotificationChannelKind? =
+        when (route) {
+          "quests" ->
+              when (kind) {
+                "reservation" -> NotificationChannelKind.RESERVATIONS
+                "proof" -> NotificationChannelKind.PROOFS
+                // Only venues are told about cancellations (#641)
+                else -> null
+              }
+          "venue_dashboard" ->
+              when (kind) {
+                "reservation" -> NotificationChannelKind.BOOKING_REQUESTS
+                "proof" -> NotificationChannelKind.PROOFS_TO_REVIEW
+                "cancellation" -> NotificationChannelKind.CANCELLATIONS
+                else -> null
+              }
+          "chat" -> if (kind == "message") NotificationChannelKind.MESSAGES else null
+          else -> null
+        }
   }
 }

@@ -11,8 +11,11 @@ import { logger } from "firebase-functions";
  */
 export const MESSAGE_TTL_MS = 24 * 60 * 60 * 1000;
 
-/** The screen a tapped notification opens; the app reads it in AroundMessagingService (#637). */
-export type NotificationRoute = "quests" | "venue_dashboard";
+/**
+ * The screen a tapped notification opens; the app reads it in AroundMessagingService (#637).
+ * "chat" opens the explorer's chat with the sender once #738 is in; until then the app opens home.
+ */
+export type NotificationRoute = "quests" | "venue_dashboard" | "chat";
 
 /**
  * What the notification is about. With the user's role, the app picks its Android channel from it
@@ -20,8 +23,9 @@ export type NotificationRoute = "quests" | "venue_dashboard";
  * - "reservation": "Reservations" for an explorer (#638), "Booking requests" for a venue (#639)
  * - "proof": "Proofs" for an explorer (#640), "Proofs to review" for a venue (#642)
  * - "cancellation": "Cancellations", for a venue (#641)
+ * - "message": "Messages", for an explorer in a chat (#737)
  */
-export type NotificationKind = "reservation" | "proof" | "cancellation";
+export type NotificationKind = "reservation" | "proof" | "cancellation" | "message";
 
 /**
  * The FCM errors that mean a phone's ID is gone for good: the app was uninstalled or its data
@@ -92,11 +96,21 @@ export async function textOf(path: string, field: string): Promise<string | unde
   return nonBlank((await getFirestore().doc(path).get()).get(field));
 }
 
-/** What every notification function sends: the text shown, and where a tap leads. */
+/**
+ * What every notification function sends: the text shown, and where a tap leads. A notification
+ * is about a reservation, or for a chat message about a chat: the app shows the newest one per
+ * reservation or chat.
+ */
 export interface NotificationMessage {
   title: string;
   body: string;
-  data: { kind: NotificationKind; route: NotificationRoute; reservationId: string };
+  data:
+    | {
+        kind: Exclude<NotificationKind, "message">;
+        route: Exclude<NotificationRoute, "chat">;
+        reservationId: string;
+      }
+    | { kind: "message"; route: "chat"; chatId: string };
 }
 
 /**
@@ -105,7 +119,8 @@ export interface NotificationMessage {
  * (#634), sent as FCM's `fids`. A user with no phone saved, e.g. signed out everywhere, gets
  * nothing.
  *
- * The message is data-only: title, body, kind, route and reservationId all go in FCM's `data`.
+ * The message is data-only: title, body, kind, route and the reservation or chat id all go in
+ * FCM's `data`.
  * Android then calls AroundMessagingService.onMessageReceived even when the app is in the
  * background, so the app builds the notification itself, on the channel of its kind and the
  * user's role (#637). High priority makes Android deliver it at once rather than at the next
@@ -127,13 +142,7 @@ export async function sendToUser(uid: string, message: NotificationMessage): Pro
 
   const response = await getMessaging().sendEachForMulticast({
     fids,
-    data: {
-      title: message.title,
-      body: message.body,
-      kind: message.data.kind,
-      route: message.data.route,
-      reservationId: message.data.reservationId,
-    },
+    data: { title: message.title, body: message.body, ...message.data },
     android: { priority: "high", ttl: MESSAGE_TTL_MS },
   });
 

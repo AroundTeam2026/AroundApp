@@ -21,4 +21,6 @@
     <string name="notification_channel_booking_requests">Booking requests</string>
     <string name="notification_channel_proofs_to_review">Proofs to review</string>
     <string name="notification_channel_cancellations">Cancellations</string>
+    <!-- The channel of a new message in an explorer's chat (#737) -->
+    <string name="notification_channel_messages">Messages</string>
 </resources>

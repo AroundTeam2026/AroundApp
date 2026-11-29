@@ -80,6 +80,27 @@ describe("sendToUser", () => {
     });
   });
 
+  it("sends a chat message's chat id in place of a reservation id", async () => {
+    const uid = await userWithTokens("phone-a");
+    answerPerPhone({});
+
+    await sendToUser(uid, {
+      title: "Yusuf S.",
+      body: "I'm at the café",
+      data: { kind: "message", route: "chat", chatId: "chat-1" },
+    });
+
+    expect(sendEachForMulticast.mock.calls[0][0]).toMatchObject({
+      data: {
+        title: "Yusuf S.",
+        body: "I'm at the café",
+        kind: "message",
+        route: "chat",
+        chatId: "chat-1",
+      },
+    });
+  });
+
   it("sends nothing to a user with no phone", async () => {
     const uid = await userWithTokens();
     const info = jest.spyOn(logger, "info").mockImplementation(() => undefined);

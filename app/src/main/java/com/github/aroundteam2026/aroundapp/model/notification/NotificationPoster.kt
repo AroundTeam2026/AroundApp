@@ -19,7 +19,7 @@ class NotificationPoster(private val context: Context) {
 
   /**
    * Shows [notification] on its channel, creating the channel the first time. A newer notification
-   * about the same reservation, on the same channel, replaces it.
+   * about the same reservation or chat, on the same channel, replaces it.
    *
    * Shows nothing on Android 13 and later when the user hasn't allowed notifications (#635).
    */
@@ -49,7 +49,7 @@ class NotificationPoster(private val context: Context) {
             .setContentIntent(openApp())
             .setAutoCancel(true)
             .build()
-    manager.notify(notification.reservationId, channel.ordinal, shown)
+    manager.notify(notification.subjectId, channel.ordinal, shown)
   }
 
   /**
