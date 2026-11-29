@@ -10,7 +10,7 @@ Leaderboards, friends, posts and chats are planned but not built yet.
 
 ## Split-app model
 
-The app uses Firebase for its cloud-based functionality. Firebase Authentication manages user accounts and sign-in. Cloud Firestore stores and synchronizes shared application data across users and devices: users, venues, quests, reservations, parties (`party_user`, `party_codes`) and quest completions, as described in [`docs/firestore-schema.md`](docs/firestore-schema.md). Cloud Storage holds the proof photos and profile pictures.
+The app uses Firebase for its cloud-based functionality. Firebase Authentication manages user accounts and sign-in. Cloud Firestore stores and synchronizes shared application data across users and devices: users, venues, quests, reservations, parties (`party_user`, `party_codes`), quest completions and direct chats (`direct_chats`), as described in [`docs/firestore-schema.md`](docs/firestore-schema.md). Cloud Storage holds the proof photos and profile pictures.
 ## Multi-user support
 
 The app supports multiple users through authenticated accounts, with each user signing up and logging in to their own account either through Google Sign-In or by creating an account directly in the app. Two account types are available: Explorers, who manage their profile, reserve quests, create or join parties with a code, and submit photo proofs, and Venues, which are business accounts used to create quests and accept or reject the proofs submitted for them. Each account has access only to the functionality and data associated with its role, and users can update their account information and manage their activity within the app.
@@ -78,6 +78,8 @@ The diagram is split into one image per part. Their source is [`around-architect
 ### Firebase configuration
 
 The app connects to the `around-67942` Firebase project and needs a `google-services.json` file in `app/`. Download it from the [Firebase console](https://console.firebase.google.com/) for the `around-67942` project (Project settings → Your apps → Android app) and place it at `app/google-services.json`.
+
+The project has two TTL policies (Firebase console → Firestore → Time-to-live), which delete closed direct chats: one on the `direct_chats` collection's `closesAt`, and one on the `direct_messages` collection group's `closesAt`, since a TTL policy never deletes a chat's subcollection.
 
 ### Google Maps API key
 
