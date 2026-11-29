@@ -54,12 +54,14 @@ import com.google.firebase.storage.StorageException
 import java.io.FileNotFoundException
 import java.io.IOException
 import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -296,6 +298,16 @@ class ProofUploadWorkerTest {
     reservations.forcedFailure = IOException("offline")
 
     assertEquals(ListenableWorker.Result.retry(), worker().doWork())
+    assertTrue(photos.uploads.isEmpty())
+    assertTrue(discarded.isEmpty())
+  }
+
+  // A run WorkManager stopped isn't a failed read, so it doesn't end with a result of its own
+  @Test
+  fun cancelledReservationRead_rethrowsTheCancellationAndKeepsTheCopy() {
+    reservations.forcedFailure = CancellationException("stopped")
+
+    assertThrows(CancellationException::class.java) { runBlocking { worker().doWork() } }
     assertTrue(photos.uploads.isEmpty())
     assertTrue(discarded.isEmpty())
   }
