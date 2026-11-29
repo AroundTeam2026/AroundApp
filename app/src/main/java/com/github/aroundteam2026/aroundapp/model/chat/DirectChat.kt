@@ -1,0 +1,77 @@
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+package com.github.aroundteam2026.aroundapp.model.chat
+
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
+
+/** The longest message text, in characters. The rules refuse a longer one. */
+const val MAX_MESSAGE_LENGTH = 1000
+
+/** How long a chat stays open after it starts. Then it is read-only. */
+val CHAT_DURATION: Duration = 24.hours
+
+/**
+ * A chat between two explorers. It is open for [CHAT_DURATION] after [createdAt].
+ *
+ * Each pair of explorers has one chat, under [directChatId]. Once it closes, starting a chat again
+ * reopens it with new times and no messages.
+ *
+ * @property id The chat's id: [directChatId] of its two members.
+ * @property memberUids The two explorers, sorted.
+ * @property createdAt When the chat started or last reopened, in epoch milliseconds.
+ * @property closesAt When the chat closes, in epoch milliseconds: [CHAT_DURATION] after
+ *   [createdAt].
+ */
+data class DirectChat(
+    val id: String,
+    val memberUids: List<String>,
+    val createdAt: Long,
+    val closesAt: Long,
+)
+
+/**
+ * A message in a chat. Messages are never edited or deleted.
+ *
+ * @property id The message's id.
+ * @property senderUid The explorer who sent it.
+ * @property text Not blank, at most [MAX_MESSAGE_LENGTH] characters.
+ * @property sentAt When it was sent, in epoch milliseconds. The server sets it; until the server
+ *   has the message, it is the phone's time.
+ * @property pendingWrite True while the server doesn't have the message yet, e.g. when it was sent
+ *   offline.
+ */
+data class ChatMessage(
+    val id: String,
+    val senderUid: String,
+    val text: String,
+    val sentAt: Long,
+    val pendingWrite: Boolean = false,
+)
+
+/**
+ * The id of the chat between [uidA] and [uidB]. It is the same in either order, so both explorers
+ * find the same chat.
+ *
+ * @throws IllegalArgumentException if both uids are the same.
+ */
+fun directChatId(uidA: String, uidB: String): String {
+  require(uidA != uidB) { "A chat needs two different explorers" }
+  return listOf(uidA, uidB).sorted().joinToString("_")
+}
+
+/** Whether the chat is still open at [now], in epoch milliseconds. */
+fun DirectChat.isOpenAt(now: Long): Boolean = now < closesAt
+
+/**
+ * The member of this chat who isn't [uid].
+ *
+ * @throws IllegalArgumentException if [uid] isn't a member.
+ */
+fun DirectChat.otherMemberOf(uid: String): String {
+  require(uid in memberUids) { "$uid isn't a member of chat $id" }
+  return memberUids.first { it != uid }
+}
+
+/** Whether [text] can be sent: not blank and at most [MAX_MESSAGE_LENGTH] characters. */
+fun isValidMessageText(text: String): Boolean =
+    text.isNotBlank() && text.length <= MAX_MESSAGE_LENGTH
