@@ -19,9 +19,8 @@ class NotificationPoster(private val context: Context) {
 
   /**
    * Shows [notification] on its channel, creating the channel the first time. A newer notification
-   * about the same reservation or chat, on the same channel, replaces it. On "Proofs to review" the
-   * replacement is silent (#754): the upload worker can submit one proof more than once, and each
-   * reaches the venue as a new proof.
+   * about the same reservation or chat, on the same channel, replaces it, silently on a channel
+   * that [NotificationChannelKind.alertsOnce].
    *
    * Shows nothing on Android 13 and later when the user hasn't allowed notifications (#635).
    */
@@ -50,10 +49,18 @@ class NotificationPoster(private val context: Context) {
             .setStyle(NotificationCompat.BigTextStyle().bigText(notification.body))
             .setContentIntent(openApp())
             .setAutoCancel(true)
-            // Only there: elsewhere a replacement is news, e.g. a rejected proof approved later
-            .setOnlyAlertOnce(channel == NotificationChannelKind.PROOFS_TO_REVIEW)
+            .setOnlyAlertOnce(channel.alertsOnce)
             .build()
     manager.notify(notification.subjectId, channel.ordinal, shown)
+  }
+
+  /**
+   * Removes the shown notification about [subjectId] on [channel], if any, e.g. once the user has
+   * seen what it was about: the next one then alerts again, even on a channel that
+   * [NotificationChannelKind.alertsOnce].
+   */
+  fun dismiss(subjectId: String, channel: NotificationChannelKind) {
+    manager.cancel(subjectId, channel.ordinal)
   }
 
   /**

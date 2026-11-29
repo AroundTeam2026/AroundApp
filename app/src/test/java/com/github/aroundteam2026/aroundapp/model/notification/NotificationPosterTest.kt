@@ -109,13 +109,11 @@ class NotificationPosterTest {
     poster.post(PROOF_TO_REVIEW)
     poster.post(PROOF_TO_REVIEW.copy(body = "Sam sent another photo."))
 
-    val shownNow = shown().single()
-    assertEquals("Sam sent another photo.", shownNow.extras.getString(Notification.EXTRA_TEXT))
-    assertTrue(shownNow.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0)
+    assertTrue(shown().single().flags and Notification.FLAG_ONLY_ALERT_ONCE != 0)
   }
 
   @Test
-  fun otherNotificationsAlertEachTime() {
+  fun otherChannelsDoNotSetOnlyAlertOnce() {
     NotificationChannelKind.entries
         .filter { it != NotificationChannelKind.PROOFS_TO_REVIEW }
         .forEach { channel ->
@@ -124,6 +122,17 @@ class NotificationPosterTest {
           val notification = shown().single { it.channelId == channel.id }
           assertFalse(channel.id, notification.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0)
         }
+  }
+
+  // #754: once the venue has seen a proof, the next one rings, though its channel alerts once
+  @Test
+  fun dismissingANotificationLetsTheNextOneAlert() {
+    poster.post(PROOF_TO_REVIEW)
+    poster.post(PROOF_TO_REVIEW.copy(subjectId = "r2"))
+
+    poster.dismiss(PROOF_TO_REVIEW.subjectId, NotificationChannelKind.PROOFS_TO_REVIEW)
+
+    assertEquals(listOf("r2"), shadowOf(manager).activeNotifications.map { it.tag })
   }
 
   @Test

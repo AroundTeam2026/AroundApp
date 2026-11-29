@@ -2,6 +2,8 @@
 package com.github.aroundteam2026.aroundapp.ui.review
 
 import android.util.Log
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
@@ -9,6 +11,8 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import com.github.aroundteam2026.aroundapp.model.notification.NotificationChannelKind
+import com.github.aroundteam2026.aroundapp.model.notification.NotificationPoster
 import com.github.aroundteam2026.aroundapp.ui.navigation.Routes
 
 private const val TAG = "ReviewProofDestination"
@@ -29,6 +33,12 @@ fun NavGraphBuilder.reviewProofDestination(
   ) { entry ->
     // The route only matches a non-blank id, so the argument is always there
     val completionId = requireNotNull(entry.arguments?.getString(Routes.COMPLETION_ID))
+    // The venue now sees the proof, so its notification goes: the next proof rings again (#754)
+    val context = LocalContext.current
+    LaunchedEffect(completionId) {
+      // Its subject is the reservation, whose id a completion's is (completionId in Completion.kt)
+      NotificationPoster(context).dismiss(completionId, NotificationChannelKind.PROOFS_TO_REVIEW)
+    }
     // Keyed by the proof: single-top compares the route pattern, so two quick taps on different
     // proofs could otherwise keep the first proof's ViewModel
     ReviewProofScreen(

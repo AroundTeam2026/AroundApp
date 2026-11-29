@@ -10,12 +10,27 @@ import com.github.aroundteam2026.aroundapp.R
  *
  * @property id the channel's id: never change it, or Android forgets the user's choice for it.
  * @property label the name Android shows for it in the app's notification settings.
+ * @property alertsOnce whether a newer notification about the same subject replaces the shown one
+ *   silently, rather than ringing again.
  */
-enum class NotificationChannelKind(val id: String, @param:StringRes val label: Int) {
+enum class NotificationChannelKind(
+    val id: String,
+    @param:StringRes val label: Int,
+    val alertsOnce: Boolean = false,
+) {
   RESERVATIONS("reservations", R.string.notification_channel_reservations),
   PROOFS("proofs", R.string.notification_channel_proofs),
   BOOKING_REQUESTS("booking_requests", R.string.notification_channel_booking_requests),
-  PROOFS_TO_REVIEW("proofs_to_review", R.string.notification_channel_proofs_to_review),
+  /**
+   * A party's new proof. Alerts once (#754): the upload worker can submit one proof more than once,
+   * and each reaches the venue as a new proof. Reviewing the proof removes it, so the next proof
+   * rings again.
+   */
+  PROOFS_TO_REVIEW(
+      "proofs_to_review",
+      R.string.notification_channel_proofs_to_review,
+      alertsOnce = true,
+  ),
   CANCELLATIONS("cancellations", R.string.notification_channel_cancellations),
   /** A new message in one of the explorer's chats (#737). */
   MESSAGES("messages", R.string.notification_channel_messages),
