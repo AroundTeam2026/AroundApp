@@ -5,6 +5,9 @@ package com.github.aroundteam2026.aroundapp.model
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.github.aroundteam2026.aroundapp.model.chat.CHAT_DURATION
+import com.github.aroundteam2026.aroundapp.model.chat.MAX_MESSAGE_LENGTH
+import com.github.aroundteam2026.aroundapp.model.chat.directChatId
 import com.github.aroundteam2026.aroundapp.model.party.MAX_PARTY_CODE_LOOKUPS
 import com.github.aroundteam2026.aroundapp.model.party.MAX_PARTY_SIZE
 import com.github.aroundteam2026.aroundapp.model.user.Role
@@ -26,6 +29,9 @@ import com.google.firebase.firestore.firestore
 import java.util.UUID
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.TimeUnit
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
@@ -1698,6 +1704,155 @@ class FirestoreRulesTest {
     assertDenied(completion.delete(), "the venue")
   }
 
+  // ---- direct_chats ----
+
+  @Test
+  fun explorerStartsAChatOnlyWithAnotherExplorer() {
+    val venue = newUser(Role.VENUE)
+    val other = newUser(Role.EXPLORER)
+    val outsider = newUser(Role.EXPLORER)
+    val explorer = newUser(Role.EXPLORER)
+
+    assertDenied(chatOf(explorer, venue).set(chatData(explorer, venue)), "a chat with a venue")
+    assertDenied(
+        chatOf(other, outsider).set(chatData(other, outsider)),
+        "a chat without themselves",
+    )
+    assertDenied(
+        directChats().document("${explorer.uid}_${explorer.uid}").set(chatData(explorer, explorer)),
+        "a chat with themselves only",
+    )
+    assertSucceeds(chatOf(explorer, other).set(chatData(explorer, other)))
+  }
+
+  @Test
+  fun chatMustFollowTheSchema() {
+    val other = newUser(Role.EXPLORER)
+    val explorer = newUser(Role.EXPLORER)
+    val valid = chatData(explorer, other)
+    val members = listOf(explorer.uid, other.uid).sorted()
+
+    assertDenied(
+        directChats().document("${members[1]}_${members[0]}").set(valid),
+        "an id in the wrong order",
+    )
+    assertOnlyValidWriteSucceeds(
+        chatOf(explorer, other),
+        valid,
+        mapOf(
+            "members in the wrong order" to valid + ("memberUids" to members.reversed()),
+            "a third member" to valid + ("memberUids" to members + "z"),
+            "a client createdAt" to valid + ("createdAt" to Timestamp.now()),
+            "a closesAt 6 minutes early" to
+                valid + ("closesAt" to timeIn(CHAT_DURATION - 6.minutes)),
+            "a closesAt 6 minutes late" to
+                valid + ("closesAt" to timeIn(CHAT_DURATION + 6.minutes)),
+            "no closesAt" to valid - "closesAt",
+            "an extra field" to valid + ("title" to "Hi"),
+        ),
+    )
+  }
+
+  @Test
+  fun memberReopensAClosedChatButNeverChangesAnOpenOne() {
+    val other = newUser(Role.EXPLORER)
+    val outsider = newUser(Role.EXPLORER)
+    val explorer = newUser(Role.EXPLORER)
+    val chat = closedChatOf(explorer, other)
+    val reopening = chatData(explorer, other)
+
+    signInAs(outsider)
+    assertDenied(chat.set(reopening), "an outsider's reopening")
+    signInAs(explorer)
+    assertOnlyValidWriteSucceeds(
+        chat,
+        reopening,
+        mapOf(
+            "other members" to chatData(explorer, outsider),
+            "a client createdAt" to reopening + ("createdAt" to Timestamp.now()),
+        ),
+    )
+    assertDenied(chat.set(chatData(explorer, other)), "a reopening of an open chat")
+  }
+
+  @Test
+  fun onlyItsMembersReadAChatAndItsMessages() {
+    val other = newUser(Role.EXPLORER)
+    val outsider = newUser(Role.EXPLORER)
+    val explorer = newUser(Role.EXPLORER)
+    val chat = openChatOf(explorer, other)
+    assertSucceeds(directMessagesOf(chat).add(messageData(explorer, closesAtOf(chat))))
+
+    signInAs(outsider)
+    assertDenied(chat.get(Source.SERVER), "an outsider's get")
+    assertDenied(chatsOf(explorer).get(Source.SERVER), "an outsider's list")
+    assertDenied(directMessagesOf(chat).get(Source.SERVER), "an outsider's read of the messages")
+    assertEquals(
+        false,
+        assertSucceeds(directChats().document(UUID.randomUUID().toString()).get(Source.SERVER))
+            .exists(),
+    )
+    signInAs(other)
+    assertEquals(
+        listOf(chat.id),
+        assertSucceeds(chatsOf(other).get(Source.SERVER)).documents.map { it.id },
+    )
+    assertEquals(1, assertSucceeds(directMessagesOf(chat).get(Source.SERVER)).size())
+  }
+
+  @Test
+  fun memberSendsAsThemselvesOnlyWhileTheChatIsOpen() {
+    val other = newUser(Role.EXPLORER)
+    val outsider = newUser(Role.EXPLORER)
+    val explorer = newUser(Role.EXPLORER)
+    val chat = openChatOf(explorer, other)
+    val closesAt = closesAtOf(chat)
+
+    assertDenied(directMessagesOf(chat).add(messageData(other, closesAt)), "as the other member")
+    assertSucceeds(directMessagesOf(chat).add(messageData(explorer, closesAt)))
+    signInAs(outsider)
+    assertDenied(directMessagesOf(chat).add(messageData(outsider, closesAt)), "an outsider")
+    val closed = closedChatOf(outsider, explorer)
+    assertDenied(
+        directMessagesOf(closed).add(messageData(outsider, closesAtOf(closed))),
+        "a closed chat",
+    )
+  }
+
+  @Test
+  fun messageMustFollowTheSchema() {
+    val other = newUser(Role.EXPLORER)
+    val explorer = newUser(Role.EXPLORER)
+    val chat = openChatOf(explorer, other)
+    val valid = messageData(explorer, closesAtOf(chat), "a".repeat(MAX_MESSAGE_LENGTH))
+
+    assertOnlyValidWriteSucceeds(
+        directMessagesOf(chat).document(),
+        valid,
+        mapOf(
+            "a blank text" to valid + ("text" to "  "),
+            "a text over the limit" to valid + ("text" to "a".repeat(MAX_MESSAGE_LENGTH + 1)),
+            "no text" to valid - "text",
+            "another closesAt" to valid + ("closesAt" to timeIn(CHAT_DURATION + 1.hours)),
+            "a client sentAt" to valid + ("sentAt" to Timestamp.now()),
+            "an extra field" to valid + ("pendingWrite" to true),
+        ),
+    )
+  }
+
+  @Test
+  fun chatsAndMessagesAreNeverChangedOrDeleted() {
+    val other = newUser(Role.EXPLORER)
+    val explorer = newUser(Role.EXPLORER)
+    val chat = openChatOf(explorer, other)
+    val message = directMessagesOf(chat).document()
+    assertSucceeds(message.set(messageData(explorer, closesAtOf(chat))))
+
+    assertDenied(chat.delete(), "a chat's delete")
+    assertDenied(message.update("text", "Edited"), "a message's update")
+    assertDenied(message.delete(), "a message's delete")
+  }
+
   // ---- helpers ----
 
   private data class TestUser(val email: String, val uid: String)
@@ -2017,8 +2172,64 @@ class FirestoreRulesTest {
   private fun newPartyCode() =
       List(PARTY_CODE_LENGTH) { PARTY_CODE_ALPHABET.random() }.joinToString("")
 
+  /** A time [offset] from now, by this device's clock, in whole seconds; negative for the past. */
+  private fun timeIn(offset: Duration) =
+      Timestamp(Timestamp.now().seconds + offset.inWholeSeconds, 0)
+
   /** A time [minutes] before now, by this device's clock. */
-  private fun minutesAgo(minutes: Int) = Timestamp(Timestamp.now().seconds - minutes * 60L, 0)
+  private fun minutesAgo(minutes: Int) = timeIn(-minutes.minutes)
+
+  private fun directChats() = db.collection("direct_chats")
+
+  /** The chat of [a] and [b], under [directChatId]. */
+  private fun chatOf(a: TestUser, b: TestUser) = directChats().document(directChatId(a.uid, b.uid))
+
+  /** The chats [user] is a member of, as the app lists them. */
+  private fun chatsOf(user: TestUser) = directChats().whereArrayContains("memberUids", user.uid)
+
+  private fun directMessagesOf(chat: DocumentReference) = chat.collection("direct_messages")
+
+  /** A chat of [a] and [b] starting now, as the app writes it. */
+  private fun chatData(a: TestUser, b: TestUser, closesAt: Timestamp = timeIn(CHAT_DURATION)) =
+      mapOf(
+          "memberUids" to listOf(a.uid, b.uid).sorted(),
+          "createdAt" to FieldValue.serverTimestamp(),
+          "closesAt" to closesAt,
+      )
+
+  /** Has the signed-in [member] start a chat with [other], and returns it. */
+  private fun openChatOf(member: TestUser, other: TestUser): DocumentReference {
+    val chat = chatOf(member, other)
+    assertSucceeds(chat.set(chatData(member, other)))
+    return chat
+  }
+
+  /** The chat of [a] and [b], closed an hour ago, which the rules can't create. */
+  private fun closedChatOf(a: TestUser, b: TestUser): DocumentReference {
+    val chat = chatOf(a, b)
+    writeBypassingRules(
+        "direct_chats/${chat.id}",
+        mapOf(
+            "memberUids" to listOf(a.uid, b.uid).sorted(),
+            "createdAt" to timeIn(-(CHAT_DURATION + 1.hours)),
+            "closesAt" to timeIn(-1.hours),
+        ),
+        db.app.options.projectId!!,
+    )
+    return chat
+  }
+
+  private fun closesAtOf(chat: DocumentReference) =
+      assertSucceeds(chat.get(Source.SERVER)).getTimestamp("closesAt")!!
+
+  /** A message from [sender] in a chat that closes at [closesAt], as the app writes it. */
+  private fun messageData(sender: TestUser, closesAt: Timestamp, text: String = "Hi") =
+      mapOf(
+          "senderUid" to sender.uid,
+          "text" to text,
+          "sentAt" to FieldValue.serverTimestamp(),
+          "closesAt" to closesAt,
+      )
 
   /**
    * Asserts that writing each of [invalid], keyed by what is wrong with it, to [document] is
