@@ -166,9 +166,9 @@ A chat between two explorers who met nearby (E16), open for 24 hours. Each pair 
 | `createdAt` | timestamp | When the chat started or last reopened. |
 | `closesAt` | timestamp | 24 hours after `createdAt` (`CHAT_DURATION`). After it the chat is read-only. |
 
-### `direct_chats/{chatId}/messages/{messageId}`
+### `direct_chats/{chatId}/direct_messages/{messageId}`
 
-One document per message, under an auto id. The same shape as the planned [party and venue chat](#planned-party-and-venue-chat-e42) messages, so that chat can reuse the model.
+One document per message, under an auto id. The same shape as the planned [party and venue chat](#planned-party-and-venue-chat-e42) messages, so that chat can reuse the model. Named `direct_messages`, not `messages`, so its TTL policy can't reach the E42 chat's `messages`.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -182,9 +182,9 @@ One document per message, under an auto id. The same shape as the planned [party
 | Path | Read | Write |
 |---|---|---|
 | `direct_chats/{chatId}` | Only its 2 members. | A member creates it with another explorer: both have role `EXPLORER`, the id matches `memberUids`, `createdAt` is `request.time` and `closesAt` 24 hours later. Once closed, a member may update it only to reopen it: same `memberUids`, new `createdAt` and `closesAt` set the same way. No delete. |
-| `direct_chats/{chatId}/messages` | Only the chat's 2 members. | A member creates a message as themselves before the chat's `closesAt`, with `sentAt` set to `request.time` and the chat's `closesAt` copied. Never updated or deleted. |
+| `direct_chats/{chatId}/direct_messages` | Only the chat's 2 members. | A member creates a message as themselves before the chat's `closesAt`, with `sentAt` set to `request.time` and the chat's `closesAt` copied. Never updated or deleted. |
 
-**Cleanup:** a TTL policy on `direct_chats.closesAt` deletes closed chats, and one on the `messages` collection group's `closesAt` deletes their messages, since a TTL policy never deletes subcollections. Firestore can take up to a day to delete them, so the app never trusts that a closed chat is gone: it checks `closesAt`. If the chat is already deleted, starting it again creates it anew. The policies are set in the Firebase console with E16.3 (#726).
+**Cleanup:** a TTL policy on `direct_chats.closesAt` deletes closed chats, and one on the `direct_messages` collection group's `closesAt` deletes their messages, since a TTL policy never deletes subcollections. Firestore can take up to a day to delete them, so the app never trusts that a closed chat is gone: it checks `closesAt`. If the chat is already deleted, starting it again creates it anew. The policies are set in the Firebase console with E16.3 (#726).
 
 Read and written through `DirectChatRepository`: `FakeDirectChatRepository` in unit tests; the Firestore one comes in E16.3 (#726).
 
@@ -231,7 +231,7 @@ Every create and update must match its collection's table above: only the listed
 | `party_code_lookups` | Only its user. | Only its user: created with `count` 1 and `windowStart` the server's time, then each update counts one more with any party code, up to 10, or once an hour has passed since `windowStart` starts a new window at 1. No delete. |
 | `completions` | The explorer who submitted it, the party's `JOINED` members and its venue. Anyone signed in may read an id that has no completion, so an answer to an unknown id can report it. | Any `JOINED` member of an `APPROVED` reservation creates the party's, as themselves in `explorerUid`, `PENDING` and without a `rejectReason`, under the reservation's id, repeating the reservation's `venueId`, with the proof its quest's `proofType` asks for. A `JOINED` member of the reservation can replace a `PENDING` or `REJECTED` one with a new proof of the same shape: `PENDING`, without a `rejectReason`, as themselves in `explorerUid`, for the same reservation and venue and the proof its quest asks for; an `APPROVED` one can't be replaced. Apart from that only the venue changes it: a `PENDING` one to `REJECTED`, changing only `status` and `rejectReason`, and a `PENDING` or `REJECTED` one to `APPROVED`, changing only `status` and removing any `rejectReason`. `APPROVED` is final. No delete. |
 
-`direct_chats` and its `messages` have no rules yet, so everything is denied until E16.2 (#724): see [`direct_chats`](#direct_chatschatid).
+`direct_chats` and its `direct_messages` have no rules yet, so everything is denied until E16.2 (#724): see [`direct_chats`](#direct_chatschatid).
 
 Joining a party needs only its reservation's id, and a `JOINED` membership lets the explorer read the reservation. So an explorer who learns the id of someone else's `PENDING` reservation can join that party, though not cancel it: only its creator cancels (#536). Ids are random and only shown to the party and the venue, so this rests on them staying private. A party code leads to its reservation's id, and is much shorter and easier to guess than an id, so each user may look up 10 codes per window of at least an hour, about 10 an hour on average (see [`party_code_lookups`](#party_code_lookupsuid)): with about 887 million codes and a thousand pending parties, one account trying codes finds a party about once in 10 years, though many accounts find one sooner. Anyone given a code can still join its party; an invite check, e.g. when parties get companions, would close that. Any explorer can also read a reservation they know the id of, so its `explorerName`, `status` and `joinedCount` are no more private than the id or the party code that leads to it. Other venues can't.
 
