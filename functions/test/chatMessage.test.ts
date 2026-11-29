@@ -81,6 +81,17 @@ describe("notifyChatMessage", () => {
     expectSent(OTHER, LEADER, TEXT, chatId);
   });
 
+  it("never cuts apart a character made of several code points", async () => {
+    const chatId = await chatOf([SENDER, OTHER]);
+    // 👨‍👩‍👧 is five code points (three people and two joiners) but one character to read
+    const family = "👨‍👩‍👧";
+    const long = "a".repeat(PREVIEW_LENGTH - 2) + family.repeat(5);
+
+    await sendChatMessage(chatId, message(long));
+
+    expectSent(OTHER, LEADER, `${"a".repeat(PREVIEW_LENGTH - 2)}${family}…`, chatId);
+  });
+
   it("cuts a long message, without splitting a character", async () => {
     const chatId = await chatOf([SENDER, OTHER]);
     // An emoji is two UTF-16 units: cutting by units would leave half of one at the end

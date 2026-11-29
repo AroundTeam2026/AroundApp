@@ -1,19 +1,23 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 
 import { DocumentData, getFirestore } from "firebase-admin/firestore";
-import { logger } from "firebase-functions";
 import { onDocumentCreated } from "firebase-functions/v2/firestore";
-import { NotificationMessage, nonBlank, sendToUser, textOf, UNNAMED_LEADER } from "./notify";
+import { NotificationMessage, nonBlank, textOf, UNNAMED_LEADER } from "./notify";
+import { sendToMembers } from "./party";
 
 /** How many characters of a message its notification shows; the chat has the rest. */
 export const PREVIEW_LENGTH = 140;
 
+/** Splits text into the characters a reader sees, however many code points each is made of. */
+const GRAPHEMES = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+
 /**
  * [text] as its notification shows it: cut to [PREVIEW_LENGTH] characters with an ellipsis when
- * longer. It counts characters, not UTF-16 units, so an emoji is never cut in half.
+ * longer. It counts the characters a reader sees (grapheme clusters), so a character made of
+ * several code points, such as 👨‍👩‍👧, a flag or an emoji with a skin tone, is never cut apart.
  */
 export function preview(text: string): string {
-  const characters = Array.from(text.trim());
+  const characters = Array.from(GRAPHEMES.segment(text.trim()), (s) => s.segment);
   if (characters.length <= PREVIEW_LENGTH) return characters.join("");
   return `${characters
     .slice(0, PREVIEW_LENGTH - 1)
@@ -29,7 +33,8 @@ export function preview(text: string): string {
  * message, but a message whose sender isn't in the chat's `memberUids` notifies nobody all the
  * same. A sender without a name reads "An explorer", as in the venue's notifications.
  *
- * Every other member is tried: a failed send is logged with whose it was and the chat.
+ * Every other member is tried, through [sendToMembers]: a failed send is logged with whose it was
+ * and the chat.
  */
 export async function sendChatMessage(
   chatId: string,
@@ -42,13 +47,8 @@ export async function sendChatMessage(
   const chat = await getFirestore().collection("direct_chats").doc(chatId).get();
   const members: unknown = chat.get("memberUids");
   if (!Array.isArray(members) || !members.includes(sender)) return;
-  const recipients = [
-    ...new Set(
-      members.filter(
-        (uid): uid is string => typeof uid === "string" && uid.length > 0 && uid !== sender,
-      ),
-    ),
-  ];
+  // #722's schema: exactly the two explorers, so the other one
+  const recipients = members.filter((uid) => uid !== sender);
   if (recipients.length === 0) return;
 
   const notification: NotificationMessage = {
@@ -56,16 +56,7 @@ export async function sendChatMessage(
     body: preview(text),
     data: { kind: "message", route: "chat", chatId },
   };
-  const results = await Promise.allSettled(recipients.map((uid) => sendToUser(uid, notification)));
-  results.forEach((result, i) => {
-    if (result.status === "rejected") {
-      logger.warn("notifyChatMessage: a member didn't get the message", {
-        uid: recipients[i],
-        chatId,
-        error: String(result.reason),
-      });
-    }
-  });
+  await sendToMembers("notifyChatMessage", recipients, notification);
 }
 
 export const notifyChatMessage = onDocumentCreated(

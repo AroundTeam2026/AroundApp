@@ -25,22 +25,23 @@ export async function joinedMembers(reservationId: string): Promise<string[]> {
 }
 
 /**
- * Sends [message] to each of [uids], the members of the party of [reservationId]. Every member is
- * tried: a failed send is logged, as [functionName]'s, with whose it was and the reservation, and
- * the others still get the message.
+ * Sends [message] to each of [uids], the members of a party or a chat. Every member is tried: a
+ * failed send is logged, as [functionName]'s, with whose it was and the reservation or chat the
+ * message is about, and the others still get it.
  */
 export async function sendToMembers(
   functionName: string,
-  reservationId: string,
   uids: string[],
   message: NotificationMessage,
 ): Promise<void> {
+  // The message's reservationId or chatId, whichever it has
+  const { kind: _kind, route: _route, ...about } = message.data;
   const results = await Promise.allSettled(uids.map((uid) => sendToUser(uid, message)));
   results.forEach((result, i) => {
     if (result.status === "rejected") {
-      logger.warn(`${functionName}: a member didn't get the answer`, {
+      logger.warn(`${functionName}: a member didn't get the notification`, {
         uid: uids[i],
-        reservationId,
+        ...about,
         error: String(result.reason),
       });
     }

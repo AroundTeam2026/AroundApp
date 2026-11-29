@@ -129,7 +129,7 @@ export async function sendProofAnswer(
   const uids = await joinedMembers(reservationId);
   if (uids.length === 0) return;
   const message = await proofAnswerMessage(after!, reservationId);
-  await sendToMembers("notifyProofAnswered", reservationId, uids, message);
+  await sendToMembers("notifyProofAnswered", uids, message);
 }
 
 // A completion's id is its reservation's (completionId in Completion.kt)

@@ -50,9 +50,8 @@ class AroundNotificationTest {
     val withoutChat = CHAT_MESSAGE_DATA - "chatId" + ("reservationId" to "r1")
 
     assertNull(AroundNotification.fromData(withoutChat))
-    listOf("title", "body", "kind", "route", "chatId").forEach { field ->
-      assertNull(field, AroundNotification.fromData(CHAT_MESSAGE_DATA - field))
-    }
+    // The other fields are required alike for every kind: ignoresAMessageMissingAField covers them
+    assertNull(AroundNotification.fromData(CHAT_MESSAGE_DATA - "chatId"))
   }
 
   @Test
