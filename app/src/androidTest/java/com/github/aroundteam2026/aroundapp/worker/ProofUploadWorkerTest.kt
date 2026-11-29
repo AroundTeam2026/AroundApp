@@ -25,15 +25,19 @@ import com.github.aroundteam2026.aroundapp.model.reservation.Completion
 import com.github.aroundteam2026.aroundapp.model.reservation.CompletionRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.FakeCompletionRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.FakeProofPhotoRepository
+import com.github.aroundteam2026.aroundapp.model.reservation.FakeReservationRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.Proof
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.EXPLORER_UID
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.RESERVATION_ID
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.VENUE_ID
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationStatus
 import com.github.aroundteam2026.aroundapp.model.reservation.completionId
+import com.github.aroundteam2026.aroundapp.model.reservation.newPendingReservation
 import com.github.aroundteam2026.aroundapp.worker.ProofUploadWorker.Companion.ERROR_ALREADY_APPROVED
 import com.github.aroundteam2026.aroundapp.worker.ProofUploadWorker.Companion.ERROR_BAD_INPUT
 import com.github.aroundteam2026.aroundapp.worker.ProofUploadWorker.Companion.ERROR_INVALID
+import com.github.aroundteam2026.aroundapp.worker.ProofUploadWorker.Companion.ERROR_NO_LONGER_NEEDED
 import com.github.aroundteam2026.aroundapp.worker.ProofUploadWorker.Companion.ERROR_PHOTO_MISSING
 import com.github.aroundteam2026.aroundapp.worker.ProofUploadWorker.Companion.ERROR_REFUSED
 import com.github.aroundteam2026.aroundapp.worker.ProofUploadWorker.Companion.ERROR_SUBMIT
@@ -71,6 +75,9 @@ class ProofUploadWorkerTest {
   private lateinit var photos: FakeProofPhotoRepository
   private lateinit var completions: FakeCompletionRepository
 
+  /** Holds [RESERVATION_ID], approved, with [EXPLORER_UID] joined in its party. */
+  private lateinit var reservations: FakeReservationRepository
+
   /** Whether a submit is written but not confirmed by the server, as on a weak connection. */
   @Volatile private var queued = false
 
@@ -85,7 +92,14 @@ class ProofUploadWorkerTest {
             workerClassName: String,
             workerParameters: WorkerParameters,
         ): ListenableWorker =
-            ProofUploadWorker(appContext, workerParameters, photos, submitting()) {
+            ProofUploadWorker(
+                appContext,
+                workerParameters,
+                photos,
+                submitting(),
+                reservations,
+                reservations.party,
+            ) {
               discarded += it
               true
             }
@@ -99,6 +113,14 @@ class ProofUploadWorkerTest {
     context = ApplicationProvider.getApplicationContext()
     photos = FakeProofPhotoRepository()
     completions = FakeCompletionRepository()
+    reservations = FakeReservationRepository()
+    runBlocking {
+      val pending = newPendingReservation(QUEST_ID, VENUE_ID, CREATOR_NAME, slotStart = 0L)
+      val id = reservations.createReservation(pending, CREATOR_UID).getOrThrow()
+      check(id == RESERVATION_ID)
+      reservations.party.join(id, EXPLORER_UID).getOrThrow()
+      reservations.updateStatus(id, ReservationStatus.APPROVED).getOrThrow()
+    }
     WorkManagerTestInitHelper.initializeTestWorkManager(
         context,
         Configuration.Builder()
@@ -256,6 +278,29 @@ class ProofUploadWorkerTest {
   }
 
   @Test
+  fun cancelledReservation_stopsWithoutUploadingAndDeletesTheCopy() = runBlocking {
+    reservations.updateStatus(RESERVATION_ID, ReservationStatus.CANCELLED).getOrThrow()
+
+    assertStopsAsNoLongerNeeded()
+  }
+
+  @Test
+  fun senderWhoLeftTheParty_stopsWithoutUploadingAndDeletesTheCopy() = runBlocking {
+    reservations.party.withdraw(RESERVATION_ID, EXPLORER_UID).getOrThrow()
+
+    assertStopsAsNoLongerNeeded()
+  }
+
+  @Test
+  fun failedReservationRead_isRetriedWithoutUploadingAndKeepsTheCopy() = runBlocking {
+    reservations.forcedFailure = IOException("offline")
+
+    assertEquals(ListenableWorker.Result.retry(), worker().doWork())
+    assertTrue(photos.uploads.isEmpty())
+    assertTrue(discarded.isEmpty())
+  }
+
+  @Test
   fun missingInput_stopsWithoutUploading() = runBlocking {
     val result = worker(input = workDataOf(KEY_RESERVATION_ID to RESERVATION_ID)).doWork()
 
@@ -292,6 +337,12 @@ class ProofUploadWorkerTest {
           .setWorkerFactory(factory)
           .build()
 
+  private suspend fun assertStopsAsNoLongerNeeded() {
+    assertEquals(failure(ERROR_NO_LONGER_NEEDED), worker().doWork())
+    assertTrue(photos.uploads.isEmpty())
+    assertEquals(listOf(PHOTO), discarded)
+  }
+
   private fun failure(code: String) = ListenableWorker.Result.failure(workDataOf(KEY_ERROR to code))
 
   /** [completions], whose submit reports [WriteConfirmation.QUEUED] while [queued] is set. */
@@ -312,6 +363,9 @@ class ProofUploadWorkerTest {
       completions.observeForReservation(RESERVATION_ID).first()
 
   private companion object {
+    const val CREATOR_UID = "lina"
+    const val CREATOR_NAME = "Lina"
+    const val QUEST_ID = "quest-1"
     const val FORBIDDEN = 403
     const val TIMEOUT_MS = 5_000L
     val PHOTO: Uri = Uri.fromFile(ReservationFixtures.PHOTO)
