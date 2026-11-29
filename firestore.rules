@@ -631,8 +631,8 @@ service cloud.firestore {
 
     // A chat between two explorers (E16), open for 24 hours. Only its 2 members read it; anyone
     // signed in may find that a chat doesn't exist yet, which starting one needs. A member starts
-    // it with another explorer, and once it closes may only reopen it with the same members and
-    // new times (see opensChat). Never deleted from the app: a TTL policy on closesAt does it.
+    // it with another explorer, and once it closes may only reopen it with new times (see
+    // opensChat); its id keeps the same members. Never deleted from the app: a TTL policy on closesAt does it.
     match /direct_chats/{chatId} {
       allow get: if signedIn()
           && (resource == null || request.auth.uid in resource.data.memberUids);
@@ -643,7 +643,6 @@ service cloud.firestore {
           && isRoleOf(request.resource.data.memberUids[1], 'EXPLORER');
       allow update: if signedIn()
           && request.time >= resource.data.closesAt
-          && request.resource.data.memberUids == resource.data.memberUids
           && opensChat(request.resource.data, chatId);
     }
 
