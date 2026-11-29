@@ -164,7 +164,7 @@ A chat between two explorers who met nearby (E16), open for 24 hours. Each pair 
 |---|---|---|
 | `memberUids` | array of 2 strings | The two explorers, sorted, as in the id. |
 | `createdAt` | timestamp | When the chat started or last reopened. |
-| `closesAt` | timestamp | 24 hours after `createdAt` (`CHAT_DURATION`). After it the chat is read-only. |
+| `closesAt` | timestamp | 24 hours after `createdAt` (`CHAT_DURATION`), by the phone's clock, so the rules allow 5 minutes either way. After it the chat is read-only. |
 
 ### `direct_chats/{chatId}/direct_messages/{messageId}`
 
@@ -181,7 +181,7 @@ One document per message, under an auto id. The same shape as the planned [party
 
 | Path | Read | Write |
 |---|---|---|
-| `direct_chats/{chatId}` | Only its 2 members. | A member creates it with another explorer: both have role `EXPLORER`, the id matches `memberUids`, `createdAt` is `request.time` and `closesAt` 24 hours later. Once closed, a member may update it only to reopen it: same `memberUids`, new `createdAt` and `closesAt` set the same way. No delete. |
+| `direct_chats/{chatId}` | Only its 2 members. | A member creates it with another explorer: both have role `EXPLORER`, the id matches `memberUids`, `createdAt` is `request.time` and `closesAt` 24 hours later, give or take 5 minutes, since the phone sets it from its own clock. Once closed, a member may update it only to reopen it: same `memberUids`, new `createdAt` and `closesAt` set the same way. No delete. |
 | `direct_chats/{chatId}/direct_messages` | Only the chat's 2 members. | A member creates a message as themselves before the chat's `closesAt`, with `sentAt` set to `request.time` and the chat's `closesAt` copied. Never updated or deleted. |
 
 **Cleanup:** a TTL policy on `direct_chats.closesAt` deletes closed chats, and one on the `direct_messages` collection group's `closesAt` deletes their messages, since a TTL policy never deletes subcollections. Firestore can take up to a day to delete them, so the app never trusts that a closed chat is gone: it checks `closesAt`. If the chat is already deleted, starting it again creates it anew. The policies are set in the Firebase console with E16.3 (#726).
