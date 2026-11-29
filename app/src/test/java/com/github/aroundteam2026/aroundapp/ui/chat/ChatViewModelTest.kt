@@ -17,6 +17,7 @@ import com.github.aroundteam2026.aroundapp.model.user.User
 import java.io.IOException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -157,6 +158,19 @@ class ChatViewModelTest {
     assertFalse(state.canSend)
     assertEquals("Still there?", state.input)
     assertEquals(emptyList<ChatMessageItem>(), state.messages)
+  }
+
+  @Test
+  fun openedPartwayThroughAMinute_theChatClosesExactlyAtClosesAt() = test {
+    advanceTimeBy(HALF_A_MINUTE)
+    watch()
+    assertEquals(CHAT_DURATION - HALF_A_MINUTE, state.timeLeft)
+
+    // Every tick falls half a minute off closesAt, so only the last, shorter wait reaches it
+    advanceTimeBy(CHAT_DURATION - HALF_A_MINUTE)
+    runCurrent()
+
+    assertTrue(state.closed)
   }
 
   @Test
@@ -363,6 +377,7 @@ class ChatViewModelTest {
     const val BOB = "bob"
     const val CAROL = "carol"
     val PICTURE_BYTES = byteArrayOf(1, 2, 3)
+    val HALF_A_MINUTE = 30.seconds
 
     /** Runs [block] to completion, for setting up the fake before a test starts. */
     fun <T> runSuspending(block: suspend () -> T): T = runBlocking { block() }
