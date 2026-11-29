@@ -127,7 +127,18 @@ firebase emulators:start --only auth,firestore,storage --project demo-project
 
 ### Cloud Functions
 
-`functions/` holds the Cloud Functions, in TypeScript, that send the notifications: each one runs when a reservation or a proof changes and calls `sendToUser` (`functions/src/notify.ts`). They need Node 22. From `functions/`:
+`functions/` holds the Cloud Functions, in TypeScript, that send the notifications: each one runs when a reservation, a proof or a chat message changes and calls `sendToUser` (`functions/src/notify.ts`). They need Node 22.
+
+| Function | Runs when | Tells |
+|---|---|---|
+| `notifyVenueReservation` | a reservation is created | the venue: a new booking request |
+| `notifyVenueCancellation` | a reservation is cancelled by its party | the venue |
+| `notifyVenueProof` | a party sends or replaces a proof | the venue: a proof to review |
+| `notifyReservationAnswered` | the venue approves or declines a reservation | every joined member |
+| `notifyProofAnswered` | the venue approves or rejects a proof | every joined member |
+| `notifyChatMessage` | a message is sent in a chat between explorers | the other explorer, on the "Messages" channel |
+
+From `functions/`:
 
 ```sh
 npm ci                  # install the dependencies, as locked in package-lock.json
@@ -139,7 +150,7 @@ npm run test:emulator   # start the Firestore emulator, run the tests, stop it
 
 To add a function, write it in its own file under `functions/src/`, export it from `functions/src/index.ts`, and test it in `functions/test/` with [firebase-functions-test](https://firebase.google.com/docs/functions/unit-testing). Mock `../src/notify` with `jest.mock` and check what the function passes to `sendToUser`.
 
-`sendToUser` sends a data-only message (title, body, kind, route and reservation id all in FCM's `data`) to every token saved at `users/{uid}/tokens/{token}`, so the app builds the notification itself, even in the background. A token FCM refuses is logged and skipped.
+`sendToUser` sends a data-only message (title, body, kind, route and the reservation or chat id all in FCM's `data`) to every token saved at `users/{uid}/tokens/{token}`, so the app builds the notification itself, even in the background. A token FCM refuses is logged and skipped.
 
 Production only gets the functions when someone deploys them (the project is on the Blaze plan, which Cloud Functions need):
 

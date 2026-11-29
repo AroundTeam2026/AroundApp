@@ -22,3 +22,22 @@ val PROOF_TO_REVIEW =
         "r1",
         NotificationChannelKind.PROOFS_TO_REVIEW,
     )
+
+/** A new chat message (#737), as sendToUser puts it in FCM's `data`: a chat id, no reservation. */
+val CHAT_MESSAGE_DATA =
+    mapOf(
+        "title" to "Yusuf S.",
+        "body" to "I'm at the café, by the window",
+        "kind" to "message",
+        "route" to "chat",
+        "chatId" to "chat-1",
+    )
+
+/** What [CHAT_MESSAGE_DATA] reads as. */
+val CHAT_MESSAGE =
+    AroundNotification(
+        "Yusuf S.",
+        "I'm at the café, by the window",
+        "chat-1",
+        NotificationChannelKind.MESSAGES,
+    )
