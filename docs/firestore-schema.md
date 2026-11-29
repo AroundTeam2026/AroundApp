@@ -150,7 +150,7 @@ Completions written before #466 under `{reservationId}_{explorerUid}` were only 
 | `textAnswer` | string? | The written answer, for a `TEXT` quest. At most 1000 characters. |
 | `status` | `PENDING`, `APPROVED` or `REJECTED` | |
 | `rejectReason` | string? | Required when `status` is `REJECTED`, not blank and at most 300 characters; must be absent otherwise. Enforced in `Completion` and by the rules. |
-| `submittedAt` | timestamp | When the latest proof was sent. |
+| `submittedAt` | timestamp | When the latest proof reached the server: the server's time, which the rules require (`request.time`), written as `FieldValue.serverTimestamp()` (#755). Every new proof, a replacement included, gets a new one, which the venue's notification relies on. |
 
 Exactly one of `photoUrl` and `textAnswer` is present, and it isn't blank (enforced by `Proof`). Which one must match the quest's `proofType`, which the rules check.
 

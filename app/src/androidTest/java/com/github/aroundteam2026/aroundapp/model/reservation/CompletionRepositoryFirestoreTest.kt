@@ -23,7 +23,6 @@ import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Source
-import java.util.Date
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
@@ -92,20 +91,26 @@ class CompletionRepositoryFirestoreTest {
           explorerDb = emulatorClient(EXPLORER_APP)
           venueDb = emulatorClient(VENUE_APP)
         }
-        explorerRepository = CompletionRepositoryFirestore(explorerDb) { FIXED_NOW }
-        venueRepository = CompletionRepositoryFirestore(venueDb) { FIXED_NOW }
+        explorerRepository = CompletionRepositoryFirestore(explorerDb)
+        venueRepository = CompletionRepositoryFirestore(venueDb)
       }
 
   /**
    * Bug: a field is dropped or mis-mapped on write or read (e.g. venueId and explorerUid swapped,
-   * submittedAt not taken from the clock, the id not taken from the document id).
+   * submittedAt not the server's time, the id not taken from the document id).
    */
   @Test
   fun submit_thenObserveForVenue_roundTripsEveryField() = withTimeoutBlocking {
     val reservationId = approvedReservation()
+    val before = System.currentTimeMillis()
 
     val id = submit(reservationId)
 
+    val fetched = fetchAsVenue(id)
+    // The server's time (#755): the emulator runs on this machine, so it is close to the clock
+    assertTrue(
+        fetched.submittedAt in before - CLOCK_SKEW_MS..System.currentTimeMillis() + CLOCK_SKEW_MS
+    )
     assertEquals(
         Completion(
             id = completionId(reservationId),
@@ -115,9 +120,9 @@ class CompletionRepositoryFirestoreTest {
             proof = TEXT_PROOF,
             status = CompletionStatus.PENDING,
             rejectReason = null,
-            submittedAt = FIXED_NOW,
+            submittedAt = fetched.submittedAt,
         ),
-        fetchAsVenue(id),
+        fetched,
     )
   }
 
@@ -134,7 +139,7 @@ class CompletionRepositoryFirestoreTest {
   fun submit_storesSchemaTypes() = withTimeoutBlocking {
     val stored = stored(submit(approvedReservation()))
 
-    assertEquals(Timestamp(Date(FIXED_NOW)), stored["submittedAt"])
+    assertTrue(stored["submittedAt"] is Timestamp)
     assertEquals("PENDING", stored["status"])
     assertFalse(stored.contains("photoUrl"))
     assertFalse(stored.contains("rejectReason"))
@@ -291,8 +296,7 @@ class CompletionRepositoryFirestoreTest {
   @Test
   fun submit_whileOffline_isQueuedAfterTheTimeoutAndSentOnceBackOnline() = withTimeoutBlocking {
     val reservationId = approvedReservation()
-    val repository =
-        CompletionRepositoryFirestore(explorerDb, confirmTimeoutMs = SHORT_TIMEOUT_MS) { FIXED_NOW }
+    val repository = CompletionRepositoryFirestore(explorerDb, confirmTimeoutMs = SHORT_TIMEOUT_MS)
     explorerDb.disableNetwork().await()
     val confirmation: WriteConfirmation
     try {
@@ -317,9 +321,7 @@ class CompletionRepositoryFirestoreTest {
       withTimeoutBlocking {
         val reservationId = approvedReservation()
         val repository =
-            CompletionRepositoryFirestore(explorerDb, confirmTimeoutMs = SHORT_TIMEOUT_MS) {
-              FIXED_NOW
-            }
+            CompletionRepositoryFirestore(explorerDb, confirmTimeoutMs = SHORT_TIMEOUT_MS)
         val emissions = Channel<List<Completion>>(Channel.UNLIMITED)
         val collector =
             launch(start = CoroutineStart.UNDISPATCHED) {
@@ -682,8 +684,7 @@ class CompletionRepositoryFirestoreTest {
   }
 
   /** Repository used by the second explorer of [approvedReservationWithFriend]. */
-  private fun friendRepository() =
-      CompletionRepositoryFirestore(emulatorClient(FRIEND_APP)) { FIXED_NOW }
+  private fun friendRepository() = CompletionRepositoryFirestore(emulatorClient(FRIEND_APP))
 
   /** Submits [proof] as the explorer and returns the completion's id. */
   private suspend fun submit(reservationId: String, proof: Proof = TEXT_PROOF): String =
@@ -750,7 +751,8 @@ class CompletionRepositoryFirestoreTest {
     const val SHORT_TIMEOUT_MS = 500L
 
     /** Fixed submission time, with milliseconds so a truncation would show. */
-    const val FIXED_NOW = 1_700_000_000_123L
+    /** How far the emulator's clock may be from the test's: the same machine, so little. */
+    const val CLOCK_SKEW_MS = 60_000L
 
     /** A slot far in the future, so the rules accept it whenever the tests run. */
     const val SLOT_START = 1_800_000_000_456L
