@@ -11,6 +11,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.github.aroundteam2026.aroundapp.MainActivity
 import com.github.aroundteam2026.aroundapp.R
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -100,6 +101,29 @@ class NotificationPosterTest {
         setOf("Running late, 5 min", CHAT_MESSAGE.body),
         shown().map { it.extras.getString(Notification.EXTRA_TEXT) }.toSet(),
     )
+  }
+
+  // #754: a retried upload reaches the venue as a new proof, so its repeat replaces it silently
+  @Test
+  fun aProofToReviewAlertsOnceWhileItIsShown() {
+    poster.post(PROOF_TO_REVIEW)
+    poster.post(PROOF_TO_REVIEW.copy(body = "Sam sent another photo."))
+
+    val shownNow = shown().single()
+    assertEquals("Sam sent another photo.", shownNow.extras.getString(Notification.EXTRA_TEXT))
+    assertTrue(shownNow.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0)
+  }
+
+  @Test
+  fun otherNotificationsAlertEachTime() {
+    NotificationChannelKind.entries
+        .filter { it != NotificationChannelKind.PROOFS_TO_REVIEW }
+        .forEach { channel ->
+          poster.post(PROOF_TO_REVIEW.copy(channel = channel))
+
+          val notification = shown().single { it.channelId == channel.id }
+          assertFalse(channel.id, notification.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0)
+        }
   }
 
   @Test
