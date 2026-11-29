@@ -31,6 +31,7 @@ import com.github.aroundteam2026.aroundapp.model.reservation.FakeProofPhotoRepos
 import com.github.aroundteam2026.aroundapp.model.reservation.FakeProofUploadQueue
 import com.github.aroundteam2026.aroundapp.model.reservation.FakeReservationRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.Proof
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.RESERVATION_ID
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationStatus
 import com.github.aroundteam2026.aroundapp.model.reservation.completionId
 import com.github.aroundteam2026.aroundapp.model.reservation.newPendingReservation
@@ -108,9 +109,9 @@ class CompletionDestinationTest {
   @Test
   fun itOpensWithItsReservationAndVenue() {
     launch()
-    open { navigateToCompletion("reservation-1", "Café Lumière") }
+    open { navigateToCompletion(RESERVATION_ID, "Café Lumière") }
 
-    node(RESERVATION).assertTextEquals("reservation-1")
+    node(RESERVATION).assertTextEquals(RESERVATION_ID)
     node(VENUE).assertTextEquals("Café Lumière")
   }
 
@@ -177,7 +178,7 @@ class CompletionDestinationTest {
   fun closingReturnsToTheScreenThatOpenedIt() {
     launch()
     open { navigateToVenuePage("venue-1") }
-    open { navigateToCompletion("reservation-1", "Café") }
+    open { navigateToCompletion(RESERVATION_ID, "Café") }
 
     node(CLOSE).performClick()
     compose.waitForIdle()
@@ -190,7 +191,7 @@ class CompletionDestinationTest {
   fun systemBackReturnsToTheScreenThatOpenedIt() {
     launch()
     open { navigateToVenuePage("venue-1") }
-    open { navigateToCompletion("reservation-1", "Café") }
+    open { navigateToCompletion(RESERVATION_ID, "Café") }
 
     compose.pressBack()
 
@@ -203,7 +204,7 @@ class CompletionDestinationTest {
   fun closingTwiceClosesOnlyTheCompletionScreen() {
     launch()
     open { navigateToVenuePage("venue-1") }
-    open { navigateToCompletion("reservation-1", "Café") }
+    open { navigateToCompletion(RESERVATION_ID, "Café") }
     val closeIt = close
 
     compose.runOnUiThread {
@@ -221,8 +222,8 @@ class CompletionDestinationTest {
     launch()
     open { navigateToVenuePage("venue-1") }
     open {
-      navigateToCompletion("reservation-1", "Café")
-      navigateToCompletion("reservation-1", "Café")
+      navigateToCompletion(RESERVATION_ID, "Café")
+      navigateToCompletion(RESERVATION_ID, "Café")
     }
 
     compose.pressBack()

@@ -104,7 +104,7 @@ class OverviewScreenTest {
             OverviewUiState(),
             OverviewUiState(OverviewStatus.FAILED),
             loaded(),
-            loaded(row("reservation-1")),
+            loaded(row(ID)),
         )
     var current by mutableStateOf(states.first())
     compose.setContent {

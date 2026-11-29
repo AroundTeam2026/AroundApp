@@ -26,6 +26,9 @@ import com.github.aroundteam2026.aroundapp.model.reservation.CompletionRepositor
 import com.github.aroundteam2026.aroundapp.model.reservation.FakeCompletionRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.FakeProofPhotoRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.Proof
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.EXPLORER_UID
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.RESERVATION_ID
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.VENUE_ID
 import com.github.aroundteam2026.aroundapp.model.reservation.completionId
 import com.github.aroundteam2026.aroundapp.worker.ProofUploadWorker.Companion.ERROR_ALREADY_APPROVED
 import com.github.aroundteam2026.aroundapp.worker.ProofUploadWorker.Companion.ERROR_BAD_INPUT
@@ -308,9 +311,6 @@ class ProofUploadWorkerTest {
       completions.observeForReservation(RESERVATION_ID).first()
 
   private companion object {
-    const val RESERVATION_ID = "reservation-1"
-    const val VENUE_ID = "cafe"
-    const val EXPLORER_UID = "yusuf"
     const val FORBIDDEN = 403
     const val TIMEOUT_MS = 5_000L
     val PHOTO: Uri = Uri.parse("file:///data/user/0/app/files/proofs/proof-1.jpg")

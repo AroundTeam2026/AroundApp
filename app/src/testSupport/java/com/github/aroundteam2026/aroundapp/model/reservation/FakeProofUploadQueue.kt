@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 
 /**
- * In-memory [ProofUploadQueue] for unit tests. Each queued proof is recorded in [queued] and its
+ * In-memory [ProofUploadQueue] for tests. Each queued proof is recorded in [queued] and its
  * reservation listed in [waiting] until a test calls [finish], as if its upload ended, [fail], as
  * if it failed for good, which lists it in [failed] until [retry] queues it again, or until it is
  * [cancel]led, or all are by [cancelAll]. Nothing is uploaded. Not thread-safe; use one instance

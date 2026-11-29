@@ -32,6 +32,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.WriteConfirmation
 import com.github.aroundteam2026.aroundapp.model.party.PartyRepository
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.RESERVATION_ID
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.navigation.pressBack
 import com.github.aroundteam2026.aroundapp.ui.overview.OverviewRow
@@ -340,7 +341,7 @@ class JoinPartyScreenTest {
 
   private fun party() =
       OverviewRow(
-          reservationId = "reservation-1",
+          reservationId = RESERVATION_ID,
           questId = "fox",
           venueId = "venue-1",
           questTitle = "Find the hidden fox",

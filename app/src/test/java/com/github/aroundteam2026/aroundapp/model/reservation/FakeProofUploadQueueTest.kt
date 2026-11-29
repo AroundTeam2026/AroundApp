@@ -2,7 +2,12 @@
 package com.github.aroundteam2026.aroundapp.model.reservation
 
 import com.github.aroundteam2026.aroundapp.model.reservation.FakeProofUploadQueue.QueuedProof
-import java.io.File
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.EXPLORER_UID
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.OTHER_RESERVATION_ID
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.PHOTO
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.RESERVATION_ID
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.RETAKE
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.VENUE_ID
 import java.io.FileNotFoundException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -229,12 +234,6 @@ class FakeProofUploadQueueTest {
   }
 
   private companion object {
-    const val RESERVATION_ID = "reservation-1"
-    const val OTHER_RESERVATION_ID = "reservation-2"
-    const val VENUE_ID = "cafe"
-    const val EXPLORER_UID = "yusuf"
     const val FAILURE = "no space left"
-    val PHOTO = File("proofs/proof-1.jpg")
-    val RETAKE = File("proofs/proof-2.jpg")
   }
 }

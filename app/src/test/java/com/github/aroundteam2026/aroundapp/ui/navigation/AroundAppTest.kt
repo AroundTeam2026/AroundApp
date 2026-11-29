@@ -26,6 +26,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.aroundteam2026.aroundapp.model.connectivity.FakeConnectivityRepository
 import com.github.aroundteam2026.aroundapp.model.location.FakeLocationRepository
 import com.github.aroundteam2026.aroundapp.model.quest.FakeQuestRepository
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.RESERVATION_ID
 import com.github.aroundteam2026.aroundapp.model.venue.FakeVenueRepository
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.map.MapScreen
@@ -359,7 +360,7 @@ class AroundAppTest {
 /** An accepted quest at the venue `venue-1`. */
 private fun overviewRow() =
     OverviewRow(
-        reservationId = "reservation-1",
+        reservationId = RESERVATION_ID,
         questId = "fox",
         venueId = "venue-1",
         questTitle = "Find the hidden fox",
