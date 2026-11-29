@@ -5,6 +5,7 @@ import com.github.aroundteam2026.aroundapp.model.WriteConfirmation
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -97,7 +98,7 @@ class FakeDirectChatRepositoryTest {
         assertEquals(WriteConfirmation.QUEUED, repository.send(id, ALICE, "Hi").getOrThrow())
         assertTrue(messages(id).single().pendingWrite)
         repository.offline = false
-        assertEquals(false, messages(id).single().pendingWrite)
+        assertFalse(messages(id).single().pendingWrite)
       }
 
   @Test
