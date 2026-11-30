@@ -15,7 +15,11 @@ import java.time.ZoneId
 import kotlin.math.ceil
 
 /** An average walking pace, about 5 km/h. */
-internal const val WALKING_METERS_PER_MINUTE = 80.0
+private const val WALKING_METERS_PER_MINUTE = 80.0
+
+/** About how many minutes it takes to walk [meters], never less than one. */
+internal fun walkingMinutes(meters: Double): Int =
+    ceil(meters / WALKING_METERS_PER_MINUTE).toInt().coerceAtLeast(1)
 
 /** The radii offered as one-tap choices, each with the place it reaches. */
 enum class RadiusPreset(val meters: Int) {
@@ -168,7 +172,7 @@ data class CreateQuestUiState(
 
   /** About how many minutes it takes to walk across [radiusMeters], never less than one. */
   val walkMinutes: Int
-    get() = ceil(radiusMeters / WALKING_METERS_PER_MINUTE).toInt().coerceAtLeast(1)
+    get() = walkingMinutes(radiusMeters.toDouble())
 
   /** The error shown under the title, or null. */
   val titleError: QuestTextError?

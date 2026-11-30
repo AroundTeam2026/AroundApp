@@ -31,18 +31,18 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.github.aroundteam2026.aroundapp.R
+import com.github.aroundteam2026.aroundapp.model.chat.CHAT_DURATION
 import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.OfflineHint
 import com.github.aroundteam2026.aroundapp.ui.profile.ProfileAvatar
-import com.github.aroundteam2026.aroundapp.ui.quest.create.WALKING_METERS_PER_MINUTE
+import com.github.aroundteam2026.aroundapp.ui.quest.create.walkingMinutes
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundCorners
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import kotlin.math.ceil
 
 /**
  * The sheet that shows [explorer] when their pin or card is picked: their picture, name, how far
@@ -113,7 +113,7 @@ internal fun ExplorerProfileContent(
     Row(horizontalArrangement = Arrangement.spacedBy(AroundSpacing.SegmentGap)) {
       explorer.distanceMeters?.let {
         Tag(
-            stringResource(R.string.explorer_profile_walk_time, walkMinutes(it)),
+            stringResource(R.string.explorer_profile_walk_time, walkingMinutes(it)),
             C.Tag.EXPLORER_PROFILE_WALK_TIME,
             filled = true,
         )
@@ -125,7 +125,12 @@ internal fun ExplorerProfileContent(
       )
     }
     Text(
-        stringResource(R.string.explorer_profile_invite, explorer.name, freeUntil),
+        stringResource(
+            R.string.explorer_profile_invite,
+            explorer.name,
+            freeUntil,
+            CHAT_DURATION.inWholeHours,
+        ),
         style = AroundTextStyles.BodyMedium,
         color = colors.onSurfaceVariant,
         textAlign = TextAlign.Center,
@@ -171,10 +176,6 @@ private fun Tag(text: String, tag: String, filled: Boolean) {
     )
   }
 }
-
-/** About how many minutes it takes to walk [meters], never less than one. */
-private fun walkMinutes(meters: Double): Int =
-    ceil(meters / WALKING_METERS_PER_MINUTE).toInt().coerceAtLeast(1)
 
 /** [epochMillis] as a time of day in [zone], 24-hour or 12-hour as the phone is set. */
 @Composable

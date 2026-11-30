@@ -21,6 +21,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.test.core.app.ApplicationProvider
 import com.github.aroundteam2026.aroundapp.R
+import com.github.aroundteam2026.aroundapp.model.chat.CHAT_DURATION
 import com.github.aroundteam2026.aroundapp.model.user.FakeUserPictureRepository
 import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
 import com.github.aroundteam2026.aroundapp.resources.C
@@ -120,7 +121,14 @@ class ExplorerProfileSheetTest {
     show()
 
     compose
-        .onNodeWithText(string(R.string.explorer_profile_invite, "Lena M.", "18:00"))
+        .onNodeWithText(
+            string(
+                R.string.explorer_profile_invite,
+                "Lena M.",
+                "18:00",
+                CHAT_DURATION.inWholeHours,
+            )
+        )
         .assertIsDisplayed()
   }
 
