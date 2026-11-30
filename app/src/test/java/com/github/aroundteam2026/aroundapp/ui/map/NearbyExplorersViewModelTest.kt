@@ -295,18 +295,49 @@ class NearbyExplorersViewModelTest {
     assertEquals(1, presences.asked.size)
   }
 
+  @Test
+  fun asksForTheExplorersStillAvailableWhenItListens() = test {
+    presences.failing = true
+    advanceTimeBy(5 * minute)
+    located()
+
+    presences.failing = false
+    advanceTimeBy(10 * minute)
+    viewModel.onRetry()
+    runCurrent()
+
+    assertEquals(listOf(START + 5 * minute, START + 15 * minute), presences.askedAt)
+  }
+
+  @Test
+  fun aSecondGrantWhileLocatingDoesNotLookAgain() = test {
+    location.gate = CompletableDeferred()
+    located()
+
+    located()
+    location.gate!!.complete(Unit)
+    runCurrent()
+
+    assertEquals(1, location.calls)
+    assertEquals(1, presences.asked.size)
+    assertEquals(ExplorersStatus.LOADED, state.status)
+  }
+
   /**
-   * The shared [FakePresenceRepository], recording the areas the view model asks about. While
-   * [failing], a new listener fails instead; until [gate] completes, listeners don't answer yet.
+   * The shared [FakePresenceRepository], recording the areas the view model asks about and the
+   * times it asks at. While [failing], a new listener fails instead; until [gate] completes,
+   * listeners don't answer yet.
    */
   private class WatchedPresences(private val presences: FakePresenceRepository) :
       PresenceRepository by presences {
     val asked = mutableListOf<GeoBounds>()
+    val askedAt = mutableListOf<Long>()
     var failing = false
     var gate: CompletableDeferred<Unit>? = null
 
     override fun observeNearby(bounds: GeoBounds, now: Long): Flow<List<ExplorerPresence>> {
       asked += bounds
+      askedAt += now
       if (failing) return flow { throw IOException("offline") }
       return flow {
         gate?.await()
