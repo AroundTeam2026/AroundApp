@@ -388,6 +388,23 @@ service cloud.firestore {
           && isProofOfApprovedReservation(after);
     }
 
+    // The most hours ahead an explorer's presence may last.
+    function maxPresenceHours() {
+      return 12;
+    }
+
+    // [data] is an explorer's presence: exactly its fields, a geopoint location, shown from the
+    // server's time until a later time at most maxPresenceHours ahead.
+    function isValidPresence(data) {
+      return data.keys().hasAll(['location', 'availableUntil', 'updatedAt'])
+          && data.keys().hasOnly(['location', 'availableUntil', 'updatedAt'])
+          && data.location is latlng
+          && data.availableUntil is timestamp
+          && data.availableUntil > request.time
+          && data.availableUntil <= request.time + duration.value(maxPresenceHours(), 'h')
+          && data.updatedAt == request.time;
+    }
+
     // Signed-in users get profiles by uid for names and pictures, but cannot list all users.
     // The role is write-once: it can be chosen while null, then never changed.
     match /users/{uid} {
@@ -584,6 +601,18 @@ service cloud.firestore {
       allow update: if (isUser(resource.data.venueId)
               && isCompletionAnswer(resource.data, request.resource.data))
           || isNewProof(resource.data, request.resource.data);
+    }
+
+    // An explorer visible to the explorers near them, under their uid, until availableUntil. Only
+    // explorers read and list them, so venues never see anyone, and only the explorer uid shows
+    // (creates or replaces) and hides (deletes) their own. A TTL policy on availableUntil deletes
+    // ended ones, though it can take up to a day, so the app also leaves them out itself.
+    match /explorer_presence/{uid} {
+      allow read: if signedIn() && hasRole('EXPLORER');
+      allow create, update: if isUser(uid)
+          && hasRole('EXPLORER')
+          && isValidPresence(request.resource.data);
+      allow delete: if isUser(uid) && hasRole('EXPLORER');
     }
   }
 }
