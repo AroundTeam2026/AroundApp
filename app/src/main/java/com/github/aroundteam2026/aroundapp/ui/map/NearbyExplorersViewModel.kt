@@ -6,11 +6,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.github.aroundteam2026.aroundapp.model.common.Location
 import com.github.aroundteam2026.aroundapp.model.common.boundsWithin
+import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepository
 import com.github.aroundteam2026.aroundapp.model.location.LocationRepository
 import com.github.aroundteam2026.aroundapp.model.presence.PresenceRepository
 import com.github.aroundteam2026.aroundapp.model.user.UserRepository
 import com.github.aroundteam2026.aroundapp.model.user.observeProfiles
 import com.github.aroundteam2026.aroundapp.ui.map.MapViewModel.Companion.NEARBY_RADIUS_METERS
+import com.github.aroundteam2026.aroundapp.ui.observeOffline
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -20,6 +22,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -39,7 +42,10 @@ enum class ExplorersStatus {
   LOADING,
   /** [NearbyExplorersUiState.explorers] holds the explorers around the user, maybe none. */
   LOADED,
-  /** The explorers failed to load, until [NearbyExplorersViewModel.onRetry] loads them again. */
+  /**
+   * The explorers failed to load, until [NearbyExplorersViewModel.onRetry] loads them again. If
+   * [NearbyExplorersUiState.offline], "Try again" can't help: they load again once back online.
+   */
   FAILED,
 }
 
@@ -49,10 +55,14 @@ enum class ExplorersStatus {
  * @property status Where the search stands. Only [ExplorersStatus.LOADED] has [explorers].
  * @property explorers The explorers available within [NEARBY_RADIUS_METERS] of the user, nearest
  *   first, without the user themself.
+ * @property offline Whether the device is offline. [explorers] are then the ones last heard of, who
+ *   may have left or hidden since, so the screen says so, and starting a chat, which needs a
+ *   connection, is disabled.
  */
 data class NearbyExplorersUiState(
     val status: ExplorersStatus = ExplorersStatus.LOCATING,
     val explorers: List<NearbyExplorer> = emptyList(),
+    val offline: Boolean = false,
 )
 
 /**
@@ -62,6 +72,9 @@ data class NearbyExplorersUiState(
  * names and pictures of their profiles, and keeps up as they show or hide themselves. An explorer
  * leaves the list when their time runs out, by [clock], without waiting for the repository: its
  * documents are only deleted later.
+ *
+ * Offline, it keeps the explorers last heard of and says it is offline. Back online, a listing that
+ * failed loads again without [onRetry], as the map's quests do.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class NearbyExplorersViewModel(
@@ -69,6 +82,7 @@ class NearbyExplorersViewModel(
     private val locationRepository: LocationRepository,
     private val presenceRepository: PresenceRepository,
     private val userRepository: UserRepository,
+    connectivityRepository: ConnectivityRepository,
     private val clock: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
   private val position = MutableStateFlow<Position>(Position.Locating)
@@ -76,8 +90,13 @@ class NearbyExplorersViewModel(
   private val attempts = MutableStateFlow(0)
   private var lookup: Job? = null
 
-  /** What the Explorers mode shows now; the map observes it. */
-  val uiState: StateFlow<NearbyExplorersUiState> =
+  private val offline =
+      connectivityRepository
+          .observeOffline(TAG)
+          .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+  /** The search, without the connection. */
+  private val search: StateFlow<NearbyExplorersUiState> =
       combine(position, attempts) { at, _ -> at }
           .flatMapLatest { at ->
             when (at) {
@@ -87,6 +106,21 @@ class NearbyExplorersViewModel(
             }
           }
           .stateIn(viewModelScope, SharingStarted.Eagerly, NearbyExplorersUiState())
+
+  /** What the Explorers mode shows now; the map observes it. */
+  val uiState: StateFlow<NearbyExplorersUiState> =
+      combine(search, offline) { found, isOffline -> found.copy(offline = isOffline) }
+          .stateIn(viewModelScope, SharingStarted.Eagerly, NearbyExplorersUiState())
+
+  init {
+    // Back online, a failed listing loads again. Not on the first value: a failure while online
+    // keeps its "Try again"
+    viewModelScope.launch {
+      offline.drop(1).collect { isOffline ->
+        if (!isOffline && search.value.status == ExplorersStatus.FAILED) attempts.update { it + 1 }
+      }
+    }
+  }
 
   /**
    * Called with the answer to the location permission request, or with `true` when it was already

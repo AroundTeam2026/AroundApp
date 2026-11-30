@@ -4,20 +4,22 @@ package com.github.aroundteam2026.aroundapp.ui.map
 import com.github.aroundteam2026.aroundapp.model.common.GeoBounds
 import com.github.aroundteam2026.aroundapp.model.common.Location
 import com.github.aroundteam2026.aroundapp.model.common.boundsWithin
+import com.github.aroundteam2026.aroundapp.model.connectivity.FakeConnectivityRepository
 import com.github.aroundteam2026.aroundapp.model.location.FakeLocationRepository
 import com.github.aroundteam2026.aroundapp.model.presence.ExplorerPresence
+import com.github.aroundteam2026.aroundapp.model.presence.FakePresenceRepository
 import com.github.aroundteam2026.aroundapp.model.presence.PresenceRepository
 import com.github.aroundteam2026.aroundapp.model.user.FakeUserRepository
 import com.github.aroundteam2026.aroundapp.model.user.Role
 import com.github.aroundteam2026.aroundapp.model.user.User
+import com.github.aroundteam2026.aroundapp.ui.OFFLINE_HINT_DELAY_MS
 import com.github.aroundteam2026.aroundapp.ui.map.MapViewModel.Companion.NEARBY_RADIUS_METERS
 import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -28,6 +30,8 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -42,8 +46,9 @@ class NearbyExplorersViewModelTest {
   private val minute = 60_000L
 
   private val location = FakeLocationRepository(here)
-  private val presences = ScriptedPresenceRepository()
+  private val presences = WatchedPresences(FakePresenceRepository(now = { START }))
   private val users = FakeUserRepository()
+  private val connectivity = FakeConnectivityRepository()
 
   private val viewModel by lazy {
     NearbyExplorersViewModel(
@@ -51,6 +56,7 @@ class NearbyExplorersViewModelTest {
         locationRepository = location,
         presenceRepository = presences,
         userRepository = users,
+        connectivityRepository = connectivity,
         clock = { START + dispatcher.scheduler.currentTime },
     )
   }
@@ -64,14 +70,11 @@ class NearbyExplorersViewModelTest {
 
   private fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
 
-  /** Someone [northMeters] north of the user, visible for [minutes] more. */
-  private fun presence(uid: String, northMeters: Double, minutes: Long = 60) =
-      ExplorerPresence(
-          uid,
-          Location(here.lat + northMeters / 111_195.0, here.lng),
-          availableUntil = START + minutes * minute,
-          updatedAt = START,
-      )
+  /** Shows [uid] [northMeters] north of the user, for [minutes] from the start of the test. */
+  private suspend fun visible(uid: String, northMeters: Double, minutes: Long = 60) {
+    val there = Location(here.lat + northMeters / 111_195.0, here.lng)
+    presences.show(uid, there, availableUntil = START + minutes * minute).getOrThrow()
+  }
 
   private suspend fun explorer(uid: String, name: String = uid) {
     users.createUser(User(uid, name, Role.EXPLORER, createdAt = 0L))
@@ -80,6 +83,13 @@ class NearbyExplorersViewModelTest {
   /** Answers the location permission and lets the view model look the user up. */
   private fun TestScope.located(granted: Boolean = true) {
     viewModel.onLocationPermissionResult(granted)
+    runCurrent()
+  }
+
+  /** Takes the device offline for long enough that the view model says so. */
+  private fun TestScope.goOffline() {
+    connectivity.online.value = false
+    advanceTimeBy(OFFLINE_HINT_DELAY_MS)
     runCurrent()
   }
 
@@ -109,6 +119,8 @@ class NearbyExplorersViewModelTest {
 
   @Test
   fun isLoadingUntilTheExplorersAnswer() = test {
+    presences.gate = CompletableDeferred()
+
     located()
 
     assertEquals(NearbyExplorersUiState(ExplorersStatus.LOADING), state)
@@ -119,8 +131,9 @@ class NearbyExplorersViewModelTest {
     explorer("me")
     explorer("lea", "Lea")
     explorer("noe", "Noé")
-    presences.nearby.value =
-        listOf(presence("lea", 800.0), presence("me", 0.0), presence("noe", 200.0))
+    visible("lea", 800.0)
+    visible("me", 0.0)
+    visible("noe", 200.0)
 
     located()
 
@@ -131,8 +144,6 @@ class NearbyExplorersViewModelTest {
 
   @Test
   fun noExplorerAroundIsLoadedAndEmpty() = test {
-    presences.nearby.value = emptyList()
-
     located()
 
     assertEquals(NearbyExplorersUiState(ExplorersStatus.LOADED), state)
@@ -142,8 +153,8 @@ class NearbyExplorersViewModelTest {
   fun anExplorerLeavesTheListWhenTheirTimeRunsOut() = test {
     explorer("soon")
     explorer("later")
-    presences.nearby.value =
-        listOf(presence("soon", 100.0, minutes = 10), presence("later", 200.0, minutes = 30))
+    visible("soon", 100.0, minutes = 10)
+    visible("later", 200.0, minutes = 30)
     located()
 
     advanceTimeBy(10 * minute - 1)
@@ -163,10 +174,10 @@ class NearbyExplorersViewModelTest {
   fun keepsUpWithExplorersShowingThemselvesAndRenaming() = test {
     explorer("lea", "Lea")
     explorer("noe", "Noé")
-    presences.nearby.value = listOf(presence("lea", 300.0))
+    visible("lea", 300.0)
     located()
 
-    presences.nearby.value = listOf(presence("lea", 300.0), presence("noe", 100.0))
+    visible("noe", 100.0)
     users.updateProfile("lea", "Léa", pictureUrl = "pics/lea")
     runCurrent()
 
@@ -175,10 +186,22 @@ class NearbyExplorersViewModelTest {
   }
 
   @Test
+  fun anExplorerWhoHidesLeavesTheList() = test {
+    explorer("lea")
+    visible("lea", 300.0)
+    located()
+
+    presences.hide("lea").getOrThrow()
+    runCurrent()
+
+    assertEquals(NearbyExplorersUiState(ExplorersStatus.LOADED), state)
+  }
+
+  @Test
   fun aFailureSaysSoAndRetryListensAgain() = test {
     explorer("lea")
+    visible("lea", 300.0)
     presences.failing = true
-    presences.nearby.value = listOf(presence("lea", 300.0))
     located()
     assertEquals(NearbyExplorersUiState(ExplorersStatus.FAILED), state)
 
@@ -195,7 +218,6 @@ class NearbyExplorersViewModelTest {
     location.location = null
     located()
     location.location = here
-    presences.nearby.value = emptyList()
 
     viewModel.onRetry()
     runCurrent()
@@ -206,7 +228,6 @@ class NearbyExplorersViewModelTest {
 
   @Test
   fun theUserIsLocatedOnlyOnce() = test {
-    presences.nearby.value = emptyList()
     located()
 
     located()
@@ -229,27 +250,69 @@ class NearbyExplorersViewModelTest {
     assertEquals(emptyList<GeoBounds>(), presences.asked)
   }
 
+  @Test
+  fun offlineKeepsTheExplorersLastHeardOfAndSaysSo() = test {
+    explorer("lea")
+    visible("lea", 300.0)
+    located()
+
+    goOffline()
+
+    assertTrue(state.offline)
+    assertEquals(ExplorersStatus.LOADED, state.status)
+    assertEquals(listOf("lea"), state.explorers.map { it.uid })
+
+    connectivity.online.value = true
+    runCurrent()
+    assertFalse(state.offline)
+  }
+
+  @Test
+  fun aFailedListingLoadsAgainOnceBackOnline() = test {
+    explorer("lea")
+    visible("lea", 300.0)
+    presences.failing = true
+    located()
+    goOffline()
+    assertEquals(NearbyExplorersUiState(ExplorersStatus.FAILED, offline = true), state)
+
+    presences.failing = false
+    connectivity.online.value = true
+    runCurrent()
+
+    assertEquals(listOf("lea"), state.explorers.map { it.uid })
+    assertEquals(2, presences.asked.size)
+  }
+
+  @Test
+  fun goingOfflineAndBackDoesNotListenAgainWhenNothingFailed() = test {
+    located()
+
+    goOffline()
+    connectivity.online.value = true
+    runCurrent()
+
+    assertEquals(1, presences.asked.size)
+  }
+
   /**
-   * Lists [nearby] wherever it is asked, once it holds a list, and records the areas asked. While
-   * [failing], a new listener fails instead.
+   * The shared [FakePresenceRepository], recording the areas the view model asks about. While
+   * [failing], a new listener fails instead; until [gate] completes, listeners don't answer yet.
    */
-  private class ScriptedPresenceRepository : PresenceRepository {
-    val nearby = MutableStateFlow<List<ExplorerPresence>?>(null)
-    var failing = false
+  private class WatchedPresences(private val presences: FakePresenceRepository) :
+      PresenceRepository by presences {
     val asked = mutableListOf<GeoBounds>()
+    var failing = false
+    var gate: CompletableDeferred<Unit>? = null
 
     override fun observeNearby(bounds: GeoBounds, now: Long): Flow<List<ExplorerPresence>> {
       asked += bounds
-      return if (failing) flow { throw IOException("offline") } else nearby.filterNotNull()
+      if (failing) return flow { throw IOException("offline") }
+      return flow {
+        gate?.await()
+        emitAll(presences.observeNearby(bounds, now))
+      }
     }
-
-    override suspend fun show(uid: String, location: Location, availableUntil: Long) =
-        error("Not used by the view model")
-
-    override suspend fun hide(uid: String) = error("Not used by the view model")
-
-    override fun observeOwn(uid: String): Flow<ExplorerPresence?> =
-        error("Not used by the view model")
   }
 
   private companion object {
