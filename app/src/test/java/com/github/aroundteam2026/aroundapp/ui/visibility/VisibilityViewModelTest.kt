@@ -2,11 +2,10 @@
 package com.github.aroundteam2026.aroundapp.ui.visibility
 
 import androidx.lifecycle.viewmodel.CreationExtras
-import com.github.aroundteam2026.aroundapp.model.common.GeoBounds
 import com.github.aroundteam2026.aroundapp.model.common.Location
 import com.github.aroundteam2026.aroundapp.model.connectivity.FakeConnectivityRepository
 import com.github.aroundteam2026.aroundapp.model.location.FakeLocationRepository
-import com.github.aroundteam2026.aroundapp.model.presence.ExplorerPresence
+import com.github.aroundteam2026.aroundapp.model.presence.FakePresenceRepository
 import com.github.aroundteam2026.aroundapp.model.presence.PresenceRepository
 import com.github.aroundteam2026.aroundapp.ui.OFFLINE_HINT_DELAY_MS
 import com.github.aroundteam2026.aroundapp.ui.visibility.VisibilityChoice.ONE_HOUR
@@ -18,10 +17,7 @@ import java.time.ZonedDateTime
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emitAll
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -44,7 +40,7 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class VisibilityViewModelTest {
   private val dispatcher = StandardTestDispatcher()
-  private val presence = PresenceStub()
+  private val presence = WatchedPresences(FakePresenceRepository())
   private val locations = FakeLocationRepository(HERE)
   private val connectivity = FakeConnectivityRepository()
 
@@ -144,7 +140,7 @@ class VisibilityViewModelTest {
   @Test
   fun hideMeHidesTheExplorer() =
       runTest(dispatcher) {
-        presence.own.value = visibleUntil(AFTERNOON + HOUR)
+        visibleUntil(AFTERNOON + HOUR)
         val model = open()
         assertEquals(AFTERNOON + HOUR, model.state.value.visibleUntil)
 
@@ -158,7 +154,7 @@ class VisibilityViewModelTest {
   @Test
   fun theExplorerIsHiddenOnceTheirTimePassesWithoutANewRead() =
       runTest(dispatcher) {
-        presence.own.value = visibleUntil(AFTERNOON + MINUTE)
+        visibleUntil(AFTERNOON + MINUTE)
         val model = open()
         assertEquals(AFTERNOON + MINUTE, model.state.value.visibleUntil)
 
@@ -171,7 +167,7 @@ class VisibilityViewModelTest {
   @Test
   fun aDocumentWhoseTimeHasPassedCountsAsHidden() =
       runTest(dispatcher) {
-        presence.own.value = visibleUntil(AFTERNOON - 1)
+        visibleUntil(AFTERNOON - 1)
 
         assertNull(open().state.value.visibleUntil)
       }
@@ -193,7 +189,7 @@ class VisibilityViewModelTest {
   fun offlineShowingAndHidingAreUnavailable() =
       runTest(dispatcher) {
         connectivity.online.value = false
-        presence.own.value = visibleUntil(AFTERNOON + HOUR)
+        visibleUntil(AFTERNOON + HOUR)
         val model = open()
 
         model.show(TWO_HOURS)
@@ -209,7 +205,7 @@ class VisibilityViewModelTest {
   @Test
   fun aFailedShowSaysSoAndRetryShowsAgain() =
       runTest(dispatcher) {
-        presence.showFailure = IOException("unreachable")
+        presence.fake.forcedFailure = IOException("unreachable")
         val model = open()
 
         model.show(TWO_HOURS)
@@ -217,7 +213,7 @@ class VisibilityViewModelTest {
         assertEquals(VisibilityError.SHOW_FAILED, model.state.value.error)
         assertNull(model.state.value.visibleUntil)
 
-        presence.showFailure = null
+        presence.fake.forcedFailure = null
         model.retry()
         runCurrent()
 
@@ -229,8 +225,8 @@ class VisibilityViewModelTest {
   @Test
   fun aFailedHideSaysSoAndRetryHidesAgain() =
       runTest(dispatcher) {
-        presence.own.value = visibleUntil(AFTERNOON + HOUR)
-        presence.hideFailure = IOException("unreachable")
+        visibleUntil(AFTERNOON + HOUR)
+        presence.fake.forcedFailure = IOException("unreachable")
         val model = open()
 
         model.hide()
@@ -238,7 +234,7 @@ class VisibilityViewModelTest {
         assertEquals(VisibilityError.HIDE_FAILED, model.state.value.error)
         assertEquals(AFTERNOON + HOUR, model.state.value.visibleUntil)
 
-        presence.hideFailure = null
+        presence.fake.forcedFailure = null
         model.retry()
         runCurrent()
 
@@ -256,7 +252,7 @@ class VisibilityViewModelTest {
         assertFalse(model.state.value.loading)
 
         presence.readFailure = null
-        presence.own.value = visibleUntil(AFTERNOON + HOUR)
+        visibleUntil(AFTERNOON + HOUR)
         model.retry()
         runCurrent()
 
@@ -293,50 +289,36 @@ class VisibilityViewModelTest {
     assertTrue(model.state.value.loading)
   }
 
-  private fun visibleUntil(until: Long) = ExplorerPresence(UID, HERE, until, updatedAt = 0)
+  /** Makes the explorer visible until [until], as if they had chosen it earlier. */
+  private suspend fun visibleUntil(until: Long) = presence.fake.show(UID, HERE, until).getOrThrow()
 
   private data class Shown(val uid: String, val location: Location, val until: Long)
 
   /**
-   * Records what is shown and hidden, and makes them fail on demand.
-   *
-   * ponytail: stands in for #721's FakePresenceRepository; switch to it once #721 is merged.
+   * The shared [FakePresenceRepository], recording what the ViewModel shows and hides. Until [gate]
+   * completes, [show] doesn't answer; while [readFailure] is set, [observeOwn] fails.
    */
-  private class PresenceStub : PresenceRepository {
-    val own = MutableStateFlow<ExplorerPresence?>(null)
+  private class WatchedPresences(val fake: FakePresenceRepository) : PresenceRepository by fake {
     val shown = mutableListOf<Shown>()
     val hidden = mutableListOf<String>()
-    var showFailure: Exception? = null
-    var hideFailure: Exception? = null
-    var readFailure: Exception? = null
     var gate: CompletableDeferred<Unit>? = null
+    var readFailure: Exception? = null
 
     override suspend fun show(uid: String, location: Location, availableUntil: Long): Result<Unit> {
       gate?.await()
       shown += Shown(uid, location, availableUntil)
-      showFailure?.let {
-        return Result.failure(it)
-      }
-      own.value = ExplorerPresence(uid, location, availableUntil, updatedAt = 0)
-      return Result.success(Unit)
+      return fake.show(uid, location, availableUntil)
     }
 
     override suspend fun hide(uid: String): Result<Unit> {
       hidden += uid
-      hideFailure?.let {
-        return Result.failure(it)
-      }
-      own.value = null
-      return Result.success(Unit)
+      return fake.hide(uid)
     }
 
-    override fun observeOwn(uid: String): Flow<ExplorerPresence?> = flow {
+    override fun observeOwn(uid: String) = flow {
       readFailure?.let { throw it }
-      emitAll(own)
+      emitAll(fake.observeOwn(uid))
     }
-
-    override fun observeNearby(bounds: GeoBounds, now: Long): Flow<List<ExplorerPresence>> =
-        emptyFlow()
   }
 
   private companion object {
