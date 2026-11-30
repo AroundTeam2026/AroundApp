@@ -1,0 +1,106 @@
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+package com.github.aroundteam2026.aroundapp.ui.chat
+
+import android.content.Context
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.aroundteam2026.aroundapp.R
+import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.GraphicsMode
+
+/** A chat message and the avatar beside the other person's messages. */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class ChatBubbleTest {
+  @get:Rule val compose = createComposeRule()
+
+  private val context = ApplicationProvider.getApplicationContext<Context>()
+
+  private fun showBubble(mine: Boolean, pending: Boolean = false) {
+    compose.setContent {
+      AroundAppTheme {
+        ChatBubble(
+            text = TEXT,
+            time = TIME,
+            mine = mine,
+            pending = pending,
+            avatar = { avatar(name = "Lena M.", picture = null) },
+        )
+      }
+    }
+  }
+
+  @Composable
+  private fun avatar(name: String?, picture: ImageBitmap?) =
+      ChatAvatar(name, picture, CHAT_BUBBLE_AVATAR_SIZE, AroundTextStyles.Label)
+
+  @Test
+  fun theirMessage_showsTheTextTheTimeAndTheirAvatar() {
+    showBubble(mine = false)
+
+    compose.onNodeWithTag(C.Tag.CHAT_BUBBLE).assertIsDisplayed()
+    compose.onNodeWithText(TEXT).assertIsDisplayed()
+    compose.onNodeWithText(TIME).assertIsDisplayed()
+    compose.onNodeWithTag(C.Tag.CHAT_AVATAR_INITIALS).assertIsDisplayed()
+  }
+
+  @Test
+  fun myMessage_hasNoAvatar() {
+    showBubble(mine = true)
+
+    compose.onNodeWithText(TEXT).assertIsDisplayed()
+    compose.onNodeWithText(TIME).assertIsDisplayed()
+    compose.onNodeWithTag(C.Tag.CHAT_AVATAR_INITIALS).assertDoesNotExist()
+  }
+
+  @Test
+  fun aPendingMessage_saysWaitingToSendInsteadOfTheTime() {
+    showBubble(mine = true, pending = true)
+
+    compose.onNodeWithText(context.getString(R.string.waiting_to_send)).assertIsDisplayed()
+    compose.onNodeWithText(TIME).assertDoesNotExist()
+  }
+
+  @Test
+  fun avatar_showsTheInitialsWithoutAPicture() {
+    compose.setContent { AroundAppTheme { avatar(name = "Lena M.", picture = null) } }
+
+    compose.onNodeWithText("LM", useUnmergedTree = true).assertIsDisplayed()
+  }
+
+  @Test
+  fun avatar_withoutAName_showsAQuestionMark() {
+    compose.setContent { AroundAppTheme { avatar(name = null, picture = null) } }
+
+    compose
+        .onNodeWithText(
+            context.getString(R.string.dashboard_unknown_initials),
+            useUnmergedTree = true,
+        )
+        .assertIsDisplayed()
+  }
+
+  @Test
+  fun avatar_showsThePictureInsteadOfTheInitials() {
+    compose.setContent { AroundAppTheme { avatar(name = "Lena M.", picture = ImageBitmap(2, 2)) } }
+
+    compose.onNodeWithTag(C.Tag.CHAT_AVATAR_PICTURE).assertIsDisplayed()
+    compose.onNodeWithText("LM", useUnmergedTree = true).assertDoesNotExist()
+  }
+
+  private companion object {
+    const val TEXT = "Hi! I saw you're free until 18:00 too."
+    const val TIME = "14:20"
+  }
+}

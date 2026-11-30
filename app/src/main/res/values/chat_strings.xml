@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
+<resources>
+    <!-- The placeholder of the chat's message field -->
+    <string name="chat_message_hint">Message</string>
+    <!-- The send button's description for screen readers -->
+    <string name="chat_send">Send</string>
+    <!-- Replaces the message field once the chat's 24 hours are up -->
+    <string name="chat_closed">This chat has closed</string>
+</resources>
