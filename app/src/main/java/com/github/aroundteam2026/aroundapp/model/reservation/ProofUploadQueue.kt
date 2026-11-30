@@ -38,7 +38,8 @@ interface ProofUploadQueue {
 
   /**
    * The reservations whose photo proof failed for good, each with why: the current ones on
-   * collection, then each change. One whose completion is already approved isn't listed. A
+   * collection, then each change. One whose completion is already approved isn't listed, nor one
+   * that was cancelled or whose sender left its party, since its proof is no longer needed. A
    * reservation leaves once its proof is queued again or [cancel]led, or after about a day.
    */
   val failed: Flow<Map<String, UploadFailure>>
