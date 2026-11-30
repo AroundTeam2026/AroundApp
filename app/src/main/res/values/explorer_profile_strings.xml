@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com> -->
+<resources>
+    <string name="explorer_profile_close">Close</string>
+    <string name="explorer_profile_walk_time">%1$d min walk</string>
+    <string name="explorer_profile_free_until">Free until %1$s</string>
+    <!-- %1$s: the explorer's name, %2$s: the time they are free until -->
+    <string name="explorer_profile_invite">%1$s is up for exploring until %2$s. Start a chat to pick a quest together: the chat stays open for 24 h.</string>
+    <string name="explorer_profile_start_chat">Start chat</string>
+</resources>

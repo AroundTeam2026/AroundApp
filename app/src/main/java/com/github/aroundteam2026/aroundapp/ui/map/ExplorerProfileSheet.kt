@@ -1,0 +1,193 @@
+// Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+package com.github.aroundteam2026.aroundapp.ui.map
+
+import android.text.format.DateFormat
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.github.aroundteam2026.aroundapp.R
+import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
+import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.OfflineHint
+import com.github.aroundteam2026.aroundapp.ui.profile.ProfileAvatar
+import com.github.aroundteam2026.aroundapp.ui.quest.create.WALKING_METERS_PER_MINUTE
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundCorners
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import kotlin.math.ceil
+
+/**
+ * The sheet that shows [explorer] when their pin or card is picked: their picture, name, how far
+ * they are on foot and until when they are free, and a button to start a chat with them.
+ *
+ * Offline, "Start chat" is off, since a chat needs a connection, and the offline hint says so.
+ * Dragging the sheet down, tapping outside it and its close button all call [onDismiss].
+ *
+ * @param pictures Where the explorer's picture is downloaded from.
+ * @param offline Whether the device is offline.
+ * @param onStartChat Called with the explorer's uid.
+ * @param zone The time zone "free until" is shown in.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ExplorerProfileSheet(
+    explorer: NearbyExplorer,
+    pictures: UserPictureRepository,
+    offline: Boolean,
+    onStartChat: (uid: String) -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    zone: ZoneId = ZoneId.systemDefault(),
+) {
+  val colors = MaterialTheme.colorScheme
+  ModalBottomSheet(
+      onDismissRequest = onDismiss,
+      modifier = modifier.testTag(C.Tag.EXPLORER_PROFILE_SHEET),
+      sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+      shape = AroundCorners.BottomSheet,
+      containerColor = colors.surface,
+  ) {
+    ExplorerProfileContent(explorer, pictures, offline, onStartChat, onDismiss, zone)
+  }
+}
+
+/** What the sheet holds: the explorer, how to reach them, and "Start chat". */
+@Composable
+internal fun ExplorerProfileContent(
+    explorer: NearbyExplorer,
+    pictures: UserPictureRepository,
+    offline: Boolean,
+    onStartChat: (uid: String) -> Unit,
+    onDismiss: () -> Unit,
+    zone: ZoneId,
+) {
+  val colors = MaterialTheme.colorScheme
+  Column(
+      Modifier.fillMaxWidth()
+          .padding(horizontal = AroundSpacing.CardPadding)
+          .padding(bottom = AroundSpacing.ExtraLarge),
+      horizontalAlignment = Alignment.CenterHorizontally,
+      verticalArrangement = Arrangement.spacedBy(AroundSpacing.Medium),
+  ) {
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+      RoundButton(
+          R.drawable.ic_close,
+          R.string.explorer_profile_close,
+          CLOSE_SIZE,
+          CLOSE_SIZE,
+          Modifier.testTag(C.Tag.EXPLORER_PROFILE_CLOSE),
+          onClick = onDismiss,
+      )
+    }
+    ProfileAvatar(explorer.pictureUrl, null, pictures, Modifier.size(PICTURE_SIZE))
+    Text(explorer.name, style = AroundTextStyles.SheetTitle, color = colors.onSurface)
+    val freeUntil = freeUntilText(explorer.availableUntil, zone)
+    Row(horizontalArrangement = Arrangement.spacedBy(AroundSpacing.SegmentGap)) {
+      explorer.distanceMeters?.let {
+        Tag(
+            stringResource(R.string.explorer_profile_walk_time, walkMinutes(it)),
+            C.Tag.EXPLORER_PROFILE_WALK_TIME,
+            filled = true,
+        )
+      }
+      Tag(
+          stringResource(R.string.explorer_profile_free_until, freeUntil),
+          C.Tag.EXPLORER_PROFILE_FREE_UNTIL,
+          filled = false,
+      )
+    }
+    Text(
+        stringResource(R.string.explorer_profile_invite, explorer.name, freeUntil),
+        style = AroundTextStyles.BodyMedium,
+        color = colors.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+    )
+    if (offline) OfflineHint()
+    Button(
+        onClick = { onStartChat(explorer.uid) },
+        enabled = !offline,
+        modifier =
+            Modifier.fillMaxWidth()
+                .heightIn(min = BUTTON_MIN_HEIGHT)
+                .testTag(C.Tag.EXPLORER_PROFILE_START_CHAT),
+        shape = CircleShape,
+    ) {
+      Icon(painterResource(R.drawable.ic_chat), null, Modifier.size(ICON_SIZE))
+      Text(
+          stringResource(R.string.explorer_profile_start_chat),
+          Modifier.padding(start = AroundSpacing.Small),
+          style = AroundTextStyles.Button,
+      )
+    }
+  }
+}
+
+/** One of the chips under the name: filled for the walking time, outlined for "free until". */
+@Composable
+private fun Tag(text: String, tag: String, filled: Boolean) {
+  val colors = MaterialTheme.colorScheme
+  Surface(
+      Modifier.testTag(tag),
+      shape = CircleShape,
+      color = if (filled) colors.tertiary else colors.surface,
+      contentColor = if (filled) colors.onTertiary else colors.onSurface,
+      border = if (filled) null else BorderStroke(1.dp, colors.outline),
+  ) {
+    Text(
+        text,
+        Modifier.padding(
+            horizontal = AroundSpacing.CompactGap,
+            vertical = AroundSpacing.ExtraSmall,
+        ),
+        style = AroundTextStyles.Badge,
+    )
+  }
+}
+
+/** About how many minutes it takes to walk [meters], never less than one. */
+private fun walkMinutes(meters: Double): Int =
+    ceil(meters / WALKING_METERS_PER_MINUTE).toInt().coerceAtLeast(1)
+
+/** [epochMillis] as a time of day in [zone], 24-hour or 12-hour as the phone is set. */
+@Composable
+private fun freeUntilText(epochMillis: Long, zone: ZoneId): String {
+  val locale = LocalConfiguration.current.locales[0]
+  val skeleton = if (DateFormat.is24HourFormat(LocalContext.current)) "Hm" else "hm"
+  val pattern = DateFormat.getBestDateTimePattern(locale, skeleton)
+  return DateTimeFormatter.ofPattern(pattern, locale)
+      .withZone(zone)
+      .format(Instant.ofEpochMilli(epochMillis))
+}
+
+private val PICTURE_SIZE = 96.dp
+private val CLOSE_SIZE = 36.dp
+private val ICON_SIZE = 24.dp
+private val BUTTON_MIN_HEIGHT = 52.dp
