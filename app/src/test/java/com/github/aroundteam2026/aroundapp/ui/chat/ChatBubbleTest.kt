@@ -35,14 +35,14 @@ class ChatBubbleTest {
             time = TIME,
             mine = mine,
             pending = pending,
-            avatar = { avatar(name = "Lena M.", picture = null) },
+            avatar = { TestAvatar(name = "Lena M.", picture = null) },
         )
       }
     }
   }
 
   @Composable
-  private fun avatar(name: String?, picture: ImageBitmap?) =
+  private fun TestAvatar(name: String?, picture: ImageBitmap?) =
       ChatAvatar(name, picture, CHAT_BUBBLE_AVATAR_SIZE, AroundTextStyles.Label)
 
   @Test
@@ -74,14 +74,14 @@ class ChatBubbleTest {
 
   @Test
   fun avatar_showsTheInitialsWithoutAPicture() {
-    compose.setContent { AroundAppTheme { avatar(name = "Lena M.", picture = null) } }
+    compose.setContent { AroundAppTheme { TestAvatar(name = "Lena M.", picture = null) } }
 
     compose.onNodeWithText("LM", useUnmergedTree = true).assertIsDisplayed()
   }
 
   @Test
   fun avatar_withoutAName_showsAQuestionMark() {
-    compose.setContent { AroundAppTheme { avatar(name = null, picture = null) } }
+    compose.setContent { AroundAppTheme { TestAvatar(name = null, picture = null) } }
 
     compose
         .onNodeWithText(
@@ -93,7 +93,9 @@ class ChatBubbleTest {
 
   @Test
   fun avatar_showsThePictureInsteadOfTheInitials() {
-    compose.setContent { AroundAppTheme { avatar(name = "Lena M.", picture = ImageBitmap(2, 2)) } }
+    compose.setContent {
+      AroundAppTheme { TestAvatar(name = "Lena M.", picture = ImageBitmap(2, 2)) }
+    }
 
     compose.onNodeWithTag(C.Tag.CHAT_AVATAR_PICTURE).assertIsDisplayed()
     compose.onNodeWithText("LM", useUnmergedTree = true).assertDoesNotExist()
