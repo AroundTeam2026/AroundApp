@@ -16,6 +16,12 @@ import androidx.work.await
 import androidx.work.testing.SynchronousExecutor
 import androidx.work.testing.WorkManagerTestInitHelper
 import androidx.work.workDataOf
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.EXPLORER_UID
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.OTHER_RESERVATION_ID
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.PHOTO
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.RESERVATION_ID
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.RETAKE
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.VENUE_ID
 import com.github.aroundteam2026.aroundapp.worker.ProofUploadWorker
 import io.mockk.every
 import io.mockk.mockk
@@ -483,16 +489,10 @@ class ProofUploadQueueWorkManagerTest {
       }
 
   private companion object {
-    const val RESERVATION_ID = "reservation-1"
-    const val OTHER_RESERVATION_ID = "reservation-2"
-    const val VENUE_ID = "cafe"
-    const val EXPLORER_UID = "yusuf"
     const val GONE = "gone"
     const val UNAVAILABLE = "WorkManager unavailable"
     const val CANCELLED = "screen closed"
     const val LOCATION = "gs://proofs/reservation-1.jpg"
     const val TIMEOUT_MS = 5_000L
-    val PHOTO = File("/data/user/0/app/files/proofs/proof-1.jpg")
-    val RETAKE = File("/data/user/0/app/files/proofs/proof-2.jpg")
   }
 }

@@ -7,6 +7,7 @@ import androidx.lifecycle.viewmodel.MutableCreationExtras
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.work.testing.WorkManagerTestInitHelper
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.RESERVATION_ID
 import com.google.firebase.FirebaseApp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -44,7 +45,7 @@ class CompletionViewModelFactoryTest {
   @Test
   fun itBuildsAFormThatStartsLoading() {
     val viewModel =
-        CompletionViewModel.factory("reservation-1", "explorer")
+        CompletionViewModel.factory(RESERVATION_ID, "explorer")
             .create(
                 CompletionViewModel::class.java,
                 MutableCreationExtras().apply { set(APPLICATION_KEY, app) },

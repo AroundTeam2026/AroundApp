@@ -1,6 +1,7 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.worker
 
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.RESERVATION_ID
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -36,7 +37,6 @@ class ProofUploadWorkerUnitTest {
   }
 
   private companion object {
-    const val RESERVATION_ID = "reservation-1"
     const val EMPTY = ""
   }
 }

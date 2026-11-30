@@ -20,6 +20,8 @@ import com.github.aroundteam2026.aroundapp.model.reservation.FakeProofUploadQueu
 import com.github.aroundteam2026.aroundapp.model.reservation.FakeReservationRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.Proof
 import com.github.aroundteam2026.aroundapp.model.reservation.Reservation
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.OTHER_RESERVATION_ID
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.RESERVATION_ID
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationStatus
 import com.github.aroundteam2026.aroundapp.model.reservation.UploadFailure
@@ -263,7 +265,7 @@ class OverviewViewModelTest {
   @Test
   fun aPartyWithNoKnownSizeCountsJustTheExplorer() {
     val reservation =
-        newPendingReservation("fox", CAFE, TEST_EXPLORER_NAME, START).copy(id = "reservation-1")
+        newPendingReservation("fox", CAFE, TEST_EXPLORER_NAME, START).copy(id = RESERVATION_ID)
     val quest = testQuest(id = "fox", venueId = CAFE)
 
     val rows =
@@ -350,8 +352,8 @@ class OverviewViewModelTest {
   @Test
   fun aTieOnTheSlotAndCreationGoesToTheSmallestId() {
     val tied = newPendingReservation("fox", CAFE, TEST_EXPLORER_NAME, START)
-    val first = tied.copy(id = "reservation-1")
-    val second = tied.copy(id = "reservation-2")
+    val first = tied.copy(id = RESERVATION_ID)
+    val second = tied.copy(id = OTHER_RESERVATION_ID)
 
     // Given in reverse, so only the tie-break on the id puts them in order.
     assertEquals(listOf(first, second), activeReservations(listOf(second, first)))

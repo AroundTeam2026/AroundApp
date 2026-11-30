@@ -10,7 +10,9 @@ import com.github.aroundteam2026.aroundapp.model.notification.FakeNotificationTo
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationTokenRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.FakeProofUploadQueue
 import com.github.aroundteam2026.aroundapp.model.reservation.ProofUploadQueue
-import java.io.File
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.PHOTO
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.RESERVATION_ID
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.VENUE_ID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -195,10 +197,7 @@ class ProfileViewModelTest {
 
   private companion object {
     const val EXPLORER_UID = "explorer"
-    const val RESERVATION_ID = "reservation-1"
-    const val VENUE_ID = "cafe"
     const val UNAVAILABLE = "WorkManager unavailable"
     const val OTHER_PHONE_ID = "other-phone"
-    val PHOTO = File("/data/user/0/app/files/proofs/proof-1.jpg")
   }
 }
