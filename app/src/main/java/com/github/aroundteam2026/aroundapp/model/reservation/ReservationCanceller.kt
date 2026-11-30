@@ -1,11 +1,8 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
-package com.github.aroundteam2026.aroundapp.ui.quest
+package com.github.aroundteam2026.aroundapp.model.reservation
 
 import android.util.Log
 import com.github.aroundteam2026.aroundapp.model.party.PartyRepository
-import com.github.aroundteam2026.aroundapp.model.reservation.ProofUploadQueue
-import com.github.aroundteam2026.aroundapp.model.reservation.ReservationRepository
-import com.github.aroundteam2026.aroundapp.model.reservation.ReservationStatus
 
 /**
  * Cancels a reservation for the explorer, as both the Quests tab and the venue's page do: its
