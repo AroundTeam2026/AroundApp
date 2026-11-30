@@ -138,6 +138,11 @@ class ProofUploadWorker(
    * Whether [reservationId] still needs [explorerUid]'s proof: it is still
    * [ReservationStatus.APPROVED] and [explorerUid] is still joined in its party.
    *
+   * The status is read from the server, but the membership may come from the listener's cache. If
+   * [explorerUid] withdrew on another device, this may still answer true, and the proof is uploaded
+   * for the venue to review. That needs the same account on two devices with an upload pending, so
+   * it's left as is.
+   *
    * @return the answer, or the failure of either read.
    */
   private suspend fun isStillNeeded(

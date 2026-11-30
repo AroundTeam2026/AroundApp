@@ -272,11 +272,20 @@ class ProofUploadWorkerTest {
   }
 
   @Test
-  fun invalidReservationId_stopsWithoutUploading() = runBlocking {
-    val result = worker(input = input(reservationId = "nested/$RESERVATION_ID")).doWork()
+  fun uploadRejectingItsInput_stopsWithoutRetrying() = runBlocking {
+    photos.forcedFailure = IllegalArgumentException("too large")
+
+    assertEquals(failure(ERROR_INVALID), worker().doWork())
+    assertTrue(photos.uploads.isEmpty())
+  }
+
+  @Test
+  fun unknownReservation_stopsAsInvalidAndKeepsTheCopy() = runBlocking {
+    val result = worker(input = input(reservationId = "unknown")).doWork()
 
     assertEquals(failure(ERROR_INVALID), result)
     assertTrue(photos.uploads.isEmpty())
+    assertTrue(discarded.isEmpty())
   }
 
   @Test
