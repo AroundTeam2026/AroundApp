@@ -5,6 +5,9 @@ import android.content.Context
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
@@ -47,7 +50,13 @@ class NearbyQuestOverlayTest {
 
   private var closed = 0
 
-  /** Shows the overlay with [QUEST_COUNT] quests, enough for the list to scroll pulled up. */
+  /** How far under the top the pulled-up sheet stops; a test may change it while it is shown. */
+  private var pulledUpTop by mutableStateOf(PULLED_UP_TOP)
+
+  /**
+   * Shows the overlay with [QUEST_COUNT] quests, enough for the list to scroll pulled up, stopping
+   * [pulledUpTop] under the top.
+   */
   private fun show(restoration: StateRestorationTester? = null) {
     val content: @Composable () -> Unit = {
       Box(Modifier.testTag(AREA).fillMaxSize()) {
@@ -59,6 +68,7 @@ class NearbyQuestOverlayTest {
             onClose = { closed++ },
             filters = NearbyFilters(),
             onFiltersChange = {},
+            pulledUpTop = pulledUpTop,
         )
       }
     }
@@ -94,18 +104,76 @@ class NearbyQuestOverlayTest {
     node(C.Tag.NEARBY_SCRIM).assertIsDisplayed()
   }
 
+  // The map passes a lower stop when its banners reach further down than Figma's
+  @Test
+  fun aLowerStopIsWhereThePulledUpSheetStops() {
+    pulledUpTop = LOWER_STOP
+    show()
+
+    pullUp()
+
+    assertDpEquals("top", LOWER_STOP, top(C.Tag.NEARBY_OVERLAY))
+  }
+
+  // As when a banner shows up on the map while the sheet is pulled up
+  @Test
+  fun aStopThatMovesWhilePulledUpTakesTheSheetWithIt() {
+    show()
+    pullUp()
+
+    pulledUpTop = LOWER_STOP
+    composeTestRule.waitForIdle()
+
+    assertDpEquals("top", LOWER_STOP, top(C.Tag.NEARBY_OVERLAY))
+  }
+
+  // Its travel must end at the lower stop too, or the first part of a drag down wouldn't move it
+  @Test
+  fun aDragDownFromALowerStopMovesTheSheetRightAway() {
+    pulledUpTop = LOWER_STOP
+    show()
+    pullUp()
+
+    node(C.Tag.NEARBY_GRABBER).performTouchInput {
+      down(center)
+      repeat(STEPS) { moveBy(Offset(0f, SHORT_DRAG.toPx() / STEPS)) }
+    }
+    composeTestRule.waitForIdle()
+
+    // Still under the finger; the touch slop takes a few dp of the drag, so half is enough
+    val sheetTop = top(C.Tag.NEARBY_OVERLAY)
+    node(C.Tag.NEARBY_GRABBER).performTouchInput { up() }
+    assertTrue("the sheet went to $sheetTop", sheetTop > LOWER_STOP + SHORT_DRAG / 2)
+  }
+
   @Test
   fun openingTheFiltersPulledUpKeepsTheSheetAtItsStop() {
     show()
     pullUp()
 
+    openFilters()
+
+    assertDpEquals("top", PULLED_UP_TOP, top(C.Tag.NEARBY_OVERLAY))
+  }
+
+  @Test
+  fun openingTheFiltersPulledUpKeepsTheSheetAtALowerStop() {
+    pulledUpTop = LOWER_STOP
+    show()
+    pullUp()
+
+    openFilters()
+
+    assertDpEquals("top", LOWER_STOP, top(C.Tag.NEARBY_OVERLAY))
+  }
+
+  /** Opens the filters, which makes the sheet's content taller. */
+  private fun openFilters() {
     composeTestRule
         .onNodeWithContentDescription(context.getString(R.string.map_nearby_filters))
         .performClick()
     composeTestRule.waitForIdle()
     node(C.Tag.NEARBY_FILTERS).assertIsDisplayed()
-
-    assertDpEquals("top", PULLED_UP_TOP, top(C.Tag.NEARBY_OVERLAY))
   }
 
   // Rounding could leave it a hair above rest, where the invisible dim takes the map's touches
@@ -296,5 +364,7 @@ class NearbyQuestOverlayTest {
     const val STEPS = 10
     /** Faster than the overlay's fling threshold. */
     val FAST_FLING = 1_800.dp
+    /** A stop under two of the map's banners, lower than Figma's [PULLED_UP_TOP]. */
+    val LOWER_STOP = 170.dp
   }
 }
