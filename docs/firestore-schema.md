@@ -190,21 +190,21 @@ Read and written through `DirectChatRepository`: `FakeDirectChatRepository` in u
 
 ### `explorer_presence/{uid}`
 
-An explorer who chose to be seen by other explorers near them (E50, E51), until a time they pick: 1 hour, 2 hours or tonight. Being visible is opt-in, and each explorer has at most one presence, under their uid. Hiding deletes it.
+An explorer who chose to be seen by other explorers near them (E50, E51), until a time they pick: 1 hour, 2 hours or tonight (22:00), never more than 12 hours away, so "tonight" picked before 10:00 is refused. Being visible is opt-in, and each explorer has at most one presence, under their uid. Hiding deletes it.
 
 | Field | Type | Notes |
 |---|---|---|
 | `location` | geopoint | Rounded to 4 decimals (`PRESENCE_LOCATION_DECIMALS`, `roundedForPresence`) before it is stored: about 10 m, close enough to meet up. The exact GPS position is never stored. |
-| `availableUntil` | timestamp | When the explorer stops being visible. Later than `request.time`, and at most 24 hours after it. |
+| `availableUntil` | timestamp | When the explorer stops being visible. Later than `request.time`, and at most 12 hours after it. |
 | `updatedAt` | timestamp | The server's time of the last show (`request.time`). |
 
 No name or picture is copied here: the app reads them from `users/{uid}` with `observeProfiles`, so they never go stale.
 
-**Who can read and write** (the rules come in E50.2, #723):
+**Who can read and write:**
 
 | Path | Read | Write |
 |---|---|---|
-| `explorer_presence/{uid}` | Explorers only: a signed-in user whose `users` document has role `EXPLORER` gets and lists them. Venues can't. | Only the explorer `uid`, with role `EXPLORER`: creates or replaces it with exactly the fields above, and deletes it. |
+| `explorer_presence/{uid}` | Explorers only: a signed-in user whose `users` document has role `EXPLORER` gets and lists them. Venues can't. | Only the explorer `uid`, with role `EXPLORER`: creates or replaces it with exactly the fields above, `updatedAt` the server's time, and deletes it. Venues and other users can't. |
 
 **Expiry:** a TTL policy on `explorer_presence.availableUntil` deletes presences once they end. Firestore can take up to a day to delete one, so the app never trusts that an ended presence is gone: `observeNearby` leaves out explorers no longer available, and the app compares its own `availableUntil` with the time. The policy is set in the Firebase console with E50.3 (#725). It needs `availableUntil` to be a timestamp, as the conventions above say.
 
@@ -252,10 +252,9 @@ Every create and update must match its collection's table above: only the listed
 | `party_codes` | Anyone signed in may get the code their `party_code_lookups` document names; nobody lists them. | Created only in the same batch as the reservation whose `partyCode` it is, with `reservationId` alone. Never updated or deleted. |
 | `party_code_lookups` | Only its user. | Only its user: created with `count` 1 and `windowStart` the server's time, then each update counts one more with any party code, up to 10, or once an hour has passed since `windowStart` starts a new window at 1. No delete. |
 | `completions` | The explorer who submitted it, the party's `JOINED` members and its venue. Anyone signed in may read an id that has no completion, so an answer to an unknown id can report it. | Any `JOINED` member of an `APPROVED` reservation creates the party's, as themselves in `explorerUid`, `PENDING` and without a `rejectReason`, under the reservation's id, repeating the reservation's `venueId`, with the proof its quest's `proofType` asks for. A `JOINED` member of the reservation can replace a `PENDING` or `REJECTED` one with a new proof of the same shape: `PENDING`, without a `rejectReason`, as themselves in `explorerUid`, for the same reservation and venue and the proof its quest asks for; an `APPROVED` one can't be replaced. Apart from that only the venue changes it: a `PENDING` one to `REJECTED`, changing only `status` and `rejectReason`, and a `PENDING` or `REJECTED` one to `APPROVED`, changing only `status` and removing any `rejectReason`. `APPROVED` is final. No delete. |
+| `explorer_presence` | Only signed-in users whose `users` document has role `EXPLORER` get and list them; venues can't, so they never see anyone. | Only the explorer `uid`, with role `EXPLORER`, creates, replaces and deletes their own, with `updatedAt` the server's time and `availableUntil` later than it and at most 12 hours after it. |
 
 `direct_chats` and its `direct_messages` have no rules yet, so everything is denied until E16.2 (#724): see [`direct_chats`](#direct_chatschatid).
-
-`explorer_presence` has no rules yet, so everything is denied until E50.2 (#723): see [`explorer_presence`](#explorer_presenceuid).
 
 Joining a party needs only its reservation's id, and a `JOINED` membership lets the explorer read the reservation. So an explorer who learns the id of someone else's `PENDING` reservation can join that party, though not cancel it: only its creator cancels (#536). Ids are random and only shown to the party and the venue, so this rests on them staying private. A party code leads to its reservation's id, and is much shorter and easier to guess than an id, so each user may look up 10 codes per window of at least an hour, about 10 an hour on average (see [`party_code_lookups`](#party_code_lookupsuid)): with about 887 million codes and a thousand pending parties, one account trying codes finds a party about once in 10 years, though many accounts find one sooner. Anyone given a code can still join its party; an invite check, e.g. when parties get companions, would close that. Any explorer can also read a reservation they know the id of, so its `explorerName`, `status` and `joinedCount` are no more private than the id or the party code that leads to it. Other venues can't.
 
