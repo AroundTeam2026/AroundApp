@@ -1744,7 +1744,20 @@ class FirestoreRulesTest {
     assertDenied(chatOf(explorer, other).set(chatData(explorer, other)), "an open chat's reopening")
     assertDenied(chatOf(explorer, other).delete(), "a delete")
     val closed = closedChatOf(explorer, outsider, timeIn(-1.hours))
-    assertSucceeds(closed.set(chatData(explorer, outsider)))
+    val reopening = chatData(explorer, outsider)
+    signInAs(other)
+    assertDenied(closed.set(reopening), "a non-member's reopening")
+    signInAs(explorer)
+    assertOnlyValidWriteSucceeds(
+        closed,
+        reopening,
+        mapOf(
+            "a client createdAt" to reopening + ("createdAt" to Timestamp.now()),
+            "a closesAt 6 minutes late" to
+                reopening + ("closesAt" to timeIn(CHAT_DURATION + 6.minutes)),
+            "an extra field" to reopening + ("title" to "Hi"),
+        ),
+    )
   }
 
   @Test
@@ -1784,8 +1797,11 @@ class FirestoreRulesTest {
     val closedAt = timeIn(-1.hours)
     val closed = closedChatOf(outsider, explorer, closedAt)
     assertDenied(directMessagesOf(closed).add(messageData(outsider, closedAt)), "a closed chat")
-    val missing = directChats().document(UUID.randomUUID().toString())
-    assertEquals(false, assertSucceeds(missing.get(Source.SERVER)).exists())
+    assertEquals(false, assertSucceeds(chatOf(outsider, other).get(Source.SERVER)).exists())
+    assertDenied(
+        directChats().document(directChatId(explorer.uid, "someone")).get(Source.SERVER),
+        "a missing chat of others",
+    )
 
     signInAs(other)
     assertEquals(listOf(chat.id), assertSucceeds(chatsOf(other).get(Source.SERVER)).map { it.id })

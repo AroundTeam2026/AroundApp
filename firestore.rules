@@ -629,13 +629,16 @@ service cloud.firestore {
           || isNewProof(resource.data, request.resource.data);
     }
 
-    // A chat between two explorers (E16), open for 24 hours. Only its 2 members read it; anyone
-    // signed in may find that a chat doesn't exist yet, which starting one needs. A member starts
+    // A chat between two explorers (E16), open for 24 hours. Only its 2 members read it, and may
+    // find that a chat of theirs doesn't exist yet, which starting one needs. Its id is made of
+    // their uids, so nobody else learns whether two people have a chat. A member starts
     // it with another explorer, and once it closes may only reopen it with new times (see
     // opensChat); its id keeps the same members. Never deleted from the app: a TTL policy on closesAt does it.
     match /direct_chats/{chatId} {
       allow get: if signedIn()
-          && (resource == null || request.auth.uid in resource.data.memberUids);
+          && (resource == null
+              ? request.auth.uid in chatId.split('_')
+              : request.auth.uid in resource.data.memberUids);
       allow list: if signedIn() && request.auth.uid in resource.data.memberUids;
       allow create: if signedIn()
           && opensChat(request.resource.data, chatId)
