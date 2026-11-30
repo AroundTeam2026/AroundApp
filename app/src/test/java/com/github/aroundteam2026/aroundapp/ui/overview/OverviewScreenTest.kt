@@ -30,6 +30,7 @@ import com.github.aroundteam2026.aroundapp.model.quest.Reward
 import com.github.aroundteam2026.aroundapp.model.reservation.FakeCompletionRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.FakeProofUploadQueue
 import com.github.aroundteam2026.aroundapp.model.reservation.FakeReservationRepository
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.RESERVATION_ID
 import com.github.aroundteam2026.aroundapp.model.reservation.UploadFailure
 import com.github.aroundteam2026.aroundapp.model.reservation.newPendingReservation
 import com.github.aroundteam2026.aroundapp.model.testQuest
@@ -104,7 +105,7 @@ class OverviewScreenTest {
             OverviewUiState(),
             OverviewUiState(OverviewStatus.FAILED),
             loaded(),
-            loaded(row(ID)),
+            loaded(row(RESERVATION_ID)),
         )
     var current by mutableStateOf(states.first())
     compose.setContent {
@@ -301,11 +302,11 @@ class OverviewScreenTest {
     compose
         .onNode(
             hasTestTag(C.Tag.OFFLINE_HINT) and
-                hasAnyAncestor(hasTestTag("${C.Tag.OVERVIEW_ROW}_$ID")),
+                hasAnyAncestor(hasTestTag("${C.Tag.OVERVIEW_ROW}_$RESERVATION_ID")),
             useUnmergedTree = true,
         )
         .assertIsDisplayed()
-    buttonOf(C.Tag.CANCEL_RESERVATION, ID).assertIsNotEnabled()
+    buttonOf(C.Tag.CANCEL_RESERVATION, RESERVATION_ID).assertIsNotEnabled()
   }
 
   @Test
@@ -313,7 +314,7 @@ class OverviewScreenTest {
     show(loaded(row(), row(id = "reservation-2")).copy(cancellingIds = setOf("reservation-2")))
 
     buttonOf(C.Tag.CANCEL_RESERVATION, "reservation-2").assertIsNotEnabled()
-    buttonOf(C.Tag.CANCEL_RESERVATION, ID).assertIsEnabled()
+    buttonOf(C.Tag.CANCEL_RESERVATION, RESERVATION_ID).assertIsEnabled()
   }
 
   @Test
@@ -405,7 +406,7 @@ class OverviewScreenTest {
       )
 
   private fun row(
-      id: String = ID,
+      id: String = RESERVATION_ID,
       venueId: String = CAFE,
       questId: String = "fox",
       status: OverviewRowStatus = OverviewRowStatus.WAITING,
@@ -429,7 +430,6 @@ class OverviewScreenTest {
       )
 
   private companion object {
-    const val ID = "reservation-1"
     const val CAFE = "cafe"
     /** 15 January 2027, 08:00 UTC. */
     const val SLOT = 1_800_000_000_000L

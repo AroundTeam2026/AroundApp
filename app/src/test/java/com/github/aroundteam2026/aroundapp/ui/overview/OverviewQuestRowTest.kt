@@ -24,6 +24,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.quest.Reward
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.RESERVATION_ID
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.proof.ProofSender
 import com.github.aroundteam2026.aroundapp.ui.quest.CancelStatus
@@ -65,7 +66,7 @@ class OverviewQuestRowTest {
   /** The card is one clickable, so its parts are only found in the unmerged tree. */
   private fun part(tag: String) =
       compose.onNode(
-          hasTestTag(tag) and hasAnyAncestor(hasTestTag("${C.Tag.OVERVIEW_ROW}_$ID")),
+          hasTestTag(tag) and hasAnyAncestor(hasTestTag("${C.Tag.OVERVIEW_ROW}_$RESERVATION_ID")),
           useUnmergedTree = true,
       )
 
@@ -259,7 +260,7 @@ class OverviewQuestRowTest {
   fun tappingTheCardCallsOnClick() {
     show(row())
 
-    compose.onNodeWithTag("${C.Tag.OVERVIEW_ROW}_$ID").performClick()
+    compose.onNodeWithTag("${C.Tag.OVERVIEW_ROW}_$RESERVATION_ID").performClick()
 
     assertEquals(1, clicks)
   }
@@ -269,7 +270,7 @@ class OverviewQuestRowTest {
     show(row())
 
     compose
-        .onNodeWithTag("${C.Tag.OVERVIEW_ROW}_$ID")
+        .onNodeWithTag("${C.Tag.OVERVIEW_ROW}_$RESERVATION_ID")
         .assert(
             SemanticsMatcher("opens Café Lumen") {
               it.config.getOrNull(SemanticsActions.OnClick)?.label == "Open Café Lumen"
@@ -406,7 +407,7 @@ class OverviewQuestRowTest {
       slotStart: Long = SLOT,
   ) =
       OverviewRow(
-          reservationId = ID,
+          reservationId = RESERVATION_ID,
           questId = "fox",
           venueId = "cafe",
           questTitle = "Find the hidden fox",
@@ -420,7 +421,6 @@ class OverviewQuestRowTest {
       )
 
   private companion object {
-    const val ID = "reservation-1"
     /** 15 January 2027, 08:00 UTC. */
     const val SLOT = 1_800_000_000_000L
     const val DAY = 86_400_000L
