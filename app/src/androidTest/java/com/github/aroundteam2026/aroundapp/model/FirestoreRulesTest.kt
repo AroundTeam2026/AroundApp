@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.github.aroundteam2026.aroundapp.model.party.MAX_PARTY_CODE_LOOKUPS
 import com.github.aroundteam2026.aroundapp.model.party.MAX_PARTY_SIZE
+import com.github.aroundteam2026.aroundapp.model.presence.MAX_PRESENCE_HOURS
 import com.github.aroundteam2026.aroundapp.model.user.Role
 import com.github.aroundteam2026.aroundapp.testing.FirebaseEmulator
 import com.github.aroundteam2026.aroundapp.testing.writeBypassingRules
@@ -1709,7 +1710,7 @@ class FirestoreRulesTest {
         presence(alice)
             .update(
                 "availableUntil",
-                hoursFromNow(SHOWN_FOR_HOURS + 1),
+                minutesFromNow((SHOWN_FOR_HOURS + 1) * MINUTES_PER_HOUR),
                 "updatedAt",
                 FieldValue.serverTimestamp(),
             )
@@ -1723,12 +1724,13 @@ class FirestoreRulesTest {
   fun nobodyWritesAnotherExplorersPresence() {
     val alice = newUser(Role.EXPLORER)
     assertSucceeds(presence(alice).set(presenceData()))
-    // Carol only gives a uid with no presence yet, so she needs no role
-    val carol = newUser()
-    // Sign in as a third explorer, so only the owner check can deny these writes
+    // Sign in as another explorer, so only the owner check can deny these writes
     newUser(Role.EXPLORER)
 
-    assertDenied(presence(carol).set(presenceData()), "another explorer's create")
+    assertDenied(
+        presences().document(UUID.randomUUID().toString()).set(presenceData()),
+        "another explorer's create",
+    )
     assertDenied(presence(alice).set(presenceData()), "another explorer's update")
     assertDenied(presence(alice).delete(), "another explorer's delete")
     signOut()
@@ -1770,6 +1772,22 @@ class FirestoreRulesTest {
   }
 
   @Test
+  fun onlyItsExplorerGetsAnEndedPresence() {
+    val alice = newUser(Role.EXPLORER)
+    assertSucceeds(presence(alice).set(presenceData()))
+    // The rules refuse writing an ended presence; one is left until the TTL policy deletes it
+    writeBypassingRules(
+        "explorer_presence/${alice.uid}",
+        mapOf("availableUntil" to minutesAgo(1)),
+        db.app.options.projectId!!,
+    )
+
+    assertSucceeds(presence(alice).get(Source.SERVER))
+    newUser(Role.EXPLORER)
+    assertDenied(presence(alice).get(Source.SERVER), "another explorer's get")
+  }
+
+  @Test
   fun presenceMustFollowTheSchema() {
     val alice = newUser(Role.EXPLORER)
     val valid = presenceData()
@@ -1784,13 +1802,19 @@ class FirestoreRulesTest {
             "an availableUntil that is not a timestamp" to valid + ("availableUntil" to 42),
             "an availableUntil in the past" to valid + ("availableUntil" to minutesAgo(1)),
             "an availableUntil over the limit ahead" to
-                valid + ("availableUntil" to hoursFromNow(MAX_PRESENCE_HOURS + 1)),
+                valid +
+                    ("availableUntil" to
+                        minutesFromNow((MAX_PRESENCE_HOURS + 1) * MINUTES_PER_HOUR)),
             "a client updatedAt" to valid + ("updatedAt" to Timestamp.now()),
         )
 
     // The first call ends by creating the presence, so in the second every write replaces it
     assertOnlyValidWriteSucceeds(presence(alice), valid, invalid)
     assertOnlyValidWriteSucceeds(presence(alice), valid, invalid)
+    // A minute under the limit, leaving room for this device's clock to be a little ahead
+    assertSucceeds(
+        presence(alice).set(presenceData(minutesFromNow(MAX_PRESENCE_HOURS * MINUTES_PER_HOUR - 1)))
+    )
   }
 
   // ---- helpers ----
@@ -2112,19 +2136,20 @@ class FirestoreRulesTest {
   private fun newPartyCode() =
       List(PARTY_CODE_LENGTH) { PARTY_CODE_ALPHABET.random() }.joinToString("")
 
-  /** A time [minutes] before now, by this device's clock. */
-  private fun minutesAgo(minutes: Int) = Timestamp(Timestamp.now().seconds - minutes * 60L, 0)
+  /** A time [minutes] after now, by this device's clock. */
+  private fun minutesFromNow(minutes: Int) = Timestamp(Timestamp.now().seconds + minutes * 60L, 0)
 
-  /** A time [hours] after now, by this device's clock. */
-  private fun hoursFromNow(hours: Int) =
-      Timestamp(Timestamp.now().seconds + hours * SECONDS_PER_HOUR, 0)
+  /** A time [minutes] before now, by this device's clock. */
+  private fun minutesAgo(minutes: Int) = minutesFromNow(-minutes)
 
   private fun presences() = db.collection("explorer_presence")
 
   private fun presence(user: TestUser) = presences().document(user.uid)
 
   /** A valid presence, shown from the server's time until [availableUntil]. */
-  private fun presenceData(availableUntil: Timestamp = hoursFromNow(SHOWN_FOR_HOURS)) =
+  private fun presenceData(
+      availableUntil: Timestamp = minutesFromNow(SHOWN_FOR_HOURS * MINUTES_PER_HOUR)
+  ) =
       mapOf(
           "location" to PRESENCE_LOCATION,
           "availableUntil" to availableUntil,
@@ -2185,10 +2210,6 @@ class FirestoreRulesTest {
     const val PARTY_CODE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
     const val PARTY_CODE_LENGTH = 6
     const val MINUTES_PER_HOUR = 60
-    const val SECONDS_PER_HOUR = 3600L
-
-    /** How far ahead the rules let an explorer's availableUntil be. */
-    const val MAX_PRESENCE_HOURS = 12
     /** How long a valid presence in these tests stays visible. */
     const val SHOWN_FOR_HOURS = 1
     val PRESENCE_LOCATION = GeoPoint(46.5191, 6.5668)
