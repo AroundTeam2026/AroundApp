@@ -10,6 +10,7 @@ import com.github.aroundteam2026.aroundapp.model.party.FakePartyRepository
 import com.github.aroundteam2026.aroundapp.model.quest.FakeQuestRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.FakeCompletionRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.FakeReservationRepository
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.VENUE_ID
 import com.github.aroundteam2026.aroundapp.model.reservation.newPendingReservation
 import com.github.aroundteam2026.aroundapp.model.testQuest
 import com.github.aroundteam2026.aroundapp.model.testVenue
@@ -182,7 +183,6 @@ class VenueDashboardPicturesTest {
   }
 
   private companion object {
-    const val VENUE_ID = "cafe"
     const val PICTURE = "gs://bucket/user-pictures/explorer/1"
     val BYTES = byteArrayOf(1)
   }

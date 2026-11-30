@@ -25,6 +25,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.quest.Reward
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.RESERVATION_ID
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.VENUE_ID
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.proof.ProofSender
 import com.github.aroundteam2026.aroundapp.ui.quest.CancelStatus
@@ -409,7 +410,7 @@ class OverviewQuestRowTest {
       OverviewRow(
           reservationId = RESERVATION_ID,
           questId = "fox",
-          venueId = "cafe",
+          venueId = VENUE_ID,
           questTitle = "Find the hidden fox",
           reward = reward,
           venueName = "Café Lumen",

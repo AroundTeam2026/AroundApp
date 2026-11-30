@@ -13,6 +13,8 @@ import com.github.aroundteam2026.aroundapp.model.reservation.FakeCompletionRepos
 import com.github.aroundteam2026.aroundapp.model.reservation.FakeProofPhotoRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.FakeReservationRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.Proof
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.EXPLORER_UID
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.VENUE_ID
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationStatus
 import com.github.aroundteam2026.aroundapp.model.reservation.completionId
 import com.github.aroundteam2026.aroundapp.model.reservation.newPendingReservation
@@ -98,10 +100,8 @@ class ReviewProofOnFakes {
   }
 
   companion object {
-    const val VENUE_ID = "cafe"
     const val QUEST_ID = "fox"
     const val QUEST_TITLE = "Find the hidden fox"
-    const val EXPLORER_UID = "yusuf"
     const val EXPLORER_NAME = "Yusuf S."
     const val ANSWER = "Mochi, the orange one"
   }

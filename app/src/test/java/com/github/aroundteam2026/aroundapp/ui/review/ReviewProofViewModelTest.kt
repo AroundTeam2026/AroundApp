@@ -22,6 +22,8 @@ import com.github.aroundteam2026.aroundapp.model.reservation.MAX_REJECT_REASON_L
 import com.github.aroundteam2026.aroundapp.model.reservation.Proof
 import com.github.aroundteam2026.aroundapp.model.reservation.ProofPhotoRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.Reservation
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.EXPLORER_UID
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.VENUE_ID
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationStatus
 import com.github.aroundteam2026.aroundapp.model.reservation.completionId
@@ -774,8 +776,6 @@ class ReviewProofViewModelTest {
   }
 
   private companion object {
-    const val VENUE_ID = "cafe"
-    const val EXPLORER_UID = "yusuf"
     const val RESERVATION_ID_UNKNOWN = "gone"
     const val NOW = 1_800_000_000_000L
     const val SENT_AT = NOW + 60_000L
