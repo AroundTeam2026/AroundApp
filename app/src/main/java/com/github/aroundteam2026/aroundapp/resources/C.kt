@@ -193,6 +193,13 @@ object C {
     /** Followed by `_` and the quest's id, e.g. `nearby_quest_q1`: its card, pin and accept. */
     const val NEARBY_QUEST = "nearby_quest"
     const val NEARBY_AVATAR = "nearby_avatar"
+    // Quests / Explorers mode of the map
+    const val MAP_MODE_SWITCH = "map_mode_switch"
+    const val MAP_MODE_QUESTS = "map_mode_quests"
+    const val MAP_MODE_EXPLORERS = "map_mode_explorers"
+    const val EXPLORER_PIN = "explorer_pin"
+    const val EXPLORER_PIN_PICTURE = "explorer_pin_picture"
+    const val EXPLORERS_EMPTY = "explorers_empty"
     // Explorer profile sheet
     const val EXPLORER_PROFILE_SHEET = "explorer_profile_sheet"
     const val EXPLORER_PROFILE_CLOSE = "explorer_profile_close"

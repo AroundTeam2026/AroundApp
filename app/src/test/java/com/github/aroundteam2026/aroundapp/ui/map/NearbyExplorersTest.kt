@@ -43,6 +43,15 @@ class NearbyExplorersTest {
   }
 
   @Test
+  fun placesEachExplorerWhereTheirPresenceIs() {
+    val there = presence("near", 100.0)
+
+    val rows = listed(listOf(there), mapOf("near" to explorer("near")))
+
+    assertEquals(there.location, rows.single().location)
+  }
+
+  @Test
   fun leavesOutTheUserThemself() {
     val rows =
         listed(
