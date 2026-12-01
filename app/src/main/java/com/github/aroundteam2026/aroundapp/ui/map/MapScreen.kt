@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntSize
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.resources.C
@@ -91,6 +92,11 @@ fun MapScreen(
     }
   }
   RequestLocationPermission(viewModel::onLocationPermissionResult)
+  // Rewards that expired while the phone slept are dropped as soon as the map is back
+  LifecycleResumeEffect(viewModel) {
+    viewModel.onResume()
+    onPauseOrDispose {}
+  }
   val turnOnLocation = rememberTurnOnLocation(viewModel::onLocationPermissionResult)
   // Unlike the context's, these follow configuration changes
   val resources = LocalResources.current

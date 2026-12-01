@@ -25,6 +25,9 @@ import com.github.aroundteam2026.aroundapp.model.common.boundsWithin
 import com.github.aroundteam2026.aroundapp.model.connectivity.FakeConnectivityRepository
 import com.github.aroundteam2026.aroundapp.model.location.FakeLocationRepository
 import com.github.aroundteam2026.aroundapp.model.quest.FakeQuestRepository
+import com.github.aroundteam2026.aroundapp.model.rewardExpiringAt
+import com.github.aroundteam2026.aroundapp.model.testQuest
+import com.github.aroundteam2026.aroundapp.model.testVenue
 import com.github.aroundteam2026.aroundapp.model.venue.FakeVenueRepository
 import com.github.aroundteam2026.aroundapp.ui.map.MapViewModel.Companion.NEARBY_RADIUS_METERS
 import com.github.aroundteam2026.aroundapp.ui.navigation.AroundApp
@@ -53,12 +56,15 @@ class MapScreenTest {
   private val state
     get() = viewModel.uiState.value
 
-  /** Shows the screen; the permission dialog, if asked for, answers with [answer]. */
-  private fun show(answer: Map<String, Boolean>? = null): PermissionDialog {
+  /** Shows the screen of [model]; the permission dialog, if asked for, answers with [answer]. */
+  private fun show(
+      answer: Map<String, Boolean>? = null,
+      model: MapViewModel = viewModel,
+  ): PermissionDialog {
     val dialog = PermissionDialog(answer)
     composeTestRule.setContent {
       CompositionLocalProvider(LocalActivityResultRegistryOwner provides dialog) {
-        MapScreen(viewModel, onFocusQuest = { _, _ -> }, onOpenQuest = { _, _ -> })
+        MapScreen(model, onFocusQuest = { _, _ -> }, onOpenQuest = { _, _ -> })
       }
     }
     composeTestRule.waitForIdle()
@@ -190,6 +196,29 @@ class MapScreenTest {
     assertEquals(1, dialog.requests.size)
     assertFalse(state.showsUserLocation)
     assertEquals(0, repository.calls)
+  }
+
+  @Test
+  fun aRewardThatExpiredWhileThePhoneSleptIsDroppedWhenTheAppResumes() {
+    // Robolectric's main looper doesn't run a delay until its own clock advances, so moving this
+    // clock alone is the phone waking from deep sleep after the reward ended
+    var now = 0L
+    val quest = testQuest(reward = rewardExpiringAt(60_000))
+    val model =
+        MapViewModel(
+            repository,
+            FakeQuestRepository(initialQuests = listOf(quest)),
+            FakeVenueRepository(listOf(testVenue())),
+            FakeConnectivityRepository(),
+            clock = { now },
+        )
+    show(model = model)
+    assertEquals(listOf(quest.id), model.uiState.value.nearby.map { it.questId })
+
+    now = 120_000
+    leaveAndReturnToTheApp()
+
+    assertEquals(emptyList<NearbyQuest>(), model.uiState.value.nearby)
   }
 
   @Test

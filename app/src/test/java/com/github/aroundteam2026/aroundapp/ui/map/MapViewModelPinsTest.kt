@@ -40,8 +40,10 @@ import org.junit.Test
 class MapViewModelPinsTest {
 
   private val dispatcher = StandardTestDispatcher()
-  /** The test's clock: [START] plus the virtual time the test has advanced. */
-  private val clock = { START + dispatcher.scheduler.currentTime }
+  /** How long the phone slept: the clock moved on that much more, but no `delay` noticed. */
+  private var slept = 0L
+  /** The test's clock: [START] plus the virtual time the test has advanced, and [slept]. */
+  private val clock = { START + dispatcher.scheduler.currentTime + slept }
 
   private val cafeLocation = Location(46.5220, 6.6330)
   private val barLocation = Location(46.5235, 6.6365)
@@ -205,6 +207,21 @@ class MapViewModelPinsTest {
     advanceTimeBy(4_000)
     runCurrent()
     assertEquals(emptySet<String>(), pinIds)
+  }
+
+  @Test
+  fun aRewardThatExpiredWhileThePhoneSleptIsDroppedWhenTheMapResumes() = test {
+    quests.value = listOf(cafeQuest.copy(reward = rewardExpiringAt(START + 60_000)), barQuest)
+    showing()
+    assertEquals(setOf("cafe", "bar"), pinIds)
+
+    // The wait for the expiry doesn't count while the phone sleeps, so only the clock moves on
+    slept = 120_000
+    viewModel.onResume()
+    runCurrent()
+
+    assertEquals(setOf("bar"), pinIds)
+    assertEquals(listOf("bar-1"), state.nearby.map { it.questId })
   }
 
   @Test
