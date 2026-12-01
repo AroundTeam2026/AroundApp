@@ -53,7 +53,7 @@ android {
   defaultConfig {
     applicationId = "com.github.aroundteam2026.aroundapp"
     minSdk = 28
-    targetSdk = 36
+    targetSdk = 37
     versionCode = 6
     versionName = "0.1.4"
 
