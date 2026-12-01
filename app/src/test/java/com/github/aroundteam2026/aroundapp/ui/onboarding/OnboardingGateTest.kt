@@ -130,9 +130,11 @@ class OnboardingGateTest {
   }
 
   @Test
-  fun skipOpensHomeFromAnyPage() {
+  fun skipOpensHomeEvenOnTheLastPage() {
     show()
     compose.onNodeWithTag(C.Tag.ONBOARDING_NEXT).performClick()
+    compose.onNodeWithTag(C.Tag.ONBOARDING_NEXT).performClick()
+    compose.onNodeWithTag(C.Tag.ONBOARDING_GET_STARTED).assertIsDisplayed()
 
     compose.onNodeWithTag(C.Tag.ONBOARDING_SKIP).performClick()
     compose.waitForIdle()
