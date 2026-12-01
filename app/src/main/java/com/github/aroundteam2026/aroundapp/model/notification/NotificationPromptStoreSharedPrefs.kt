@@ -2,8 +2,7 @@
 package com.github.aroundteam2026.aroundapp.model.notification
 
 import android.content.Context
-import android.content.SharedPreferences
-import java.io.IOException
+import com.github.aroundteam2026.aroundapp.model.commitOrThrow
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -25,17 +24,14 @@ class NotificationPromptStoreSharedPrefs(
       withContext(ioDispatcher) { prefs.getBoolean(KEY_ANSWERED, false) }
 
   override suspend fun markAnswered() =
-      withContext(ioDispatcher) { prefs.edit().putBoolean(KEY_ANSWERED, true).commitOrThrow() }
-
-  // Not the KTX edit {}: it drops commit()'s result, which is how a failed write shows. The
-  // pending role's store does the same.
-  private fun SharedPreferences.Editor.commitOrThrow() {
-    if (!commit()) throw IOException("Couldn't record the notification answer")
-  }
+      withContext(ioDispatcher) {
+        prefs.edit().putBoolean(KEY_ANSWERED, true).commitOrThrow(WRITE_FAILED)
+      }
 
   companion object {
     /** The preferences file; tests read it to check what reached the disk. */
     const val PREFS_NAME = "notification_prompt"
     private const val KEY_ANSWERED = "answered"
+    private const val WRITE_FAILED = "Couldn't record the notification answer"
   }
 }
