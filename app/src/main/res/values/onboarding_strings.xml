@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
+<resources>
+    <!-- The first-run pages a new explorer sees once (#743) -->
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_get_started">Get started</string>
+    <string name="onboarding_page_position">Page %1$d of %2$d</string>
+    <string name="onboarding_quests_title">Find quests around you</string>
+    <string name="onboarding_quests_body">Cafés, bars and restaurants post quests. Find them on the map or in the list of quests nearby.</string>
+    <string name="onboarding_together_title">Go with others</string>
+    <string name="onboarding_together_body">Accept a quest and share its party code with friends, or meet explorers nearby and chat with them.</string>
+    <string name="onboarding_reward_title">Prove it and get your reward</string>
+    <string name="onboarding_reward_body">Send a photo or an answer at the venue. Once the venue approves it, the reward is yours.</string>
+</resources>

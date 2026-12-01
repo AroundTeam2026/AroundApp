@@ -29,10 +29,19 @@ fun ComposeTestRule.createAccount(email: String = "e2e-${UUID.randomUUID()}@arou
   onNodeWithTag(C.Tag.PROFILE_SETUP_NAME).performTextInput("Explorer")
   closeKeyboard()
   onNodeWithTag(C.Tag.PROFILE_SETUP_CONTINUE).performClick()
+  skipOnboarding()
   waitUntil(SETUP_TIMEOUT_MS) {
     onAllNodes(hasTestTag(C.Tag.NAV_BAR)).fetchSemanticsNodes().isNotEmpty()
   }
   onNodeWithTag(C.Tag.NAV_BAR).assertIsDisplayed()
+}
+
+/** Waits for the first-run pages an explorer new to this phone sees before home, and skips them. */
+fun ComposeTestRule.skipOnboarding() {
+  waitUntil(SETUP_TIMEOUT_MS) {
+    onAllNodes(hasTestTag(C.Tag.ONBOARDING_SKIP)).fetchSemanticsNodes().isNotEmpty()
+  }
+  onNodeWithTag(C.Tag.ONBOARDING_SKIP).performClick()
 }
 
 /**
@@ -116,8 +125,14 @@ private fun ComposeTestRule.register(
 
 /** Waits for the screen tagged [landsOn] to replace the auth screen after submitting its form. */
 private fun ComposeTestRule.leaveAuthFor(landsOn: String) {
+  val shown = { tag: String -> onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty() }
+  // An explorer new to this phone sees the first-run pages before home, and only then: if they
+  // ever showed elsewhere, as for a venue, the wait fails instead of skipping them
+  val pagesFirst = landsOn == C.Tag.NAV_BAR
   // Signing up or in reads or writes the profile, which is slow on a cold emulator
-  waitUntil(SETUP_TIMEOUT_MS) { onAllNodes(hasTestTag(landsOn)).fetchSemanticsNodes().isNotEmpty() }
+  waitUntil(SETUP_TIMEOUT_MS) { shown(landsOn) || (pagesFirst && shown(C.Tag.ONBOARDING_SKIP)) }
+  if (!shown(landsOn)) skipOnboarding()
+  waitUntil(SETUP_TIMEOUT_MS) { shown(landsOn) }
   onNodeWithTag(landsOn).assertIsDisplayed()
   onNodeWithTag(C.Tag.AUTH_SCREEN).assertDoesNotExist()
 }
