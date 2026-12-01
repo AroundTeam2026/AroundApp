@@ -21,6 +21,7 @@ enum class VisibilityError {
   NO_LOCATION,
   /** Showing the explorer, or adding time, failed. */
   SHOW_FAILED,
+  /** Hiding the explorer failed. */
   HIDE_FAILED,
 }
 
