@@ -193,6 +193,13 @@ object C {
     /** Followed by `_` and the quest's id, e.g. `nearby_quest_q1`: its card, pin and accept. */
     const val NEARBY_QUEST = "nearby_quest"
     const val NEARBY_AVATAR = "nearby_avatar"
+    // Quests / Explorers mode of the map
+    const val MAP_MODE_SWITCH = "map_mode_switch"
+    const val MAP_MODE_QUESTS = "map_mode_quests"
+    const val MAP_MODE_EXPLORERS = "map_mode_explorers"
+    const val EXPLORER_PIN = "explorer_pin"
+    const val EXPLORER_PIN_PICTURE = "explorer_pin_picture"
+    const val EXPLORERS_EMPTY = "explorers_empty"
     // Explorer profile sheet
     const val EXPLORER_PROFILE_SHEET = "explorer_profile_sheet"
     const val EXPLORER_PROFILE_CLOSE = "explorer_profile_close"
@@ -407,5 +414,23 @@ object C {
     const val REVIEW_PROOF_HINT = "review_proof_hint"
     const val REVIEW_PROOF_REJECT = "review_proof_reject"
     const val REVIEW_PROOF_APPROVE = "review_proof_approve"
+
+    const val CHAT_BUBBLE = "chat_bubble"
+    const val CHAT_AVATAR_PICTURE = "chat_avatar_picture"
+    const val CHAT_AVATAR_INITIALS = "chat_avatar_initials"
+    const val CHAT_INPUT = "chat_input"
+    const val CHAT_SEND = "chat_send"
+    const val CHAT_CLOSED = "chat_closed"
+    const val CHAT_SCREEN = "chat_screen"
+    const val CHAT_BACK = "chat_back"
+    const val CHAT_TIME_LEFT = "chat_time_left"
+    const val CHAT_MESSAGES = "chat_messages"
+    const val CHAT_WINDOW = "chat_window"
+    const val CHAT_DAY = "chat_day"
+    const val CHAT_EMPTY = "chat_empty"
+    const val CHAT_LOADING = "chat_loading"
+    const val CHAT_FAILED = "chat_failed"
+    const val CHAT_RETRY = "chat_retry"
+    const val CHAT_EXPLORE_QUESTS = "chat_explore_quests"
   }
 }

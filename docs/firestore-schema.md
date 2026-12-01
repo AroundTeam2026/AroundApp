@@ -184,9 +184,9 @@ One document per message, under an auto id. The same shape as the planned [party
 | `direct_chats/{chatId}` | Only its 2 members. They may also find that a chat of theirs doesn't exist yet, which starting one needs; nobody else learns whether two people have a chat. | A member creates it with another explorer: both have role `EXPLORER`, the id matches `memberUids`, `createdAt` is `request.time` and `closesAt` 24 hours later, give or take 5 minutes, since the phone sets it from its own clock. Once closed, a member may update it only to reopen it: same `memberUids`, new `createdAt` and `closesAt` set the same way. No delete. |
 | `direct_chats/{chatId}/direct_messages` | Only the chat's 2 members. | A member creates a message as themselves before the chat's `closesAt`, with `sentAt` set to `request.time` and the chat's `closesAt` copied. Never updated or deleted. |
 
-**Cleanup:** a TTL policy on `direct_chats.closesAt` deletes closed chats, and one on the `direct_messages` collection group's `closesAt` deletes their messages, since a TTL policy never deletes subcollections. Firestore can take up to a day to delete them, so the app never trusts that a closed chat is gone: it checks `closesAt`. If the chat is already deleted, starting it again creates it anew. The policies are set in the Firebase console with E16.3 (#726).
+**Cleanup:** a TTL policy on `direct_chats.closesAt` deletes closed chats, and one on the `direct_messages` collection group's `closesAt` deletes their messages, since a TTL policy never deletes subcollections. Firestore can take up to a day to delete them, so the app never trusts that a closed chat is gone: it checks `closesAt`. If the chat is already deleted, starting it again creates it anew. The policies are set in the Firebase console, as the README's Firebase configuration says.
 
-Read and written through `DirectChatRepository`: `FakeDirectChatRepository` in unit tests; the Firestore one comes in E16.3 (#726).
+Read and written through `DirectChatRepository`: `DirectChatRepositoryFirestore` in the app, `FakeDirectChatRepository` in unit tests. Its queries filter on one field and sort in the app, so they need no composite index.
 
 ### `explorer_presence/{uid}`
 

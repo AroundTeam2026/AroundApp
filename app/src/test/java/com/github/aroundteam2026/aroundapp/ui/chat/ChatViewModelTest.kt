@@ -144,6 +144,19 @@ class ChatViewModelTest {
   }
 
   @Test
+  fun closesAt_isTheChatsAndStaysOnceItHasClosed() = test {
+    watch()
+    val closesAt = START + CHAT_DURATION.inWholeMilliseconds
+    assertEquals(closesAt, state.closesAt)
+
+    advanceTimeBy(CHAT_DURATION)
+    runCurrent()
+
+    assertTrue(state.closed)
+    assertEquals(closesAt, state.closesAt)
+  }
+
+  @Test
   fun onceClosesAtPasses_theChatIsReadOnlyWithoutReopeningTheScreen() = test {
     watch()
     viewModel.setInput("Still there?")
@@ -180,6 +193,7 @@ class ChatViewModelTest {
 
     assertEquals(ChatStatus.LOADED, deleted.uiState.value.status)
     assertTrue(deleted.uiState.value.closed)
+    assertNull(deleted.uiState.value.closesAt)
   }
 
   @Test
