@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ButtonDefaults
@@ -107,7 +108,7 @@ internal fun AuthSignInButton(
               containerColor = primary.copy(alpha = SIGN_IN_FILL_ALPHA),
               contentColor = AroundTheme.colors.accentText,
           ),
-      modifier = modifier.fillMaxWidth().height(AroundButtonHeight),
+      modifier = modifier.fillMaxWidth().heightIn(min = AroundButtonHeight),
   ) {
     Text(stringResource(R.string.auth_sign_in), style = AroundTextStyles.Button)
   }

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -195,7 +196,7 @@ internal fun NotificationPermissionScreen(role: Role, onAllow: () -> Unit, onNot
             ),
         modifier =
             Modifier.fillMaxWidth()
-                .height(AroundButtonHeight)
+                .heightIn(min = AroundButtonHeight)
                 .testTag(C.Tag.NOTIFICATION_PROMPT_NOT_NOW),
     ) {
       Text(stringResource(R.string.notification_prompt_not_now), style = AroundTextStyles.Button)
