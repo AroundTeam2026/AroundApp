@@ -193,6 +193,12 @@ object C {
     /** Followed by `_` and the quest's id, e.g. `nearby_quest_q1`: its card, pin and accept. */
     const val NEARBY_QUEST = "nearby_quest"
     const val NEARBY_AVATAR = "nearby_avatar"
+    // Explorer profile sheet
+    const val EXPLORER_PROFILE_SHEET = "explorer_profile_sheet"
+    const val EXPLORER_PROFILE_CLOSE = "explorer_profile_close"
+    const val EXPLORER_PROFILE_WALK_TIME = "explorer_profile_walk_time"
+    const val EXPLORER_PROFILE_FREE_UNTIL = "explorer_profile_free_until"
+    const val EXPLORER_PROFILE_START_CHAT = "explorer_profile_start_chat"
     const val NEARBY_QUEST_TITLE = "nearby_quest_title"
     const val NEARBY_VENUE = "nearby_venue"
     const val NEARBY_SHOW_ON_MAP = "nearby_show_on_map"

@@ -1,13 +1,9 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
-package com.github.aroundteam2026.aroundapp.ui.quest
+package com.github.aroundteam2026.aroundapp.model.reservation
 
 import com.github.aroundteam2026.aroundapp.model.party.FakePartyRepository
 import com.github.aroundteam2026.aroundapp.model.party.isJoined
-import com.github.aroundteam2026.aroundapp.model.reservation.FakeProofUploadQueue
-import com.github.aroundteam2026.aroundapp.model.reservation.FakeReservationRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.VENUE_ID
-import com.github.aroundteam2026.aroundapp.model.reservation.ReservationStatus
-import com.github.aroundteam2026.aroundapp.model.reservation.newPendingReservation
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.flow.first

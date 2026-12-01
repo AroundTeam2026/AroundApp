@@ -186,12 +186,17 @@ class ProofUploadQueueWorkManager(
     fun reservationOf(work: WorkInfo): String? =
         work.tags.firstNotNullOfOrNull(ProofUploadWorker::reservationIdOf)
 
-    /** Why [work] failed for good, or null if it hasn't or its completion is already approved. */
+    /**
+     * Why [work] failed for good, or null if it hasn't, its completion is already approved, or its
+     * proof is no longer needed.
+     */
     fun failureOf(work: WorkInfo): UploadFailure? =
         if (work.state != WorkInfo.State.FAILED) null
         else
             when (work.outputData.getString(ProofUploadWorker.KEY_ERROR)) {
-              ProofUploadWorker.ERROR_ALREADY_APPROVED -> null
+              ProofUploadWorker.ERROR_ALREADY_APPROVED,
+              ProofUploadWorker.ERROR_NO_LONGER_NEEDED -> null
+              ProofUploadWorker.ERROR_CHECK,
               ProofUploadWorker.ERROR_UPLOAD,
               ProofUploadWorker.ERROR_SUBMIT -> UploadFailure.RETRYABLE
               ProofUploadWorker.ERROR_PHOTO_MISSING -> UploadFailure.PHOTO_MISSING

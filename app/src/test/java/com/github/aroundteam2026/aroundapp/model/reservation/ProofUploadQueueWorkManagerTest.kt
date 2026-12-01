@@ -55,6 +55,9 @@ class ProofUploadQueueWorkManagerTest {
   private lateinit var context: Context
   private lateinit var photos: FakeProofPhotoRepository
   private lateinit var completions: FakeCompletionRepository
+
+  /** Holds [RESERVATION_ID], approved, with [EXPLORER_UID] joined in its party. */
+  private lateinit var reservations: FakeReservationRepository
   private lateinit var queue: ProofUploadQueueWorkManager
   private val discarded = mutableListOf<Uri>()
 
@@ -69,7 +72,16 @@ class ProofUploadQueueWorkManagerTest {
             workerClassName: String,
             workerParameters: WorkerParameters,
         ): ListenableWorker =
-            ProofUploadWorker(appContext, workerParameters, photos, completions) { true }
+            ProofUploadWorker(
+                appContext,
+                workerParameters,
+                photos,
+                completions,
+                reservations,
+                reservations.party,
+            ) {
+              true
+            }
       }
 
   private val workManager: WorkManager
@@ -80,6 +92,13 @@ class ProofUploadQueueWorkManagerTest {
     context = ApplicationProvider.getApplicationContext()
     photos = FakeProofPhotoRepository()
     completions = FakeCompletionRepository()
+    reservations = FakeReservationRepository()
+    runBlocking {
+      val pending = newPendingReservation(QUEST_ID, VENUE_ID, EXPLORER_NAME, slotStart = 0L)
+      val id = reservations.createReservation(pending, EXPLORER_UID).getOrThrow()
+      check(id == RESERVATION_ID)
+      reservations.updateStatus(id, ReservationStatus.APPROVED).getOrThrow()
+    }
     WorkManagerTestInitHelper.initializeTestWorkManager(
         context,
         Configuration.Builder()
@@ -256,13 +275,18 @@ class ProofUploadQueueWorkManagerTest {
         mapOf(
             ProofUploadWorker.ERROR_UPLOAD to UploadFailure.RETRYABLE,
             ProofUploadWorker.ERROR_SUBMIT to UploadFailure.RETRYABLE,
+            ProofUploadWorker.ERROR_CHECK to UploadFailure.RETRYABLE,
             ProofUploadWorker.ERROR_REFUSED to UploadFailure.REFUSED,
             ProofUploadWorker.ERROR_INVALID to UploadFailure.REFUSED,
             ProofUploadWorker.ERROR_BAD_INPUT to UploadFailure.REFUSED,
             ProofUploadWorker.ERROR_PHOTO_MISSING to UploadFailure.PHOTO_MISSING,
         )
     // Each work is named after its error code, so the map says which reason each one got
-    val works = reasons.keys.map { failedWork(it, PHOTO, reservationId = it) }
+    // A proof no longer needed isn't a failure, so its work is left out
+    val works =
+        (reasons.keys + ProofUploadWorker.ERROR_NO_LONGER_NEEDED).map {
+          failedWork(it, PHOTO, reservationId = it)
+        }
     val manager =
         mockk<WorkManager>(relaxed = true) {
           every { getWorkInfosByTagFlow(ProofUploadWorker.TAG) } returns flowOf(works)
@@ -489,6 +513,8 @@ class ProofUploadQueueWorkManagerTest {
       }
 
   private companion object {
+    const val EXPLORER_NAME = "Yusuf"
+    const val QUEST_ID = "quest-1"
     const val GONE = "gone"
     const val UNAVAILABLE = "WorkManager unavailable"
     const val CANCELLED = "screen closed"
