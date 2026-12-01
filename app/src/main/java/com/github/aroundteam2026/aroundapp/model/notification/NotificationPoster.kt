@@ -47,7 +47,7 @@ class NotificationPoster(private val context: Context) {
             .setContentText(notification.body)
             // A long body wraps when the notification is expanded, rather than being cut
             .setStyle(NotificationCompat.BigTextStyle().bigText(notification.body))
-            .setContentIntent(openApp())
+            .setContentIntent(openApp(channel.route))
             .setAutoCancel(true)
             .setOnlyAlertOnce(channel.alertsOnce)
             .build()
@@ -64,18 +64,36 @@ class NotificationPoster(private val context: Context) {
   }
 
   /**
-   * Opens the app as if from the launcher, but on a cleared task, so it starts at home even when it
-   * was open on another screen. Home is the screen a route names for its role: the Quests tab for
-   * an explorer, the Dashboard for a venue.
+   * Brings the app back as the user left it, or opens it if it isn't running, and asks it to show
+   * [route]'s screen, one of [NotificationRoutes] (#711). The task is no longer cleared, so a
+   * screen left open, such as a half-filled quest form, stays where it was.
    *
-   * The cleared task also drops a screen left open, such as a half-filled quest form. Should a
-   * route ever name another screen, put it in this intent: MainActivity is recreated, so it would
-   * read it in onCreate.
+   * MainActivity reads the route as [EXTRA_ROUTE]: in onNewIntent when it was open, since CLEAR_TOP
+   * with SINGLE_TOP hands it the intent instead of starting another MainActivity, and in onCreate
+   * otherwise.
    */
-  private fun openApp(): PendingIntent? {
+  private fun openApp(route: String): PendingIntent? {
     val intent =
         context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return null
-    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-    return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)
+    intent
+        .addFlags(
+            Intent.FLAG_ACTIVITY_NEW_TASK or
+                Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                Intent.FLAG_ACTIVITY_SINGLE_TOP
+        )
+        .putExtra(EXTRA_ROUTE, route)
+    // One PendingIntent per route: Android tells intents apart without their extras, so
+    // notifications sharing one would all open the route of the first one posted
+    return PendingIntent.getActivity(
+        context,
+        route.hashCode(),
+        intent,
+        PendingIntent.FLAG_IMMUTABLE,
+    )
+  }
+
+  companion object {
+    /** The extra holding the route a tapped notification asks MainActivity to show. */
+    const val EXTRA_ROUTE = "com.github.aroundteam2026.aroundapp.extra.ROUTE"
   }
 }
