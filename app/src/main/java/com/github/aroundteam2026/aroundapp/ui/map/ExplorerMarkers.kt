@@ -62,7 +62,7 @@ fun ExplorerMarkers(
   val loader = remember(pictures) { ProfilePictures(scope, pictures) }
   LaunchedEffect(explorers) { loader.load(explorers.mapNotNull { it.pictureUrl }) }
   val loaded by loader.pictures.collectAsState()
-  for (explorer in explorers) {
+  explorers.forEachIndexed { index, explorer ->
     key(explorer.uid) {
       val picture = pictureOf(explorer, loaded)
       MarkerComposable(
@@ -71,6 +71,8 @@ fun ExplorerMarkers(
           state = rememberUpdatedMarkerState(explorer.location.toLatLng()),
           contentDescription = stringResource(R.string.explorer_pin_description, explorer.name),
           anchor = QuestMarkerAnchor,
+          // The nearest explorer draws on top, as [explorerAt] picks it where pins overlap
+          zIndex = -index.toFloat(),
           onClick = {
             onMarkerClick(explorer)
             // Handled: no info window, and the camera stays put
