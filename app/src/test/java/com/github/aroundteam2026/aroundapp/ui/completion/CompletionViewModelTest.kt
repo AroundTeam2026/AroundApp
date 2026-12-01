@@ -1365,10 +1365,11 @@ private class GatedCompletions(private val inner: CompletionRepository) :
       venueId: String,
       explorerUid: String,
       proof: Proof,
+      proofId: String,
   ): Result<WriteConfirmation> {
     calls++
     gate?.await()
-    return inner.submit(reservationId, venueId, explorerUid, proof).map {
+    return inner.submit(reservationId, venueId, explorerUid, proof, proofId).map {
       if (queued) WriteConfirmation.QUEUED else it
     }
   }

@@ -1401,13 +1401,16 @@ class FirestoreRulesTest {
     val explorer = newUser(Role.EXPLORER)
     val venue = newUser(Role.VENUE)
     val reservation = approvedReservationOf(explorer, venue)
-    val valid = completion(reservation.id, explorer, venue)
+    val valid = completion(reservation.id, explorer, venue) + ("proofId" to "submission-1")
 
     assertOnlyValidWriteSucceeds(
         completionOf(reservation),
         valid,
         mapOf(
             "an unknown field" to valid + ("questId" to "quest-1"),
+            "a blank proof id" to valid + ("proofId" to ""),
+            "a non-string proof id" to valid + ("proofId" to 42),
+            "a long proof id" to valid + ("proofId" to "x".repeat(129)),
             "no submittedAt" to valid - "submittedAt",
             "a submittedAt that is not a timestamp" to valid + ("submittedAt" to 42),
             "already approved" to valid + ("status" to "APPROVED"),
@@ -1489,6 +1492,9 @@ class FirestoreRulesTest {
     for ((name, invalid) in
         mapOf(
             "an unknown field" to valid + ("questId" to "quest-1"),
+            "a blank proof id" to valid + ("proofId" to ""),
+            "a non-string proof id" to valid + ("proofId" to 42),
+            "a long proof id" to valid + ("proofId" to "x".repeat(129)),
             "no submittedAt" to valid - "submittedAt",
             "already approved" to valid + ("status" to "APPROVED"),
             "a reject reason" to valid + ("rejectReason" to "Blurry"),

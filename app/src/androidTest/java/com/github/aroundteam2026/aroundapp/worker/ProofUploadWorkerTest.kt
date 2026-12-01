@@ -1,3 +1,4 @@
+// Co-authored-by: OpenAI Codex <noreply@openai.com>
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.worker
 
@@ -85,6 +86,7 @@ class ProofUploadWorkerTest {
 
   /** The copies the worker deleted; written on the worker's thread. */
   private val discarded = CopyOnWriteArrayList<Uri>()
+  private val submittedProofIds = CopyOnWriteArrayList<String>()
 
   /** Builds every worker on the fakes, as the app's factory would on the real repositories. */
   private val factory =
@@ -227,6 +229,18 @@ class ProofUploadWorkerTest {
     queued = true
 
     assertEquals(ListenableWorker.Result.retry(), worker().doWork())
+    assertEquals(ListenableWorker.Result.retry(), worker(attempt = 1).doWork())
+    // Manual retry makes a fresh work request with the same photo and attempt count zero.
+    assertEquals(ListenableWorker.Result.retry(), worker().doWork())
+    assertEquals(3, submittedProofIds.size)
+    assertEquals(1, submittedProofIds.distinct().size)
+    val replacement =
+        Data.Builder()
+            .putAll(input())
+            .putString(KEY_PHOTO, "file:///proofs/replacement.jpg")
+            .build()
+    assertEquals(ListenableWorker.Result.retry(), worker(input = replacement).doWork())
+    assertTrue(submittedProofIds.first() != submittedProofIds.last())
     assertTrue(discarded.isEmpty())
   }
 
@@ -374,10 +388,13 @@ class ProofUploadWorkerTest {
             venueId: String,
             explorerUid: String,
             proof: Proof,
-        ) =
-            completions.submit(reservationId, venueId, explorerUid, proof).map {
-              if (queued) WriteConfirmation.QUEUED else it
-            }
+            proofId: String,
+        ): kotlin.Result<WriteConfirmation> {
+          submittedProofIds += proofId
+          return completions.submit(reservationId, venueId, explorerUid, proof, proofId).map {
+            if (queued) WriteConfirmation.QUEUED else it
+          }
+        }
       }
 
   private suspend fun submitted(): List<Completion> =

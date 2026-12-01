@@ -340,12 +340,13 @@ service cloud.firestore {
       return data.keys().hasAll(['reservationId', 'venueId', 'explorerUid', 'status',
               'submittedAt'])
           && data.keys().hasOnly(['reservationId', 'venueId', 'explorerUid', 'photoUrl',
-              'textAnswer', 'status', 'submittedAt'])
+              'textAnswer', 'status', 'submittedAt', 'proofId'])
           && data.reservationId is string
           && data.venueId is string
           && data.explorerUid is string
           && data.status == 'PENDING'
-          && data.submittedAt is timestamp;
+          && data.submittedAt is timestamp
+          && (!('proofId' in data) || isFilledText(data.proofId, 128));
     }
 
     // [data] holds one proof, not blank, of the proof type [type].

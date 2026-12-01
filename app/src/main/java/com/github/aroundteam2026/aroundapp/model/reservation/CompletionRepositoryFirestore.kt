@@ -67,6 +67,7 @@ class CompletionRepositoryFirestore(
       venueId: String,
       explorerUid: String,
       proof: Proof,
+      proofId: String,
   ): Result<WriteConfirmation> =
       try {
         val document = completions.document(completionId(reservationId))
@@ -80,6 +81,7 @@ class CompletionRepositoryFirestore(
                     VENUE_ID to venueId,
                     EXPLORER_UID to explorerUid,
                     proof.toField(),
+                    "proofId" to proofId,
                     STATUS to CompletionStatus.PENDING.name,
                     SUBMITTED_AT to Timestamp(Date(now())),
                 )

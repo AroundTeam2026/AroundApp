@@ -50,6 +50,7 @@ class FakeCompletionRepository(private val now: () -> Long = System::currentTime
       venueId: String,
       explorerUid: String,
       proof: Proof,
+      proofId: String,
   ): Result<WriteConfirmation> {
     forcedFailure?.let {
       return Result.failure(it)

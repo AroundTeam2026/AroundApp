@@ -140,6 +140,22 @@ class CompletionRepositoryFirestoreTest {
     assertFalse(stored.contains("rejectReason"))
   }
 
+  @Test
+  fun submit_preservesAnExplicitProofIdAndGeneratesNewIdsForNewSubmissions() = withTimeoutBlocking {
+    val reservationId = approvedReservation()
+    val explicitId = "kept-upload"
+    explorerRepository
+        .submit(reservationId, venueId, explorerUid, TEXT_PROOF, explicitId)
+        .getOrThrow()
+    assertEquals(explicitId, stored(completionId(reservationId))["proofId"])
+    submit(reservationId)
+    val first = stored(completionId(reservationId))["proofId"]
+    submit(reservationId)
+    val second = stored(completionId(reservationId))["proofId"]
+    assertTrue(first is String && first.isNotBlank())
+    assertTrue(first != second && second != explicitId)
+  }
+
   /** Bug: submit returns before the server has the completion, so a success proves nothing. */
   @Test
   fun submit_returnsOnceTheServerHasTheCompletion() = withTimeoutBlocking {
