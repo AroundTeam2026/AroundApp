@@ -1,6 +1,7 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.map
 
+import android.graphics.Point
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -22,11 +23,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
@@ -112,6 +115,29 @@ fun ExplorerPin(explorer: NearbyExplorer, picture: ImageBitmap?, modifier: Modif
         Text(initialsOf(explorer.name), color = AroundColors.Paper, style = AroundTextStyles.Button)
       }
     }
+  }
+}
+
+/**
+ * The explorer whose pin is under [tap], in map pixels, or null for bare map. [project] says where
+ * on screen an explorer stands, which is where the tip of their pin is. The nearest explorer wins
+ * where pins overlap, as [explorers] is nearest first.
+ *
+ * The Maps SDK doesn't always report which marker a tap picked, so the screen matches the tap
+ * itself, as it does for the quests' pins.
+ */
+internal fun explorerAt(
+    tap: Offset?,
+    explorers: List<NearbyExplorer>,
+    density: Density,
+    project: (NearbyExplorer) -> Point,
+): NearbyExplorer? {
+  if (tap == null) return null
+  val halfWidth = with(density) { PIN_DIAMETER.toPx() } / 2
+  val height = with(density) { PIN_HEIGHT.toPx() }
+  return explorers.firstOrNull {
+    val tip = project(it)
+    tap.x in (tip.x - halfWidth)..(tip.x + halfWidth) && tap.y in (tip.y - height)..tip.y.toFloat()
   }
 }
 

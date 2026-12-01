@@ -3,6 +3,7 @@
 // Co-authored-by: OpenAI Codex <noreply@openai.com>
 package com.github.aroundteam2026.aroundapp.ui.map
 
+import android.graphics.Point
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -131,14 +132,21 @@ fun MapScreen(
     else viewModel.onPinClick(pin.key)
   }
 
+  fun onExplorersMapTap() {
+    val map = cameraPositionState.projection
+    val tapped =
+        explorerAt(mapTaps.take(), explorersState?.explorers.orEmpty(), density) {
+          map?.toScreenLocation(it.location.toLatLng()) ?: Point(Int.MIN_VALUE, Int.MIN_VALUE)
+        }
+    if (tapped != null) pickedExplorer = tapped.uid
+  }
+
   fun onMapTap(sdkMarker: VenuePin? = null) {
     val projection = cameraPositionState.projection
     val project = projection?.let { map ->
       { pin: VenuePin -> map.toScreenLocation(pin.location.toLatLng()) }
     }
-    // The quests' pins are not drawn in Explorers mode, so they can't be hit
-    val pins = if (explorersMode) emptyList() else state.pins
-    val hit = markerHits.find(mapTaps.take(), pins, state.selectedPinKey, sdkMarker, project)
+    val hit = markerHits.find(mapTaps.take(), state.pins, state.selectedPinKey, sdkMarker, project)
     if (hit == null) viewModel.onMapClick() else openMarker(hit)
   }
 
@@ -158,8 +166,8 @@ fun MapScreen(
         // Whatever the style leaves uncoloured follows the theme too, where the device's Maps
         // renderer has dark colours; it uses the light ones unless told otherwise
         mapColorScheme = ComposeMapColorScheme.FOLLOW_SYSTEM,
-        onMapClick = { onMapTap() },
-        onPOIClick = { onMapTap() },
+        onMapClick = { if (explorersMode) onExplorersMapTap() else onMapTap() },
+        onPOIClick = { if (explorersMode) onExplorersMapTap() else onMapTap() },
     ) {
       FrameArea(state.areaToFrame, cameraPositionState, width, height, viewModel::onAreaFramed)
       ReportVisibleArea(
@@ -171,7 +179,10 @@ fun MapScreen(
         ExplorerMarkers(
             explorersState?.explorers.orEmpty(),
             explorers.pictures,
-            onMarkerClick = { pickedExplorer = it.uid },
+            onMarkerClick = {
+              mapTaps.clear()
+              pickedExplorer = it.uid
+            },
         )
       } else {
         QuestMarkers(
