@@ -46,6 +46,7 @@ private const val DISABLED_ALPHA = 0.38f
  *
  * @param filters The filters chosen now.
  * @param onFiltersChange Called with the filters after the explorer picks an option.
+ * @param showReward Whether the reward row shows: the nearby explorers have no reward to filter by.
  */
 @Composable
 fun NearbyFilterPanel(
@@ -53,6 +54,7 @@ fun NearbyFilterPanel(
     locationOn: Boolean,
     onFiltersChange: (NearbyFilters) -> Unit,
     modifier: Modifier = Modifier,
+    showReward: Boolean = true,
 ) {
   Column(
       modifier
@@ -70,14 +72,16 @@ fun NearbyFilterPanel(
         enabled = locationOn,
         onSelect = { onFiltersChange(filters.copy(distance = it)) },
     )
-    FilterRow(
-        R.string.map_nearby_filter_reward,
-        options = RewardFilter.entries,
-        selected = filters.reward,
-        label = ::rewardLabel,
-        enabled = true,
-        onSelect = { onFiltersChange(filters.copy(reward = it)) },
-    )
+    if (showReward) {
+      FilterRow(
+          R.string.map_nearby_filter_reward,
+          options = RewardFilter.entries,
+          selected = filters.reward,
+          label = ::rewardLabel,
+          enabled = true,
+          onSelect = { onFiltersChange(filters.copy(reward = it)) },
+      )
+    }
   }
 }
 

@@ -11,6 +11,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -26,10 +27,13 @@ import com.github.aroundteam2026.aroundapp.model.testQuest
 import com.github.aroundteam2026.aroundapp.model.testVenue
 import com.github.aroundteam2026.aroundapp.model.user.FakeUserPictureRepository
 import com.github.aroundteam2026.aroundapp.model.user.FakeUserRepository
+import com.github.aroundteam2026.aroundapp.model.user.Role
+import com.github.aroundteam2026.aroundapp.model.user.User
 import com.github.aroundteam2026.aroundapp.model.venue.FakeVenueRepository
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -50,12 +54,14 @@ class MapScreenExplorersTest {
           FakeVenueRepository(listOf(testVenue(id = "cafe", name = "Café Lumen"))),
           FakeConnectivityRepository(),
       )
+  private val presences = FakePresenceRepository()
+  private val users = FakeUserRepository()
   private val explorersViewModel =
       NearbyExplorersViewModel(
           explorerUid = "me",
           locationRepository = FakeLocationRepository(here),
-          presenceRepository = FakePresenceRepository(),
-          userRepository = FakeUserRepository(),
+          presenceRepository = presences,
+          userRepository = users,
           connectivityRepository = FakeConnectivityRepository(),
       )
   private val explorers =
@@ -183,6 +189,93 @@ class MapScreenExplorersTest {
     node(C.Tag.NEARBY_BUTTON).assertDoesNotExist()
   }
 
+  private fun openExplorersList() {
+    pickExplorers()
+    node(C.Tag.EXPLORERS_BUTTON).performClick()
+    composeTestRule.waitForIdle()
+  }
+
+  @Test
+  fun thePillOnlyShowsInExplorersMode() {
+    show()
+    node(C.Tag.EXPLORERS_BUTTON).assertDoesNotExist()
+
+    pickExplorers()
+
+    node(C.Tag.EXPLORERS_BUTTON).assertIsDisplayed()
+    node(C.Tag.NEARBY_BUTTON).assertDoesNotExist()
+  }
+
+  @Test
+  fun thePillOpensTheNearbyExplorersInTheSheet() {
+    show()
+
+    openExplorersList()
+
+    node(C.Tag.NEARBY_OVERLAY).assertIsDisplayed()
+    node(C.Tag.EXPLORERS_SHEET_EMPTY).assertIsDisplayed()
+    node(C.Tag.EXPLORERS_BUTTON).assertDoesNotExist()
+  }
+
+  @Test
+  fun backClosesTheExplorersList() {
+    show()
+    openExplorersList()
+
+    composeTestRule.runOnUiThread {
+      composeTestRule.activity.onBackPressedDispatcher.onBackPressed()
+    }
+    composeTestRule.waitForIdle()
+
+    node(C.Tag.NEARBY_OVERLAY).assertDoesNotExist()
+    node(C.Tag.EXPLORERS_BUTTON).assertIsDisplayed()
+  }
+
+  @Test
+  fun theExplorersListIsHiddenInQuestsModeAndStillOpenBackInExplorersMode() {
+    show()
+    openExplorersList()
+
+    pickQuests()
+    node(C.Tag.EXPLORERS_SHEET_EMPTY).assertDoesNotExist()
+    node(C.Tag.NEARBY_OVERLAY).assertDoesNotExist()
+    pickExplorers()
+
+    node(C.Tag.EXPLORERS_SHEET_EMPTY).assertIsDisplayed()
+  }
+
+  @Test
+  fun tappingACardOpensThatExplorersProfileSheet() {
+    runBlocking {
+      users.createUser(User("lena", "Lena M.", Role.EXPLORER, createdAt = 0L))
+      presences.show("lena", Location(46.5225, 6.6330), System.currentTimeMillis() + HOUR_MILLIS)
+    }
+    show()
+    openExplorersList()
+    composeTestRule.waitUntil(WAIT_MILLIS) {
+      composeTestRule.onAllNodes(hasTestTag(C.Tag.EXPLORER_CARD)).fetchSemanticsNodes().isNotEmpty()
+    }
+
+    composeTestRule.onAllNodes(hasTestTag(C.Tag.EXPLORER_CARD))[0].performClick()
+
+    composeTestRule.waitForIdle()
+    node(C.Tag.EXPLORER_PROFILE_SHEET).assertIsDisplayed()
+  }
+
+  @Test
+  fun theOpenExplorersListSurvivesRotation() {
+    shadowOf(ApplicationProvider.getApplicationContext<Application>())
+        .grantPermissions(ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION)
+    val restoration = StateRestorationTester(composeTestRule)
+    restoration.setContent { MapWithExplorers(withExplorers = true) }
+    openExplorersList()
+
+    restoration.emulateSavedInstanceStateRestore()
+    composeTestRule.waitForIdle()
+
+    node(C.Tag.EXPLORERS_SHEET_EMPTY).assertIsDisplayed()
+  }
+
   @Test
   fun withNoExplorerAroundExplorersModeSaysSo() {
     show()
@@ -197,5 +290,10 @@ class MapScreenExplorersTest {
     show()
 
     node(C.Tag.EXPLORERS_EMPTY).assertDoesNotExist()
+  }
+
+  private companion object {
+    const val HOUR_MILLIS = 60 * 60 * 1000L
+    const val WAIT_MILLIS = 5_000L
   }
 }

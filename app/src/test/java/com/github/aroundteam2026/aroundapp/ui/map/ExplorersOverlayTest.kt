@@ -5,9 +5,13 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -31,7 +35,16 @@ class ExplorersOverlayTest {
   private val chats = mutableListOf<String>()
   private var dismissals = 0
 
-  private fun show(state: NearbyExplorersUiState, selectedUid: String? = null) {
+  private val listOpenings = mutableListOf<Boolean>()
+  private val distances = mutableListOf<DistanceFilter>()
+  private val picked = mutableListOf<String>()
+
+  private fun show(
+      state: NearbyExplorersUiState,
+      selectedUid: String? = null,
+      listOpen: Boolean = false,
+      distance: DistanceFilter = DistanceFilter.ANY,
+  ) {
     compose.setContent {
       AroundAppTheme {
         ExplorersOverlay(
@@ -40,6 +53,11 @@ class ExplorersOverlayTest {
             FakeUserPictureRepository(),
             onStartChat = { chats += it },
             onDismiss = { dismissals++ },
+            listOpen = listOpen,
+            onListOpenChange = { listOpenings += it },
+            distance = distance,
+            onDistanceChange = { distances += it },
+            onPick = { picked += it.uid },
         )
       }
     }
@@ -80,6 +98,83 @@ class ExplorersOverlayTest {
 
       emptyNote().assertDoesNotExist()
     }
+  }
+
+  @Test
+  fun theNearbyExplorersPillOpensTheList() {
+    show(loaded(LENA))
+
+    compose.onNodeWithTag(C.Tag.EXPLORERS_BUTTON).assertIsDisplayed()
+    compose.onNodeWithText(string(R.string.explorers_pill)).assertIsDisplayed()
+    compose.onNodeWithTag(C.Tag.EXPLORERS_BUTTON).performClick()
+
+    assertEquals(listOf(true), listOpenings)
+  }
+
+  @Test
+  fun theNoteAndThePillShowTogetherWithNoExplorerAround() {
+    show(loaded())
+
+    emptyNote().assertIsDisplayed()
+    compose.onNodeWithTag(C.Tag.EXPLORERS_BUTTON).assertIsDisplayed()
+  }
+
+  @Test
+  fun anOpenListReplacesThePillAndTheNote() {
+    show(loaded(), listOpen = true)
+
+    compose.onNodeWithTag(C.Tag.NEARBY_OVERLAY).assertIsDisplayed()
+    compose.onNodeWithTag(C.Tag.EXPLORERS_SHEET_EMPTY).assertIsDisplayed()
+    compose.onNodeWithTag(C.Tag.EXPLORERS_BUTTON).assertDoesNotExist()
+    emptyNote().assertDoesNotExist()
+  }
+
+  @Test
+  fun theOpenListHasACardForEachExplorerNearestFirst() {
+    show(loaded(LENA, TOM), listOpen = true)
+
+    compose.onAllNodesWithTag(C.Tag.EXPLORER_CARD).assertCountEquals(2)
+    compose.onNodeWithTag(C.Tag.NEARBY_COUNTER).assertTextEquals("2 explorers · nearest first")
+  }
+
+  @Test
+  fun theListLeavesOutTheExplorersBeyondTheDistance() {
+    show(
+        loaded(LENA, TOM.copy(distanceMeters = 900.0)),
+        listOpen = true,
+        distance = DistanceFilter.WITHIN_500_M,
+    )
+
+    compose.onAllNodesWithTag(C.Tag.EXPLORER_CARD).assertCountEquals(1)
+    compose.onNodeWithText("Lena M.").assertIsDisplayed()
+  }
+
+  @Test
+  fun tappingACardGivesItsExplorer() {
+    show(loaded(LENA, TOM), listOpen = true)
+
+    compose.onAllNodesWithTag(C.Tag.EXPLORER_CARD)[1].performClick()
+
+    assertEquals(listOf("tom"), picked)
+  }
+
+  @Test
+  fun theListsCloseButtonClosesIt() {
+    show(loaded(LENA), listOpen = true)
+
+    compose.onNodeWithContentDescription(string(R.string.explorers_close)).performClick()
+
+    assertEquals(listOf(false), listOpenings)
+  }
+
+  @Test
+  fun aDistancePickedInTheListIsGivenBack() {
+    show(loaded(LENA), listOpen = true)
+    compose.onNodeWithContentDescription(string(R.string.explorers_filters)).performClick()
+
+    compose.onNodeWithText(string(R.string.map_nearby_filter_1_km)).performClick()
+
+    assertEquals(listOf(DistanceFilter.WITHIN_1_KM), distances)
   }
 
   @Test

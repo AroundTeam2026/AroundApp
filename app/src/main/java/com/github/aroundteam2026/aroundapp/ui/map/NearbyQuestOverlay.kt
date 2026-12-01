@@ -3,6 +3,7 @@
 package com.github.aroundteam2026.aroundapp.ui.map
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.animation.core.animate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -107,12 +108,19 @@ private val CLOSING_FLING = 1_000.dp
  *
  * @param onClick Called when the explorer taps the pill.
  * @param modifier Places the pill; the map puts it in its bottom-end corner.
+ * @param text What the pill says: "Nearby quests", or "Nearby explorers" in Explorers mode.
+ * @param tag The pill's test tag.
  */
 @Composable
-fun NearbyQuestsButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun NearbyQuestsButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    @StringRes text: Int = R.string.map_nearby_title,
+    tag: String = C.Tag.NEARBY_BUTTON,
+) {
   Button(
       onClick,
-      modifier.testTag(C.Tag.NEARBY_BUTTON).height(BUTTON_HEIGHT),
+      modifier.testTag(tag).height(BUTTON_HEIGHT),
       shape = AroundPillShape,
       elevation = ButtonDefaults.buttonElevation(defaultElevation = BUTTON_ELEVATION),
       contentPadding = PaddingValues(start = BUTTON_START_PADDING, end = BUTTON_END_PADDING),
@@ -123,7 +131,7 @@ fun NearbyQuestsButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
         Modifier.size(BUTTON_ICON_SIZE),
     )
     Text(
-        stringResource(R.string.map_nearby_title),
+        stringResource(text),
         Modifier.padding(start = AroundSpacing.Small),
         style = AroundTextStyles.Subtitle,
     )
