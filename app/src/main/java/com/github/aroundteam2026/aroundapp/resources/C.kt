@@ -421,5 +421,15 @@ object C {
     const val CHAT_INPUT = "chat_input"
     const val CHAT_SEND = "chat_send"
     const val CHAT_CLOSED = "chat_closed"
+    const val CHAT_SCREEN = "chat_screen"
+    const val CHAT_BACK = "chat_back"
+    const val CHAT_TIME_LEFT = "chat_time_left"
+    const val CHAT_MESSAGES = "chat_messages"
+    const val CHAT_WINDOW = "chat_window"
+    const val CHAT_DAY = "chat_day"
+    const val CHAT_LOADING = "chat_loading"
+    const val CHAT_FAILED = "chat_failed"
+    const val CHAT_RETRY = "chat_retry"
+    const val CHAT_EXPLORE_QUESTS = "chat_explore_quests"
   }
 }
