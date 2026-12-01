@@ -12,26 +12,18 @@ import androidx.activity.result.contract.ActivityResultContracts.RequestPermissi
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -39,7 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -51,7 +42,11 @@ import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationPromptStore
 import com.github.aroundteam2026.aroundapp.model.user.Role
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.FullScreenColumn
+import com.github.aroundteam2026.aroundapp.ui.IconTile
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundButton
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundButtonHeight
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundCorners
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundShapes
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
@@ -117,111 +112,93 @@ private fun defaultModel(store: NotificationPromptStore): NotificationPermission
 @Composable
 internal fun NotificationPermissionScreen(role: Role, onAllow: () -> Unit, onNotNow: () -> Unit) {
   val explorer = role == Role.EXPLORER
-  Surface(
-      Modifier.fillMaxSize().testTag(C.Tag.NOTIFICATION_PROMPT),
-      color = MaterialTheme.colorScheme.background,
+  FullScreenColumn(
+      top = AroundSpacing.ScreenTop,
+      modifier = Modifier.testTag(C.Tag.NOTIFICATION_PROMPT),
   ) {
-    Column(
-        Modifier.safeDrawingPadding()
-            .padding(
-                start = AroundSpacing.ScreenHorizontal,
-                end = AroundSpacing.ScreenHorizontal,
-                top = AroundSpacing.ScreenTop,
-                bottom = AroundSpacing.ScreenBottom,
-            )
+    IconTile(
+        R.drawable.ic_notifications,
+        size = BELL_TILE,
+        iconSize = BELL_ICON,
+        color = AroundTheme.colors.lavender,
+        shape = AroundShapes.large,
+        tint = AroundTheme.colors.accentText,
+    )
+    Spacer(Modifier.height(AroundSpacing.SetupGap))
+    Text(
+        stringResource(
+            if (explorer) R.string.notification_prompt_title_explorer
+            else R.string.notification_prompt_title_venue
+        ),
+        style = MaterialTheme.typography.displayMedium,
+        color = MaterialTheme.colorScheme.onBackground,
+    )
+    Spacer(Modifier.height(AroundSpacing.Medium))
+    Text(
+        stringResource(
+            if (explorer) R.string.notification_prompt_body_explorer
+            else R.string.notification_prompt_body_venue
+        ),
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Spacer(Modifier.height(AroundSpacing.ExtraLarge))
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = CARD_ELEVATION),
+        shape = AroundShapes.large,
+        modifier = Modifier.fillMaxWidth(),
     ) {
-      Box(
-          Modifier.size(BELL_TILE).background(AroundTheme.colors.lavender, AroundShapes.large),
-          contentAlignment = Alignment.Center,
+      Column(
+          Modifier.padding(AroundSpacing.CardPadding),
+          verticalArrangement = Arrangement.spacedBy(AroundSpacing.InsetPadding),
       ) {
-        Icon(
-            painterResource(R.drawable.ic_notifications),
-            null,
-            Modifier.size(BELL_ICON),
-            tint = AroundTheme.colors.accentText,
-        )
+        val kinds =
+            if (explorer) {
+              listOf(
+                  R.drawable.ic_event_available to R.string.notification_prompt_reservation,
+                  R.drawable.ic_proof_photo to R.string.notification_prompt_proof,
+              )
+            } else {
+              listOf(
+                  R.drawable.ic_group_add to R.string.notification_prompt_booking,
+                  R.drawable.ic_proof_photo to R.string.notification_prompt_proof_sent,
+                  R.drawable.ic_close to R.string.notification_prompt_cancelled,
+              )
+            }
+        kinds.forEach { (icon, text) -> KindRow(icon, text) }
       }
-      Spacer(Modifier.height(AroundSpacing.SetupGap))
-      Text(
-          stringResource(
-              if (explorer) R.string.notification_prompt_title_explorer
-              else R.string.notification_prompt_title_venue
-          ),
-          style = MaterialTheme.typography.displayMedium,
-          color = MaterialTheme.colorScheme.onBackground,
-      )
-      Spacer(Modifier.height(AroundSpacing.Medium))
-      Text(
-          stringResource(
-              if (explorer) R.string.notification_prompt_body_explorer
-              else R.string.notification_prompt_body_venue
-          ),
-          style = MaterialTheme.typography.bodyLarge,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-      )
-      Spacer(Modifier.height(AroundSpacing.ExtraLarge))
-      Card(
-          colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-          elevation = CardDefaults.cardElevation(defaultElevation = CARD_ELEVATION),
-          shape = AroundShapes.large,
-          modifier = Modifier.fillMaxWidth(),
-      ) {
-        Column(
-            Modifier.padding(AroundSpacing.CardPadding),
-            verticalArrangement = Arrangement.spacedBy(AroundSpacing.InsetPadding),
-        ) {
-          val kinds =
-              if (explorer) {
-                listOf(
-                    R.drawable.ic_event_available to R.string.notification_prompt_reservation,
-                    R.drawable.ic_proof_photo to R.string.notification_prompt_proof,
-                )
-              } else {
-                listOf(
-                    R.drawable.ic_group_add to R.string.notification_prompt_booking,
-                    R.drawable.ic_proof_photo to R.string.notification_prompt_proof_sent,
-                    R.drawable.ic_close to R.string.notification_prompt_cancelled,
-                )
-              }
-          kinds.forEach { (icon, text) -> KindRow(icon, text) }
-        }
-      }
-      Spacer(Modifier.weight(1f))
-      Text(
-          stringResource(R.string.notification_prompt_footnote),
-          style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-          textAlign = TextAlign.Center,
-          modifier = Modifier.fillMaxWidth(),
-      )
-      Spacer(Modifier.height(AroundSpacing.InsetPadding))
-      Button(
-          onClick = onAllow,
-          shape = MaterialTheme.shapes.medium,
-          modifier =
-              Modifier.fillMaxWidth()
-                  .height(BUTTON_HEIGHT)
-                  .testTag(C.Tag.NOTIFICATION_PROMPT_ALLOW),
-      ) {
-        Text(stringResource(R.string.notification_prompt_allow), style = AroundTextStyles.Button)
-      }
-      Spacer(Modifier.height(AroundSpacing.CompactGap))
-      OutlinedButton(
-          onClick = onNotNow,
-          shape = MaterialTheme.shapes.medium,
-          border = BorderStroke(OUTLINE_WIDTH, MaterialTheme.colorScheme.primary),
-          colors =
-              ButtonDefaults.outlinedButtonColors(
-                  containerColor = MaterialTheme.colorScheme.surface,
-                  contentColor = AroundTheme.colors.accentText,
-              ),
-          modifier =
-              Modifier.fillMaxWidth()
-                  .height(BUTTON_HEIGHT)
-                  .testTag(C.Tag.NOTIFICATION_PROMPT_NOT_NOW),
-      ) {
-        Text(stringResource(R.string.notification_prompt_not_now), style = AroundTextStyles.Button)
-      }
+    }
+    Spacer(Modifier.weight(1f))
+    Text(
+        stringResource(R.string.notification_prompt_footnote),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    Spacer(Modifier.height(AroundSpacing.InsetPadding))
+    AroundButton(
+        stringResource(R.string.notification_prompt_allow),
+        onClick = onAllow,
+        modifier = Modifier.testTag(C.Tag.NOTIFICATION_PROMPT_ALLOW),
+    )
+    Spacer(Modifier.height(AroundSpacing.CompactGap))
+    OutlinedButton(
+        onClick = onNotNow,
+        shape = MaterialTheme.shapes.medium,
+        border = BorderStroke(OUTLINE_WIDTH, MaterialTheme.colorScheme.primary),
+        colors =
+            ButtonDefaults.outlinedButtonColors(
+                containerColor = MaterialTheme.colorScheme.surface,
+                contentColor = AroundTheme.colors.accentText,
+            ),
+        modifier =
+            Modifier.fillMaxWidth()
+                .height(AroundButtonHeight)
+                .testTag(C.Tag.NOTIFICATION_PROMPT_NOT_NOW),
+    ) {
+      Text(stringResource(R.string.notification_prompt_not_now), style = AroundTextStyles.Button)
     }
   }
 }
@@ -233,17 +210,14 @@ private fun KindRow(@DrawableRes icon: Int, @StringRes text: Int) {
       horizontalArrangement = Arrangement.spacedBy(AroundSpacing.InsetPadding),
       verticalAlignment = Alignment.CenterVertically,
   ) {
-    Box(
-        Modifier.size(KIND_TILE).background(AroundTheme.colors.babyBlue, AroundCorners.InsetField),
-        contentAlignment = Alignment.Center,
-    ) {
-      Icon(
-          painterResource(icon),
-          null,
-          Modifier.size(KIND_ICON),
-          tint = MaterialTheme.colorScheme.onSurface,
-      )
-    }
+    IconTile(
+        icon,
+        size = KIND_TILE,
+        iconSize = KIND_ICON,
+        color = AroundTheme.colors.babyBlue,
+        shape = AroundCorners.InsetField,
+        tint = MaterialTheme.colorScheme.onSurface,
+    )
     Text(
         stringResource(text),
         style = MaterialTheme.typography.titleMedium,
@@ -257,7 +231,6 @@ private val BELL_ICON = 36.dp
 private val KIND_TILE = 40.dp
 private val KIND_ICON = 20.dp
 private val CARD_ELEVATION = 6.dp
-private val BUTTON_HEIGHT = 54.dp
 private val OUTLINE_WIDTH = 1.5.dp
 
 @Preview(name = "Explorer · Light", widthDp = 413, heightDp = 917)
