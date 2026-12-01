@@ -19,7 +19,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
@@ -81,11 +80,10 @@ private fun Segment(
           .testTag(tag)
           .padding(horizontal = SEGMENT_PADDING_H, vertical = SEGMENT_PADDING_V),
       color = if (selected) colors.onPrimary else colors.onSurface,
-      style = AroundTextStyles.Button.copy(fontSize = SEGMENT_TEXT),
+      style = AroundTextStyles.FieldLabel,
   )
 }
 
 private val SWITCH_ELEVATION = 6.dp
 private val SEGMENT_PADDING_H = 18.dp
 private val SEGMENT_PADDING_V = 9.dp
-private val SEGMENT_TEXT = 14.sp

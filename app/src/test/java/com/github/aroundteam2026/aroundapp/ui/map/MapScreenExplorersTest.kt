@@ -6,6 +6,7 @@ import android.Manifest.permission.ACCESS_FINE_LOCATION
 import android.app.Application
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
@@ -60,20 +61,20 @@ class MapScreenExplorersTest {
   private val explorers =
       MapExplorers(explorersViewModel, FakeUserPictureRepository(), onStartChat = {})
 
-  private fun screen(withExplorers: Boolean) {
+  /** The map, with the location permission granted, with or without the explorers' switch. */
+  @Composable
+  private fun MapWithExplorers(withExplorers: Boolean) {
     val dialog =
         PermissionDialog(mapOf(ACCESS_FINE_LOCATION to true, ACCESS_COARSE_LOCATION to true))
-    composeTestRule.setContent {
-      AroundAppTheme {
-        CompositionLocalProvider(LocalActivityResultRegistryOwner provides dialog) {
-          MapScreen(
-              mapViewModel,
-              onFocusQuest = { _, _ -> },
-              onOpenQuest = { _, _ -> },
-              explorers = explorers.takeIf { withExplorers },
-              showOfflineBanner = false,
-          )
-        }
+    AroundAppTheme {
+      CompositionLocalProvider(LocalActivityResultRegistryOwner provides dialog) {
+        MapScreen(
+            mapViewModel,
+            onFocusQuest = { _, _ -> },
+            onOpenQuest = { _, _ -> },
+            explorers = explorers.takeIf { withExplorers },
+            showOfflineBanner = false,
+        )
       }
     }
   }
@@ -82,7 +83,7 @@ class MapScreenExplorersTest {
   private fun show(withExplorers: Boolean = true) {
     shadowOf(ApplicationProvider.getApplicationContext<Application>())
         .grantPermissions(ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION)
-    screen(withExplorers)
+    composeTestRule.setContent { MapWithExplorers(withExplorers) }
     composeTestRule.waitForIdle()
   }
 
@@ -172,21 +173,7 @@ class MapScreenExplorersTest {
     shadowOf(ApplicationProvider.getApplicationContext<Application>())
         .grantPermissions(ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION)
     val restoration = StateRestorationTester(composeTestRule)
-    val dialog =
-        PermissionDialog(mapOf(ACCESS_FINE_LOCATION to true, ACCESS_COARSE_LOCATION to true))
-    restoration.setContent {
-      AroundAppTheme {
-        CompositionLocalProvider(LocalActivityResultRegistryOwner provides dialog) {
-          MapScreen(
-              mapViewModel,
-              onFocusQuest = { _, _ -> },
-              onOpenQuest = { _, _ -> },
-              explorers = explorers,
-              showOfflineBanner = false,
-          )
-        }
-      }
-    }
+    restoration.setContent { MapWithExplorers(withExplorers = true) }
     pickExplorers()
 
     restoration.emulateSavedInstanceStateRestore()
