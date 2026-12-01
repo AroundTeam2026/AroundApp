@@ -6,9 +6,11 @@ import android.text.format.DateFormat
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -210,12 +212,13 @@ class ChatScreenTest {
     var state by mutableStateOf(ChatUiState())
     compose.setContent { AroundAppTheme { ChatContent(state, actions, CLOCK) } }
 
-    for (shown in listOf(ChatUiState(), OPEN, OPEN.copy(closed = true))) {
+    val failed = ChatUiState(status = ChatStatus.FAILED)
+    for (shown in listOf(ChatUiState(), failed, OPEN, OPEN.copy(closed = true))) {
       state = shown
       compose.onNodeWithTag(C.Tag.CHAT_EXPLORE_QUESTS).assertIsDisplayed().performClick()
     }
 
-    assertEquals(listOf("explore", "explore", "explore"), calls)
+    assertEquals(List(4) { "explore" }, calls)
   }
 
   @Test
@@ -291,8 +294,11 @@ class ChatScreenTest {
     compose.onNodeWithTag(C.Tag.CHAT_INPUT).performTextInput("Hi Lena")
     compose.onNodeWithTag(C.Tag.CHAT_SEND).performClick()
 
-    compose.waitUntil { compose.onAllNodes(hasText("Hi Lena")).fetchSemanticsNodes().isNotEmpty() }
-    compose.onNodeWithText("Lena M.").assertIsDisplayed()
+    // A bubble, not the draft still in the field: Send must have reached the view model
+    val sent = hasTestTag(C.Tag.CHAT_BUBBLE) and hasText("Hi Lena")
+    compose.waitUntil { compose.onAllNodes(sent).fetchSemanticsNodes().isNotEmpty() }
+    val field = compose.onNodeWithTag(C.Tag.CHAT_INPUT).fetchSemanticsNode()
+    assertEquals("", field.config[SemanticsProperties.EditableText].text)
   }
 
   private fun androidx.compose.ui.test.SemanticsNodeInteraction.assertTextIs(expected: String) {
