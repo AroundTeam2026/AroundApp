@@ -10,7 +10,7 @@ Leaderboards, friends, posts and chats are planned but not built yet.
 
 ## Split-app model
 
-The app uses Firebase for its cloud-based functionality. Firebase Authentication manages user accounts and sign-in. Cloud Firestore stores and synchronizes shared application data across users and devices: users, venues, quests, reservations, parties (`party_user`, `party_codes`) and quest completions, as described in [`docs/firestore-schema.md`](docs/firestore-schema.md). Cloud Storage holds the proof photos and profile pictures.
+The app uses Firebase for its cloud-based functionality. Firebase Authentication manages user accounts and sign-in. Cloud Firestore stores and synchronizes shared application data across users and devices: users, venues, quests, reservations, parties (`party_user`, `party_codes`), quest completions and direct chats (`direct_chats`), as described in [`docs/firestore-schema.md`](docs/firestore-schema.md). Cloud Storage holds the proof photos and profile pictures.
 ## Multi-user support
 
 The app supports multiple users through authenticated accounts, with each user signing up and logging in to their own account either through Google Sign-In or by creating an account directly in the app. Two account types are available: Explorers, who manage their profile, reserve quests, create or join parties with a code, and submit photo proofs, and Venues, which are business accounts used to create quests and accept or reject the proofs submitted for them. Each account has access only to the functionality and data associated with its role, and users can update their account information and manage their activity within the app.
@@ -79,6 +79,8 @@ The diagram is split into one image per part. Their source is [`around-architect
 
 The app connects to the `around-67942` Firebase project and needs a `google-services.json` file in `app/`. Download it from the [Firebase console](https://console.firebase.google.com/) for the `around-67942` project (Project settings → Your apps → Android app) and place it at `app/google-services.json`.
 
+The project has two TTL policies (Firebase console → Firestore → Time-to-live), which delete closed direct chats: one on the `direct_chats` collection's `closesAt`, and one on the `direct_messages` collection group's `closesAt`, since a TTL policy never deletes a chat's subcollection.
+
 ### Google Maps API key
 
 The map needs a Google Maps API key. Add it to `local.properties` at the repository root, which git ignores:
@@ -124,6 +126,8 @@ firebase emulators:start --only auth,firestore,storage --project demo-project
 ```
 
 `--project demo-project` matters: the tests connect to `demo-project`, and `storage.rules` reads Firestore, so both emulators must run on that same project. Without it, the emulators take `around-67942` from `.firebaserc`.
+
+The tests reach the emulators at `127.0.0.1` on the device, not `10.0.2.2`: Android 17 blocks `10.0.2.2` as local network for apps that target it. Before `connectedDebugAndroidTest` runs, Gradle forwards the emulators' ports from every connected device to your machine with `adb reverse` (the `reverseFirebaseEmulatorPorts` task), so there is nothing to do by hand. Running tests from Android Studio's gutter icons skips that task unless "Run Android instrumented tests using Gradle" is on, so after starting an emulator, run `./gradlew reverseFirebaseEmulatorPorts` once before testing from Android Studio. The forward lasts until the emulator restarts; a device connected after the tests started needs it again too.
 
 ### Cloud Functions
 

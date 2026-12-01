@@ -66,9 +66,9 @@ import com.google.maps.android.compose.MapUiSettings
  *   offer none. It also says once, in a snackbar under the banners, that the server refused a
  *   booking the explorer hadn't been told about.
  * @param explorers Adds the Quests / Explorers switch under the banners: in Explorers mode the
- *   quests, their pins and the nearby quests are hidden, and a note says when no explorer is
- *   around. The mode survives rotation, and the quests come back as they were when switching back.
- *   Without it, the map only shows quests.
+ *   quests, their pins and the nearby quests are hidden, each explorer around has a pin that opens
+ *   their profile sheet, and a note says when there are none. The mode survives rotation, and the
+ *   quests come back as they were when switching back. Without it, the map only shows quests.
  * @param showOfflineBanner Overlays the shared offline banner at the top of the map; by default,
  *   while the shell says the device is offline.
  */
@@ -89,6 +89,7 @@ fun MapScreen(
   var pickedExplorer by rememberSaveable { mutableStateOf<String?>(null) }
   val explorersMode = explorers != null && mode == MapMode.EXPLORERS
   val explorersState = explorers?.viewModel?.uiState?.collectAsState()?.value
+  val aroundExplorers = explorersState?.explorers.orEmpty()
   // The quests keep their state while hidden, so Back must not close them unseen
   BackHandler(enabled = state.showsNearby && !explorersMode, onBack = viewModel::onNearbyClose)
   val acceptState = acceptViewModel?.uiState?.collectAsState()?.value
@@ -131,6 +132,12 @@ fun MapScreen(
     else viewModel.onPinClick(pin.key)
   }
 
+  fun onExplorersMapTap() {
+    explorerAt(mapTaps.take(), aroundExplorers, density, cameraPositionState.projection)?.let {
+      pickedExplorer = it.uid
+    }
+  }
+
   fun onMapTap(sdkMarker: VenuePin? = null) {
     val projection = cameraPositionState.projection
     val project = projection?.let { map ->
@@ -139,6 +146,8 @@ fun MapScreen(
     val hit = markerHits.find(mapTaps.take(), state.pins, state.selectedPinKey, sdkMarker, project)
     if (hit == null) viewModel.onMapClick() else openMarker(hit)
   }
+
+  fun onAnyMapTap() = if (explorersMode) onExplorersMapTap() else onMapTap()
 
   BoxWithConstraints(Modifier.fillMaxSize().testTag(C.Tag.MAP_SCREEN)) {
     val width = constraints.maxWidth
@@ -156,9 +165,8 @@ fun MapScreen(
         // Whatever the style leaves uncoloured follows the theme too, where the device's Maps
         // renderer has dark colours; it uses the light ones unless told otherwise
         mapColorScheme = ComposeMapColorScheme.FOLLOW_SYSTEM,
-        // The quests' pins are not drawn in Explorers mode, so a tap can't pick one
-        onMapClick = { if (!explorersMode) onMapTap() },
-        onPOIClick = { if (!explorersMode) onMapTap() },
+        onMapClick = { onAnyMapTap() },
+        onPOIClick = { onAnyMapTap() },
     ) {
       FrameArea(state.areaToFrame, cameraPositionState, width, height, viewModel::onAreaFramed)
       ReportVisibleArea(
@@ -166,7 +174,13 @@ fun MapScreen(
           IntSize(width, height),
           viewModel::onVisibleAreaChanged,
       )
-      if (!explorersMode) {
+      if (explorers != null && explorersMode) {
+        ExplorerMarkers(
+            aroundExplorers,
+            explorers.pictures,
+            onMarkerClick = { pickedExplorer = it.uid },
+        )
+      } else {
         QuestMarkers(
             pins = state.pins,
             selectedPinKey = state.selectedPinKey,
