@@ -12,6 +12,12 @@ import kotlin.math.round
 const val PRESENCE_LOCATION_DECIMALS = 4
 
 /**
+ * The most hours ahead an explorer can stay visible: the rules refuse an `availableUntil` later
+ * than that, as `maxPresenceHours()` in firestore.rules.
+ */
+const val MAX_PRESENCE_HOURS = 24
+
+/**
  * An explorer whom other explorers can see near them until [availableUntil].
  *
  * @property uid The explorer.
