@@ -3,7 +3,6 @@
 // Co-authored-by: OpenAI Codex <noreply@openai.com>
 package com.github.aroundteam2026.aroundapp.ui.map
 
-import android.graphics.Point
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -134,11 +133,12 @@ fun MapScreen(
 
   fun onExplorersMapTap() {
     val map = cameraPositionState.projection
-    val tapped =
-        explorerAt(mapTaps.take(), explorersState?.explorers.orEmpty(), density) {
-          map?.toScreenLocation(it.location.toLatLng()) ?: Point(Int.MIN_VALUE, Int.MIN_VALUE)
-        }
-    if (tapped != null) pickedExplorer = tapped.uid
+    val project = map?.let {
+      { explorer: NearbyExplorer -> it.toScreenLocation(explorer.location.toLatLng()) }
+    }
+    explorerAt(mapTaps.take(), explorersState?.explorers.orEmpty(), density, project)?.let {
+      pickedExplorer = it.uid
+    }
   }
 
   fun onMapTap(sdkMarker: VenuePin? = null) {
@@ -149,6 +149,8 @@ fun MapScreen(
     val hit = markerHits.find(mapTaps.take(), state.pins, state.selectedPinKey, sdkMarker, project)
     if (hit == null) viewModel.onMapClick() else openMarker(hit)
   }
+
+  fun onAnyMapTap() = if (explorersMode) onExplorersMapTap() else onMapTap()
 
   BoxWithConstraints(Modifier.fillMaxSize().testTag(C.Tag.MAP_SCREEN)) {
     val width = constraints.maxWidth
@@ -166,8 +168,8 @@ fun MapScreen(
         // Whatever the style leaves uncoloured follows the theme too, where the device's Maps
         // renderer has dark colours; it uses the light ones unless told otherwise
         mapColorScheme = ComposeMapColorScheme.FOLLOW_SYSTEM,
-        onMapClick = { if (explorersMode) onExplorersMapTap() else onMapTap() },
-        onPOIClick = { if (explorersMode) onExplorersMapTap() else onMapTap() },
+        onMapClick = { onAnyMapTap() },
+        onPOIClick = { onAnyMapTap() },
     ) {
       FrameArea(state.areaToFrame, cameraPositionState, width, height, viewModel::onAreaFramed)
       ReportVisibleArea(
@@ -179,10 +181,7 @@ fun MapScreen(
         ExplorerMarkers(
             explorersState?.explorers.orEmpty(),
             explorers.pictures,
-            onMarkerClick = {
-              mapTaps.clear()
-              pickedExplorer = it.uid
-            },
+            onMarkerClick = { pickedExplorer = it.uid },
         )
       } else {
         QuestMarkers(

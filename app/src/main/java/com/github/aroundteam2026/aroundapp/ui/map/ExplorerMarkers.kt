@@ -66,8 +66,7 @@ fun ExplorerMarkers(
       val picture = explorer.pictureUrl?.let { loaded[it] }
       MarkerComposable(
           // What the image shows: the name for the initials, and the picture once it is here
-          explorer.name,
-          picture ?: "",
+          explorer.name to picture,
           state = rememberUpdatedMarkerState(explorer.location.toLatLng()),
           contentDescription = stringResource(R.string.explorer_pin_description, explorer.name),
           anchor = QuestMarkerAnchor,
@@ -120,8 +119,8 @@ fun ExplorerPin(explorer: NearbyExplorer, picture: ImageBitmap?, modifier: Modif
 
 /**
  * The explorer whose pin is under [tap], in map pixels, or null for bare map. [project] says where
- * on screen an explorer stands, which is where the tip of their pin is. The nearest explorer wins
- * where pins overlap, as [explorers] is nearest first.
+ * on screen an explorer stands, which is where the tip of their pin is; null while the map can't
+ * tell yet. The nearest explorer wins where pins overlap, as [explorers] is nearest first.
  *
  * The Maps SDK doesn't always report which marker a tap picked, so the screen matches the tap
  * itself, as it does for the quests' pins.
@@ -130,9 +129,9 @@ internal fun explorerAt(
     tap: Offset?,
     explorers: List<NearbyExplorer>,
     density: Density,
-    project: (NearbyExplorer) -> Point,
+    project: ((NearbyExplorer) -> Point)?,
 ): NearbyExplorer? {
-  if (tap == null) return null
+  if (tap == null || project == null) return null
   val halfWidth = with(density) { PIN_DIAMETER.toPx() } / 2
   val height = with(density) { PIN_HEIGHT.toPx() }
   return explorers.firstOrNull {

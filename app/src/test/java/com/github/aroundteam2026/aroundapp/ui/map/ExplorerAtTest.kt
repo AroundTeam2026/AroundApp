@@ -55,6 +55,11 @@ class ExplorerAtTest {
   }
 
   @Test
+  fun whileTheMapCannotProjectNobodyIsPicked() {
+    assertNull(explorerAt(Offset(200f, 270f), listOf(lena), density, null))
+  }
+
+  @Test
   fun withNoExplorerNobodyIsPicked() {
     assertNull(at(Offset(200f, 270f), explorers = emptyList()))
   }
