@@ -19,6 +19,7 @@ import com.github.aroundteam2026.aroundapp.model.reservation.Proof
 import com.github.aroundteam2026.aroundapp.model.reservation.RecordedWrite
 import com.github.aroundteam2026.aroundapp.model.reservation.RefusedWrites
 import com.github.aroundteam2026.aroundapp.model.reservation.Reservation
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.VENUE_ID
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationStatus
 import com.github.aroundteam2026.aroundapp.model.reservation.WriteState
@@ -1402,7 +1403,6 @@ class VenuePageAcceptTest {
   }
 
   private companion object {
-    const val VENUE_ID = "cafe"
     const val OTHER_VENUE_ID = "bakery"
     const val OTHER_QUEST_ID = "bread"
     const val EXPLORER = "explorer"

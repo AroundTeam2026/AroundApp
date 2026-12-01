@@ -21,6 +21,7 @@ import com.github.aroundteam2026.aroundapp.model.party.FakePartyRepository
 import com.github.aroundteam2026.aroundapp.model.quest.FakeQuestRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.FakeCompletionRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.FakeReservationRepository
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.VENUE_ID
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationStatus
 import com.github.aroundteam2026.aroundapp.model.reservation.newPendingReservation
 import com.github.aroundteam2026.aroundapp.model.testQuest
@@ -217,7 +218,6 @@ class VenueDashboardActionsTest {
   private fun string(id: Int) = ApplicationProvider.getApplicationContext<Context>().getString(id)
 
   private companion object {
-    const val VENUE_ID = "cafe"
     const val QUEST_ID = "owl"
     /** A quest for parties of at least 3. */
     const val GROUP_QUEST_ID = "brunch"
