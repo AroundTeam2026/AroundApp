@@ -184,7 +184,7 @@ class VisibilityViewModelTest {
   fun plusThirtyMinutesAddsToTheEndAtTheCurrentLocation() =
       runTest(dispatcher) {
         visibleUntil(AFTERNOON + HOUR)
-        locations.location = MOVED
+        locations.preciseLocation = MOVED
         val model = open()
         assertTrue(model.state.value.canExtend)
 
@@ -270,7 +270,8 @@ class VisibilityViewModelTest {
   @Test
   fun withoutALocationItSaysSoAndSharesNothing() =
       runTest(dispatcher) {
-        locations.location = null
+        // e.g. only approximate location allowed, which isn't enough to meet up
+        locations.preciseLocation = null
         val model = open()
 
         model.show(ONE_HOUR)
@@ -296,7 +297,7 @@ class VisibilityViewModelTest {
         assertTrue(model.state.value.offline)
         assertTrue(presence.shown.isEmpty())
         assertTrue(presence.hidden.isEmpty())
-        assertEquals(0, locations.calls)
+        assertEquals(0, locations.preciseCalls)
       }
 
   @Test

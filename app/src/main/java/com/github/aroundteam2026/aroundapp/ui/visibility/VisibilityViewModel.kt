@@ -38,8 +38,8 @@ import kotlinx.coroutines.launch
  * Lets the explorer [uid] be seen by other explorers for a preset time or until a time they pick,
  * add [EXTENSION_MINUTES] while visible, or hide again.
  *
- * Showing and adding time read the phone's current location, as the explorer may have moved, and
- * give it to [PresenceRepository.show], which rounds it before storing it. No end is ever more than
+ * Showing and adding time read a fresh precise location, as the explorer may have moved, and give
+ * it to [PresenceRepository.show], which rounds it before storing it. No end is ever more than
  * [MAX_PRESENCE_HOURS] ahead, which the rules refuse. The state follows
  * [PresenceRepository.observeOwn], and turns hidden by itself once the end passes, as Firestore's
  * TTL policy can take a day to delete the document. Every change needs a connection.
@@ -153,7 +153,7 @@ class VisibilityViewModel(
     send(VisibilityError.SHOW_FAILED, again) {
       val now = clock()
       val until = endAt(now) ?: return@send null
-      val here = locations.currentLocation() ?: return@send VisibilityError.NO_LOCATION
+      val here = locations.currentPreciseLocation() ?: return@send VisibilityError.NO_LOCATION
       presence.show(uid, here, minOf(until, latestEnd(now))).getOrThrow()
       null
     }

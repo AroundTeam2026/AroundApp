@@ -14,7 +14,10 @@ enum class VisibilityPreset {
 enum class VisibilityError {
   /** The explorer's own visibility couldn't be read. */
   LOAD_FAILED,
-  /** The phone couldn't tell where it is: no location permission, or no fix. Nothing was shared. */
+  /**
+   * The phone couldn't tell precisely where it is: no precise location permission, or no fix in
+   * time. Nothing was shared.
+   */
   NO_LOCATION,
   /** Showing the explorer, or adding time, failed. */
   SHOW_FAILED,
