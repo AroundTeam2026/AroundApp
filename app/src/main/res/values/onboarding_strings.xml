@@ -1,15 +1,62 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 <resources>
-    <!-- The first-run pages a new explorer sees once (#743) -->
+    <!-- The first-run onboarding each user sees once (#743): three intro pages, then a practice quest -->
     <string name="onboarding_skip">Skip</string>
     <string name="onboarding_next">Next</string>
-    <string name="onboarding_get_started">Get started</string>
+    <string name="onboarding_start_practice">Try a practice quest</string>
     <string name="onboarding_page_position">Page %1$d of %2$d</string>
+
+    <!-- The explorer's intro pages -->
     <string name="onboarding_quests_title">Find quests around you</string>
     <string name="onboarding_quests_body">Cafés, bars and restaurants post quests. Find them on the map or in the list of quests nearby.</string>
     <string name="onboarding_together_title">Go with others</string>
     <string name="onboarding_together_body">Accept a quest and share its party code with friends, or meet explorers nearby and chat with them.</string>
     <string name="onboarding_reward_title">Prove it and get your reward</string>
     <string name="onboarding_reward_body">Send a photo or an answer at the venue. Once the venue approves it, the reward is yours.</string>
+
+    <!-- The venue's intro pages -->
+    <string name="onboarding_venue_post_title">Post quests</string>
+    <string name="onboarding_venue_post_body">Say what a party does at your place and what it gets. Explorers nearby find your quest on their map.</string>
+    <string name="onboarding_venue_book_title">Welcome the parties</string>
+    <string name="onboarding_venue_book_body">Parties book your quest. Approve them so they come, or decline when you\'re full.</string>
+    <string name="onboarding_venue_review_title">Check their proof</string>
+    <string name="onboarding_venue_review_body">At your place, they send a photo or an answer. Approve it and they get the reward.</string>
+
+    <!-- The banner over each practice step, e.g. "Practice · step 2 of 4" -->
+    <string name="practice_step">Practice · step %1$d of %2$d</string>
+    <string name="practice_leave">Leave</string>
+    <string name="practice_finish">Finish</string>
+
+    <!-- The practice quest's made-up venue, quest and party: nothing is sent or saved -->
+    <string name="practice_venue_name">Practice Café</string>
+    <string name="practice_quest_title">Ask for the special of the day</string>
+    <string name="practice_quest_description">A practice quest: nothing is sent, and no venue sees it.</string>
+    <string name="practice_quest_requirements">Ask the barista for today\'s special, and type it in.</string>
+    <!-- Shown after "Free", e.g. "Free coffee" -->
+    <string name="practice_reward">coffee</string>
+    <string name="practice_explorer_name">Sam</string>
+    <string name="practice_proof_answer">The special was a pumpkin latte!</string>
+
+    <!-- The explorer's practice, one text per step -->
+    <string name="practice_explorer_find">Quests near you show up on the map and in this list. Open the practice quest.</string>
+    <string name="practice_explorer_accept">Accept it to book your spot.</string>
+    <string name="practice_explorer_booked">Booked. The venue looks at your booking…</string>
+    <string name="practice_explorer_share">Approved! Friends join your party with its code. At the venue, send your proof.</string>
+    <string name="practice_explorer_proof">Type what the quest asks for, then send it. In practice, anything goes.</string>
+    <string name="practice_explorer_checking">Sent. The venue checks your proof…</string>
+    <string name="practice_explorer_done">The venue approved it: the reward is yours. That\'s all it takes!</string>
+
+    <!-- The venue's practice, one text per step -->
+    <string name="practice_venue_create">Write a practice quest. Only you see it, and nothing is saved.</string>
+    <string name="practice_venue_publish">Publish practice quest</string>
+    <string name="practice_venue_quest_description">Come with friends and order the special of the day.</string>
+    <string name="practice_venue_quest_requirements">Tell us what the special of the day was.</string>
+    <string name="practice_venue_published">Published. Explorers nearby can see it now…</string>
+    <string name="practice_venue_booked">Sam\'s party booked your quest. Approve it so they can come.</string>
+    <string name="practice_venue_decline_hint">When you\'re full, declining frees your quest for others. Here, approve it to go on.</string>
+    <string name="practice_venue_approved">Approved. Sam\'s party is on its way…</string>
+    <string name="practice_venue_proof">Sam sent the proof. Open it.</string>
+    <string name="practice_venue_review">Approve it if it matches your quest, or reject it with a reason.</string>
+    <string name="practice_venue_done">Done! That\'s how parties come and earn their rewards.</string>
 </resources>

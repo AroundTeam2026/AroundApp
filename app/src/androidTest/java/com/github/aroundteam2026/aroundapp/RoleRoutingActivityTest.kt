@@ -120,6 +120,8 @@ class RoleRoutingActivityTest {
     compose.onNodeWithTag(C.Tag.AUTH_EMAIL).performTextInput(email)
     compose.onNodeWithTag(C.Tag.AUTH_PASSWORD).performTextInput("123456")
     compose.submitAuthForm()
+    // New to this phone: its first-run onboarding comes before the dashboard
+    compose.skipOnboarding()
     awaitTag(C.Tag.VENUE_DASHBOARD_SCREEN)
     compose.onNodeWithTag(C.Tag.VENUE_INITIALIZATION_SCREEN).assertDoesNotExist()
     compose.onNodeWithTag(C.Tag.VENUE_AREA_SCREEN).assertDoesNotExist()

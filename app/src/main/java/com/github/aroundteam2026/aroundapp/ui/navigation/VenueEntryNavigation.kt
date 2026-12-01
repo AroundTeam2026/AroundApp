@@ -48,6 +48,7 @@ val defaultVenueAreaStep: VenueAreaStep = { venueId, onSaved, onBack ->
  * @param start where the graph opens: business setup, its area, or the home of a venue already set
  *   up. A venue resuming on its area starts at business setup with the area opened above it.
  * @param navController the graph's controller; [VenueEntry] and tests pass their own to drive it.
+ * @param homeGate wraps the venue's home, e.g. in the first-run onboarding; none by default.
  * @param venuePictures stores the venue's picture, from its business details.
  * @param signOutFactory builds the [ProfileViewModel] that signs the venue out; tests pass one on
  *   fakes.
@@ -65,6 +66,7 @@ fun VenueEntryNavigation(
     signOutFactory: ViewModelProvider.Factory,
     start: VenueEntryStart = VenueEntryStart.Initialization,
     navController: NavHostController = rememberNavController(),
+    homeGate: VenueHomeGate = NO_HOME_GATE,
 ) {
   val profile: ProfileViewModel = viewModel(factory = signOutFactory)
   NavHost(
@@ -97,6 +99,7 @@ fun VenueEntryNavigation(
         profile::signOut,
         createQuestFactory,
         VenueTabFactories(venueQuestsFactory, dashboardFactory, venueProfileFactory),
+        homeGate = homeGate,
     )
     // Editing from the profile: saving the area returns to the Profile tab
     venueOnboardingDestinations(

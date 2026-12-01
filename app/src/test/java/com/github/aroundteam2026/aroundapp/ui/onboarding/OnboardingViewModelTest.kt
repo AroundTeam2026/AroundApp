@@ -37,7 +37,7 @@ class OnboardingViewModelTest {
   fun itShowsTheFirstTimeOnly() =
       runTest(dispatcher) {
         val first = launch()
-        assertEquals(Onboarding.SHOWING, first.state.value)
+        assertEquals(Onboarding.INTRO, first.state.value)
 
         first.finish()
         advanceUntilIdle()
@@ -53,7 +53,7 @@ class OnboardingViewModelTest {
         launch("alice").finish()
         advanceUntilIdle()
 
-        assertEquals(Onboarding.SHOWING, launch("bob").state.value)
+        assertEquals(Onboarding.INTRO, launch("bob").state.value)
       }
 
   @Test
@@ -67,7 +67,33 @@ class OnboardingViewModelTest {
 
         assertEquals(Onboarding.DONE, model.state.value)
         assertFalse("alice" in store.seen)
-        assertEquals(Onboarding.SHOWING, launch().state.value)
+        assertEquals(Onboarding.INTRO, launch().state.value)
+      }
+
+  @Test
+  fun thePracticeFollowsTheIntro_andEndingItRemembersTheOnboarding() =
+      runTest(dispatcher) {
+        val model = launch()
+
+        model.startPractice()
+        assertEquals(Onboarding.PRACTICE, model.state.value)
+
+        model.finish()
+        advanceUntilIdle()
+
+        assertEquals(Onboarding.DONE, model.state.value)
+        assertTrue("alice" in store.seen)
+      }
+
+  @Test
+  fun thePracticeStartsOnlyFromTheIntro() =
+      runTest(dispatcher) {
+        store.seen += "alice"
+        val model = launch()
+
+        model.startPractice()
+
+        assertEquals(Onboarding.DONE, model.state.value)
       }
 
   @Test
@@ -78,7 +104,7 @@ class OnboardingViewModelTest {
         model.finish()
         advanceUntilIdle()
 
-        assertEquals(Onboarding.SHOWING, model.state.value)
+        assertEquals(Onboarding.INTRO, model.state.value)
         assertFalse("alice" in store.seen)
       }
 }

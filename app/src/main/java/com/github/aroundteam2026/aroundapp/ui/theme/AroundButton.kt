@@ -20,9 +20,15 @@ val AroundButtonHeight = 54.dp
  * @param text the label.
  */
 @Composable
-fun AroundButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun AroundButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
   Button(
       onClick = onClick,
+      enabled = enabled,
       shape = MaterialTheme.shapes.medium,
       modifier = modifier.fillMaxWidth().height(AroundButtonHeight),
   ) {

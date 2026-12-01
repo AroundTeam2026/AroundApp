@@ -17,6 +17,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import com.github.aroundteam2026.aroundapp.model.onboarding.FakeOnboardingStore
+import com.github.aroundteam2026.aroundapp.model.user.Role
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import org.junit.Assert.assertEquals
@@ -40,8 +41,8 @@ class OnboardingGateTest {
   /** Back presses the gate let through, which would leave the app. */
   private var backsToTheActivity = 0
 
-  /** The gate over a "Home" text, as when the explorer [uid] reaches home. */
-  private fun show(uid: String = "alice") {
+  /** The gate over a "Home" text, as when the user [uid] reaches home. */
+  private fun show(uid: String = "alice", role: Role = Role.EXPLORER) {
     compose.runOnUiThread {
       compose.activity.onBackPressedDispatcher.addCallback(
           object : OnBackPressedCallback(true) {
@@ -54,7 +55,7 @@ class OnboardingGateTest {
     val model = OnboardingViewModel(store, uid)
     compose.setContent {
       AroundAppTheme {
-        OnboardingGate(uid, store, model) {
+        OnboardingGate(uid, role, store, model) {
           DisposableEffect(Unit) {
             homeStarts++
             onDispose {}
@@ -86,12 +87,12 @@ class OnboardingGateTest {
   }
 
   @Test
-  fun nextGoesThroughTheThreePages_andGetStartedOpensHome() {
+  fun nextGoesThroughTheThreePages_toThePractice() {
     show()
 
     assertPage("Find quests around you", 1)
     assertEquals(0, homeStarts)
-    compose.onNodeWithTag(C.Tag.ONBOARDING_GET_STARTED).assertDoesNotExist()
+    compose.onNodeWithTag(C.Tag.ONBOARDING_START_PRACTICE).assertDoesNotExist()
 
     compose.onNodeWithTag(C.Tag.ONBOARDING_NEXT).performClick()
     assertPage("Go with others", 2)
@@ -100,13 +101,41 @@ class OnboardingGateTest {
     assertPage("Prove it and get your reward", 3)
     compose.onNodeWithTag(C.Tag.ONBOARDING_NEXT).assertDoesNotExist()
 
-    compose.onNodeWithTag(C.Tag.ONBOARDING_GET_STARTED).performClick()
+    compose.onNodeWithTag(C.Tag.ONBOARDING_START_PRACTICE).performClick()
     compose.waitForIdle()
 
     compose.onNodeWithTag(C.Tag.ONBOARDING).assertDoesNotExist()
+    compose.onNodeWithText("Practice · step 1 of 4").assertIsDisplayed()
+    assertEquals(0, homeStarts)
+  }
+
+  @Test
+  fun leavingThePracticeOpensHome_andRemembersIt() {
+    show()
+    repeat(2) { compose.onNodeWithTag(C.Tag.ONBOARDING_NEXT).performClick() }
+    compose.onNodeWithTag(C.Tag.ONBOARDING_START_PRACTICE).performClick()
+
+    compose.onNodeWithTag(C.Tag.PRACTICE_LEAVE).performClick()
+    compose.waitForIdle()
+
     compose.onNodeWithText("Home").assertIsDisplayed()
-    assertEquals(1, homeStarts)
     assertTrue("alice" in store.seen)
+  }
+
+  @Test
+  fun aVenueSeesItsOwnPages_andItsOwnPractice() {
+    show("cafe", Role.VENUE)
+
+    assertPage("Post quests", 1)
+    compose.onNodeWithTag(C.Tag.ONBOARDING_NEXT).performClick()
+    assertPage("Welcome the parties", 2)
+    compose.onNodeWithTag(C.Tag.ONBOARDING_NEXT).performClick()
+    assertPage("Check their proof", 3)
+
+    compose.onNodeWithTag(C.Tag.ONBOARDING_START_PRACTICE).performClick()
+    compose.waitForIdle()
+
+    compose.onNodeWithTag(C.Tag.PRACTICE_PUBLISH).assertIsDisplayed()
   }
 
   @Test
@@ -180,7 +209,9 @@ class OnboardingGateTest {
   @Test
   fun theOpenPageSurvivesRotation() {
     val restoration = StateRestorationTester(compose)
-    restoration.setContent { AroundAppTheme { OnboardingScreen(onDone = {}) } }
+    restoration.setContent {
+      AroundAppTheme { OnboardingScreen(Role.EXPLORER, onSkip = {}, onStartPractice = {}) }
+    }
     compose.onNodeWithTag(C.Tag.ONBOARDING_NEXT).performClick()
     compose.waitForIdle()
 

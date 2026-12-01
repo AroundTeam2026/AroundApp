@@ -13,20 +13,22 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-/** Where the first-run pages stand for the signed-in explorer. */
+/** Where the first-run onboarding stands for the signed-in user. */
 enum class Onboarding {
-  /** Whether they were seen is being read; nothing is shown yet. */
+  /** Whether it was seen is being read; nothing is shown yet. */
   CHECKING,
-  /** The pages are shown. */
-  SHOWING,
+  /** The intro pages are shown. */
+  INTRO,
+  /** The practice quest is being played. */
+  PRACTICE,
   /** Seen before, finished or skipped: home is shown. */
   DONE,
 }
 
 /**
- * Decides whether the explorer [uid] sees the first-run pages, and remembers once they have.
+ * Decides whether the user [uid] sees the first-run onboarding, and remembers once they have.
  *
- * Kept per uid by [store], so each explorer on the phone sees them once.
+ * Kept per uid by [store], so each account on the phone sees it once.
  */
 class OnboardingViewModel(private val store: OnboardingStore, private val uid: String) :
     ViewModel() {
@@ -36,13 +38,21 @@ class OnboardingViewModel(private val store: OnboardingStore, private val uid: S
 
   init {
     viewModelScope.launch {
-      _state.value = if (store.wasSeen(uid)) Onboarding.DONE else Onboarding.SHOWING
+      _state.value = if (store.wasSeen(uid)) Onboarding.DONE else Onboarding.INTRO
     }
   }
 
-  /** "Skip" or "Get started": home opens at once, then the pages are remembered as seen. */
+  /** "Try a practice quest" on the last intro page. */
+  fun startPractice() {
+    if (_state.value == Onboarding.INTRO) _state.value = Onboarding.PRACTICE
+  }
+
+  /**
+   * "Skip", or leaving or finishing the practice: home opens at once, then the onboarding is
+   * remembered as seen.
+   */
   fun finish() {
-    if (_state.value != Onboarding.SHOWING) return
+    if (_state.value != Onboarding.INTRO && _state.value != Onboarding.PRACTICE) return
     _state.value = Onboarding.DONE
     viewModelScope.launch {
       try {

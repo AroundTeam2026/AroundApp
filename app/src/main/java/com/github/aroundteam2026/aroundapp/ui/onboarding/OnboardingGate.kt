@@ -42,6 +42,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.onboarding.OnboardingStore
+import com.github.aroundteam2026.aroundapp.model.user.Role
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.IconTile
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
@@ -55,18 +56,20 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
 import kotlinx.coroutines.launch
 
 /**
- * The first time the explorer [uid] reaches home on this phone, shows three pages about what Around
- * does, then [home]. Shows [home] straight away once they were seen.
+ * The first time the user [uid] reaches home on this phone: three pages about what Around does for
+ * their [role], then a practice quest played on the real screens, then [home]. Shows [home]
+ * straight away once seen. "Skip" on the pages, and "Leave" in the practice, open home too.
  *
- * It sits before the notification explanation, so the two never show at once. Home isn't composed
- * until the pages are done, so its own permission requests don't open over them either.
+ * An explorer's sits before the notification explanation, so the two never show at once. Home isn't
+ * composed until it's done, so its own permission requests don't open over it either.
  *
- * @param store remembers who has seen the pages.
- * @param model decides whether to show them; tests pass one built on a fake store.
+ * @param store remembers who has seen it.
+ * @param model decides whether to show it; tests pass one built on a fake store.
  */
 @Composable
 fun OnboardingGate(
     uid: String,
+    role: Role,
     store: OnboardingStore,
     model: OnboardingViewModel =
         viewModel(key = "onboarding-$uid", factory = OnboardingViewModel.factory(store, uid)),
@@ -74,36 +77,73 @@ fun OnboardingGate(
 ) {
   val state by model.state.collectAsStateWithLifecycle()
   when (state) {
-    // Whether they were seen is read in a moment; nothing until then, so home can't start early
+    // Whether it was seen is read in a moment; nothing until then, so home can't start early
     Onboarding.CHECKING -> Unit
-    Onboarding.SHOWING -> OnboardingScreen(onDone = model::finish)
+    Onboarding.INTRO ->
+        OnboardingScreen(role, onSkip = model::finish, onStartPractice = model::startPractice)
+    Onboarding.PRACTICE ->
+        if (role == Role.VENUE) VenuePractice(onDone = model::finish)
+        else ExplorerPractice(onDone = model::finish)
     Onboarding.DONE -> home()
   }
 }
 
-/** The three pages, in order. */
-private enum class OnboardingPage(
-    @DrawableRes val icon: Int,
-    @StringRes val title: Int,
-    @StringRes val body: Int,
-) {
-  QUESTS(R.drawable.ic_map, R.string.onboarding_quests_title, R.string.onboarding_quests_body),
-  TOGETHER(
-      R.drawable.ic_group_add,
-      R.string.onboarding_together_title,
-      R.string.onboarding_together_body,
-  ),
-  REWARD(R.drawable.ic_gift, R.string.onboarding_reward_title, R.string.onboarding_reward_body),
-}
+/** One intro page: its icon, title and text. */
+private class OnboardingPage(
+    @param:DrawableRes val icon: Int,
+    @param:StringRes val title: Int,
+    @param:StringRes val body: Int,
+)
+
+/** The three intro pages for [role], in order. */
+private fun pagesFor(role: Role): List<OnboardingPage> =
+    if (role == Role.VENUE) {
+      listOf(
+          OnboardingPage(
+              R.drawable.ic_quests,
+              R.string.onboarding_venue_post_title,
+              R.string.onboarding_venue_post_body,
+          ),
+          OnboardingPage(
+              R.drawable.ic_group_add,
+              R.string.onboarding_venue_book_title,
+              R.string.onboarding_venue_book_body,
+          ),
+          OnboardingPage(
+              R.drawable.ic_proof_photo,
+              R.string.onboarding_venue_review_title,
+              R.string.onboarding_venue_review_body,
+          ),
+      )
+    } else {
+      listOf(
+          OnboardingPage(
+              R.drawable.ic_map,
+              R.string.onboarding_quests_title,
+              R.string.onboarding_quests_body,
+          ),
+          OnboardingPage(
+              R.drawable.ic_group_add,
+              R.string.onboarding_together_title,
+              R.string.onboarding_together_body,
+          ),
+          OnboardingPage(
+              R.drawable.ic_gift,
+              R.string.onboarding_reward_title,
+              R.string.onboarding_reward_body,
+          ),
+      )
+    }
 
 /**
- * The pages, swiped or gone through with "Next". "Skip" and, on the last page, "Get started" call
- * [onDone]. Back goes to the page before; on the first page it isn't caught, so it leaves the app
- * as it does on home. The open page is saved, so it survives rotation.
+ * The intro pages for [role], swiped or gone through with "Next". "Skip" calls [onSkip]; on the
+ * last page, "Try a practice quest" calls [onStartPractice]. Back goes to the page before; on the
+ * first page it isn't caught, so it leaves the app as it does on home. The open page is saved, so
+ * it survives rotation.
  */
 @Composable
-internal fun OnboardingScreen(onDone: () -> Unit) {
-  val pages = OnboardingPage.entries
+internal fun OnboardingScreen(role: Role, onSkip: () -> Unit, onStartPractice: () -> Unit) {
+  val pages = pagesFor(role)
   val pager = rememberPagerState { pages.size }
   val scope = rememberCoroutineScope()
   val last = pager.currentPage == pages.lastIndex
@@ -125,7 +165,7 @@ internal fun OnboardingScreen(onDone: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
       AroundTextButton(
-          onClick = onDone,
+          onClick = onSkip,
           modifier = Modifier.align(Alignment.End).testTag(C.Tag.ONBOARDING_SKIP),
       ) {
         Text(stringResource(R.string.onboarding_skip), style = AroundTextStyles.Button)
@@ -134,13 +174,17 @@ internal fun OnboardingScreen(onDone: () -> Unit) {
       PageDots(pages.size, pager.currentPage)
       Spacer(Modifier.height(AroundSpacing.ExtraLarge))
       AroundButton(
-          stringResource(if (last) R.string.onboarding_get_started else R.string.onboarding_next),
+          stringResource(
+              if (last) R.string.onboarding_start_practice else R.string.onboarding_next
+          ),
           onClick = {
-            if (last) onDone()
+            if (last) onStartPractice()
             else scope.launch { pager.animateScrollToPage(pager.currentPage + 1) }
           },
           modifier =
-              Modifier.testTag(if (last) C.Tag.ONBOARDING_GET_STARTED else C.Tag.ONBOARDING_NEXT),
+              Modifier.testTag(
+                  if (last) C.Tag.ONBOARDING_START_PRACTICE else C.Tag.ONBOARDING_NEXT
+              ),
       )
     }
   }
@@ -207,9 +251,26 @@ private val PAGE_ICON = 48.dp
 private val DOT = 8.dp
 private val DOT_GAP = 8.dp
 
-@Preview(name = "Light", widthDp = 413, heightDp = 917)
-@Preview(name = "Dark", widthDp = 413, heightDp = 917, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(name = "Explorer · Light", widthDp = 413, heightDp = 917)
+@Preview(
+    name = "Explorer · Dark",
+    widthDp = 413,
+    heightDp = 917,
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
+)
 @Composable
-internal fun OnboardingScreenPreview() {
-  AroundAppTheme { OnboardingScreen(onDone = {}) }
+internal fun OnboardingExplorerPreview() {
+  AroundAppTheme { OnboardingScreen(Role.EXPLORER, onSkip = {}, onStartPractice = {}) }
+}
+
+@Preview(name = "Venue · Light", widthDp = 413, heightDp = 917)
+@Preview(
+    name = "Venue · Dark",
+    widthDp = 413,
+    heightDp = 917,
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
+)
+@Composable
+internal fun OnboardingVenuePreview() {
+  AroundAppTheme { OnboardingScreen(Role.VENUE, onSkip = {}, onStartPractice = {}) }
 }

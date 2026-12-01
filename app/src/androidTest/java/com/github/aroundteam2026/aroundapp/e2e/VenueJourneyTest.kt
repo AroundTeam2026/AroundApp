@@ -77,6 +77,7 @@ class VenueJourneyTest : TestCase() {
         it(RADIUS_METERS.toFloat())
       }
       composeTestRule.onNodeWithTag(C.Tag.VENUE_AREA_SAVE).performClick()
+      composeTestRule.skipOnboarding()
       waitFor(hasTestTag(C.Tag.VENUE_HOME))
     }
     step("Create a quest from the venue's home") {

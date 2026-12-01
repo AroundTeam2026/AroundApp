@@ -36,7 +36,9 @@ fun ComposeTestRule.createAccount(email: String = "e2e-${UUID.randomUUID()}@arou
   onNodeWithTag(C.Tag.NAV_BAR).assertIsDisplayed()
 }
 
-/** Waits for the first-run pages a new explorer sees after profile setup, and skips them. */
+/**
+ * Waits for the first-run onboarding an account new to this phone sees before home, and skips it.
+ */
 fun ComposeTestRule.skipOnboarding() {
   waitUntil(SETUP_TIMEOUT_MS) {
     onAllNodes(hasTestTag(C.Tag.ONBOARDING_SKIP)).fetchSemanticsNodes().isNotEmpty()
@@ -125,8 +127,12 @@ private fun ComposeTestRule.register(
 
 /** Waits for the screen tagged [landsOn] to replace the auth screen after submitting its form. */
 private fun ComposeTestRule.leaveAuthFor(landsOn: String) {
+  val shown = { tag: String -> onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty() }
   // Signing up or in reads or writes the profile, which is slow on a cold emulator
-  waitUntil(SETUP_TIMEOUT_MS) { onAllNodes(hasTestTag(landsOn)).fetchSemanticsNodes().isNotEmpty() }
+  waitUntil(SETUP_TIMEOUT_MS) { shown(landsOn) || shown(C.Tag.ONBOARDING_SKIP) }
+  // An account new to this phone first sees the onboarding, before its home
+  if (!shown(landsOn)) skipOnboarding()
+  waitUntil(SETUP_TIMEOUT_MS) { shown(landsOn) }
   onNodeWithTag(landsOn).assertIsDisplayed()
   onNodeWithTag(C.Tag.AUTH_SCREEN).assertDoesNotExist()
 }
