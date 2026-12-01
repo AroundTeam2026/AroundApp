@@ -412,5 +412,12 @@ object C {
     const val REVIEW_PROOF_HINT = "review_proof_hint"
     const val REVIEW_PROOF_REJECT = "review_proof_reject"
     const val REVIEW_PROOF_APPROVE = "review_proof_approve"
+
+    const val CHAT_BUBBLE = "chat_bubble"
+    const val CHAT_AVATAR_PICTURE = "chat_avatar_picture"
+    const val CHAT_AVATAR_INITIALS = "chat_avatar_initials"
+    const val CHAT_INPUT = "chat_input"
+    const val CHAT_SEND = "chat_send"
+    const val CHAT_CLOSED = "chat_closed"
   }
 }
