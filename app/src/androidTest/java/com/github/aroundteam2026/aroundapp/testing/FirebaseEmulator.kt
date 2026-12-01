@@ -11,11 +11,16 @@ import com.google.firebase.storage.storage
  *
  * Firebase accepts this only once per process and before its first use, so every test that talks to
  * Firebase calls [connect] in its setup. Start the emulators first with `firebase emulators:start`;
- * the ports match firebase.json.
+ * the ports match firebase.json. The device reaches them on its own loopback, which Gradle forwards
+ * to this machine before the device tests run (`reverseFirebaseEmulatorPorts` in
+ * app/build.gradle.kts).
  */
 object FirebaseEmulator {
-  /** The host machine as seen from the Android emulator. */
-  const val HOST = "10.0.2.2"
+  /**
+   * The device's own loopback, forwarded to this machine by `adb reverse`. Not the emulator's alias
+   * `10.0.2.2`: Android 17 blocks it as local network for apps that target it (#786).
+   */
+  const val HOST = "127.0.0.1"
   const val AUTH_PORT = 9099
   const val FIRESTORE_PORT = 8080
   const val STORAGE_PORT = 9199
