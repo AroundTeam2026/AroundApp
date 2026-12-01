@@ -750,7 +750,6 @@ class CompletionRepositoryFirestoreTest {
     /** Short wait for a server that can't answer, as the device is offline. */
     const val SHORT_TIMEOUT_MS = 500L
 
-    /** Fixed submission time, with milliseconds so a truncation would show. */
     /** How far the emulator's clock may be from the test's: the same machine, so little. */
     const val CLOCK_SKEW_MS = 60_000L
 
