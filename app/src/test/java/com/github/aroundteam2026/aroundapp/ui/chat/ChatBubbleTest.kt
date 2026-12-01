@@ -2,18 +2,24 @@
 package com.github.aroundteam2026.aroundapp.ui.chat
 
 import android.content.Context
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -30,13 +36,16 @@ class ChatBubbleTest {
   private fun showBubble(mine: Boolean, pending: Boolean = false) {
     compose.setContent {
       AroundAppTheme {
-        ChatBubble(
-            text = TEXT,
-            time = TIME,
-            mine = mine,
-            pending = pending,
-            avatar = { TestAvatar(name = "Lena M.", picture = null) },
-        )
+        // A fixed width, so the side the bubble sits on can be measured
+        Box(Modifier.width(SCREEN_WIDTH)) {
+          ChatBubble(
+              text = TEXT,
+              time = TIME,
+              mine = mine,
+              pending = pending,
+              avatar = { TestAvatar(name = "Lena M.", picture = null) },
+          )
+        }
       }
     }
   }
@@ -62,6 +71,28 @@ class ChatBubbleTest {
     compose.onNodeWithText(TEXT).assertIsDisplayed()
     compose.onNodeWithText(TIME).assertIsDisplayed()
     compose.onNodeWithTag(C.Tag.CHAT_AVATAR_INITIALS).assertDoesNotExist()
+  }
+
+  @Test
+  fun myMessage_sitsOnTheRight() {
+    showBubble(mine = true)
+
+    val bubble = compose.onNodeWithTag(C.Tag.CHAT_BUBBLE).getUnclippedBoundsInRoot()
+    assertTrue(
+        "the bubble should be nearer the right edge: $bubble",
+        SCREEN_WIDTH - bubble.right < bubble.left,
+    )
+  }
+
+  @Test
+  fun theirMessage_sitsOnTheLeft() {
+    showBubble(mine = false)
+
+    val bubble = compose.onNodeWithTag(C.Tag.CHAT_BUBBLE).getUnclippedBoundsInRoot()
+    assertTrue(
+        "the bubble should be nearer the left edge: $bubble",
+        bubble.left < SCREEN_WIDTH - bubble.right,
+    )
   }
 
   @Test
@@ -104,5 +135,7 @@ class ChatBubbleTest {
   private companion object {
     const val TEXT = "Hi! I saw you're free until 18:00 too."
     const val TIME = "14:20"
+    // Wider than the bubble's widest, so it can't fill the row
+    val SCREEN_WIDTH = 400.dp
   }
 }
