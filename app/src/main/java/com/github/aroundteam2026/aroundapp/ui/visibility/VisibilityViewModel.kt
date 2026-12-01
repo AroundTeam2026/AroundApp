@@ -68,6 +68,10 @@ class VisibilityViewModel(
    * The card's state. It changes on its own when the explorer stops being visible, when "+30 min"
    * starts fitting under the limit, and at [ALL_DAY_LAST_HOUR]:00, when "All day" stops being
    * offered.
+   *
+   * The wait for those times doesn't count while the phone sleeps, so the state stops
+   * [STOP_TIMEOUT_MS] after the screen does, and is worked out again from the current time when it
+   * comes back. That needs the screen to collect it with `collectAsStateWithLifecycle`.
    */
   val state: StateFlow<VisibilityUiState> =
       combine(ownVisibility(), connectivity.observeOffline(TAG), sending, ::Triple)
@@ -84,7 +88,11 @@ class VisibilityViewModel(
               delay(next - now)
             }
           }
-          .stateIn(viewModelScope, SharingStarted.Eagerly, VisibilityUiState())
+          .stateIn(
+              viewModelScope,
+              SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+              VisibilityUiState(),
+          )
 
   /**
    * Shows the explorer at their current location until [preset] ends. Does nothing offline, while
@@ -251,6 +259,9 @@ class VisibilityViewModel(
      * is a little ahead of the server's, which the rules check against.
      */
     private const val MAX_LEAD_MS = MAX_PRESENCE_HOURS * HOUR_MS - MINUTE_MS
+
+    /** How long [state] keeps going after the screen stops collecting it. */
+    internal const val STOP_TIMEOUT_MS = 5_000L
     private const val TAG = "Visibility"
 
     fun factory(

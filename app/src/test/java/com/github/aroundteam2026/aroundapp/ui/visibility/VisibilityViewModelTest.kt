@@ -20,8 +20,10 @@ import java.time.ZonedDateTime
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -47,20 +49,32 @@ class VisibilityViewModelTest {
   private val locations = FakeLocationRepository(HERE)
   private val connectivity = FakeConnectivityRepository()
 
+  /** How long the phone slept: the clock moved on that much more, but no `delay` noticed. */
+  private var slept = 0L
+
+  /** The card on screen, collecting the state; cancelling it turns the screen off. */
+  private var screen: Job? = null
+
   @Before fun setUp() = Dispatchers.setMain(dispatcher)
 
   @After fun tearDown() = Dispatchers.resetMain()
 
-  /** The card's ViewModel at [at] (15:00 by default) and on the virtual clock. */
+  /** The card's ViewModel at [at] (15:00 by default) and on the virtual clock, on screen. */
   private fun TestScope.model(at: Long = AFTERNOON) =
       VisibilityViewModel(
-          UID,
-          presence,
-          locations,
-          connectivity,
-          clock = { at + testScheduler.currentTime },
-          zone = ZONE,
-      )
+              UID,
+              presence,
+              locations,
+              connectivity,
+              clock = { at + testScheduler.currentTime + slept },
+              zone = ZONE,
+          )
+          .also { watch(it) }
+
+  /** Puts [model]'s card on screen, which collects its state. */
+  private fun TestScope.watch(model: VisibilityViewModel) {
+    screen = backgroundScope.launch { model.state.collect {} }
+  }
 
   /** The card's ViewModel, opened at [at] and once it read its visibility. */
   private fun TestScope.open(at: Long = AFTERNOON): VisibilityViewModel {
@@ -228,6 +242,21 @@ class VisibilityViewModelTest {
             listOf(THIRTY_MINUTES, ONE_HOUR, THREE_HOURS, ALL_DAY),
             model.state.value.presets,
         )
+      }
+
+  @Test
+  fun afterThePhoneSleptPastTheEndTheCardShowsHiddenWhenItIsBack() =
+      runTest(dispatcher) {
+        visibleUntil(AFTERNOON + HOUR)
+        val model = open()
+
+        screen?.cancel()
+        advanceTimeBy(VisibilityViewModel.STOP_TIMEOUT_MS + 1)
+        slept = 2 * HOUR
+        watch(model)
+        runCurrent()
+
+        assertNull(model.state.value.visibleUntil)
       }
 
   @Test
