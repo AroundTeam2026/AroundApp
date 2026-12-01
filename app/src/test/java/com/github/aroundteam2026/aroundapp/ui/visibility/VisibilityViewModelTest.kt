@@ -6,12 +6,15 @@ import com.github.aroundteam2026.aroundapp.model.common.Location
 import com.github.aroundteam2026.aroundapp.model.connectivity.FakeConnectivityRepository
 import com.github.aroundteam2026.aroundapp.model.location.FakeLocationRepository
 import com.github.aroundteam2026.aroundapp.model.presence.FakePresenceRepository
+import com.github.aroundteam2026.aroundapp.model.presence.MAX_PRESENCE_HOURS
 import com.github.aroundteam2026.aroundapp.model.presence.PresenceRepository
 import com.github.aroundteam2026.aroundapp.ui.OFFLINE_HINT_DELAY_MS
-import com.github.aroundteam2026.aroundapp.ui.visibility.VisibilityChoice.ONE_HOUR
-import com.github.aroundteam2026.aroundapp.ui.visibility.VisibilityChoice.TONIGHT
-import com.github.aroundteam2026.aroundapp.ui.visibility.VisibilityChoice.TWO_HOURS
+import com.github.aroundteam2026.aroundapp.ui.visibility.VisibilityPreset.ALL_DAY
+import com.github.aroundteam2026.aroundapp.ui.visibility.VisibilityPreset.ONE_HOUR
+import com.github.aroundteam2026.aroundapp.ui.visibility.VisibilityPreset.THIRTY_MINUTES
+import com.github.aroundteam2026.aroundapp.ui.visibility.VisibilityPreset.THREE_HOURS
 import java.io.IOException
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import kotlinx.coroutines.CompletableDeferred
@@ -48,33 +51,28 @@ class VisibilityViewModelTest {
 
   @After fun tearDown() = Dispatchers.resetMain()
 
-  /** The card's ViewModel, opened at [at] (15:00 by default) and once it read its visibility. */
+  /** The card's ViewModel at [at] (15:00 by default) and on the virtual clock. */
+  private fun TestScope.model(at: Long = AFTERNOON) =
+      VisibilityViewModel(
+          UID,
+          presence,
+          locations,
+          connectivity,
+          clock = { at + testScheduler.currentTime },
+          zone = ZONE,
+      )
+
+  /** The card's ViewModel, opened at [at] and once it read its visibility. */
   private fun TestScope.open(at: Long = AFTERNOON): VisibilityViewModel {
-    val model =
-        VisibilityViewModel(
-            UID,
-            presence,
-            locations,
-            connectivity,
-            clock = { at + testScheduler.currentTime },
-            zone = ZONE,
-        )
+    val model = model(at)
     runCurrent()
     return model
   }
 
   @Test
-  fun itLoadsThenOffersAnHourTwoHoursAndTonight() =
+  fun itLoadsThenOffersThePresetsButNotExtraTime() =
       runTest(dispatcher) {
-        val model =
-            VisibilityViewModel(
-                UID,
-                presence,
-                locations,
-                connectivity,
-                clock = { AFTERNOON + testScheduler.currentTime },
-                zone = ZONE,
-            )
+        val model = model()
         assertTrue(model.state.value.loading)
 
         runCurrent()
@@ -82,59 +80,122 @@ class VisibilityViewModelTest {
         val state = model.state.value
         assertFalse(state.loading)
         assertNull(state.visibleUntil)
-        assertEquals(listOf(ONE_HOUR, TWO_HOURS, TONIGHT), state.choices)
+        assertEquals(listOf(THIRTY_MINUTES, ONE_HOUR, THREE_HOURS, ALL_DAY), state.presets)
+        assertFalse(state.canExtend)
         assertNull(state.error)
       }
 
   @Test
-  fun anHourSharesTheCurrentLocationUntilAnHourFromNow() =
+  fun eachPresetSharesTheCurrentLocationUntilItsEnd() =
       runTest(dispatcher) {
         val model = open()
 
-        model.show(ONE_HOUR)
-        runCurrent()
+        for (preset in listOf(THIRTY_MINUTES, ONE_HOUR, THREE_HOURS)) {
+          model.show(preset)
+          runCurrent()
+        }
 
-        assertEquals(listOf(Shown(UID, HERE, AFTERNOON + HOUR)), presence.shown)
-        assertEquals(AFTERNOON + HOUR, model.state.value.visibleUntil)
+        assertEquals(
+            listOf(30 * MINUTE, HOUR, 3 * HOUR).map { Shown(UID, HERE, AFTERNOON + it) },
+            presence.shown,
+        )
+        assertEquals(AFTERNOON + 3 * HOUR, model.state.value.visibleUntil)
         assertFalse(model.state.value.busy)
       }
 
   @Test
-  fun twoHoursAndTonightEndAtTheirOwnTimes() =
+  fun allDayEndsAtMidnight() =
       runTest(dispatcher) {
         val model = open()
 
-        model.show(TWO_HOURS)
-        runCurrent()
-        model.show(TONIGHT)
+        model.show(ALL_DAY)
         runCurrent()
 
-        assertEquals(listOf(AFTERNOON + 2 * HOUR, TONIGHT_AT), presence.shown.map { it.until })
-        assertEquals(TONIGHT_AT, model.state.value.visibleUntil)
+        assertEquals(listOf(MIDNIGHT), presence.shown.map { it.until })
+        assertEquals(MIDNIGHT, model.state.value.visibleUntil)
       }
 
   @Test
-  fun tonightIsNotOfferedFromTenPm() =
+  fun allDayIsNotOfferedFromElevenPm() =
       runTest(dispatcher) {
-        val model = open(at = TONIGHT_AT + 30 * MINUTE)
+        val model = open(at = ELEVEN_PM)
 
-        model.show(TONIGHT)
+        model.show(ALL_DAY)
         runCurrent()
 
-        assertEquals(listOf(ONE_HOUR, TWO_HOURS), model.state.value.choices)
+        assertEquals(listOf(THIRTY_MINUTES, ONE_HOUR, THREE_HOURS), model.state.value.presets)
         assertTrue(presence.shown.isEmpty())
         assertFalse(model.state.value.busy)
       }
 
   @Test
-  fun tonightStopsBeingOfferedAtTenPmWhileTheCardIsOpen() =
+  fun allDayStopsBeingOfferedAtElevenPmWhileTheCardIsOpen() =
       runTest(dispatcher) {
-        val model = open(at = TONIGHT_AT - MINUTE)
-        assertEquals(listOf(ONE_HOUR, TWO_HOURS, TONIGHT), model.state.value.choices)
+        val model = open(at = ELEVEN_PM - MINUTE)
+        assertTrue(ALL_DAY in model.state.value.presets)
 
         advanceTimeBy(MINUTE + 1)
 
-        assertEquals(listOf(ONE_HOUR, TWO_HOURS), model.state.value.choices)
+        assertFalse(ALL_DAY in model.state.value.presets)
+      }
+
+  @Test
+  fun aCustomTimeEndsWhenItNextComesTodayOrTomorrow() =
+      runTest(dispatcher) {
+        val model = open()
+
+        model.showUntil(LocalTime.of(18, 30))
+        runCurrent()
+        model.showUntil(LocalTime.of(9, 0))
+        runCurrent()
+
+        assertEquals(
+            listOf(at(day = 27, hour = 18, minute = 30), at(day = 28, hour = 9)),
+            presence.shown.map { it.until },
+        )
+      }
+
+  @Test
+  fun aCustomTimeADayAheadStaysUnderTheLimit() =
+      runTest(dispatcher) {
+        val model = open()
+
+        model.showUntil(LocalTime.of(15, 0))
+        runCurrent()
+
+        assertEquals(listOf(AFTERNOON + LIMIT - MINUTE), presence.shown.map { it.until })
+      }
+
+  @Test
+  fun plusThirtyMinutesAddsToTheEndAtTheCurrentLocation() =
+      runTest(dispatcher) {
+        visibleUntil(AFTERNOON + HOUR)
+        locations.location = MOVED
+        val model = open()
+        assertTrue(model.state.value.canExtend)
+
+        model.extend()
+        runCurrent()
+
+        assertEquals(listOf(Shown(UID, MOVED, AFTERNOON + HOUR + 30 * MINUTE)), presence.shown)
+        assertEquals(AFTERNOON + HOUR + 30 * MINUTE, model.state.value.visibleUntil)
+      }
+
+  @Test
+  fun plusThirtyMinutesIsOfferedOnlyOnceItFitsUnderTheLimit() =
+      runTest(dispatcher) {
+        // +30 min would end 10 minutes past the limit, so it fits 10 minutes from now
+        visibleUntil(AFTERNOON + LIMIT - MINUTE - 20 * MINUTE)
+        val model = open()
+
+        model.extend()
+        runCurrent()
+        assertFalse(model.state.value.canExtend)
+        assertTrue(presence.shown.isEmpty())
+
+        advanceTimeBy(10 * MINUTE + 1)
+
+        assertTrue(model.state.value.canExtend)
       }
 
   @Test
@@ -149,6 +210,7 @@ class VisibilityViewModelTest {
 
         assertEquals(listOf(UID), presence.hidden)
         assertNull(model.state.value.visibleUntil)
+        assertFalse(model.state.value.canExtend)
       }
 
   @Test
@@ -161,7 +223,11 @@ class VisibilityViewModelTest {
         advanceTimeBy(MINUTE + 1)
 
         assertNull(model.state.value.visibleUntil)
-        assertEquals(listOf(ONE_HOUR, TWO_HOURS, TONIGHT), model.state.value.choices)
+        assertFalse(model.state.value.canExtend)
+        assertEquals(
+            listOf(THIRTY_MINUTES, ONE_HOUR, THREE_HOURS, ALL_DAY),
+            model.state.value.presets,
+        )
       }
 
   @Test
@@ -186,13 +252,15 @@ class VisibilityViewModelTest {
       }
 
   @Test
-  fun offlineShowingAndHidingAreUnavailable() =
+  fun offlineShowingAddingTimeAndHidingAreUnavailable() =
       runTest(dispatcher) {
         connectivity.online.value = false
         visibleUntil(AFTERNOON + HOUR)
         val model = open()
 
-        model.show(TWO_HOURS)
+        model.show(THREE_HOURS)
+        model.showUntil(LocalTime.of(20, 0))
+        model.extend()
         model.hide()
         advanceTimeBy(OFFLINE_HINT_DELAY_MS + 1)
 
@@ -208,7 +276,7 @@ class VisibilityViewModelTest {
         presence.fake.forcedFailure = IOException("unreachable")
         val model = open()
 
-        model.show(TWO_HOURS)
+        model.show(THREE_HOURS)
         runCurrent()
         assertEquals(VisibilityError.SHOW_FAILED, model.state.value.error)
         assertNull(model.state.value.visibleUntil)
@@ -219,7 +287,7 @@ class VisibilityViewModelTest {
 
         assertEquals(2, presence.shown.size)
         assertNull(model.state.value.error)
-        assertEquals(AFTERNOON + 2 * HOUR, model.state.value.visibleUntil)
+        assertEquals(AFTERNOON + 3 * HOUR, model.state.value.visibleUntil)
       }
 
   @Test
@@ -261,7 +329,7 @@ class VisibilityViewModelTest {
       }
 
   @Test
-  fun tapsWhileAnActionIsSentAreIgnored() =
+  fun tapsWhileAChangeIsSentAreIgnored() =
       runTest(dispatcher) {
         val gate = CompletableDeferred<Unit>()
         presence.gate = gate
@@ -270,7 +338,7 @@ class VisibilityViewModelTest {
         model.show(ONE_HOUR)
         runCurrent()
         assertTrue(model.state.value.busy)
-        model.show(TWO_HOURS)
+        model.show(THREE_HOURS)
         model.hide()
         gate.complete(Unit)
         runCurrent()
@@ -325,9 +393,17 @@ class VisibilityViewModelTest {
     const val UID = "explorer"
     const val MINUTE = 60_000L
     const val HOUR = 60 * MINUTE
+    const val LIMIT = MAX_PRESENCE_HOURS * HOUR
     val HERE = Location(46.5191, 6.5668)
+    val MOVED = Location(46.5210, 6.5700)
     val ZONE: ZoneId = ZoneId.of("Europe/Zurich")
-    val AFTERNOON = ZonedDateTime.of(2026, 11, 27, 15, 0, 0, 0, ZONE).toInstant().toEpochMilli()
-    val TONIGHT_AT = ZonedDateTime.of(2026, 11, 27, 22, 0, 0, 0, ZONE).toInstant().toEpochMilli()
+
+    /** [hour]:[minute] on [day] November 2026, in [ZONE]. */
+    fun at(day: Int, hour: Int, minute: Int = 0) =
+        ZonedDateTime.of(2026, 11, day, hour, minute, 0, 0, ZONE).toInstant().toEpochMilli()
+
+    val AFTERNOON = at(day = 27, hour = 15)
+    val ELEVEN_PM = at(day = 27, hour = 23)
+    val MIDNIGHT = at(day = 28, hour = 0)
   }
 }

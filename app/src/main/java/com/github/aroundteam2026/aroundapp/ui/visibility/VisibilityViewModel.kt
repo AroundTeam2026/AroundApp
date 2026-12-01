@@ -10,10 +10,12 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepository
 import com.github.aroundteam2026.aroundapp.model.location.LocationRepository
 import com.github.aroundteam2026.aroundapp.model.presence.ExplorerPresence
+import com.github.aroundteam2026.aroundapp.model.presence.MAX_PRESENCE_HOURS
 import com.github.aroundteam2026.aroundapp.model.presence.PresenceRepository
 import com.github.aroundteam2026.aroundapp.ui.observeOffline
 import com.github.aroundteam2026.aroundapp.ui.observeOnlineNow
 import java.time.Instant
+import java.time.LocalTime
 import java.time.ZoneId
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -33,16 +35,17 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * Lets the explorer [uid] be seen by other explorers for an hour, two hours or until tonight, or
- * hides them again.
+ * Lets the explorer [uid] be seen by other explorers for a preset time or until a time they pick,
+ * add [EXTENSION_MINUTES] while visible, or hide again.
  *
- * Showing reads the phone's current location and gives it to [PresenceRepository.show], which
- * rounds it before storing it. The state follows [PresenceRepository.observeOwn], and turns hidden
- * by itself once the chosen time passes, as Firestore's TTL policy can take a day to delete the
- * document. Showing and hiding need a connection.
+ * Showing and adding time read the phone's current location, as the explorer may have moved, and
+ * give it to [PresenceRepository.show], which rounds it before storing it. No end is ever more than
+ * [MAX_PRESENCE_HOURS] ahead, which the rules refuse. The state follows
+ * [PresenceRepository.observeOwn], and turns hidden by itself once the end passes, as Firestore's
+ * TTL policy can take a day to delete the document. Every change needs a connection.
  *
  * @param clock The current time in epoch milliseconds.
- * @param zone The time zone "tonight" is in.
+ * @param zone The time zone of midnight and of a custom end time.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class VisibilityViewModel(
@@ -62,18 +65,20 @@ class VisibilityViewModel(
   private var failed: (() -> Unit)? = null
 
   /**
-   * The card's state. It changes on its own when the explorer stops being visible and at
-   * [TONIGHT_HOUR]:00, when "until tonight" stops being offered.
+   * The card's state. It changes on its own when the explorer stops being visible, when "+30 min"
+   * starts fitting under the limit, and at [ALL_DAY_LAST_HOUR]:00, when "All day" stops being
+   * offered.
    */
   val state: StateFlow<VisibilityUiState> =
       combine(ownVisibility(), connectivity.observeOffline(TAG), sending, ::Triple)
           .transformLatest { (own, offline, sending) ->
+            val until = (own as? Own.Read)?.until
             while (true) {
               val now = clock()
-              emit(stateAt(now, own, offline, sending))
-              // ponytail: once both moments passed it stops; "tonight" is back on the next screen
+              emit(stateAt(now, own, until, offline, sending))
+              // ponytail: no wake-up at midnight, so "All day" is back on the next screen
               val next =
-                  listOfNotNull((own as? Own.Read)?.until, tonight(now))
+                  listOfNotNull(until, allDayLast(now), until?.let(::extendableFrom))
                       .filter { it > now }
                       .minOrNull() ?: break
               delay(next - now)
@@ -82,20 +87,32 @@ class VisibilityViewModel(
           .stateIn(viewModelScope, SharingStarted.Eagerly, VisibilityUiState())
 
   /**
-   * Shows the explorer at their current location until the time [choice] gives. Does nothing
-   * offline, while another action is being sent, or for a choice that isn't offered anymore.
+   * Shows the explorer at their current location until [preset] ends. Does nothing offline, while
+   * another change is being sent, or for a preset that isn't offered anymore.
    */
-  fun show(choice: VisibilityChoice) {
-    if (untilFor(choice, clock()) == null) return
-    send(VisibilityError.SHOW_FAILED, again = { show(choice) }) {
-      val until = untilFor(choice, clock()) ?: return@send null
-      val here = locations.currentLocation() ?: return@send VisibilityError.NO_LOCATION
-      presence.show(uid, here, until).getOrThrow()
-      null
+  fun show(preset: VisibilityPreset) {
+    share(again = { show(preset) }) { endOf(preset, it) }
+  }
+
+  /**
+   * Shows the explorer at their current location until [time] next comes, today or tomorrow. Does
+   * nothing offline or while another change is being sent.
+   */
+  fun showUntil(time: LocalTime) {
+    share(again = { showUntil(time) }) { now ->
+      at(now, days = 0, time).takeIf { it > now } ?: at(now, days = 1, time)
     }
   }
 
-  /** Hides the explorer. Does nothing offline or while another action is being sent. */
+  /**
+   * Adds [EXTENSION_MINUTES] to the end, at the explorer's current location. Does nothing when it
+   * isn't offered ([VisibilityUiState.canExtend]), offline or while another change is being sent.
+   */
+  fun extend() {
+    share(again = ::extend) { extendedEnd(state.value.visibleUntil, it) }
+  }
+
+  /** Hides the explorer. Does nothing offline or while another change is being sent. */
   fun hide() {
     send(VisibilityError.HIDE_FAILED, again = ::hide) {
       presence.hide(uid).getOrThrow()
@@ -103,10 +120,25 @@ class VisibilityViewModel(
     }
   }
 
-  /** Runs the action that failed again, or reads the explorer's visibility again. */
+  /** Runs the change that failed again, or reads the explorer's visibility again. */
   fun retry() {
     val again = failed
     if (again != null) again() else loads.update { it + 1 }
+  }
+
+  /**
+   * Shows the explorer at their current location until [endAt] gives for the current time, kept
+   * under [MAX_PRESENCE_HOURS] from then. Does nothing when [endAt] gives null.
+   */
+  private fun share(again: () -> Unit, endAt: (now: Long) -> Long?) {
+    if (endAt(clock()) == null) return
+    send(VisibilityError.SHOW_FAILED, again) {
+      val now = clock()
+      val until = endAt(now) ?: return@send null
+      val here = locations.currentLocation() ?: return@send VisibilityError.NO_LOCATION
+      presence.show(uid, here, minOf(until, latestEnd(now))).getOrThrow()
+      null
+    }
   }
 
   /**
@@ -147,30 +179,47 @@ class VisibilityViewModel(
         }
   }
 
-  private fun stateAt(now: Long, own: Own, offline: Boolean, sending: Sending) =
+  private fun stateAt(now: Long, own: Own, until: Long?, offline: Boolean, sending: Sending) =
       VisibilityUiState(
           loading = own == Own.Loading,
-          visibleUntil = (own as? Own.Read)?.until?.takeIf { it > now },
-          choices = VisibilityChoice.entries.filter { untilFor(it, now) != null },
+          visibleUntil = until?.takeIf { it > now },
+          presets = VisibilityPreset.entries.filter { endOf(it, now) != null },
+          canExtend = extendedEnd(until, now) != null,
           offline = offline,
           busy = sending.busy,
           error = sending.error ?: VisibilityError.LOAD_FAILED.takeIf { own == Own.Failed },
       )
 
-  /** When [choice] ends if picked at [now], or null when it isn't offered then. */
-  private fun untilFor(choice: VisibilityChoice, now: Long): Long? =
-      when (choice) {
-        VisibilityChoice.ONE_HOUR -> now + HOUR_MS
-        VisibilityChoice.TWO_HOURS -> now + 2 * HOUR_MS
-        VisibilityChoice.TONIGHT -> tonight(now).takeIf { it > now }
+  /** When [preset] ends if picked at [now], or null when it isn't offered then. */
+  private fun endOf(preset: VisibilityPreset, now: Long): Long? =
+      when (preset) {
+        VisibilityPreset.THIRTY_MINUTES -> now + 30 * MINUTE_MS
+        VisibilityPreset.ONE_HOUR -> now + HOUR_MS
+        VisibilityPreset.THREE_HOURS -> now + 3 * HOUR_MS
+        VisibilityPreset.ALL_DAY ->
+            at(now, days = 1, LocalTime.MIDNIGHT).takeIf { now < allDayLast(now) }
       }
 
-  /** [TONIGHT_HOUR]:00 on the day of [now], in [zone]. */
-  private fun tonight(now: Long): Long =
+  /** The end after "+30 min", or null while hidden or when it would pass [latestEnd]. */
+  private fun extendedEnd(until: Long?, now: Long): Long? =
+      until?.takeIf { it > now }?.plus(EXTENSION_MS)?.takeIf { it <= latestEnd(now) }
+
+  /** When "+30 min" on an end at [until] starts fitting under [latestEnd]. */
+  private fun extendableFrom(until: Long): Long = until + EXTENSION_MS - MAX_LEAD_MS
+
+  /** The latest end allowed at [now]. */
+  private fun latestEnd(now: Long): Long = now + MAX_LEAD_MS
+
+  /** [ALL_DAY_LAST_HOUR]:00 on the day of [now], when "All day" stops being offered. */
+  private fun allDayLast(now: Long): Long = at(now, days = 0, LocalTime.of(ALL_DAY_LAST_HOUR, 0))
+
+  /** [time] on the day [days] after the day of [now], in [zone]. */
+  private fun at(now: Long, days: Long, time: LocalTime): Long =
       Instant.ofEpochMilli(now)
           .atZone(zone)
           .toLocalDate()
-          .atTime(TONIGHT_HOUR, 0)
+          .plusDays(days)
+          .atTime(time)
           .atZone(zone)
           .toInstant()
           .toEpochMilli()
@@ -184,13 +233,24 @@ class VisibilityViewModel(
     data class Read(val until: Long?) : Own
   }
 
-  /** Whether a show or hide is being sent, and what the last one failed with. */
+  /** Whether a change is being sent, and what the last one failed with. */
   private data class Sending(val busy: Boolean = false, val error: VisibilityError? = null)
 
   companion object {
-    /** The hour "until tonight" ends at. */
-    const val TONIGHT_HOUR = 22
-    private const val HOUR_MS = 3_600_000L
+    /** From this hour on, "All day" isn't offered, as it would last an hour or less. */
+    const val ALL_DAY_LAST_HOUR = 23
+
+    /** The minutes "+30 min" adds to the end. */
+    const val EXTENSION_MINUTES = 30
+    private const val MINUTE_MS = 60_000L
+    private const val HOUR_MS = 60 * MINUTE_MS
+    private const val EXTENSION_MS = EXTENSION_MINUTES * MINUTE_MS
+
+    /**
+     * How far ahead an end can be: [MAX_PRESENCE_HOURS], less a minute in case this phone's clock
+     * is a little ahead of the server's, which the rules check against.
+     */
+    private const val MAX_LEAD_MS = MAX_PRESENCE_HOURS * HOUR_MS - MINUTE_MS
     private const val TAG = "Visibility"
 
     fun factory(
