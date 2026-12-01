@@ -365,8 +365,6 @@ val reverseFirebaseEmulatorPorts =
           "Forwards the Firebase emulators' ports from every connected device (adb reverse)."
       adb.set(androidComponents.sdkComponents.adb)
       ports.set(firebaseEmulatorPorts)
-      // Devices come and go, so the forward runs every time
-      outputs.upToDateWhen { false }
     }
 
 tasks
