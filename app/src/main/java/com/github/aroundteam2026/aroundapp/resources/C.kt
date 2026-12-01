@@ -197,8 +197,6 @@ object C {
     const val MAP_MODE_SWITCH = "map_mode_switch"
     const val MAP_MODE_QUESTS = "map_mode_quests"
     const val MAP_MODE_EXPLORERS = "map_mode_explorers"
-    const val EXPLORER_PIN = "explorer_pin"
-    const val EXPLORER_PIN_PICTURE = "explorer_pin_picture"
     const val EXPLORERS_EMPTY = "explorers_empty"
     // Explorer profile sheet
     const val EXPLORER_PROFILE_SHEET = "explorer_profile_sheet"
