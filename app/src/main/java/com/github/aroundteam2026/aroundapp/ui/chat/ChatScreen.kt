@@ -20,10 +20,13 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -38,6 +41,8 @@ import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.chat.CHAT_DURATION
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.RoundBackButton
+import com.github.aroundteam2026.aroundapp.ui.navigation.LocalShowOfflineBanner
+import com.github.aroundteam2026.aroundapp.ui.navigation.OfflineBanner
 import com.github.aroundteam2026.aroundapp.ui.overview.SlotFormats
 import com.github.aroundteam2026.aroundapp.ui.overview.rememberSlotFormats
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundPillShape
@@ -55,11 +60,13 @@ import java.util.Date
  * message field, replaced by "This chat has closed" once the chat has closed.
  *
  * While the chat loads it shows a spinner; if it can't be read, a message and a button to try
- * again.
+ * again. A message that couldn't be sent is said in a snackbar, and its text is back in the field.
  *
  * @param onBack Called by the back button.
  * @param onExploreQuests Called by "Explore quests", always shown, which opens the map (#735).
  * @param clock The time zone and today's date, for the days and times shown.
+ * @param showOfflineBanner Shows the shared offline banner under the header; by default, while the
+ *   shell says the device is offline. Messages can still be written: they wait to send.
  */
 @Composable
 fun ChatScreen(
@@ -67,6 +74,7 @@ fun ChatScreen(
     onBack: () -> Unit,
     onExploreQuests: () -> Unit,
     clock: Clock,
+    showOfflineBanner: Boolean = LocalShowOfflineBanner.current,
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
   ChatContent(
@@ -77,8 +85,10 @@ fun ChatScreen(
           onInputChange = viewModel::setInput,
           onSend = viewModel::send,
           onRetry = viewModel::retry,
+          onSendErrorShown = viewModel::clearSendError,
       ),
       clock,
+      showOfflineBanner,
   )
 }
 
@@ -89,6 +99,7 @@ internal class ChatActions(
     val onInputChange: (String) -> Unit,
     val onSend: () -> Unit,
     val onRetry: () -> Unit,
+    val onSendErrorShown: () -> Unit,
 )
 
 /** [ChatScreen] for a given [state], so it can be shown without a view model. */
@@ -97,8 +108,17 @@ internal fun ChatContent(
     state: ChatUiState,
     actions: ChatActions,
     clock: Clock,
+    showOfflineBanner: Boolean,
 ) {
   val formats = rememberSlotFormats(clock.zone)
+  val snackbar = remember { SnackbarHostState() }
+  val sendFailed = stringResource(R.string.chat_send_failed)
+  LaunchedEffect(state.sendFailed) {
+    if (state.sendFailed) {
+      snackbar.showSnackbar(sendFailed)
+      actions.onSendErrorShown()
+    }
+  }
   Column(
       Modifier.fillMaxSize()
           .background(MaterialTheme.colorScheme.background)
@@ -106,14 +126,19 @@ internal fun ChatContent(
           .testTag(C.Tag.CHAT_SCREEN)
   ) {
     Header(state, actions.onBack)
+    if (showOfflineBanner) {
+      OfflineBanner(Modifier.padding(horizontal = AroundSpacing.Large))
+    }
     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
       when {
         state.status == ChatStatus.LOADING ->
             CircularProgressIndicator(Modifier.testTag(C.Tag.CHAT_LOADING))
         state.status == ChatStatus.FAILED -> Failed(actions.onRetry)
+        state.messages.isEmpty() && !state.closed -> Empty(state, clock, formats)
         else -> Messages(state, clock, formats)
       }
     }
+    SnackbarHost(snackbar)
     ExploreQuests(actions.onExploreQuests)
     if (state.status == ChatStatus.LOADED && state.closed) {
       ChatClosedBar()
@@ -268,6 +293,44 @@ private fun DayChip(day: LocalDate, sentAt: Long, clock: Clock, formats: SlotFor
   }
 }
 
+/** "Say hi to Lena", and until when the two can chat, before the first message. */
+@Composable
+private fun Empty(state: ChatUiState, clock: Clock, formats: SlotFormats) {
+  val colors = MaterialTheme.colorScheme
+  Column(
+      Modifier.padding(horizontal = AroundSpacing.ScreenHorizontal).testTag(C.Tag.CHAT_EMPTY),
+      horizontalAlignment = Alignment.CenterHorizontally,
+      verticalArrangement = Arrangement.spacedBy(AroundSpacing.Medium),
+  ) {
+    Box(
+        Modifier.size(EMPTY_ICON_CIRCLE).background(colors.primaryContainer, AroundPillShape),
+        contentAlignment = Alignment.Center,
+    ) {
+      Icon(
+          painterResource(R.drawable.ic_chat),
+          contentDescription = null,
+          Modifier.size(EMPTY_ICON_SIZE),
+          tint = colors.primary,
+      )
+    }
+    Text(
+        state.otherName?.let { stringResource(R.string.chat_empty_title, it) }
+            ?: stringResource(R.string.chat_empty_title_no_name),
+        color = colors.onBackground,
+        style = AroundTextStyles.OverlayTitle,
+        textAlign = TextAlign.Center,
+    )
+    state.closesAt?.let {
+      Text(
+          stringResource(R.string.chat_empty_body, untilText(it, clock, formats)),
+          color = colors.onSurfaceVariant,
+          style = AroundTextStyles.BodyMedium,
+          textAlign = TextAlign.Center,
+      )
+    }
+  }
+}
+
 /** Why the chat couldn't be read, and a button to try again. */
 @Composable
 private fun Failed(onRetry: () -> Unit) {
@@ -326,5 +389,7 @@ private fun untilText(closesAt: Long, clock: Clock, formats: SlotFormats): Strin
 
 private const val WINDOW_KEY = "window"
 private val HEADER_AVATAR_SIZE = 40.dp
+private val EMPTY_ICON_CIRCLE = 72.dp
+private val EMPTY_ICON_SIZE = 32.dp
 private val EXPLORE_HEIGHT = 52.dp
 private val EXPLORE_ICON_SIZE = 24.dp

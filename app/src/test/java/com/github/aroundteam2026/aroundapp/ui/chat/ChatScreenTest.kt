@@ -64,10 +64,11 @@ class ChatScreenTest {
           onInputChange = { calls += "input:$it" },
           onSend = { calls += "send" },
           onRetry = { calls += "retry" },
+          onSendErrorShown = { calls += "errorShown" },
       )
 
-  private fun show(state: ChatUiState) {
-    compose.setContent { AroundAppTheme { ChatContent(state, actions, CLOCK) } }
+  private fun show(state: ChatUiState, offline: Boolean = false) {
+    compose.setContent { AroundAppTheme { ChatContent(state, actions, CLOCK, offline) } }
   }
 
   private fun string(id: Int, vararg args: Any) = context.getString(id, *args)
@@ -188,6 +189,24 @@ class ChatScreenTest {
   }
 
   @Test
+  fun anEmptyChat_saysHiAndUntilWhenTheyCanChat() {
+    show(OPEN.copy(messages = emptyList()))
+
+    compose.onNodeWithTag(C.Tag.CHAT_EMPTY).assertIsDisplayed()
+    compose.onNodeWithText(string(R.string.chat_empty_title, "Lena M.")).assertIsDisplayed()
+    val until = string(R.string.chat_until_tomorrow, timeOf(OPEN.closesAt!!))
+    compose.onNodeWithText(string(R.string.chat_empty_body, until)).assertIsDisplayed()
+    compose.onNodeWithTag(C.Tag.CHAT_MESSAGES).assertDoesNotExist()
+  }
+
+  @Test
+  fun anEmptyChatWithoutTheirName_justSaysHi() {
+    show(OPEN.copy(messages = emptyList(), otherName = null))
+
+    compose.onNodeWithText(string(R.string.chat_empty_title_no_name)).assertIsDisplayed()
+  }
+
+  @Test
   fun aClosedChat_saysClosedAndReplacesTheField() {
     show(OPEN.copy(closed = true, timeLeft = Duration.ZERO))
 
@@ -198,17 +217,17 @@ class ChatScreenTest {
   }
 
   @Test
-  fun aChatWithNoMessage_stillSaysUntilWhenTheyCanChat() {
-    show(OPEN.copy(messages = emptyList()))
+  fun aClosedChatWithNoMessage_showsNoInvitationToSayHi() {
+    show(OPEN.copy(messages = emptyList(), closed = true, timeLeft = Duration.ZERO))
 
-    compose.onNodeWithTag(C.Tag.CHAT_WINDOW).assertIsDisplayed()
-    compose.onNodeWithTag(C.Tag.CHAT_DAY).assertDoesNotExist()
+    compose.onNodeWithTag(C.Tag.CHAT_EMPTY).assertDoesNotExist()
+    compose.onNodeWithTag(C.Tag.CHAT_CLOSED).assertIsDisplayed()
   }
 
   @Test
   fun exploreQuestsIsAlwaysThere_andCallsItsCallback() {
     var state by mutableStateOf(ChatUiState())
-    compose.setContent { AroundAppTheme { ChatContent(state, actions, CLOCK) } }
+    compose.setContent { AroundAppTheme { ChatContent(state, actions, CLOCK, false) } }
 
     for (shown in listOf(ChatUiState(), OPEN, OPEN.copy(closed = true))) {
       state = shown
@@ -246,6 +265,21 @@ class ChatScreenTest {
   }
 
   @Test
+  fun offline_theBannerShowsAndMessagesCanStillBeWritten() {
+    show(OPEN.copy(input = "Party code: K7Q2"), offline = true)
+
+    compose.onNodeWithTag(C.Tag.OFFLINE_BANNER).assertIsDisplayed()
+    compose.onNodeWithTag(C.Tag.CHAT_SEND).assertIsEnabled()
+  }
+
+  @Test
+  fun online_thereIsNoOfflineBanner() {
+    show(OPEN)
+
+    compose.onNodeWithTag(C.Tag.OFFLINE_BANNER).assertDoesNotExist()
+  }
+
+  @Test
   fun aMessageWaitingToSend_saysSo() {
     show(OPEN.copy(messages = OPEN.messages + message("p", NOW, mine = true, pending = true)))
 
@@ -253,10 +287,24 @@ class ChatScreenTest {
   }
 
   @Test
+  fun aFailedSend_isSaidInASnackbar_thenMarkedShown() {
+    show(OPEN.copy(sendFailed = true))
+
+    compose.onNodeWithText(string(R.string.chat_send_failed)).assertIsDisplayed()
+    assertEquals(emptyList<String>(), calls)
+
+    // Once the snackbar has gone, the error is marked shown
+    compose.mainClock.advanceTimeBy(SNACKBAR_SHORT_MS)
+    compose.waitForIdle()
+
+    assertEquals(listOf("errorShown"), calls)
+  }
+
+  @Test
   fun aNewMessage_isScrolledTo() {
     val many = (1..30).map { message("$it", NOW - (31 - it) * 60_000L, text = "Message $it") }
     var state by mutableStateOf(OPEN.copy(messages = many))
-    compose.setContent { AroundAppTheme { ChatContent(state, actions, CLOCK) } }
+    compose.setContent { AroundAppTheme { ChatContent(state, actions, CLOCK, false) } }
     compose.onNodeWithText("Message 30").assertIsDisplayed()
 
     state = state.copy(messages = many + message("31", NOW, text = "Message 31"))
@@ -282,17 +330,17 @@ class ChatScreenTest {
             clock = { NOW },
         )
     compose.setContent {
-      AroundAppTheme { ChatScreen(viewModel, onBack = {}, onExploreQuests = {}, CLOCK) }
+      AroundAppTheme {
+        ChatScreen(viewModel, onBack = {}, onExploreQuests = {}, CLOCK, showOfflineBanner = false)
+      }
     }
 
-    compose.waitUntil {
-      compose.onAllNodesWithTag(C.Tag.CHAT_WINDOW).fetchSemanticsNodes().isNotEmpty()
-    }
+    compose.onNodeWithText(string(R.string.chat_empty_title, "Lena M.")).assertIsDisplayed()
     compose.onNodeWithTag(C.Tag.CHAT_INPUT).performTextInput("Hi Lena")
     compose.onNodeWithTag(C.Tag.CHAT_SEND).performClick()
 
     compose.waitUntil { compose.onAllNodes(hasText("Hi Lena")).fetchSemanticsNodes().isNotEmpty() }
-    compose.onNodeWithText("Lena M.").assertIsDisplayed()
+    compose.onNodeWithTag(C.Tag.CHAT_EMPTY).assertDoesNotExist()
   }
 
   private fun androidx.compose.ui.test.SemanticsNodeInteraction.assertTextIs(expected: String) {
@@ -302,6 +350,9 @@ class ChatScreenTest {
   private companion object {
     const val ME = "me"
     const val LENA = "lena"
+
+    /** Longer than a short snackbar stays. */
+    const val SNACKBAR_SHORT_MS = 5_000L
 
     /** Noon, 1 December 2026, in UTC. */
     val NOW: Long = Instant.parse("2026-12-01T12:00:00Z").toEpochMilli()
