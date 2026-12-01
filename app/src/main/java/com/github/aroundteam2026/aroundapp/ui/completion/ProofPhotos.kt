@@ -130,15 +130,20 @@ class ProofPhotos(
 
   /**
    * Deletes the camera targets and copies last written more than [STALE_AFTER_MILLIS] before [now]:
-   * ones the app was closed on, or that a crash left behind. A photo still being used is younger.
-   * Runs on [io]; a file that can't be deleted is left for next time.
+   * ones the app was closed on, or that a crash left behind. A photo still being used is younger,
+   * and one in [keep], such as a copy queued to upload, stays however old it is (#615). Runs on
+   * [io]; a file that can't be deleted is left for next time.
    *
    * @return how many files were deleted.
    */
-  suspend fun discardStale(now: Long = System.currentTimeMillis()): Int =
+  suspend fun discardStale(
+      now: Long = System.currentTimeMillis(),
+      keep: Set<File> = emptySet(),
+  ): Int =
       withContext(io) {
+        val kept = keep.mapTo(HashSet()) { it.absoluteFile }
         folder.listFiles().orEmpty().count {
-          now - it.lastModified() > STALE_AFTER_MILLIS && it.delete()
+          now - it.lastModified() > STALE_AFTER_MILLIS && it.absoluteFile !in kept && it.delete()
         }
       }
 
@@ -167,9 +172,8 @@ class ProofPhotos(
     const val PREVIEW_EDGE = 1024
 
     /**
-     * How long a camera target or copy is kept before [discardStale] deletes it, 7 days. For now a
-     * proof's photo is only kept while its screen is open, so this only clears what a closed app
-     * left behind; 7 days leave room for a later upload of a proof waiting for a connection (#413).
+     * How long a camera target or copy is kept before [discardStale] deletes it, 7 days. A copy
+     * queued to upload is kept for as long as it is queued, however long that is (#615).
      */
     const val STALE_AFTER_MILLIS = 7L * 24 * 60 * 60 * 1000
 

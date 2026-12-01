@@ -36,12 +36,17 @@ import androidx.core.app.ActivityOptionsCompat
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ApplicationProvider
 import com.github.aroundteam2026.aroundapp.R
+import com.github.aroundteam2026.aroundapp.model.reservation.FakeProofUploadQueue
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.EXPLORER_UID
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.RESERVATION_ID
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.VENUE_ID
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import java.io.File
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -66,6 +71,7 @@ class ProofPhotoPickerTest {
   // Plain files instead of FileProvider, which can't find the cache under Windows paths
   private val photos = proofPhotos()
   private val picked = mutableListOf<Uri>()
+  private val queue = FakeProofUploadQueue()
   private var retakes = 0
 
   private fun proofPhotos(limitBytes: Int = Int.MAX_VALUE) =
@@ -114,6 +120,7 @@ class ProofPhotoPickerTest {
               current = null
             },
             photos = photos,
+            keptPhotos = queue::keptPhotos,
         )
       }
     }
@@ -372,15 +379,14 @@ class ProofPhotoPickerTest {
   }
 
   @Test
-  fun openingThePickerDeletesThePhotosLeftBehind() {
-    val old =
-        File(File(app.filesDir, "proofs").apply { mkdirs() }, "proof-old.jpg").apply {
-          writeText("photo")
-          setLastModified(0)
-        }
+  fun openingThePickerDeletesThePhotosLeftBehindButNotQueuedOnes() {
+    val old = leftBehind(OLD_PHOTO)
+    val queued = leftBehind(QUEUED_PHOTO)
+    runBlocking { queue.enqueue(RESERVATION_ID, VENUE_ID, EXPLORER_UID, queued) }
     show(FakeActivityResults())
 
     assertFalse(old.exists())
+    assertTrue(queued.exists())
   }
 
   // Otherwise the box stays empty, as if the photo were still loading, and the copy is sent
@@ -403,7 +409,9 @@ class ProofPhotoPickerTest {
   fun withoutProofPhotosThePickerMakesItsOwn() {
     compose.setContent {
       CompositionLocalProvider(LocalActivityResultRegistryOwner provides FakeActivityResults()) {
-        AroundAppTheme { ProofPhotoPicker("Café Lumière", photo = null, {}, {}) }
+        AroundAppTheme {
+          ProofPhotoPicker("Café Lumière", photo = null, {}, {}, keptPhotos = queue::keptPhotos)
+        }
       }
     }
 
@@ -412,6 +420,20 @@ class ProofPhotoPickerTest {
 
   /** A small photo, as the camera app would take it. */
   private fun photo() = Bitmap.createBitmap(80, 60, Bitmap.Config.ARGB_8888)
+
+  /** A photo named [name] in the proofs folder, written long before the picker opened. */
+  private fun leftBehind(name: String) =
+      File(File(app.filesDir, PROOFS_FOLDER).apply { mkdirs() }, name).apply {
+        writeText(PHOTO_CONTENT)
+        setLastModified(0)
+      }
+
+  private companion object {
+    const val PROOFS_FOLDER = "proofs"
+    const val PHOTO_CONTENT = "photo"
+    const val OLD_PHOTO = "proof-old.jpg"
+    const val QUEUED_PHOTO = "proof-queued.jpg"
+  }
 }
 
 /** Holds what it's given until [runHeld], as a slow disk would, so a test can act in between. */

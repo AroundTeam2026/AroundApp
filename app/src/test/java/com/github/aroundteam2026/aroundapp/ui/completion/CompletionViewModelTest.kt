@@ -590,6 +590,15 @@ class CompletionViewModelTest {
   }
 
   @Test
+  fun keptPhotosAreTheQueuedCopies() = test {
+    open("photo")
+    val queued = File(QUEUED_PHOTO_PATH)
+    queue.enqueue(reservationId, VENUE_ID, EXPLORER, queued)
+
+    assertEquals(setOf(queued), viewModel.keptPhotos().getOrThrow())
+  }
+
+  @Test
   fun anOfflinePhotoIsQueuedInsteadOfUploaded() = test {
     connectivity.online.value = false
     open("photo")
@@ -1316,6 +1325,7 @@ class CompletionViewModelTest {
     const val EXPLORER = "explorer"
     const val FRIEND = "friend"
     const val NOW = 1_800_000_000_000L
+    const val QUEUED_PHOTO_PATH = "/proofs/proof-queued.jpg"
     val VENUE_LOCATION = Location(46.5220, 6.6330)
     /** Where the quest "away" takes place, kilometres from its venue. */
     val AWAY = Location(46.5191, 6.5668)

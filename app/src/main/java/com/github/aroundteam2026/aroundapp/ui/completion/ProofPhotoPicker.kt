@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import java.io.File
 
 /**
  * The proof photo of a photo quest, as the Figma "Photo" box of `S4 · Submit proof`: "Take photo"
@@ -41,6 +42,8 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
  * @param photo The picked photo, as [onPhotoPicked] gave it, or null while there is none.
  * @param onPhotoPicked Receives the shrunk copy of a taken or picked photo.
  * @param onRetake Clears [photo], so the explorer can take or pick another one.
+ * @param keptPhotos The copies queued to upload, which opening the picker never deletes with the
+ *   other photos left behind; the screen's ViewModel reads them from its upload queue.
  * @param photos Prepares the photos.
  * @param questTitle The quest the photo is for, said when the photo is opened full screen.
  */
@@ -50,6 +53,7 @@ fun ProofPhotoPicker(
     photo: Uri?,
     onPhotoPicked: (Uri) -> Unit,
     onRetake: () -> Unit,
+    keptPhotos: suspend () -> Result<Set<File>>,
     modifier: Modifier = Modifier,
     photos: ProofPhotos = rememberProofPhotos(),
     enabled: Boolean = true,
@@ -57,7 +61,7 @@ fun ProofPhotoPicker(
 ) {
   val context = LocalContext.current
   val state = rememberProofPhotoPickerState(photos)
-  LaunchedEffect(state) { state.discardStale() }
+  LaunchedEffect(state) { state.discardStale(keptPhotos) }
   val camera =
       rememberLauncherForActivityResult(TakePicture()) { taken ->
         state.onCameraResult(taken, onPhotoPicked)

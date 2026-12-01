@@ -41,6 +41,7 @@ import com.github.aroundteam2026.aroundapp.model.venue.VenueRepository
 import com.github.aroundteam2026.aroundapp.model.venue.VenueRepositoryProvider
 import com.github.aroundteam2026.aroundapp.ui.SaveState
 import com.github.aroundteam2026.aroundapp.ui.observeOffline
+import java.io.File
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -117,6 +118,12 @@ class CompletionViewModel(
   fun updateAnswer(answer: String) {
     mutableUiState.update { if (it.isEditable) it.copy(answer = answer) else it }
   }
+
+  /**
+   * The copies of the proofs in [proofUploadQueue], which the photo picker never deletes as left
+   * behind (#615), or the failure that kept them from being read.
+   */
+  suspend fun keptPhotos(): Result<Set<File>> = proofUploadQueue.keptPhotos()
 
   /** Called when the explorer takes or picks [photo]; ignored once the form is locked. */
   fun pickPhoto(photo: Uri?) {
