@@ -16,8 +16,11 @@ import com.google.firebase.firestore.Source
 import java.util.Date
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
@@ -62,10 +65,19 @@ class DirectChatRepositoryFirestoreTest {
     assertEquals(id, theirs.startChat(other, me).getOrThrow())
     assertEquals(started, readBypassingRules("direct_chats/$id").toString())
 
+    // One observer lives through the reopening, as an open chat screen does
+    val texts = Channel<List<String>>(Channel.UNLIMITED)
+    val observer =
+        launch(start = CoroutineStart.UNDISPATCHED) {
+          mine.observeMessages(id).collect { texts.send(it.map(ChatMessage::text)) }
+        }
     mine.send(id, me, "before").getOrThrow()
+    texts.receiveAsFlow().first { it == listOf("before") }
     close(id)
     assertEquals(id, theirs.startChat(other, me).getOrThrow())
-    mine.observeMessages(id).first { it.isEmpty() }
+    mine.send(id, me, "after").getOrThrow()
+    texts.receiveAsFlow().first { it == listOf("after") }
+    observer.cancel()
   }
 
   @Test
