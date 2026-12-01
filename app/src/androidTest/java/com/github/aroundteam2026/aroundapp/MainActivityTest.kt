@@ -2,6 +2,7 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp
 
+import android.app.Activity
 import android.app.NotificationManager
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -116,6 +117,11 @@ class MainActivityTest : TestCase() {
         manager.activeNotifications.single().notification.contentIntent.send()
       }
       step("The app opens again, on the Quests tab") {
+        // The tap closes this MainActivity before the new one sets its content: until the new one
+        // is resumed, there is no screen to look for the Quests tab on
+        composeTestRule.waitUntil(SETUP_TIMEOUT_MS) {
+          resumedActivitiesOtherThan(launched).isNotEmpty()
+        }
         composeTestRule.waitUntil(SETUP_TIMEOUT_MS) {
           composeTestRule
               .onAllNodes(hasTestTag(C.Tag.QUESTS_SCREEN))
@@ -131,11 +137,9 @@ class MainActivityTest : TestCase() {
       manager.cancelAll()
       // The tap started a new MainActivity the rule doesn't know about: close it, so the next test
       // doesn't find two apps on screen
+      val reopened = resumedActivitiesOtherThan(launched)
       InstrumentationRegistry.getInstrumentation().runOnMainSync {
-        ActivityLifecycleMonitorRegistry.getInstance()
-            .getActivitiesInStage(Stage.RESUMED)
-            .filter { it !== launched }
-            .forEach { it.finish() }
+        reopened.forEach { it.finish() }
       }
     }
   }
@@ -203,4 +207,19 @@ class MainActivityTest : TestCase() {
       composeTestRule.awaitGoogleMap()
     }
   }
+}
+
+/**
+ * The activities resumed now other than [launched], such as a MainActivity a notification tap
+ * started. Read on the main thread, as [ActivityLifecycleMonitorRegistry] requires.
+ */
+private fun resumedActivitiesOtherThan(launched: Activity): List<Activity> {
+  var others = emptyList<Activity>()
+  InstrumentationRegistry.getInstrumentation().runOnMainSync {
+    others =
+        ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).filter {
+          it !== launched
+        }
+  }
+  return others
 }
