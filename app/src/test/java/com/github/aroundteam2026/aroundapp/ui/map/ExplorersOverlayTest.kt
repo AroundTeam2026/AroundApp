@@ -1,0 +1,147 @@
+// Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+package com.github.aroundteam2026.aroundapp.ui.map
+
+import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.aroundteam2026.aroundapp.R
+import com.github.aroundteam2026.aroundapp.model.common.Location
+import com.github.aroundteam2026.aroundapp.model.user.FakeUserPictureRepository
+import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Tests what the map's Explorers mode adds over the map: its empty note and the profile sheet. */
+@RunWith(AndroidJUnit4::class)
+class ExplorersOverlayTest {
+  @get:Rule val compose = createComposeRule()
+
+  private val chats = mutableListOf<String>()
+  private var dismissals = 0
+
+  private fun show(state: NearbyExplorersUiState, selectedUid: String? = null) {
+    compose.setContent {
+      AroundAppTheme {
+        ExplorersOverlay(
+            state,
+            selectedUid,
+            FakeUserPictureRepository(),
+            onStartChat = { chats += it },
+            onDismiss = { dismissals++ },
+        )
+      }
+    }
+  }
+
+  private fun loaded(vararg explorers: NearbyExplorer, offline: Boolean = false) =
+      NearbyExplorersUiState(ExplorersStatus.LOADED, explorers.toList(), offline)
+
+  private fun emptyNote() = compose.onNodeWithTag(C.Tag.EXPLORERS_EMPTY)
+
+  @Test
+  fun withNoExplorerAroundTheMapSaysSo() {
+    show(loaded())
+
+    emptyNote().assertIsDisplayed()
+    compose.onNodeWithText(string(R.string.explorers_none_nearby)).assertIsDisplayed()
+  }
+
+  @Test
+  fun withExplorersAroundItDoesNotSayThereAreNone() {
+    show(loaded(LENA))
+
+    emptyNote().assertDoesNotExist()
+  }
+
+  @Test
+  fun whileTheExplorersAreNotKnownItDoesNotSayThereAreNone() {
+    var state by mutableStateOf(NearbyExplorersUiState())
+    compose.setContent {
+      AroundAppTheme {
+        ExplorersOverlay(state, null, FakeUserPictureRepository(), onStartChat = {}, onDismiss = {})
+      }
+    }
+
+    for (status in ExplorersStatus.entries - ExplorersStatus.LOADED) {
+      state = NearbyExplorersUiState(status)
+      compose.waitForIdle()
+
+      emptyNote().assertDoesNotExist()
+    }
+  }
+
+  @Test
+  fun noExplorerIsPickedByDefault() {
+    show(loaded(LENA))
+
+    compose.onNodeWithTag(C.Tag.EXPLORER_PROFILE_SHEET).assertDoesNotExist()
+  }
+
+  @Test
+  fun aPickedExplorerOpensTheirProfileSheet() {
+    show(loaded(LENA, TOM), selectedUid = "tom")
+
+    compose.onNodeWithTag(C.Tag.EXPLORER_PROFILE_SHEET).assertIsDisplayed()
+    compose.onNodeWithText("Tom K.").assertIsDisplayed()
+  }
+
+  @Test
+  fun anExplorerWhoLeftHasNoSheet() {
+    show(loaded(LENA), selectedUid = "tom")
+
+    compose.onNodeWithTag(C.Tag.EXPLORER_PROFILE_SHEET).assertDoesNotExist()
+  }
+
+  @Test
+  fun startChatGivesTheExplorersUid() {
+    show(loaded(LENA, TOM), selectedUid = "tom")
+
+    compose.onNodeWithTag(C.Tag.EXPLORER_PROFILE_START_CHAT).performClick()
+
+    assertEquals(listOf("tom"), chats)
+  }
+
+  @Test
+  fun offlineStartChatIsOff() {
+    show(loaded(LENA, offline = true), selectedUid = "lena")
+
+    compose.onNodeWithTag(C.Tag.EXPLORER_PROFILE_START_CHAT).assertIsNotEnabled()
+  }
+
+  @Test
+  fun closingTheSheetDismissesIt() {
+    show(loaded(LENA), selectedUid = "lena")
+
+    compose.onNodeWithTag(C.Tag.EXPLORER_PROFILE_CLOSE).performClick()
+    compose.waitForIdle()
+
+    assertEquals(1, dismissals)
+  }
+
+  private fun string(id: Int) = ApplicationProvider.getApplicationContext<Context>().getString(id)
+
+  private companion object {
+    val LENA =
+        NearbyExplorer(
+            "lena",
+            "Lena M.",
+            null,
+            Location(46.5210, 6.6330),
+            distanceMeters = 200.0,
+            availableUntil = 1_796_061_600_000L,
+        )
+    val TOM = LENA.copy(uid = "tom", name = "Tom K.")
+  }
+}

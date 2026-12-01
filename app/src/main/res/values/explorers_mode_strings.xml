@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com> -->
+<resources>
+    <string name="map_mode_quests">Quests</string>
+    <string name="map_mode_explorers">Explorers</string>
+    <string name="explorers_none_nearby">No explorers around right now</string>
+</resources>

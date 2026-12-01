@@ -17,7 +17,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,6 +65,10 @@ import com.google.maps.android.compose.MapUiSettings
  * @param acceptViewModel Accepts the nearby quests from their "Accept quest"; without it, they
  *   offer none. It also says once, in a snackbar under the banners, that the server refused a
  *   booking the explorer hadn't been told about.
+ * @param explorers Adds the Quests / Explorers switch under the banners: in Explorers mode the
+ *   quests, their pins and the nearby quests are hidden, and a note says when no explorer is
+ *   around. The mode survives rotation, and the quests come back as they were when switching back.
+ *   Without it, the map only shows quests.
  * @param showOfflineBanner Overlays the shared offline banner at the top of the map; by default,
  *   while the shell says the device is offline.
  */
@@ -73,12 +79,18 @@ fun MapScreen(
     onFocusQuest: (venueId: String, questId: String) -> Unit,
     onOpenQuest: (venueId: String, questId: String) -> Unit,
     acceptViewModel: NearbyAcceptViewModel? = null,
+    explorers: MapExplorers? = null,
     showOfflineBanner: Boolean = LocalShowOfflineBanner.current,
 ) {
   val state by viewModel.uiState.collectAsState()
   // First, so the overlay's own Back, which lowers a pulled-up sheet, is registered after it and
   // asked first, even when the two enter the composition together
-  BackHandler(enabled = state.showsNearby, onBack = viewModel::onNearbyClose)
+  var mode by rememberSaveable { mutableStateOf(MapMode.QUESTS) }
+  var pickedExplorer by rememberSaveable { mutableStateOf<String?>(null) }
+  val explorersMode = explorers != null && mode == MapMode.EXPLORERS
+  val explorersState = explorers?.viewModel?.uiState?.collectAsState()?.value
+  // The quests keep their state while hidden, so Back must not close them unseen
+  BackHandler(enabled = state.showsNearby && !explorersMode, onBack = viewModel::onNearbyClose)
   val acceptState = acceptViewModel?.uiState?.collectAsState()?.value
   val snackbarHostState = remember { SnackbarHostState() }
   val refusedNotice = stringResource(R.string.accept_quest_refused_notice)
@@ -90,8 +102,12 @@ fun MapScreen(
       acceptViewModel.onRefusalNoticeShown()
     }
   }
-  RequestLocationPermission(viewModel::onLocationPermissionResult)
-  val turnOnLocation = rememberTurnOnLocation(viewModel::onLocationPermissionResult)
+  val onLocationResult: (Boolean) -> Unit = { granted ->
+    viewModel.onLocationPermissionResult(granted)
+    explorers?.viewModel?.onLocationPermissionResult(granted)
+  }
+  RequestLocationPermission(onLocationResult)
+  val turnOnLocation = rememberTurnOnLocation(onLocationResult)
   // Unlike the context's, these follow configuration changes
   val resources = LocalResources.current
   // The light style would glare in dark mode, which has its own
@@ -140,8 +156,9 @@ fun MapScreen(
         // Whatever the style leaves uncoloured follows the theme too, where the device's Maps
         // renderer has dark colours; it uses the light ones unless told otherwise
         mapColorScheme = ComposeMapColorScheme.FOLLOW_SYSTEM,
-        onMapClick = { onMapTap() },
-        onPOIClick = { onMapTap() },
+        // The quests' pins are not drawn in Explorers mode, so a tap can't pick one
+        onMapClick = { if (!explorersMode) onMapTap() },
+        onPOIClick = { if (!explorersMode) onMapTap() },
     ) {
       FrameArea(state.areaToFrame, cameraPositionState, width, height, viewModel::onAreaFramed)
       ReportVisibleArea(
@@ -149,15 +166,25 @@ fun MapScreen(
           IntSize(width, height),
           viewModel::onVisibleAreaChanged,
       )
-      QuestMarkers(
-          pins = state.pins,
-          selectedPinKey = state.selectedPinKey,
-          style = markerStyle,
-          onMarkerClick = ::onMapTap,
-          onCardSize = markerHits::recordCardSize,
-      )
+      if (!explorersMode) {
+        QuestMarkers(
+            pins = state.pins,
+            selectedPinKey = state.selectedPinKey,
+            style = markerStyle,
+            onMarkerClick = ::onMapTap,
+            onCardSize = markerHits::recordCardSize,
+        )
+      }
     }
-    if (state.showsNearby) {
+    if (explorers != null && explorersMode) {
+      ExplorersOverlay(
+          explorersState ?: NearbyExplorersUiState(),
+          pickedExplorer,
+          explorers.pictures,
+          explorers.onStartChat,
+          onDismiss = { pickedExplorer = null },
+      )
+    } else if (state.showsNearby) {
       NearbyQuestOverlay(
           state.nearby,
           locationOn = state.showsUserLocation,
@@ -189,6 +216,9 @@ fun MapScreen(
       if (showOfflineBanner) OfflineBanner()
       if (state.loadFailed) VenuesErrorBanner(viewModel::onRetry, retrying = state.retrying)
       if (state.locationRefused) LocationBanner(turnOnLocation)
+      if (explorers != null) {
+        MapModeSwitch(mode, onModeChange = { mode = it })
+      }
       SnackbarHost(snackbarHostState)
     }
   }
