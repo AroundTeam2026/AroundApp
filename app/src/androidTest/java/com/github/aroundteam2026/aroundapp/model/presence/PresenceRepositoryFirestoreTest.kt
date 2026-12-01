@@ -22,6 +22,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -97,14 +98,24 @@ class PresenceRepositoryFirestoreTest {
     // Firestore only filters the latitude: the app must leave out this longitude itself
     theirs.show(other, EAST_OF_BOUNDS, later()).getOrThrow()
     thirds.show(third, NORTH_OF_BOUNDS, later()).getOrThrow()
-    cacheEveryPresence()
 
-    val nearby = mine.observeNearby(BOUNDS, System.currentTimeMillis()).first()
-    assertEquals(setOf(me), ours(nearby))
+    // Firestore leaves out the latitudes outside the band, so phones never download them
+    val band = mine.nearbyQuery(BOUNDS).get(Source.SERVER).await().documents.map { it.id }
+    assertTrue(other in band)
+    assertFalse(third in band)
 
-    // The listener follows an explorer who moves into the bounds
+    // One listener lives through the move, as the map does
+    val nearby = Channel<Set<String>>(Channel.UNLIMITED)
+    val observer =
+        launch(start = CoroutineStart.UNDISPATCHED) {
+          mine.observeNearby(BOUNDS, System.currentTimeMillis()).collect { nearby.send(ours(it)) }
+        }
+    nearby.receiveAsFlow().first { it == setOf(me) }
+
     theirs.show(other, ALSO_INSIDE, later()).getOrThrow()
-    mine.observeNearby(BOUNDS, System.currentTimeMillis()).first { ours(it) == setOf(me, other) }
+
+    nearby.receiveAsFlow().first { it == setOf(me, other) }
+    observer.cancel()
   }
 
   @Test

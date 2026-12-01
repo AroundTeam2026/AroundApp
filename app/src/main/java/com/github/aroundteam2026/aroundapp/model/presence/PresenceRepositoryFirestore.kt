@@ -14,6 +14,7 @@ import com.google.firebase.firestore.DocumentSnapshot.ServerTimestampBehavior
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.GeoPoint
+import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.snapshots
 import java.util.Date
 import kotlin.coroutines.cancellation.CancellationException
@@ -65,14 +66,9 @@ class PresenceRepositoryFirestore(private val db: FirebaseFirestore) : PresenceR
   override fun observeOwn(uid: String): Flow<ExplorerPresence?> =
       presences.document(uid).snapshots().map { it.toPresence() }.distinctUntilChanged()
 
-  /**
-   * Firestore orders geopoints by latitude first, so the range from ([GeoBounds.south], -180) to
-   * ([GeoBounds.north], 180) is every presence in the latitude band, whatever its longitude.
-   */
+  /** Listens to [nearbyQuery], and keeps the presences in [bounds] still available at [now]. */
   override fun observeNearby(bounds: GeoBounds, now: Long): Flow<List<ExplorerPresence>> =
-      presences
-          .whereGreaterThanOrEqualTo(LOCATION, GeoPoint(bounds.south, MIN_LONGITUDE))
-          .whereLessThanOrEqualTo(LOCATION, GeoPoint(bounds.north, MAX_LONGITUDE))
+      nearbyQuery(bounds)
           .snapshots()
           .map { snapshot ->
             snapshot.documents
@@ -80,6 +76,17 @@ class PresenceRepositoryFirestore(private val db: FirebaseFirestore) : PresenceR
                 .filter { it.location in bounds && it.availableUntil > now }
           }
           .distinctUntilChanged()
+
+  /**
+   * The presences in the latitude band of [bounds], whatever their longitude, so a phone downloads
+   * only those. Firestore orders geopoints by latitude first, so the range from ([GeoBounds.south],
+   * -180) to ([GeoBounds.north], 180) is that band. Internal so the emulator test can check what it
+   * leaves out.
+   */
+  internal fun nearbyQuery(bounds: GeoBounds): Query =
+      presences
+          .whereGreaterThanOrEqualTo(LOCATION, GeoPoint(bounds.south, MIN_LONGITUDE))
+          .whereLessThanOrEqualTo(LOCATION, GeoPoint(bounds.north, MAX_LONGITUDE))
 
   /** Runs [block], returning what it throws as a failure, except a cancellation. */
   private suspend fun attempt(block: suspend () -> Unit): Result<Unit> =
