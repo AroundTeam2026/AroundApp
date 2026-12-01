@@ -125,6 +125,8 @@ firebase emulators:start --only auth,firestore,storage --project demo-project
 
 `--project demo-project` matters: the tests connect to `demo-project`, and `storage.rules` reads Firestore, so both emulators must run on that same project. Without it, the emulators take `around-67942` from `.firebaserc`.
 
+The tests reach the emulators at `127.0.0.1` on the device, not `10.0.2.2`: Android 17 blocks `10.0.2.2` as local network for apps that target it. Before `connectedDebugAndroidTest` runs, Gradle forwards the emulators' ports from every connected device to your machine with `adb reverse` (the `reverseFirebaseEmulatorPorts` task), so there is nothing to do by hand. Running tests from Android Studio's gutter icons skips that task unless "Run Android instrumented tests using Gradle" is on, so after starting an emulator, run `./gradlew reverseFirebaseEmulatorPorts` once before testing from Android Studio. The forward lasts until the emulator restarts; a device connected after the tests started needs it again too.
+
 ### Cloud Functions
 
 `functions/` holds the Cloud Functions, in TypeScript, that send the notifications: each one runs when a reservation, a proof or a chat message changes and calls `sendToUser` (`functions/src/notify.ts`). They need Node 22.

@@ -4,8 +4,8 @@
      Release builds keep Android's default, which blocks all cleartext traffic. -->
 <network-security-config>
   <domain-config cleartextTrafficPermitted="true">
-    <!-- The host machine as seen from the Android emulator. -->
-    <domain includeSubdomains="false">10.0.2.2</domain>
+    <!-- The device's loopback, which adb reverse forwards to the machine running the emulators. -->
+    <domain includeSubdomains="false">127.0.0.1</domain>
     <domain includeSubdomains="false">localhost</domain>
   </domain-config>
 </network-security-config>
