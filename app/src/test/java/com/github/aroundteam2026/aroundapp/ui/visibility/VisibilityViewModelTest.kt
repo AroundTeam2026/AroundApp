@@ -320,6 +320,25 @@ class VisibilityViewModelTest {
       }
 
   @Test
+  fun retryingAllDayFromElevenPmClearsTheErrorWithoutSharing() =
+      runTest(dispatcher) {
+        presence.fake.forcedFailure = IOException("unreachable")
+        val model = open(at = ELEVEN_PM - MINUTE)
+        model.show(ALL_DAY)
+        runCurrent()
+        assertEquals(VisibilityError.SHOW_FAILED, model.state.value.error)
+
+        presence.fake.forcedFailure = null
+        advanceTimeBy(MINUTE)
+        model.retry()
+        runCurrent()
+
+        assertNull(model.state.value.error)
+        assertEquals(1, presence.shown.size)
+        assertNull(model.state.value.visibleUntil)
+      }
+
+  @Test
   fun aFailedHideSaysSoAndRetryHidesAgain() =
       runTest(dispatcher) {
         visibleUntil(AFTERNOON + HOUR)

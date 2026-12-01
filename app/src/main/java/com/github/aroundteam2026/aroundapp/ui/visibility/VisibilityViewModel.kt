@@ -128,10 +128,20 @@ class VisibilityViewModel(
     }
   }
 
-  /** Runs the change that failed again, or reads the explorer's visibility again. */
+  /**
+   * Runs the change that failed again, or reads the explorer's visibility again. The error goes
+   * first, so a change that isn't offered anymore, as "All day" from [ALL_DAY_LAST_HOUR]:00, just
+   * clears it.
+   */
   fun retry() {
     val again = failed
-    if (again != null) again() else loads.update { it + 1 }
+    if (again == null) {
+      loads.update { it + 1 }
+      return
+    }
+    failed = null
+    sending.update { it.copy(error = null) }
+    again()
   }
 
   /**
