@@ -22,6 +22,7 @@ import com.github.aroundteam2026.aroundapp.model.reservation.Proof
 import com.github.aroundteam2026.aroundapp.model.reservation.Reservation
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.OTHER_RESERVATION_ID
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.RESERVATION_ID
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.VENUE_ID
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationStatus
 import com.github.aroundteam2026.aroundapp.model.reservation.UploadFailure
@@ -81,16 +82,16 @@ class OverviewViewModelTest {
   private val venues =
       FakeVenueRepository(
           listOf(
-              testVenue(id = CAFE, name = "Café Lumen", address = "Rue du Pont 1"),
+              testVenue(id = VENUE_ID, name = "Café Lumen", address = "Rue du Pont 1"),
               testVenue(id = BAKERY, name = "Boulangerie Soleil"),
           )
       )
 
   private val quests =
       mutableMapOf(
-          "fox" to testQuest(id = "fox", venueId = CAFE, title = "Find the hidden fox"),
+          "fox" to testQuest(id = "fox", venueId = VENUE_ID, title = "Find the hidden fox"),
           "bread" to testQuest(id = "bread", venueId = BAKERY, title = "Bake with us"),
-          "cake" to testQuest(id = "cake", venueId = CAFE, title = "Taste the cake"),
+          "cake" to testQuest(id = "cake", venueId = VENUE_ID, title = "Taste the cake"),
       )
   private val questReads = mutableListOf<String>()
   private val questRepository = ScriptedQuestRepository(quest = ::readQuest)
@@ -129,7 +130,7 @@ class OverviewViewModelTest {
    */
   private suspend fun book(
       questId: String,
-      venueId: String = CAFE,
+      venueId: String = VENUE_ID,
       slotStart: Long = START,
       friends: List<String> = emptyList(),
       creator: String = EXPLORER,
@@ -159,13 +160,13 @@ class OverviewViewModelTest {
    */
   private suspend fun sendProof(reservationId: String, sender: String = EXPLORER): String =
       completions
-          .submit(reservationId, CAFE, sender, Proof.Text("By the window"))
+          .submit(reservationId, VENUE_ID, sender, Proof.Text("By the window"))
           .getOrThrow()
           .let { completionId(reservationId) }
 
   /** Queues a photo proof of the reservation [reservationId], as one taken offline. */
   private suspend fun queue(reservationId: String) =
-      uploads.enqueue(reservationId, CAFE, EXPLORER, File("proof.jpg")).getOrThrow()
+      uploads.enqueue(reservationId, VENUE_ID, EXPLORER, File("proof.jpg")).getOrThrow()
 
   private fun titles() = state.rows.map { it.questTitle }
 
@@ -191,7 +192,7 @@ class OverviewViewModelTest {
             OverviewRow(
                 reservationId = id,
                 questId = "fox",
-                venueId = CAFE,
+                venueId = VENUE_ID,
                 questTitle = "Find the hidden fox",
                 reward = Reward.FreeItem("Coffee", specifics = null),
                 venueName = "Café Lumen",
@@ -265,13 +266,13 @@ class OverviewViewModelTest {
   @Test
   fun aPartyWithNoKnownSizeCountsJustTheExplorer() {
     val reservation =
-        newPendingReservation("fox", CAFE, TEST_EXPLORER_NAME, START).copy(id = RESERVATION_ID)
-    val quest = testQuest(id = "fox", venueId = CAFE)
+        newPendingReservation("fox", VENUE_ID, TEST_EXPLORER_NAME, START).copy(id = RESERVATION_ID)
+    val quest = testQuest(id = "fox", venueId = VENUE_ID)
 
     val rows =
         overviewRows(
             listOf(reservation to quest),
-            listOf(testVenue(id = CAFE)),
+            listOf(testVenue(id = VENUE_ID)),
             partySizes = emptyMap(),
             proofs = emptyMap(),
         )
@@ -351,7 +352,7 @@ class OverviewViewModelTest {
 
   @Test
   fun aTieOnTheSlotAndCreationGoesToTheSmallestId() {
-    val tied = newPendingReservation("fox", CAFE, TEST_EXPLORER_NAME, START)
+    val tied = newPendingReservation("fox", VENUE_ID, TEST_EXPLORER_NAME, START)
     val first = tied.copy(id = RESERVATION_ID)
     val second = tied.copy(id = OTHER_RESERVATION_ID)
 
@@ -393,7 +394,12 @@ class OverviewViewModelTest {
     viewModel
     runCurrent()
 
-    venues.setArea(CAFE, Location(46.52, 6.63), radiusMeters = 50, address = "Place de la Gare 3")
+    venues.setArea(
+        VENUE_ID,
+        Location(46.52, 6.63),
+        radiusMeters = 50,
+        address = "Place de la Gare 3",
+    )
     runCurrent()
 
     assertEquals(listOf("Place de la Gare 3", "Place de la Gare 3"), state.rows.map { it.address })
@@ -1015,7 +1021,6 @@ class OverviewViewModelTest {
   private companion object {
     const val EXPLORER = "explorer"
     const val FRIEND = "friend"
-    const val CAFE = "cafe"
     const val BAKERY = "bakery"
     const val START = 1_800_000_000_000L
     const val HOUR = 3_600_000L

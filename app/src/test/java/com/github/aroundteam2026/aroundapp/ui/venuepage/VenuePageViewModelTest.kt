@@ -10,6 +10,7 @@ import com.github.aroundteam2026.aroundapp.model.quest.ScriptedQuestRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.FakeCompletionRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.FakeProofUploadQueue
 import com.github.aroundteam2026.aroundapp.model.reservation.FakeReservationRepository
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.VENUE_ID
 import com.github.aroundteam2026.aroundapp.model.reservation.fakeRefusedWrites
 import com.github.aroundteam2026.aroundapp.model.rewardExpiringAt
 import com.github.aroundteam2026.aroundapp.model.testQuest
@@ -513,7 +514,6 @@ class VenuePageViewModelTest {
   private fun <T> failing(): Flow<T> = flow { throw IOException("offline") }
 
   private companion object {
-    const val VENUE_ID = "cafe"
 
     /** When the tests start, in epoch milliseconds. */
     const val START = 1_800_000_000_000L

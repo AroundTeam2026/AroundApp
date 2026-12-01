@@ -31,6 +31,7 @@ import com.github.aroundteam2026.aroundapp.model.reservation.FakeCompletionRepos
 import com.github.aroundteam2026.aroundapp.model.reservation.FakeProofUploadQueue
 import com.github.aroundteam2026.aroundapp.model.reservation.FakeReservationRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.RESERVATION_ID
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.VENUE_ID
 import com.github.aroundteam2026.aroundapp.model.reservation.UploadFailure
 import com.github.aroundteam2026.aroundapp.model.reservation.newPendingReservation
 import com.github.aroundteam2026.aroundapp.model.testQuest
@@ -323,7 +324,7 @@ class OverviewScreenTest {
     val reservations = FakeReservationRepository(party = party)
     runBlocking {
       reservations.createReservation(
-          newPendingReservation("fox", CAFE, TEST_EXPLORER_NAME, SLOT),
+          newPendingReservation("fox", VENUE_ID, TEST_EXPLORER_NAME, SLOT),
           "explorer",
       )
     }
@@ -331,8 +332,8 @@ class OverviewScreenTest {
         OverviewViewModel(
             "explorer",
             reservations,
-            FakeQuestRepository(initialQuests = listOf(testQuest(id = "fox", venueId = CAFE))),
-            FakeVenueRepository(listOf(testVenue(id = CAFE))),
+            FakeQuestRepository(initialQuests = listOf(testQuest(id = "fox", venueId = VENUE_ID))),
+            FakeVenueRepository(listOf(testVenue(id = VENUE_ID))),
             party,
             FakeCompletionRepository(),
             FakeUserRepository(),
@@ -362,7 +363,7 @@ class OverviewScreenTest {
     val reservations = FakeReservationRepository(party = party)
     runBlocking {
       reservations.createReservation(
-          newPendingReservation("fox", CAFE, TEST_EXPLORER_NAME, SLOT),
+          newPendingReservation("fox", VENUE_ID, TEST_EXPLORER_NAME, SLOT),
           "explorer",
       )
     }
@@ -370,8 +371,8 @@ class OverviewScreenTest {
         OverviewViewModel(
             "explorer",
             reservations,
-            FakeQuestRepository(initialQuests = listOf(testQuest(id = "fox", venueId = CAFE))),
-            FakeVenueRepository(listOf(testVenue(id = CAFE))),
+            FakeQuestRepository(initialQuests = listOf(testQuest(id = "fox", venueId = VENUE_ID))),
+            FakeVenueRepository(listOf(testVenue(id = VENUE_ID))),
             party,
             FakeCompletionRepository(),
             FakeUserRepository(),
@@ -407,7 +408,7 @@ class OverviewScreenTest {
 
   private fun row(
       id: String = RESERVATION_ID,
-      venueId: String = CAFE,
+      venueId: String = VENUE_ID,
       questId: String = "fox",
       status: OverviewRowStatus = OverviewRowStatus.WAITING,
       partySize: Int = 1,
@@ -430,7 +431,6 @@ class OverviewScreenTest {
       )
 
   private companion object {
-    const val CAFE = "cafe"
     /** 15 January 2027, 08:00 UTC. */
     const val SLOT = 1_800_000_000_000L
     val UTC: ZoneOffset = ZoneOffset.UTC

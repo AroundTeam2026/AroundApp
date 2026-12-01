@@ -10,6 +10,7 @@ import com.github.aroundteam2026.aroundapp.model.quest.ScriptedQuestRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.FakeCompletionRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.FakeProofUploadQueue
 import com.github.aroundteam2026.aroundapp.model.reservation.FakeReservationRepository
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.VENUE_ID
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationStatus
 import com.github.aroundteam2026.aroundapp.model.reservation.newPendingReservation
 import com.github.aroundteam2026.aroundapp.model.testQuest
@@ -65,8 +66,8 @@ class OverviewLeaveTest {
       OverviewViewModel(
           uid,
           reservations,
-          ScriptedQuestRepository(quest = { id -> testQuest(id = id, venueId = CAFE) }),
-          FakeVenueRepository(listOf(testVenue(id = CAFE))),
+          ScriptedQuestRepository(quest = { id -> testQuest(id = id, venueId = VENUE_ID) }),
+          FakeVenueRepository(listOf(testVenue(id = VENUE_ID))),
           partyRepository,
           FakeCompletionRepository(),
           FakeUserRepository(),
@@ -84,7 +85,7 @@ class OverviewLeaveTest {
   private suspend fun sharedReservation(): String {
     val id =
         reservations
-            .createReservation(newPendingReservation("fox", CAFE, "Creator", START), CREATOR)
+            .createReservation(newPendingReservation("fox", VENUE_ID, "Creator", START), CREATOR)
             .getOrThrow()
     time++
     party.join(id, MEMBER).getOrThrow()
@@ -121,7 +122,7 @@ class OverviewLeaveTest {
   fun aMemberWhoLeavesCancelsTheirQueuedProof() = test {
     val id = sharedReservation()
     reservations.updateStatus(id, ReservationStatus.APPROVED).getOrThrow()
-    uploads.enqueue(id, CAFE, MEMBER, File("proof.jpg")).getOrThrow()
+    uploads.enqueue(id, VENUE_ID, MEMBER, File("proof.jpg")).getOrThrow()
     val overview = open(MEMBER)
 
     overview.cancel(id)
@@ -183,7 +184,6 @@ class OverviewLeaveTest {
   private companion object {
     const val CREATOR = "creator"
     const val MEMBER = "member"
-    const val CAFE = "cafe"
     const val START = 1_800_000_000_000L
   }
 }

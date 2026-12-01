@@ -3,6 +3,7 @@ package com.github.aroundteam2026.aroundapp.model.reservation
 
 import com.github.aroundteam2026.aroundapp.model.party.FakePartyRepository
 import com.github.aroundteam2026.aroundapp.model.party.isJoined
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.VENUE_ID
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.flow.first
@@ -27,11 +28,11 @@ class ReservationCancellerTest {
   private suspend fun sharedReservationWithQueuedProof(): String {
     val id =
         reservations
-            .createReservation(newPendingReservation("fox", CAFE, "Creator", START), CREATOR)
+            .createReservation(newPendingReservation("fox", VENUE_ID, "Creator", START), CREATOR)
             .getOrThrow()
     time++
     party.join(id, MEMBER).getOrThrow()
-    uploads.enqueue(id, CAFE, MEMBER, File("proof.jpg")).getOrThrow()
+    uploads.enqueue(id, VENUE_ID, MEMBER, File("proof.jpg")).getOrThrow()
     return id
   }
 
@@ -98,7 +99,6 @@ class ReservationCancellerTest {
 
   private companion object {
     const val START = 1_000L
-    const val CAFE = "cafe"
     const val CREATOR = "creator"
     const val MEMBER = "member"
   }
