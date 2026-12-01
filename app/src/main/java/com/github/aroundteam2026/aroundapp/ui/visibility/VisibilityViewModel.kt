@@ -208,15 +208,15 @@ class VisibilityViewModel(
           error = sending.error ?: VisibilityError.LOAD_FAILED.takeIf { own == Own.Failed },
       )
 
-  /** When [preset] ends if picked at [now], or null when it isn't offered then. */
-  private fun endOf(preset: VisibilityPreset, now: Long): Long? =
-      when (preset) {
-        VisibilityPreset.THIRTY_MINUTES -> now + 30 * MINUTE_MS
-        VisibilityPreset.ONE_HOUR -> now + HOUR_MS
-        VisibilityPreset.THREE_HOURS -> now + 3 * HOUR_MS
-        VisibilityPreset.ALL_DAY ->
-            at(now, days = 1, LocalTime.MIDNIGHT).takeIf { now < allDayLast(now) }
-      }
+  /**
+   * When [preset] ends if picked at [now]: its [VisibilityPreset.minutes] later, or midnight for
+   * "All day". Null when it isn't offered then.
+   */
+  private fun endOf(preset: VisibilityPreset, now: Long): Long? {
+    val minutes = preset.minutes
+    return if (minutes != null) now + minutes * MINUTE_MS
+    else at(now, days = 1, LocalTime.MIDNIGHT).takeIf { now < allDayLast(now) }
+  }
 
   /** The end after "+30 min", or null while hidden or when it would pass [latestEnd]. */
   private fun extendedEnd(until: Long?, now: Long): Long? =

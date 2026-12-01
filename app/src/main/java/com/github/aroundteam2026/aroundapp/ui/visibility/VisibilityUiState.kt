@@ -1,13 +1,17 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.visibility
 
-/** How long an explorer chooses to be seen by other explorers, besides a custom end time. */
-enum class VisibilityPreset {
-  THIRTY_MINUTES,
-  ONE_HOUR,
-  THREE_HOURS,
+/**
+ * How long an explorer chooses to be seen by other explorers, besides a custom end time.
+ *
+ * @property minutes How long it lasts, or null for [ALL_DAY], which ends at midnight.
+ */
+enum class VisibilityPreset(val minutes: Int?) {
+  THIRTY_MINUTES(30),
+  ONE_HOUR(60),
+  THREE_HOURS(3 * 60),
   /** Until midnight, only offered before [VisibilityViewModel.ALL_DAY_LAST_HOUR]:00. */
-  ALL_DAY,
+  ALL_DAY(null),
 }
 
 /** What went wrong last. Each one has a retry. */
