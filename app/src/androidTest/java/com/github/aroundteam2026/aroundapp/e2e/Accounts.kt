@@ -29,10 +29,19 @@ fun ComposeTestRule.createAccount(email: String = "e2e-${UUID.randomUUID()}@arou
   onNodeWithTag(C.Tag.PROFILE_SETUP_NAME).performTextInput("Explorer")
   closeKeyboard()
   onNodeWithTag(C.Tag.PROFILE_SETUP_CONTINUE).performClick()
+  skipOnboarding()
   waitUntil(SETUP_TIMEOUT_MS) {
     onAllNodes(hasTestTag(C.Tag.NAV_BAR)).fetchSemanticsNodes().isNotEmpty()
   }
   onNodeWithTag(C.Tag.NAV_BAR).assertIsDisplayed()
+}
+
+/** Waits for the first-run pages a new explorer sees after profile setup, and skips them. */
+fun ComposeTestRule.skipOnboarding() {
+  waitUntil(SETUP_TIMEOUT_MS) {
+    onAllNodes(hasTestTag(C.Tag.ONBOARDING_SKIP)).fetchSemanticsNodes().isNotEmpty()
+  }
+  onNodeWithTag(C.Tag.ONBOARDING_SKIP).performClick()
 }
 
 /**
