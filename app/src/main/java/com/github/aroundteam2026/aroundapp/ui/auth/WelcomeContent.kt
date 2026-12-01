@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -35,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundButton
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
@@ -85,16 +85,11 @@ internal fun WelcomeContent(onCreateAccount: () -> Unit, onSignIn: () -> Unit) {
         )
       }
       Spacer(Modifier.weight(1f))
-      Button(
+      AroundButton(
+          stringResource(R.string.auth_create_account),
           onClick = onCreateAccount,
-          shape = MaterialTheme.shapes.medium,
-          modifier =
-              Modifier.fillMaxWidth()
-                  .height(AuthButtonHeight)
-                  .testTag(C.Tag.AUTH_WELCOME_CREATE_ACCOUNT),
-      ) {
-        Text(stringResource(R.string.auth_create_account), style = AroundTextStyles.Button)
-      }
+          modifier = Modifier.testTag(C.Tag.AUTH_WELCOME_CREATE_ACCOUNT),
+      )
       Spacer(Modifier.height(AroundSpacing.Medium))
       AuthSignInButton(onSignIn, modifier = Modifier.testTag(C.Tag.AUTH_WELCOME_SIGN_IN))
     }

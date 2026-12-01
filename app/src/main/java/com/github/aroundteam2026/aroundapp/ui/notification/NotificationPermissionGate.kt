@@ -12,9 +12,7 @@ import androidx.activity.result.contract.ActivityResultContracts.RequestPermissi
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,12 +21,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -39,7 +34,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -51,7 +45,10 @@ import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationPromptStore
 import com.github.aroundteam2026.aroundapp.model.user.Role
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.IconTile
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundButton
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundButtonHeight
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundCorners
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundShapes
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
@@ -130,17 +127,14 @@ internal fun NotificationPermissionScreen(role: Role, onAllow: () -> Unit, onNot
                 bottom = AroundSpacing.ScreenBottom,
             )
     ) {
-      Box(
-          Modifier.size(BELL_TILE).background(AroundTheme.colors.lavender, AroundShapes.large),
-          contentAlignment = Alignment.Center,
-      ) {
-        Icon(
-            painterResource(R.drawable.ic_notifications),
-            null,
-            Modifier.size(BELL_ICON),
-            tint = AroundTheme.colors.accentText,
-        )
-      }
+      IconTile(
+          R.drawable.ic_notifications,
+          size = BELL_TILE,
+          iconSize = BELL_ICON,
+          color = AroundTheme.colors.lavender,
+          shape = AroundShapes.large,
+          tint = AroundTheme.colors.accentText,
+      )
       Spacer(Modifier.height(AroundSpacing.SetupGap))
       Text(
           stringResource(
@@ -195,16 +189,11 @@ internal fun NotificationPermissionScreen(role: Role, onAllow: () -> Unit, onNot
           modifier = Modifier.fillMaxWidth(),
       )
       Spacer(Modifier.height(AroundSpacing.InsetPadding))
-      Button(
+      AroundButton(
+          stringResource(R.string.notification_prompt_allow),
           onClick = onAllow,
-          shape = MaterialTheme.shapes.medium,
-          modifier =
-              Modifier.fillMaxWidth()
-                  .height(BUTTON_HEIGHT)
-                  .testTag(C.Tag.NOTIFICATION_PROMPT_ALLOW),
-      ) {
-        Text(stringResource(R.string.notification_prompt_allow), style = AroundTextStyles.Button)
-      }
+          modifier = Modifier.testTag(C.Tag.NOTIFICATION_PROMPT_ALLOW),
+      )
       Spacer(Modifier.height(AroundSpacing.CompactGap))
       OutlinedButton(
           onClick = onNotNow,
@@ -217,7 +206,7 @@ internal fun NotificationPermissionScreen(role: Role, onAllow: () -> Unit, onNot
               ),
           modifier =
               Modifier.fillMaxWidth()
-                  .height(BUTTON_HEIGHT)
+                  .height(AroundButtonHeight)
                   .testTag(C.Tag.NOTIFICATION_PROMPT_NOT_NOW),
       ) {
         Text(stringResource(R.string.notification_prompt_not_now), style = AroundTextStyles.Button)
@@ -233,17 +222,14 @@ private fun KindRow(@DrawableRes icon: Int, @StringRes text: Int) {
       horizontalArrangement = Arrangement.spacedBy(AroundSpacing.InsetPadding),
       verticalAlignment = Alignment.CenterVertically,
   ) {
-    Box(
-        Modifier.size(KIND_TILE).background(AroundTheme.colors.babyBlue, AroundCorners.InsetField),
-        contentAlignment = Alignment.Center,
-    ) {
-      Icon(
-          painterResource(icon),
-          null,
-          Modifier.size(KIND_ICON),
-          tint = MaterialTheme.colorScheme.onSurface,
-      )
-    }
+    IconTile(
+        icon,
+        size = KIND_TILE,
+        iconSize = KIND_ICON,
+        color = AroundTheme.colors.babyBlue,
+        shape = AroundCorners.InsetField,
+        tint = MaterialTheme.colorScheme.onSurface,
+    )
     Text(
         stringResource(text),
         style = MaterialTheme.typography.titleMedium,
@@ -257,7 +243,6 @@ private val BELL_ICON = 36.dp
 private val KIND_TILE = 40.dp
 private val KIND_ICON = 20.dp
 private val CARD_ELEVATION = 6.dp
-private val BUTTON_HEIGHT = 54.dp
 private val OUTLINE_WIDTH = 1.5.dp
 
 @Preview(name = "Explorer · Light", widthDp = 413, heightDp = 917)
