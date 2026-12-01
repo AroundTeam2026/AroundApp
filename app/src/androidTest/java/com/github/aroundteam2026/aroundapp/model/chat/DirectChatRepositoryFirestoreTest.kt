@@ -73,8 +73,11 @@ class DirectChatRepositoryFirestoreTest {
         }
     mine.send(id, me, "before").getOrThrow()
     texts.receiveAsFlow().first { it == listOf("before") }
+    val opened = mine.observeChat(id).first()!!.closesAt
     close(id)
     assertEquals(id, theirs.startChat(other, me).getOrThrow())
+    // Until the reopening reaches this client, send reads the old chat from its cache
+    mine.observeChat(id).first { it != null && it.closesAt > opened }
     mine.send(id, me, "after").getOrThrow()
     texts.receiveAsFlow().first { it == listOf("after") }
     observer.cancel()
