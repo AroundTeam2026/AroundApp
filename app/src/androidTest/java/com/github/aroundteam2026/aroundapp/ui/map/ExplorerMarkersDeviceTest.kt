@@ -124,6 +124,21 @@ class ExplorerMarkersDeviceTest {
     assertEquals(listOf("lena"), chats.toList())
   }
 
+  @Test
+  fun tappingBareMapOpensNoSheet() {
+    val point = composeTestRule.runOnUiThread {
+      camera.projection!!.toScreenLocation(lena.toLatLng())
+    }
+    val density = composeTestRule.activity.resources.displayMetrics.density
+    // Well below the pin, which stands above its tip
+    val tap = Offset(point.x.toFloat(), point.y + BARE_MAP_DP * density)
+
+    composeTestRule.onNodeWithTag(C.Tag.MAP).performTouchInput { click(tap) }
+    composeTestRule.waitForIdle()
+
+    composeTestRule.onNodeWithTag(C.Tag.EXPLORER_PROFILE_SHEET).assertDoesNotExist()
+  }
+
   /** Always finds the user at [here]. */
   private inner class HereRepository : LocationRepository {
     override suspend fun currentLocation() = here
@@ -134,5 +149,6 @@ class ExplorerMarkersDeviceTest {
   private companion object {
     const val HOUR_MILLIS = 60 * 60 * 1000L
     const val PIN_MIDDLE_DP = 26f
+    const val BARE_MAP_DP = 120f
   }
 }

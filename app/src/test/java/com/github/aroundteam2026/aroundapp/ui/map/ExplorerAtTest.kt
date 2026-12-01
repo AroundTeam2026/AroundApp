@@ -6,6 +6,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.aroundteam2026.aroundapp.model.common.Location
+import com.google.android.gms.maps.Projection
+import com.google.android.gms.maps.model.LatLng
+import io.mockk.every
+import io.mockk.mockk
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -29,6 +33,15 @@ class ExplorerAtTest {
       explorers: List<NearbyExplorer> = listOf(lena),
       tips: Map<String, Point> = emptyMap(),
   ) = explorerAt(tap, explorers, density) { tips[it.uid] ?: Point(200, 300) }
+
+  @Test
+  fun theMapsProjectionSaysWhereEachExplorerStands() {
+    val map = mockk<Projection>()
+    every { map.toScreenLocation(LatLng(46.5, 6.6)) } returns Point(200, 300)
+
+    assertEquals(lena, explorerAt(Offset(200f, 270f), listOf(lena), density, map))
+    assertNull(explorerAt(Offset(200f, 100f), listOf(lena), density, map))
+  }
 
   @Test
   fun aTapOnThePinPicksTheExplorer() {
@@ -56,7 +69,7 @@ class ExplorerAtTest {
 
   @Test
   fun whileTheMapCannotProjectNobodyIsPicked() {
-    assertNull(explorerAt(Offset(200f, 270f), listOf(lena), density, null))
+    assertNull(explorerAt(Offset(200f, 270f), listOf(lena), density, null as Projection?))
   }
 
   @Test

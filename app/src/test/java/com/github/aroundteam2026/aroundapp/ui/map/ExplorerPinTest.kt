@@ -1,7 +1,9 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.map
 
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -12,6 +14,8 @@ import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -42,6 +46,23 @@ class ExplorerPinTest {
 
     compose.onNodeWithTag(C.Tag.EXPLORER_PIN_PICTURE).assertIsDisplayed()
     compose.onNodeWithText("LM").assertDoesNotExist()
+  }
+
+  @Test
+  fun thePinTakesTheModifierItIsGiven() {
+    compose.setContent { AroundAppTheme { ExplorerPin(LENA, null, Modifier.testTag("outer")) } }
+
+    compose.onNodeWithTag("outer").assertIsDisplayed()
+  }
+
+  @Test
+  fun aPictureIsFoundByTheExplorersPictureUrl() {
+    val picture = ImageBitmap(8, 8)
+    val loaded = mapOf("lena.jpg" to picture)
+
+    assertSame(picture, pictureOf(LENA.copy(pictureUrl = "lena.jpg"), loaded))
+    assertNull(pictureOf(LENA.copy(pictureUrl = "tom.jpg"), loaded))
+    assertNull(pictureOf(LENA, loaded))
   }
 
   @Test

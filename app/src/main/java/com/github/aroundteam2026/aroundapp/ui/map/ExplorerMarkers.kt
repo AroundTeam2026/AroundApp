@@ -39,6 +39,7 @@ import com.github.aroundteam2026.aroundapp.ui.quest.ProfilePictures
 import com.github.aroundteam2026.aroundapp.ui.quest.initialsOf
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundColors
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
+import com.google.android.gms.maps.Projection
 import com.google.maps.android.compose.GoogleMapComposable
 import com.google.maps.android.compose.MarkerComposable
 import com.google.maps.android.compose.rememberUpdatedMarkerState
@@ -63,7 +64,7 @@ fun ExplorerMarkers(
   val loaded by loader.pictures.collectAsState()
   for (explorer in explorers) {
     key(explorer.uid) {
-      val picture = explorer.pictureUrl?.let { loaded[it] }
+      val picture = pictureOf(explorer, loaded)
       MarkerComposable(
           // What the image shows: the name for the initials, and the picture once it is here
           explorer.name to picture,
@@ -115,6 +116,23 @@ fun ExplorerPin(explorer: NearbyExplorer, picture: ImageBitmap?, modifier: Modif
       }
     }
   }
+}
+
+/** The picture of [explorer] among the [loaded] ones, by url: null while it isn't here yet. */
+internal fun pictureOf(explorer: NearbyExplorer, loaded: Map<String, ImageBitmap>): ImageBitmap? =
+    explorer.pictureUrl?.let { loaded[it] }
+
+/** [explorerAt], with where each explorer stands read from the map's [projection]. */
+internal fun explorerAt(
+    tap: Offset?,
+    explorers: List<NearbyExplorer>,
+    density: Density,
+    projection: Projection?,
+): NearbyExplorer? {
+  val project: ((NearbyExplorer) -> Point)? = projection?.let { map ->
+    { explorer -> map.toScreenLocation(explorer.location.toLatLng()) }
+  }
+  return explorerAt(tap, explorers, density, project)
 }
 
 /**

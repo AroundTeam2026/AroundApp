@@ -89,6 +89,7 @@ fun MapScreen(
   var pickedExplorer by rememberSaveable { mutableStateOf<String?>(null) }
   val explorersMode = explorers != null && mode == MapMode.EXPLORERS
   val explorersState = explorers?.viewModel?.uiState?.collectAsState()?.value
+  val aroundExplorers = explorersState?.explorers.orEmpty()
   // The quests keep their state while hidden, so Back must not close them unseen
   BackHandler(enabled = state.showsNearby && !explorersMode, onBack = viewModel::onNearbyClose)
   val acceptState = acceptViewModel?.uiState?.collectAsState()?.value
@@ -132,11 +133,7 @@ fun MapScreen(
   }
 
   fun onExplorersMapTap() {
-    val map = cameraPositionState.projection
-    val project = map?.let {
-      { explorer: NearbyExplorer -> it.toScreenLocation(explorer.location.toLatLng()) }
-    }
-    explorerAt(mapTaps.take(), explorersState?.explorers.orEmpty(), density, project)?.let {
+    explorerAt(mapTaps.take(), aroundExplorers, density, cameraPositionState.projection)?.let {
       pickedExplorer = it.uid
     }
   }
@@ -179,7 +176,7 @@ fun MapScreen(
       )
       if (explorers != null && explorersMode) {
         ExplorerMarkers(
-            explorersState?.explorers.orEmpty(),
+            aroundExplorers,
             explorers.pictures,
             onMarkerClick = { pickedExplorer = it.uid },
         )
