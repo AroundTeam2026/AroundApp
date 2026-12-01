@@ -177,11 +177,11 @@ One document per message, under an auto id. The same shape as the planned [party
 | `sentAt` | timestamp | The server's time (`request.time`), so both phones see the same order. |
 | `closesAt` | timestamp | The chat's `closesAt` when the message was sent. The app shows only the messages whose `closesAt` is the chat's, so a reopened chat starts empty. |
 
-**Who can read and write** (the rules come in E16.2, #724):
+**Who can read and write** (enforced by `firestore.rules`):
 
 | Path | Read | Write |
 |---|---|---|
-| `direct_chats/{chatId}` | Only its 2 members. | A member creates it with another explorer: both have role `EXPLORER`, the id matches `memberUids`, `createdAt` is `request.time` and `closesAt` 24 hours later, give or take 5 minutes, since the phone sets it from its own clock. Once closed, a member may update it only to reopen it: same `memberUids`, new `createdAt` and `closesAt` set the same way. No delete. |
+| `direct_chats/{chatId}` | Only its 2 members. They may also find that a chat of theirs doesn't exist yet, which starting one needs; nobody else learns whether two people have a chat. | A member creates it with another explorer: both have role `EXPLORER`, the id matches `memberUids`, `createdAt` is `request.time` and `closesAt` 24 hours later, give or take 5 minutes, since the phone sets it from its own clock. Once closed, a member may update it only to reopen it: same `memberUids`, new `createdAt` and `closesAt` set the same way. No delete. |
 | `direct_chats/{chatId}/direct_messages` | Only the chat's 2 members. | A member creates a message as themselves before the chat's `closesAt`, with `sentAt` set to `request.time` and the chat's `closesAt` copied. Never updated or deleted. |
 
 **Cleanup:** a TTL policy on `direct_chats.closesAt` deletes closed chats, and one on the `direct_messages` collection group's `closesAt` deletes their messages, since a TTL policy never deletes subcollections. Firestore can take up to a day to delete them, so the app never trusts that a closed chat is gone: it checks `closesAt`. If the chat is already deleted, starting it again creates it anew. The policies are set in the Firebase console with E16.3 (#726).
@@ -250,7 +250,7 @@ Every create and update must match its collection's table above: only the listed
 | `completions` | The explorer who submitted it, the party's `JOINED` members and its venue. Anyone signed in may read an id that has no completion, so an answer to an unknown id can report it. | Any `JOINED` member of an `APPROVED` reservation creates the party's, as themselves in `explorerUid`, `PENDING` and without a `rejectReason`, under the reservation's id, repeating the reservation's `venueId`, with the proof its quest's `proofType` asks for. A `JOINED` member of the reservation can replace a `PENDING` or `REJECTED` one with a new proof of the same shape: `PENDING`, without a `rejectReason`, as themselves in `explorerUid`, for the same reservation and venue and the proof its quest asks for; an `APPROVED` one can't be replaced. Apart from that only the venue changes it: a `PENDING` one to `REJECTED`, changing only `status` and `rejectReason`, and a `PENDING` or `REJECTED` one to `APPROVED`, changing only `status` and removing any `rejectReason`. `APPROVED` is final. No delete. |
 | `explorer_presence` | Only signed-in users whose `users` document has role `EXPLORER` get and list them; venues can't, so they never see anyone. An ended one, whose `availableUntil` has passed, only its explorer gets. | Only the explorer `uid`, with role `EXPLORER`, creates, replaces and deletes their own, with `updatedAt` the server's time and `availableUntil` later than it and at most 24 hours after it. |
 
-`direct_chats` and its `direct_messages` have no rules yet, so everything is denied until E16.2 (#724): see [`direct_chats`](#direct_chatschatid).
+`direct_chats` and its `direct_messages`: see [`direct_chats`](#direct_chatschatid).
 
 Any explorer can list every `explorer_presence`, not only the ones near them: the rules can't know where the reader is. So a script signed in as an explorer can collect where all visible explorers are, to about 10 m, at once. Showing is opt-in and lasts at most 24 hours, which limits that. A list also returns ended presences until the TTL policy deletes them, up to a day later: a query can't filter on the server's time, so the rules can't hold a list to `availableUntil` as they do a get. `observeNearby` leaves them out, but a modified app can still read them.
 

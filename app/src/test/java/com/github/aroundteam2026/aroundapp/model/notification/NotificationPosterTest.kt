@@ -11,6 +11,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.github.aroundteam2026.aroundapp.MainActivity
 import com.github.aroundteam2026.aroundapp.R
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -100,6 +101,38 @@ class NotificationPosterTest {
         setOf("Running late, 5 min", CHAT_MESSAGE.body),
         shown().map { it.extras.getString(Notification.EXTRA_TEXT) }.toSet(),
     )
+  }
+
+  // #754: a retried upload reaches the venue as a new proof, so its repeat replaces it silently
+  @Test
+  fun aProofToReviewAlertsOnceWhileItIsShown() {
+    poster.post(PROOF_TO_REVIEW)
+    poster.post(PROOF_TO_REVIEW.copy(body = "Sam sent another photo."))
+
+    assertTrue(shown().single().flags and Notification.FLAG_ONLY_ALERT_ONCE != 0)
+  }
+
+  @Test
+  fun otherChannelsDoNotSetOnlyAlertOnce() {
+    NotificationChannelKind.entries
+        .filter { it != NotificationChannelKind.PROOFS_TO_REVIEW }
+        .forEach { channel ->
+          poster.post(PROOF_TO_REVIEW.copy(channel = channel))
+
+          val notification = shown().single { it.channelId == channel.id }
+          assertFalse(channel.id, notification.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0)
+        }
+  }
+
+  // #754: once the venue has seen a proof, the next one rings, though its channel alerts once
+  @Test
+  fun dismissingANotificationLetsTheNextOneAlert() {
+    poster.post(PROOF_TO_REVIEW)
+    poster.post(PROOF_TO_REVIEW.copy(subjectId = "r2"))
+
+    poster.dismiss(PROOF_TO_REVIEW.subjectId, NotificationChannelKind.PROOFS_TO_REVIEW)
+
+    assertEquals(listOf("r2"), shadowOf(manager).activeNotifications.map { it.tag })
   }
 
   @Test

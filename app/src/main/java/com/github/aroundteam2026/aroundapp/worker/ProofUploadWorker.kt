@@ -14,21 +14,37 @@ import androidx.work.WorkRequest
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.github.aroundteam2026.aroundapp.model.WriteConfirmation
+import com.github.aroundteam2026.aroundapp.model.party.PartyRepository
+import com.github.aroundteam2026.aroundapp.model.party.PartyRepositoryProvider
+import com.github.aroundteam2026.aroundapp.model.party.isJoined
 import com.github.aroundteam2026.aroundapp.model.reservation.CompletionRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.CompletionRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.reservation.Proof
 import com.github.aroundteam2026.aroundapp.model.reservation.ProofPhotoRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.ProofPhotoRepositoryProvider
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationRepository
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationRepositoryProvider
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationStatus
 import com.github.aroundteam2026.aroundapp.model.reservation.isRulesRefusal
 import com.github.aroundteam2026.aroundapp.ui.completion.ProofPhotos
 import java.io.FileNotFoundException
 import java.util.concurrent.TimeUnit
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.flow.first
 
 /**
  * Sends a photo proof once the device is online, even if the app was closed meanwhile (#406): it
  * uploads the copy [ProofPhotos] keeps in app storage (#412) through [ProofPhotoRepository],
  * submits the proof with the photo's `gs://` location through [CompletionRepository], then deletes
  * the copy. The upload queue (#538) enqueues it with [buildRequest].
+ *
+ * Before uploading, it reads the reservation through [ReservationRepository] and the sender's
+ * membership through [PartyRepository]: if the reservation is no longer
+ * [ReservationStatus.APPROVED], e.g. its creator cancelled it from another phone, or the sender
+ * left its party, the proof isn't needed anymore (#745). The run then deletes the copy and stops
+ * with [ERROR_NO_LONGER_NEEDED], without uploading. A failed read is retried like a failed upload;
+ * a reservation that is missing or can't be read stops at once with [ERROR_INVALID], since
+ * reservations are never deleted.
  *
  * A failure that can pass, such as a lost connection or a timeout, is retried with backoff, for at
  * most [MAX_ATTEMPTS] runs. One that would fail the same way on every run stops at once: a refusal
@@ -49,6 +65,8 @@ import java.util.concurrent.TimeUnit
  *
  * @param photos Uploads the photo.
  * @param completions Submits the proof.
+ * @param reservations Reads whether the reservation is still approved.
+ * @param parties Reads whether the sender is still in the reservation's party.
  * @param discard Deletes the kept copy once the server confirmed its proof.
  */
 class ProofUploadWorker(
@@ -56,6 +74,8 @@ class ProofUploadWorker(
     params: WorkerParameters,
     private val photos: ProofPhotoRepository,
     private val completions: CompletionRepository,
+    private val reservations: ReservationRepository,
+    private val parties: PartyRepository,
     private val discard: suspend (Uri) -> Boolean,
 ) : CoroutineWorker(context, params) {
 
@@ -68,6 +88,8 @@ class ProofUploadWorker(
       params,
       ProofPhotoRepositoryProvider.repository(context),
       CompletionRepositoryProvider.repository,
+      ReservationRepositoryProvider.repository,
+      PartyRepositoryProvider.repository,
       ProofPhotos(context)::discard,
   )
 
@@ -78,6 +100,17 @@ class ProofUploadWorker(
     val photo = inputData.getString(KEY_PHOTO)?.takeIf { it.isNotBlank() }?.toUri()
     if (reservationId == null || venueId == null || explorerUid == null || photo == null) {
       return failure(ERROR_BAD_INPUT)
+    }
+
+    val needed =
+        isStillNeeded(reservationId, explorerUid).getOrElse {
+          // Reservations are never deleted, so a missing or unreadable one stays so on every run
+          if (it is NoSuchElementException) return failure(ERROR_INVALID)
+          return retryOrStop(it, ERROR_CHECK)
+        }
+    if (!needed) {
+      discard(photo)
+      return failure(ERROR_NO_LONGER_NEEDED)
     }
 
     val location =
@@ -100,6 +133,35 @@ class ProofUploadWorker(
       WriteConfirmation.QUEUED -> if (runAttemptCount + 1 >= MAX_ATTEMPTS) sent else Result.retry()
     }
   }
+
+  /**
+   * Whether [reservationId] still needs [explorerUid]'s proof: it is still
+   * [ReservationStatus.APPROVED] and [explorerUid] is still joined in its party.
+   *
+   * The status is read from the server, but the membership may come from the listener's cache. If
+   * [explorerUid] withdrew on another device, this may still answer true, and the proof is uploaded
+   * for the venue to review. That needs the same account on two devices with an upload pending, so
+   * it's left as is.
+   *
+   * @return the answer, or the failure of either read.
+   */
+  private suspend fun isStillNeeded(
+      reservationId: String,
+      explorerUid: String,
+  ): kotlin.Result<Boolean> =
+      try {
+        val reservation = reservations.getPartyPreview(reservationId).getOrThrow().reservation
+        kotlin.Result.success(
+            reservation.status == ReservationStatus.APPROVED &&
+                parties.observeMembers(reservationId).first().any {
+                  it.uid == explorerUid && it.isJoined
+                }
+        )
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Exception) {
+        kotlin.Result.failure(e)
+      }
 
   /**
    * A failure with the reason if [error] would fail the same way on every run; otherwise a retry,
@@ -149,6 +211,12 @@ class ProofUploadWorker(
 
     /** The venue already approved the party's completion, which is final. */
     const val ERROR_ALREADY_APPROVED = "already_approved"
+
+    /** The reservation was cancelled, or the sender left its party: no proof is needed anymore. */
+    const val ERROR_NO_LONGER_NEEDED = "no_longer_needed"
+
+    /** Reading the reservation or the sender's membership still failed on the last attempt. */
+    const val ERROR_CHECK = "check_failed"
 
     /** The upload still failed on the last attempt. */
     const val ERROR_UPLOAD = "upload_failed"

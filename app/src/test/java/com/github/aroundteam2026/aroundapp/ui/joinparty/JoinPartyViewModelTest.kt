@@ -11,6 +11,7 @@ import com.github.aroundteam2026.aroundapp.model.party.TooManyPartyCodeLookupsEx
 import com.github.aroundteam2026.aroundapp.model.quest.FakeQuestRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.FakeReservationRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.Reservation
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.VENUE_ID
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationStatus
 import com.github.aroundteam2026.aroundapp.model.reservation.newPendingReservation
@@ -54,8 +55,8 @@ class JoinPartyViewModelTest {
       FakeQuestRepository(
           initialQuests =
               listOf(
-                  testQuest(id = "fox", venueId = CAFE, title = "Fox"),
-                  testQuest(id = "duo", venueId = CAFE, minPartySize = 2)
+                  testQuest(id = "fox", venueId = VENUE_ID, title = "Fox"),
+                  testQuest(id = "duo", venueId = VENUE_ID, minPartySize = 2)
                       .copy(exactPartySize = true),
               )
       )
@@ -73,7 +74,7 @@ class JoinPartyViewModelTest {
         EXPLORER,
         lookups.withUnsent(unsent),
         questRepository,
-        FakeVenueRepository(listOf(testVenue(id = CAFE, name = "Café Lumen"))),
+        FakeVenueRepository(listOf(testVenue(id = VENUE_ID, name = "Café Lumen"))),
         parties,
         connectivity,
     )
@@ -102,7 +103,7 @@ class JoinPartyViewModelTest {
   ): String {
     nextCode = code
     return reservations
-        .createReservation(newPendingReservation(questId, CAFE, "Ada", NOW), creator)
+        .createReservation(newPendingReservation(questId, VENUE_ID, "Ada", NOW), creator)
         .getOrThrow()
   }
 
@@ -444,7 +445,6 @@ class JoinPartyViewModelTest {
 
   private companion object {
     const val NOW = 42_000L
-    const val CAFE = "cafe"
     const val EXPLORER = "explorer"
     const val FRIEND = "friend"
 

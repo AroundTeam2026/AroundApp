@@ -370,7 +370,7 @@ private fun QuestCard(
  * it in purple while on; the others leave it null.
  */
 @Composable
-private fun RoundButton(
+internal fun RoundButton(
     icon: Int,
     label: Int,
     size: Dp,

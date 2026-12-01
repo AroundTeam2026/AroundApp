@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.aroundteam2026.aroundapp.model.quest.RecordedQuestWrite
 import com.github.aroundteam2026.aroundapp.model.quest.RefusedQuestWritesStoreSharedPrefs
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.VENUE_ID
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -18,20 +19,16 @@ class VenueSignOutTest {
   // A second venue on the same phone must not be told about the first venue's refusal
   @Test
   fun signingOutForgetsTheVenuesRefusalsAndSignsOut() {
-    val store = RefusedQuestWritesStoreSharedPrefs(context, VENUE)
+    val store = RefusedQuestWritesStoreSharedPrefs(context, VENUE_ID)
     store.put(RecordedQuestWrite("q1", updatedAt = 2_000L, writtenAt = 9L, refused = true))
     var signedOut = false
 
-    venueSignOut(context, VENUE) { signedOut = true }
+    venueSignOut(context, VENUE_ID) { signedOut = true }
 
     assertEquals(
         emptyList<RecordedQuestWrite>(),
-        RefusedQuestWritesStoreSharedPrefs(context, VENUE).all(),
+        RefusedQuestWritesStoreSharedPrefs(context, VENUE_ID).all(),
     )
     assertTrue(signedOut)
-  }
-
-  private companion object {
-    const val VENUE = "cafe"
   }
 }

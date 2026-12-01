@@ -17,10 +17,15 @@ service cloud.firestore {
       return signedIn() && request.auth.uid == uid;
     }
 
+    // [uid]'s profile has [role]. Costs one document read.
+    function isRoleOf(uid, role) {
+      let profile = /databases/$(database)/documents/users/$(uid);
+      return exists(profile) && get(profile).data.get('role', null) == role;
+    }
+
     // The signed-in user's profile has [role]. Costs one document read.
     function hasRole(role) {
-      let profile = /databases/$(database)/documents/users/$(request.auth.uid);
-      return exists(profile) && get(profile).data.get('role', null) == role;
+      return isRoleOf(request.auth.uid, role);
     }
 
     function isText(value, maxLength) {
@@ -388,6 +393,44 @@ service cloud.firestore {
           && isProofOfApprovedReservation(after);
     }
 
+    function directChat(chatId) {
+      return /databases/$(database)/documents/direct_chats/$(chatId);
+    }
+
+    // [data] starts chat [chatId] now, for 24 hours, between the signed-in user and someone else:
+    // its 2 members, sorted, make up its id, so each pair has one chat. The phone sets closesAt
+    // from its own clock, so it may be up to 5 minutes off, as a reservation's slotStart.
+    function opensChat(data, chatId) {
+      let closesAt = request.time + duration.value(24, 'h');
+      return data.keys().hasAll(['memberUids', 'createdAt', 'closesAt'])
+          && data.keys().hasOnly(['memberUids', 'createdAt', 'closesAt'])
+          && data.memberUids is list
+          && data.memberUids.size() == 2
+          && data.memberUids[0] is string
+          && data.memberUids[1] is string
+          && data.memberUids[0] < data.memberUids[1]
+          && chatId == data.memberUids[0] + '_' + data.memberUids[1]
+          && request.auth.uid in data.memberUids
+          && data.createdAt == request.time
+          && data.closesAt is timestamp
+          && data.closesAt >= closesAt - duration.value(5, 'm')
+          && data.closesAt <= closesAt + duration.value(5, 'm');
+    }
+
+    // [data] is a message of [chat] from the signed-in user, sent now, while the chat is open.
+    // It copies the chat's closesAt, so a reopened chat shows only its new messages, and the TTL
+    // policy deletes it with its chat.
+    function isNewMessageOf(chat, data) {
+      return data.keys().hasAll(['senderUid', 'text', 'sentAt', 'closesAt'])
+          && data.keys().hasOnly(['senderUid', 'text', 'sentAt', 'closesAt'])
+          && data.senderUid == request.auth.uid
+          && request.auth.uid in chat.memberUids
+          && isFilledText(data.text, 1000)
+          && data.sentAt == request.time
+          && data.closesAt == chat.closesAt
+          && request.time < chat.closesAt;
+    }
+
     // The most hours ahead an explorer's presence may last: MAX_PRESENCE_HOURS in the app.
     function maxPresenceHours() {
       return 24;
@@ -601,6 +644,36 @@ service cloud.firestore {
       allow update: if (isUser(resource.data.venueId)
               && isCompletionAnswer(resource.data, request.resource.data))
           || isNewProof(resource.data, request.resource.data);
+    }
+
+    // A chat between two explorers (E16), open for 24 hours. Only its 2 members read it, and may
+    // find that a chat of theirs doesn't exist yet, which starting one needs. Its id is made of
+    // their uids, so nobody else learns whether two people have a chat. A member starts
+    // it with another explorer, and once it closes may only reopen it with new times (see
+    // opensChat); its id keeps the same members. Never deleted from the app: a TTL policy on closesAt does it.
+    match /direct_chats/{chatId} {
+      allow get: if signedIn()
+          && (resource == null
+              ? request.auth.uid in chatId.split('_')
+              : request.auth.uid in resource.data.memberUids);
+      allow list: if signedIn() && request.auth.uid in resource.data.memberUids;
+      allow create: if signedIn()
+          && opensChat(request.resource.data, chatId)
+          && isRoleOf(request.resource.data.memberUids[0], 'EXPLORER')
+          && isRoleOf(request.resource.data.memberUids[1], 'EXPLORER');
+      allow update: if signedIn()
+          && request.time >= resource.data.closesAt
+          && opensChat(request.resource.data, chatId);
+    }
+
+    // The messages of a chat. Only its 2 members read them, and send them as themselves while it
+    // is open (see isNewMessageOf). Never updated or deleted from the app: a TTL policy on
+    // closesAt deletes them, since one on the chat never reaches its subcollections. Costs one
+    // document read.
+    match /direct_chats/{chatId}/direct_messages/{messageId} {
+      allow read: if signedIn() && request.auth.uid in get(directChat(chatId)).data.memberUids;
+      allow create: if signedIn()
+          && isNewMessageOf(get(directChat(chatId)).data, request.resource.data);
     }
 
     // An explorer visible to the explorers near them, under their uid, until availableUntil. Only

@@ -1,6 +1,9 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.review
 
+import android.Manifest
+import android.app.Application
+import android.app.NotificationManager
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
@@ -12,7 +15,11 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.aroundteam2026.aroundapp.model.notification.AroundNotification
+import com.github.aroundteam2026.aroundapp.model.notification.NotificationChannelKind
+import com.github.aroundteam2026.aroundapp.model.notification.NotificationPoster
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.navigation.Routes
 import com.github.aroundteam2026.aroundapp.ui.navigation.VenueTab
@@ -26,6 +33,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 
 /** Tests the way from a proof on the dashboard to its Review proof screen, and back. */
 @RunWith(AndroidJUnit4::class)
@@ -75,6 +83,32 @@ class ReviewProofNavigationTest {
     composeTestRule.onNodeWithTag(C.Tag.REVIEW_PROOF_SCREEN).assertDoesNotExist()
     composeTestRule.onNodeWithTag(VenueTab.DASHBOARD.tabTag).assertIsSelected()
     assertEquals(Routes.VENUE_HOME, currentRoute())
+  }
+
+  // #754: "Proofs to review" alerts once while shown, so a proof the venue has seen must leave the
+  // shade, or the party's next proof would arrive silently
+  @Test
+  fun openingAProofRemovesItsNotificationOnly() {
+    val app = ApplicationProvider.getApplicationContext<Application>()
+    shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+    val poster = NotificationPoster(app)
+    val shown =
+        AroundNotification(
+            "Proof to review",
+            "Sam sent a photo.",
+            completionId,
+            NotificationChannelKind.PROOFS_TO_REVIEW,
+        )
+    poster.post(shown)
+    poster.post(shown.copy(subjectId = "another-reservation"))
+
+    openTheProof()
+
+    val manager = app.getSystemService(NotificationManager::class.java)
+    assertEquals(
+        listOf("another-reservation"),
+        shadowOf(manager).activeNotifications.map { it.tag },
+    )
   }
 
   @Test
