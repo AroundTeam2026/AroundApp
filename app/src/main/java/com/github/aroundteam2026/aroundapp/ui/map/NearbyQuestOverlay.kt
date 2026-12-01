@@ -175,6 +175,38 @@ fun NearbyQuestOverlay(
     acceptState: NearbyAcceptUiState? = null,
     onAccept: (NearbyQuest) -> Unit = {},
 ) {
+  NearbySheet(onClose, pulledUpTop, modifier) { listExtraHeight ->
+    NearbyQuestPager(
+        quests,
+        locationOn,
+        onOpenQuest,
+        onShowOnMap,
+        onClose = onClose,
+        filters = filters,
+        onFiltersChange = onFiltersChange,
+        acceptState = acceptState,
+        onAccept = onAccept,
+        listExtraHeight = listExtraHeight,
+    )
+  }
+}
+
+/**
+ * The sheet the nearby quests and the nearby explorers share, with all the behaviour
+ * [NearbyQuestOverlay] describes: the grabber, the pulling up, the dim, closing. What it holds is
+ * [content], which is given how much taller than at rest its list may grow, as the sheet is pulled
+ * up.
+ *
+ * @param onClose Called when the sheet is closed by dragging or flinging it down.
+ * @param pulledUpTop How far under the top the pulled-up sheet stops.
+ */
+@Composable
+internal fun NearbySheet(
+    onClose: () -> Unit,
+    pulledUpTop: Dp,
+    modifier: Modifier = Modifier,
+    content: @Composable (listExtraHeight: Dp) -> Unit,
+) {
   val colors = MaterialTheme.colorScheme
   val density = LocalDensity.current
   val flingSpeed = with(density) { CLOSING_FLING.toPx() }
@@ -264,20 +296,8 @@ fun NearbyQuestOverlay(
               .size(GRABBER_WIDTH, GRABBER_HEIGHT)
               .background(colors.outline, AroundPillShape)
       )
-      NearbyQuestPager(
-          quests,
-          locationOn,
-          onOpenQuest,
-          onShowOnMap,
-          onClose = onClose,
-          filters = filters,
-          onFiltersChange = onFiltersChange,
-          acceptState = acceptState,
-          onAccept = onAccept,
-          // The list takes the whole travel, plus the bottom margin and padding the sheet drops
-          listExtraHeight =
-              with(density) { ((reach + large + OVERLAY_PADDING.toPx()) * motion.pulled).toDp() },
-      )
+      // The list takes the whole travel, plus the bottom margin and padding the sheet drops
+      content(with(density) { ((reach + large + OVERLAY_PADDING.toPx()) * motion.pulled).toDp() })
     }
   }
 }

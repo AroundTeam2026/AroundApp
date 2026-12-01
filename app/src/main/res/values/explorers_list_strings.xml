@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com> -->
+<resources>
+    <!-- Read by screen readers: tapping an explorer's card opens their profile -->
+    <string name="explorers_open_profile">Open the explorer\'s profile</string>
+</resources>
