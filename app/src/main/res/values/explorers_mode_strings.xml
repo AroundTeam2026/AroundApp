@@ -4,4 +4,6 @@
     <string name="map_mode_quests">Quests</string>
     <string name="map_mode_explorers">Explorers</string>
     <string name="explorers_none_nearby">No explorers around right now</string>
+    <!-- %1$s: the explorer's name; read by screen readers for their pin on the map -->
+    <string name="explorer_pin_description">%1$s, explorer nearby</string>
 </resources>
