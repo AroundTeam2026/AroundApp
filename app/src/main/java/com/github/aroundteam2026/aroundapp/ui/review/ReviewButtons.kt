@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
+import com.github.aroundteam2026.aroundapp.ui.theme.DISABLED_ALPHA
 
 /**
  * The outlined half of a pair of buttons, as Figma's `Button/Secondary`: a purple ring and label,
@@ -89,7 +90,6 @@ internal fun RowScope.PrimaryButton(
 
 private fun Color.disabled() = copy(alpha = DISABLED_ALPHA)
 
-private const val DISABLED_ALPHA = 0.4f
 private val BUTTON_MIN_HEIGHT = 54.dp
 private val BUTTON_BORDER_WIDTH = 1.5.dp
 private val PROGRESS_SIZE = 20.dp
