@@ -427,6 +427,7 @@ object C {
     const val CHAT_MESSAGES = "chat_messages"
     const val CHAT_WINDOW = "chat_window"
     const val CHAT_DAY = "chat_day"
+    const val CHAT_EMPTY = "chat_empty"
     const val CHAT_LOADING = "chat_loading"
     const val CHAT_FAILED = "chat_failed"
     const val CHAT_RETRY = "chat_retry"
