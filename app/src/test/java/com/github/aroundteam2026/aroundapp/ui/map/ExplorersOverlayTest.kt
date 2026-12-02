@@ -5,16 +5,22 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.aroundteam2026.aroundapp.R
@@ -223,6 +229,29 @@ class ExplorersOverlayTest {
     compose.waitForIdle()
 
     assertEquals(1, dismissals)
+  }
+
+  // The list sits in the quests' own sheet: inset from the edges at rest, the full width and
+  // height under its stop once pulled up, with the map dimmed behind it
+  @Test
+  fun pullingTheListUpMakesItFillTheScreensSides() {
+    show(loaded(*Array(12) { LENA.copy(uid = "e$it", name = "Explorer $it") }), listOpen = true)
+    val screen = compose.onRoot().getBoundsInRoot()
+    val atRest = compose.onNodeWithTag(C.Tag.NEARBY_OVERLAY).getBoundsInRoot()
+    assertEquals(16f, atRest.left.value, 0.5f)
+    assertEquals(16f, screen.right.value - atRest.right.value, 0.5f)
+    compose.onNodeWithTag(C.Tag.NEARBY_SCRIM).assertDoesNotExist()
+
+    compose.onNodeWithTag(C.Tag.NEARBY_GRABBER).performTouchInput {
+      swipe(center, center - Offset(0f, 600.dp.toPx()), durationMillis = 1_000L)
+    }
+    compose.waitForIdle()
+
+    val pulledUp = compose.onNodeWithTag(C.Tag.NEARBY_OVERLAY).getBoundsInRoot()
+    assertEquals(0f, pulledUp.left.value, 0.5f)
+    assertEquals(screen.right.value, pulledUp.right.value, 0.5f)
+    assertEquals(screen.bottom.value, pulledUp.bottom.value, 0.5f)
+    compose.onNodeWithTag(C.Tag.NEARBY_SCRIM).assertIsDisplayed()
   }
 
   private fun string(id: Int) = ApplicationProvider.getApplicationContext<Context>().getString(id)
