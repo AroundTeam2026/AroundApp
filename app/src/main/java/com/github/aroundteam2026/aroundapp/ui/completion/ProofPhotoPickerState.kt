@@ -136,11 +136,6 @@ internal class ProofPhotoPickerState(
         null
       }
 
-  /** Deletes the photos left behind, as app storage is never cleared for the app. */
-  suspend fun discardStale() {
-    photos.discardStale()
-  }
-
   companion object {
     /**
      * Keeps what the explorer would lose if the activity were recreated, e.g. by the camera app.

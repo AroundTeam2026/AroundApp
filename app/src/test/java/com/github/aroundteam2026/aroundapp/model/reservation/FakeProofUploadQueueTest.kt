@@ -36,6 +36,29 @@ class FakeProofUploadQueueTest {
   }
 
   @Test
+  fun keptPhotos_areTheLatestPhotosOfWaitingAndFailedReservations() = runTest {
+    queue.enqueue(RESERVATION_ID, VENUE_ID, EXPLORER_UID, PHOTO)
+    queue.enqueue(RESERVATION_ID, VENUE_ID, EXPLORER_UID, RETAKE)
+    assertEquals(setOf(RETAKE), queue.keptPhotos().getOrThrow())
+
+    queue.enqueue(OTHER_RESERVATION_ID, VENUE_ID, EXPLORER_UID, PHOTO)
+    queue.fail(OTHER_RESERVATION_ID)
+    assertEquals(setOf(RETAKE, PHOTO), queue.keptPhotos().getOrThrow())
+
+    queue.finish(RESERVATION_ID)
+    queue.cancel(OTHER_RESERVATION_ID)
+    assertTrue(queue.keptPhotos().getOrThrow().isEmpty())
+  }
+
+  @Test
+  fun keptPhotos_whenFailureIsForced_returnsIt() = runTest {
+    val failure = IllegalStateException()
+    queue.keptPhotosFailure = failure
+
+    assertEquals(failure, queue.keptPhotos().exceptionOrNull())
+  }
+
+  @Test
   fun enqueue_recordsTheProofAndListsItsReservationAsWaiting() = runTest {
     val result = queue.enqueue(RESERVATION_ID, VENUE_ID, EXPLORER_UID, PHOTO)
 

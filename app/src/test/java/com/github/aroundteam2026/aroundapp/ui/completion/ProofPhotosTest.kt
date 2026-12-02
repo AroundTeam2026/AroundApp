@@ -128,10 +128,24 @@ class ProofPhotosTest {
     old.setLastModified(now - ProofPhotos.STALE_AFTER_MILLIS - 1)
     recent.setLastModified(now - ProofPhotos.STALE_AFTER_MILLIS)
 
-    assertEquals(1, runBlocking { photos.discardStale(now) })
+    assertEquals(1, runBlocking { photos.discardStale(now = now) })
 
     assertFalse(old.exists())
     assertTrue(recent.exists())
+  }
+
+  // A copy queued offline may wait longer than a week for a connection, and must still be sent
+  @Test
+  fun discardStaleKeepsAQueuedCopyHoweverOldAndDeletesOtherStalePhotos() {
+    val queued = File(folder, QUEUED_PHOTO).apply { writeText(PHOTO_CONTENT) }
+    val old = File(folder, OLD_PHOTO).apply { writeText(PHOTO_CONTENT) }
+    queued.setLastModified(EPOCH_MILLIS)
+    old.setLastModified(EPOCH_MILLIS)
+
+    assertEquals(1, runBlocking { photos.discardStale(keep = setOf(queued)) })
+
+    assertTrue(queued.exists())
+    assertFalse(old.exists())
   }
 
   // Deleting touches the disk, so it mustn't run on the screen's thread
@@ -222,6 +236,12 @@ class ProofPhotosTest {
 
   private companion object {
     const val GRAIN = 24
+    const val PHOTO_CONTENT = "photo"
+    const val QUEUED_PHOTO = "proof-queued.jpg"
+    const val OLD_PHOTO = "proof-old.jpg"
+
+    /** When a photo left long behind was last written, far more than a week before now. */
+    const val EPOCH_MILLIS = 0L
   }
 }
 

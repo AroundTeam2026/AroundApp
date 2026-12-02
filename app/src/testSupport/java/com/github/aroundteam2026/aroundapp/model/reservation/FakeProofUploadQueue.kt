@@ -29,6 +29,12 @@ class FakeProofUploadQueue : ProofUploadQueue {
    */
   var cancelFailure: Throwable? = null
 
+  /**
+   * Simulates kept photos that can't be read. While non-null, [keptPhotos] returns
+   * `Result.failure(keptPhotosFailure)`. Set it back to null to make it succeed.
+   */
+  var keptPhotosFailure: Throwable? = null
+
   /** The reservation ids [cancel] cancelled, in order, including ones with nothing waiting. */
   val cancelled: List<String>
     get() = cancelledIds.toList()
@@ -52,6 +58,24 @@ class FakeProofUploadQueue : ProofUploadQueue {
   private val failures = MutableStateFlow<Map<String, UploadFailure>>(emptyMap())
 
   override val failed: Flow<Map<String, UploadFailure>> = failures
+
+  /**
+   * The photo last queued for each reservation in [waiting] or [failed]. Fails with
+   * [keptPhotosFailure] if it is set.
+   */
+  override suspend fun keptPhotos(): Result<Set<File>> {
+    keptPhotosFailure?.let {
+      return Result.failure(it)
+    }
+    val kept = waitingIds.value + failures.value.keys
+    return Result.success(
+        recorded
+            .filter { it.reservationId in kept }
+            .associateBy { it.reservationId }
+            .values
+            .mapTo(mutableSetOf()) { it.photo }
+    )
+  }
 
   /**
    * Records the proof and lists [reservationId] in [waiting], removing it from [failed]. Fails with
