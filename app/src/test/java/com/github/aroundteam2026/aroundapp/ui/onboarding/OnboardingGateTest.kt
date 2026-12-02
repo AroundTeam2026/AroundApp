@@ -3,6 +3,9 @@ package com.github.aroundteam2026.aroundapp.ui.onboarding
 
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -16,6 +19,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import com.github.aroundteam2026.aroundapp.model.onboarding.ALICE
+import com.github.aroundteam2026.aroundapp.model.onboarding.BOB
 import com.github.aroundteam2026.aroundapp.model.onboarding.FakeOnboardingStore
 import com.github.aroundteam2026.aroundapp.model.onboarding.OnboardingStore
 import com.github.aroundteam2026.aroundapp.resources.C
@@ -217,6 +221,20 @@ class OnboardingGateTest {
 
     compose.onNodeWithText(HomeProbe.TEXT).assertIsDisplayed()
     assertTrue(ALICE in store.seen)
+  }
+
+  @Test
+  fun anotherExplorerSigningInOnTheSameScreenSeesThePages() {
+    var uid by mutableStateOf(ALICE)
+    compose.setContent { AroundAppTheme { OnboardingGate(uid, store) { home.Content() } } }
+    compose.onNodeWithTag(C.Tag.ONBOARDING_SKIP).performClick()
+    compose.onNodeWithText(HomeProbe.TEXT).assertIsDisplayed()
+
+    // Alice signs out and Bob signs in, without the gate leaving the screen or its ViewModel store
+    uid = BOB
+    compose.waitForIdle()
+
+    compose.onNodeWithTag(C.Tag.ONBOARDING).assertIsDisplayed()
   }
 
   @Test
