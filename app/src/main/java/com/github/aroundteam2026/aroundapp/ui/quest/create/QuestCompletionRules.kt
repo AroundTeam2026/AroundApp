@@ -51,6 +51,7 @@ import com.github.aroundteam2026.aroundapp.model.party.MAX_PARTY_SIZE
 import com.github.aroundteam2026.aroundapp.model.quest.ProofType
 import com.github.aroundteam2026.aroundapp.model.quest.QuestLimits
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.IconTile
 import com.github.aroundteam2026.aroundapp.ui.SaveState
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundCorners
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
@@ -146,7 +147,16 @@ private fun ProofOptions(selected: ProofType, onSelect: (ProofType) -> Unit, ena
           enabled = enabled,
       ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-          IconTile(icon, isSelected)
+          IconTile(
+              icon,
+              size = ICON_TILE_SIZE,
+              iconSize = ICON_SIZE,
+              color = if (isSelected) AroundTheme.colors.sage else AroundTheme.colors.panel,
+              shape = AroundCorners.InsetField,
+              tint =
+                  if (isSelected) MaterialTheme.colorScheme.onPrimary
+                  else MaterialTheme.colorScheme.onSurface,
+          )
           SelectionMark(isSelected)
         }
         Spacer(Modifier.height(AroundSpacing.CompactGap))
@@ -163,28 +173,6 @@ private data class ProofCopy(
     @param:StringRes val hint: Int,
     val tag: String,
 )
-
-/** The rounded square behind a proof card's icon: sage when selected, the panel colour if not. */
-@Composable
-private fun IconTile(@DrawableRes icon: Int, selected: Boolean) {
-  Box(
-      Modifier.size(ICON_TILE_SIZE)
-          .background(
-              if (selected) AroundTheme.colors.sage else AroundTheme.colors.panel,
-              AroundCorners.InsetField,
-          ),
-      contentAlignment = Alignment.Center,
-  ) {
-    Icon(
-        painterResource(icon),
-        contentDescription = null,
-        tint =
-            if (selected) MaterialTheme.colorScheme.onPrimary
-            else MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.size(ICON_SIZE),
-    )
-  }
-}
 
 /** A filled purple check when selected, an empty ring when not. */
 @Composable
