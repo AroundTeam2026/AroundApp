@@ -18,6 +18,7 @@ import com.github.aroundteam2026.aroundapp.model.user.User
 import com.github.aroundteam2026.aroundapp.ui.OFFLINE_HINT_DELAY_MS
 import com.github.aroundteam2026.aroundapp.ui.map.MapViewModel.Companion.NEARBY_RADIUS_METERS
 import java.io.IOException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -458,6 +459,17 @@ class NearbyExplorersViewModelTest {
     runCurrent()
 
     assertNull(state.startChatFailedFor)
+  }
+
+  // A cancellation the repository reports on its own, while the start is still wanted
+  @Test
+  fun aCancellationTheStartDidNotAskForIsAFailure() = test {
+    fakeChats.forcedFailure = CancellationException("cancelled underneath")
+    viewModel.startChat("lea")
+    runCurrent()
+
+    assertEquals("lea", state.startChatFailedFor)
+    assertFalse(state.startingChat)
   }
 
   @Test

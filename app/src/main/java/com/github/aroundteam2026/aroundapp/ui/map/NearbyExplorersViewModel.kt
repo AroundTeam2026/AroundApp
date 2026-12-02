@@ -28,6 +28,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -198,7 +199,8 @@ class NearbyExplorersViewModel(
             startedChats.tryEmit(it)
           }
           .onFailure {
-            if (it is CancellationException) throw it
+            // Our own cancel ends the job here; one the repository reports itself is a failure
+            if (it is CancellationException) ensureActive()
             Log.w(TAG, "Starting a chat with $uid failed", it)
             chat.value = ChatStart(failedFor = uid)
           }
