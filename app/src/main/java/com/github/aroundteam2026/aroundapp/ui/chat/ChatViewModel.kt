@@ -25,7 +25,7 @@ import com.github.aroundteam2026.aroundapp.model.user.UserRepository
 import com.github.aroundteam2026.aroundapp.model.user.UserRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.user.observeProfiles
 import com.github.aroundteam2026.aroundapp.ui.picture.ProfilePictures
-import com.github.aroundteam2026.aroundapp.ui.quest.decodeAvatar
+import com.github.aroundteam2026.aroundapp.ui.picture.decodeAvatar
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes

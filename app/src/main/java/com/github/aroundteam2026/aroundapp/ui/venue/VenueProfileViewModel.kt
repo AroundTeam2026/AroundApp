@@ -16,7 +16,7 @@ import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepositoryProvi
 import com.github.aroundteam2026.aroundapp.model.venue.VenueRepository
 import com.github.aroundteam2026.aroundapp.model.venue.VenueRepositoryProvider
 import com.github.aroundteam2026.aroundapp.ui.picture.ProfilePictures
-import com.github.aroundteam2026.aroundapp.ui.quest.decodeAvatar
+import com.github.aroundteam2026.aroundapp.ui.picture.decodeAvatar
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
