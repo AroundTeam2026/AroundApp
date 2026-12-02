@@ -36,6 +36,8 @@ class AroundNotificationTest {
           channel,
           AroundNotification.fromData(data(kind, route))?.channel,
       )
+      // #711: a tap shows the screen of the route the notification came with
+      assertEquals(message.toString(), route, channel.route)
     }
   }
 

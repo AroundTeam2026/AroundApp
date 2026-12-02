@@ -112,13 +112,13 @@ internal fun ExplorerProfileContent(
     val freeUntil = freeUntilText(explorer.availableUntil, zone)
     Row(horizontalArrangement = Arrangement.spacedBy(AroundSpacing.SegmentGap)) {
       explorer.distanceMeters?.let {
-        Tag(
+        ExplorerTag(
             stringResource(R.string.explorer_profile_walk_time, walkingMinutes(it)),
             C.Tag.EXPLORER_PROFILE_WALK_TIME,
             filled = true,
         )
       }
-      Tag(
+      ExplorerTag(
           stringResource(R.string.explorer_profile_free_until, freeUntil),
           C.Tag.EXPLORER_PROFILE_FREE_UNTIL,
           filled = false,
@@ -157,7 +157,7 @@ internal fun ExplorerProfileContent(
 
 /** One of the chips under the name: filled for the walking time, outlined for "free until". */
 @Composable
-private fun Tag(text: String, tag: String, filled: Boolean) {
+internal fun ExplorerTag(text: String, tag: String, filled: Boolean) {
   val colors = MaterialTheme.colorScheme
   Surface(
       Modifier.testTag(tag),
@@ -179,7 +179,7 @@ private fun Tag(text: String, tag: String, filled: Boolean) {
 
 /** [epochMillis] as a time of day in [zone], 24-hour or 12-hour as the phone is set. */
 @Composable
-private fun freeUntilText(epochMillis: Long, zone: ZoneId): String {
+internal fun freeUntilText(epochMillis: Long, zone: ZoneId): String {
   val locale = LocalConfiguration.current.locales[0]
   val skeleton = if (DateFormat.is24HourFormat(LocalContext.current)) "Hm" else "hm"
   val pattern = DateFormat.getBestDateTimePattern(locale, skeleton)

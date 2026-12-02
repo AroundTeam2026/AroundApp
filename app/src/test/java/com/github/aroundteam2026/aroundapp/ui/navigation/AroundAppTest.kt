@@ -7,8 +7,10 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.clickable
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -25,10 +27,12 @@ import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.aroundteam2026.aroundapp.model.connectivity.FakeConnectivityRepository
 import com.github.aroundteam2026.aroundapp.model.location.FakeLocationRepository
+import com.github.aroundteam2026.aroundapp.model.notification.NotificationRoutes
 import com.github.aroundteam2026.aroundapp.model.quest.FakeQuestRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.RESERVATION_ID
 import com.github.aroundteam2026.aroundapp.model.venue.FakeVenueRepository
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.completion.navigateToCompletion
 import com.github.aroundteam2026.aroundapp.ui.map.MapScreen
 import com.github.aroundteam2026.aroundapp.ui.map.MapViewModel
 import com.github.aroundteam2026.aroundapp.ui.overview.OverviewContent
@@ -41,6 +45,7 @@ import com.github.aroundteam2026.aroundapp.ui.quest.VenueAvatar
 import com.github.aroundteam2026.aroundapp.ui.venuepage.VenuePageOnFakes
 import com.github.aroundteam2026.aroundapp.ui.venuepage.navigateToVenuePage
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -54,6 +59,9 @@ class AroundAppTest {
   /** The quest the last venue page shown was asked to arrive at and to focus on. */
   private var pageQuests: Pair<String?, String?>? = null
 
+  /** Stands in for MainActivity's: the route of a notification the test taps. */
+  private val opened = OpenedRoute()
+
   private fun launch(
       app: @Composable () -> Unit = {
         AroundApp(
@@ -62,7 +70,33 @@ class AroundAppTest {
             overview = { onOpenQuest, onJoinParty -> OverviewOnFakes(onOpenQuest, onJoinParty) },
         )
       }
-  ) = composeTestRule.setContent(app)
+  ) = composeTestRule.setContent { CompositionLocalProvider(LocalOpenedRoute provides opened, app) }
+
+  /** Shows the app with stand-ins for the tabs' screens and for a proof being written. */
+  private fun launchWithProof() = launch {
+    navController = rememberNavController()
+    AroundApp(
+        explorerUid = "explorer",
+        onSignOut = {},
+        navController = navController,
+        screen = { Text(it.route, Modifier.testTag(it.screenTag)) },
+        completion = { _, _, _ -> HalfFilledProof() },
+    )
+  }
+
+  /** Opens the proof form of a reservation from the tab in use, and writes twice in it. */
+  private fun writeAProof() {
+    composeTestRule.waitForIdle()
+    composeTestRule.runOnUiThread { navController.navigateToCompletion(RESERVATION_ID, "Café") }
+    repeat(2) { composeTestRule.onNodeWithTag(PROOF).performClick() }
+  }
+
+  /** Taps a notification that names [route], as MainActivity hands it on. */
+  private fun tapNotification(route: String) {
+    composeTestRule.waitForIdle()
+    composeTestRule.runOnUiThread { opened.open(route) }
+    composeTestRule.waitForIdle()
+  }
 
   /** Shows the app with stand-ins for the tabs' screens, to check the navigation alone. */
   private fun launchTabs() = launch {
@@ -355,6 +389,78 @@ class AroundAppTest {
     select(Tab.MAP)
     composeTestRule.onNodeWithTag(Tab.MAP.screenTag).assertTextEquals("2")
   }
+
+  // #711: the proof left half-written in the Map tab comes back with that tab
+  @Test
+  fun aTappedNotificationShowsQuestsAndKeepsAProofOpenInAnotherTab() {
+    launchWithProof()
+    select(Tab.MAP)
+    writeAProof()
+
+    tapNotification(NotificationRoutes.QUESTS)
+    assertShowing(Tab.QUESTS)
+    assertNull(opened.route)
+
+    select(Tab.MAP)
+    composeTestRule.onNodeWithTag(PROOF).assertTextEquals("2")
+    composeTestRule.onNodeWithTag(Tab.MAP.tabTag).assertIsSelected()
+  }
+
+  // #711: going back to the Quests tab's own screen would drop what was written
+  @Test
+  fun aTappedNotificationKeepsAProofOpenFromTheQuestsTab() {
+    launchWithProof()
+    writeAProof()
+
+    tapNotification(NotificationRoutes.QUESTS)
+
+    composeTestRule.onNodeWithTag(PROOF).assertTextEquals("2")
+    composeTestRule.onNodeWithTag(Tab.QUESTS.tabTag).assertIsSelected()
+    assertNull(opened.route)
+  }
+
+  // Whoever signs in next mustn't be shown a route the last session left waiting
+  @Test
+  fun aWaitingRouteIsDroppedWhenTheAppLeaves() {
+    var signedIn by mutableStateOf(true)
+    launch {
+      if (signedIn) {
+        AroundApp(
+            explorerUid = "explorer",
+            onSignOut = {},
+            screen = { Text(it.route, Modifier.testTag(it.screenTag)) },
+        )
+      }
+    }
+    tapNotification(NotificationRoutes.CHAT)
+    assertEquals(NotificationRoutes.CHAT, opened.route)
+
+    composeTestRule.runOnUiThread { signedIn = false }
+    composeTestRule.waitForIdle()
+    assertNull(opened.route)
+  }
+
+  // A chat's notification is the chat's to open (#738), and a venue's isn't the explorer's
+  @Test
+  fun aTappedNotificationForAnotherScreenWaitsForIt() {
+    launchTabs()
+    select(Tab.PROFILE)
+
+    listOf(NotificationRoutes.CHAT, NotificationRoutes.VENUE_DASHBOARD).forEach {
+      tapNotification(it)
+      assertShowing(Tab.PROFILE)
+      assertEquals(it, opened.route)
+    }
+  }
+}
+
+private const val PROOF = "proof"
+
+/** Stands in for a proof being written: its taps outlive leaving it only with its saved state. */
+@Composable
+private fun HalfFilledProof() {
+  var written by rememberSaveable { mutableIntStateOf(0) }
+  Text("$written", Modifier.testTag(PROOF).clickable { written++ })
 }
 
 /** An accepted quest at the venue `venue-1`. */

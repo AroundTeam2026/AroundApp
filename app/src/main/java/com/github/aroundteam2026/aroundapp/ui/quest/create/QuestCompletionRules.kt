@@ -56,6 +56,7 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundCorners
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
+import com.github.aroundteam2026.aroundapp.ui.theme.DISABLED_ALPHA
 import kotlin.math.roundToInt
 
 /**
@@ -546,6 +547,3 @@ private val RADIUS_HINT_STYLE: TextStyle = AroundTextStyles.Small.copy(fontSize 
 
 /** Seats the party card shows; the last counts the members of a larger party. */
 private const val SEAT_COUNT = 8
-
-/** Opacity of a stepper button that can't be pressed. */
-internal const val DISABLED_ALPHA = 0.38f

@@ -12,12 +12,16 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
+import com.github.aroundteam2026.aroundapp.model.address.AddressSearchRepository
+import com.github.aroundteam2026.aroundapp.model.address.AddressSearchResult
 import com.github.aroundteam2026.aroundapp.model.common.Location
 import com.github.aroundteam2026.aroundapp.model.connectivity.FakeConnectivityRepository
 import com.github.aroundteam2026.aroundapp.model.location.LocationRepository
 import com.github.aroundteam2026.aroundapp.model.quest.FakeQuestRepository
 import com.github.aroundteam2026.aroundapp.model.venue.FakeVenueRepository
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
+import com.github.aroundteam2026.aroundapp.ui.venue.VenueAreaScreen
+import com.github.aroundteam2026.aroundapp.ui.venue.VenueAreaViewModel
 import kotlin.math.abs
 import org.json.JSONArray
 import org.junit.AfterClass
@@ -93,6 +97,25 @@ class DarkMapColoursDeviceTest {
     }
   }
 
+  @Test
+  fun inDarkModeTheVenueAreaMapIsDrawnInTheNightColours() {
+    // The venue has no saved marker, so the map frames the device, in the middle of Lausanne
+    val viewModel =
+        VenueAreaViewModel("venue", FakeVenueRepository(), LocatedAt(LAUSANNE), NO_MATCHES)
+    composeTestRule.setContent {
+      AroundAppTheme { VenueAreaScreen("venue", onSaved = {}, onBack = {}, viewModel = viewModel) }
+    }
+
+    // Framed closer than the Explorer's map, so the lake may be out of view: no water check
+    composeTestRule.awaitMapColours(
+        darkPalette,
+        "the dark style's land, and none of the light style",
+    ) { pixels ->
+      pixels.share { it.isOneOf(darkPalette.land) } >= 0.15 &&
+          pixels.share { it.isOneOf(lightPalette.land) || it.isOneOf(lightPalette.water) } < 0.05
+    }
+  }
+
   companion object {
     @JvmStatic @BeforeClass fun darkMode() = setNightMode(true)
 
@@ -101,6 +124,9 @@ class DarkMapColoursDeviceTest {
 }
 
 private val LAUSANNE = Location(46.5197, 6.6323)
+
+/** An address search that finds nothing; the venue's map doesn't search here. */
+private val NO_MATCHES = AddressSearchRepository { _, _ -> AddressSearchResult.Found(emptyList()) }
 
 private class LocatedAt(private val location: Location) : LocationRepository {
   override suspend fun currentLocation() = location

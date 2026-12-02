@@ -5,6 +5,7 @@ package com.github.aroundteam2026.aroundapp.model.reservation
 
 import android.util.Log
 import com.github.aroundteam2026.aroundapp.model.WriteConfirmation
+import com.github.aroundteam2026.aroundapp.model.confirmWithin
 import com.github.aroundteam2026.aroundapp.model.required
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.DocumentReference
@@ -84,14 +85,9 @@ class CompletionRepositoryFirestore(
                     SUBMITTED_AT to Timestamp(Date(now())),
                 )
             )
-        write.addOnFailureListener { Log.w(TAG, "Write of completion ${document.id} failed", it) }
         val confirmation =
             try {
-              // Null when the server hasn't answered in time; a refusal throws
-              withTimeoutOrNull(confirmTimeoutMs) {
-                write.await()
-                WriteConfirmation.CONFIRMED
-              } ?: WriteConfirmation.QUEUED
+              write.confirmWithin(confirmTimeoutMs, TAG, "completion ${document.id}")
             } catch (e: FirebaseFirestoreException) {
               if (
                   e.code == FirebaseFirestoreException.Code.PERMISSION_DENIED &&

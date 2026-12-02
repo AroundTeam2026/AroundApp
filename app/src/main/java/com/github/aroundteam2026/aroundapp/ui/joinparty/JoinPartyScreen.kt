@@ -55,6 +55,7 @@ import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.overview.OverviewQuestRow
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
+import com.github.aroundteam2026.aroundapp.ui.theme.DISABLED_ALPHA
 import com.github.aroundteam2026.aroundapp.ui.theme.aroundFieldColors
 
 /**
@@ -331,4 +332,3 @@ private val SENDING_ICON_SIZE = 20.dp
 private val PROGRESS_STROKE = 2.dp
 private val INFO_SIZE = 16.dp
 private val BORDER_WIDTH = 1.dp
-private const val DISABLED_ALPHA = 0.4f
