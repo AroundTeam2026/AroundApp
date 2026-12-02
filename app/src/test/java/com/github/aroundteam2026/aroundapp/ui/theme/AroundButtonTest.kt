@@ -58,7 +58,7 @@ class AroundButtonTest {
     val label = "Turn on notifications for the quests around you"
     show(label, width = 120.dp)
 
-    compose.assertMainButtonFitsAndCentresWrappedLabel(BUTTON, label)
+    compose.assertButtonFitsAndCentresItsLabel(BUTTON, label)
   }
 
   @Test

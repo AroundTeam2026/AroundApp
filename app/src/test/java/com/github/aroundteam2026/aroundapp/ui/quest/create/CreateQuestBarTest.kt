@@ -32,7 +32,7 @@ import com.github.aroundteam2026.aroundapp.model.venue.VenueRepository
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.SaveState
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
-import com.github.aroundteam2026.aroundapp.ui.theme.assertMainButtonFitsAndCentresWrappedLabel
+import com.github.aroundteam2026.aroundapp.ui.theme.assertButtonFitsAndCentresItsLabel
 import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
@@ -89,7 +89,7 @@ class CreateQuestBarTest {
   fun onAVeryNarrowScreenWithALargeFontTheButtonFitsAndCentresItsWrappedLabel() {
     show()
 
-    compose.assertMainButtonFitsAndCentresWrappedLabel(C.Tag.CREATE_QUEST_SUBMIT, "Create quest")
+    compose.assertButtonFitsAndCentresItsLabel(C.Tag.CREATE_QUEST_SUBMIT, "Create quest")
   }
 
   @Test

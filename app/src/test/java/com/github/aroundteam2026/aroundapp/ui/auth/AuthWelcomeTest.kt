@@ -36,7 +36,7 @@ import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.navigation.pressBack
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundColors
-import com.github.aroundteam2026.aroundapp.ui.theme.assertMainButtonFitsAndCentresWrappedLabel
+import com.github.aroundteam2026.aroundapp.ui.theme.assertButtonFitsAndCentresItsLabel
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -93,7 +93,7 @@ class AuthWelcomeTest {
     launch()
     click(C.Tag.AUTH_WELCOME_SIGN_IN)
 
-    compose.assertMainButtonFitsAndCentresWrappedLabel(C.Tag.AUTH_GOOGLE, "Continue with Google")
+    compose.assertButtonFitsAndCentresItsLabel(C.Tag.AUTH_GOOGLE, "Continue with Google")
   }
 
   @Test

@@ -20,7 +20,7 @@ import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.map.marker.assertDpEquals
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
-import com.github.aroundteam2026.aroundapp.ui.theme.assertMainButtonFitsAndCentresWrappedLabel
+import com.github.aroundteam2026.aroundapp.ui.theme.assertButtonFitsAndCentresItsLabel
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -101,7 +101,7 @@ class ProofPhotoBoxTest {
   fun onANarrowPhoneWithALargeFontTheGalleryButtonFitsAndCentresItsWrappedLabel() {
     show()
 
-    compose.assertMainButtonFitsAndCentresWrappedLabel(
+    compose.assertButtonFitsAndCentresItsLabel(
         C.Tag.PROOF_PHOTO_GALLERY,
         app.getString(R.string.proof_photo_gallery),
     )
