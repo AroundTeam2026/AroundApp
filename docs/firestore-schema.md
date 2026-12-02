@@ -157,6 +157,10 @@ Exactly one of `photoUrl` and `textAnswer` is present, and it isn't blank (enfor
 
 Read and written through `CompletionRepository`: `CompletionRepositoryFirestore` in the app, `FakeCompletionRepository` in unit tests.
 
+### `proof_notifications/{reservationId}/submissions/{identity}`
+
+Server-only notification receipts (`claimedAt`: timestamp), denied to app clients. The identity is a SHA-256 hash of the proof id (event id for legacy writes). A transaction claims each submission before sending its venue notification. Reported send failures remove the receipt. Firestore and FCM cannot commit atomically: a process crash after claiming can lose an alert, and an ambiguous FCM failure can still duplicate delivery. This is not an exactly-once delivery guarantee. Receipts are retained to recognise delayed retries.
+
 ### `direct_chats/{chatId}`
 
 A chat between two explorers who met nearby (E16), open for 24 hours. Each pair has one chat, under the id `{smallerUid}_{biggerUid}` (`directChatId`), so both explorers find the same chat without a query, even if they start it at the same moment. Once it closes, starting a chat again reopens the same document with new times.
@@ -344,9 +348,3 @@ Decided in #259, from the review of #25 and from R2 (#274). The tables above des
 - **Text proof: adopted, done in #272 (F5).** `proofUrl` couldn't tell a typed answer from an uploaded photo, so a completion holds `photoUrl` for a `PHOTO` quest or `textAnswer` for a `TEXT` quest, never both.
 - **The explorer's name copied into `reservations`: kept, in #274 (R2).** A user could then read only their own `users/{uid}`, so the venue had no other way to show who reserved. Signed-in users can now get any profile, but the copy stays: it is the name at booking time, which is what the venue needs for a short-lived reservation.
 - **A venue cancelling an approved reservation: refused, in #475.** After an approval the party may send its proof, and cancelling then would hide that proof from the explorer's Quests tab, the bug #426 fixed for the explorer. The rule could allow it until the proof is sent, as it does for members (`!exists(partyCompletion(reservationId))`, one read since #494), but no venue screen cancels today, so the venue never cancels an approved reservation, proof or not, which is the simpler rule. It still cancels a pending one. Clearing a party that never shows up (V22) would loosen it to "until the proof is sent".
-
-Deploy the rules accepting optional `proofId` before distributing an app that writes it; older clients remain compatible. Deploy the notification function to enable retry suppression.
-
-### `proof_notifications/{reservationId}/submissions/{identity}`
-
-Server-only notification receipts (`claimedAt`: timestamp), denied to app clients. The identity is a SHA-256 hash of the proof id (event id for legacy writes). A transaction claims each submission before sending its venue notification. Reported send failures remove the receipt. Firestore and FCM cannot commit atomically: a process crash after claiming can lose an alert, and an ambiguous FCM failure can still duplicate delivery. This is not an exactly-once delivery guarantee. Receipts are retained to recognise delayed retries.

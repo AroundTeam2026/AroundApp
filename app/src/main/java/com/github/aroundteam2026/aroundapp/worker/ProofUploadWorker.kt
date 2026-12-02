@@ -104,7 +104,7 @@ class ProofUploadWorker(
       return failure(ERROR_BAD_INPUT)
     }
 
-    // ProofPhotos already gives each kept copy a UUID filename; retries keep that copy.
+    // The kept copy's unique file name (see KEY_PHOTO); retries keep that copy, so its id too
     val proofId = photo.lastPathSegment ?: return failure(ERROR_BAD_INPUT)
 
     val needed =
@@ -202,7 +202,10 @@ class ProofUploadWorker(
     /** Input: uid of the party member sending the proof. */
     const val KEY_EXPLORER_UID = "explorer_uid"
 
-    /** Input: the kept copy, as the `file://` [Uri] [ProofPhotos.shrink] returns, as a string. */
+    /**
+     * Input: the kept copy, as the `file://` [Uri] [ProofPhotos.shrink] returns, as a string. Its
+     * last path segment is the proof's id (#766), so it must be unique per proof.
+     */
     const val KEY_PHOTO = "photo"
 
     /** Output of a success: the photo's `gs://` location, as [Proof.Photo] stores it. */

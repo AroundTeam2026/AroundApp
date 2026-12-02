@@ -62,6 +62,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -230,18 +231,30 @@ class ProofUploadWorkerTest {
 
     assertEquals(ListenableWorker.Result.retry(), worker().doWork())
     assertEquals(ListenableWorker.Result.retry(), worker(attempt = 1).doWork())
-    // Manual retry makes a fresh work request with the same photo and attempt count zero.
-    assertEquals(ListenableWorker.Result.retry(), worker().doWork())
-    assertEquals(3, submittedProofIds.size)
-    assertEquals(1, submittedProofIds.distinct().size)
+    assertTrue(discarded.isEmpty())
+  }
+
+  // #766: the venue is told once per proof, so every retry of an upload sends the same id
+  @Test
+  fun retries_keepTheProofId_andAReplacementGetsANewOne() = runBlocking {
+    queued = true
     val replacement =
         Data.Builder()
             .putAll(input())
             .putString(KEY_PHOTO, "file:///proofs/replacement.jpg")
             .build()
-    assertEquals(ListenableWorker.Result.retry(), worker(input = replacement).doWork())
-    assertTrue(submittedProofIds.first() != submittedProofIds.last())
-    assertTrue(discarded.isEmpty())
+
+    worker().doWork()
+    // WorkManager's automatic retry
+    worker(attempt = 1).doWork()
+    // A manual retry: a fresh work request for the same copy, from attempt zero
+    worker().doWork()
+    worker(input = replacement).doWork()
+
+    val (first, automatic, manual, replaced) = submittedProofIds
+    assertEquals(first, automatic)
+    assertEquals(first, manual)
+    assertNotEquals(first, replaced)
   }
 
   // Firestore keeps the write and sends it later; the copy is left for discardStale

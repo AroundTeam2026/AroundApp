@@ -57,16 +57,20 @@ function proof(fields: Record<string, unknown>, submittedAtMs = 1000) {
   };
 }
 
-/** Writes [data] to [ref] and runs the trigger on the change, as Firestore would. */
-async function writeAndNotify(ref: DocumentReference, data: Record<string, unknown>) {
+/** Writes [data] to [ref] and returns the trigger's event for the change, as Firestore sends it. */
+async function proofEvent(ref: DocumentReference, data: Record<string, unknown>) {
   const before = await ref.get();
   await ref.set(data);
-  const after = await ref.get();
-  const event = {
+  return {
     id: randomUUID(),
     params: { reservationId: ref.id },
-    data: new Change(before, after),
+    data: new Change(before, await ref.get()),
   } as Parameters<typeof notifyVenueProof.run>[0];
+}
+
+/** Writes [data] to [ref] and runs the trigger on the change, as Firestore would. */
+async function writeAndNotify(ref: DocumentReference, data: Record<string, unknown>) {
+  const event = await proofEvent(ref, data);
   await notifyVenueProof.run(event);
   return event;
 }
@@ -151,7 +155,6 @@ describe("notifyVenueProof", () => {
     expect(sent).not.toHaveBeenCalled();
   });
 
-
   it("ignores an upload retry even when its photo URL and timestamp change", async () => {
     const ref = await completionOf(PARTY);
     await writeAndNotify(ref, proof({ photoUrl: PHOTO }));
@@ -161,12 +164,7 @@ describe("notifyVenueProof", () => {
 
   it("claims a submission once for concurrent and repeated trigger deliveries", async () => {
     const ref = await completionOf(PARTY);
-    const before = await ref.get();
-    await ref.set(proof({ photoUrl: PHOTO }));
-    const event = {
-      id: randomUUID(), params: { reservationId: ref.id },
-      data: new Change(before, await ref.get()),
-    } as Parameters<typeof notifyVenueProof.run>[0];
+    const event = await proofEvent(ref, proof({ photoUrl: PHOTO }));
     await Promise.all([notifyVenueProof.run(event), notifyVenueProof.run(event)]);
     await notifyVenueProof.run(event);
     expectMessage(`${LEADER}'s party sent a photo.`, ref.id);
@@ -174,12 +172,7 @@ describe("notifyVenueProof", () => {
 
   it("allows a later attempt after a reported send failure", async () => {
     const ref = await completionOf(PARTY);
-    const before = await ref.get();
-    await ref.set(proof({ photoUrl: PHOTO }));
-    const event = {
-      id: randomUUID(), params: { reservationId: ref.id },
-      data: new Change(before, await ref.get()),
-    } as Parameters<typeof notifyVenueProof.run>[0];
+    const event = await proofEvent(ref, proof({ photoUrl: PHOTO }));
     sent.mockRejectedValueOnce(new Error("FCM unavailable"));
     await expect(notifyVenueProof.run(event)).rejects.toThrow("FCM unavailable");
     sent.mockClear();
