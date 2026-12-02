@@ -32,7 +32,9 @@ import com.github.aroundteam2026.aroundapp.model.quest.FakeQuestRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.RESERVATION_ID
 import com.github.aroundteam2026.aroundapp.model.venue.FakeVenueRepository
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.chat.navigateToChat
 import com.github.aroundteam2026.aroundapp.ui.completion.navigateToCompletion
+import com.github.aroundteam2026.aroundapp.ui.map.MapMode
 import com.github.aroundteam2026.aroundapp.ui.map.MapScreen
 import com.github.aroundteam2026.aroundapp.ui.map.MapViewModel
 import com.github.aroundteam2026.aroundapp.ui.overview.OverviewContent
@@ -125,6 +127,52 @@ class AroundAppTest {
     )
   }
 
+  private val mapMode = mutableStateOf(MapMode.QUESTS)
+
+  /** What the chat stand-in was given to close itself and to open the map with. */
+  private lateinit var closeChat: () -> Unit
+  private lateinit var exploreQuests: () -> Unit
+
+  /**
+   * Shows the app with a controller the test can navigate with, stand-ins for the tabs' screens,
+   * and a stand-in for the chat that shows its id and keeps what it needs to close itself.
+   */
+  private fun launchWithChat() = launch {
+    navController = rememberNavController()
+    AroundApp(
+        explorerUid = "explorer",
+        onSignOut = {},
+        navController = navController,
+        screen = { Text(it.route, Modifier.testTag(it.screenTag)) },
+        mapMode = mapMode,
+        chat = { chatId, onBack, onExploreQuests ->
+          closeChat = onBack
+          exploreQuests = onExploreQuests
+          Text("chat:$chatId", Modifier.testTag(CHAT_STUB))
+        },
+    )
+  }
+
+  private fun openChat(chatId: String = "a_b") {
+    composeTestRule.waitForIdle()
+    composeTestRule.runOnUiThread { navController.navigateToChat(chatId) }
+    composeTestRule.waitForIdle()
+  }
+
+  private fun assertChatShown(chatId: String) {
+    composeTestRule.onNodeWithTag(CHAT_STUB).assertTextEquals("chat:$chatId")
+  }
+
+  /** Opens a chat from [tab], sets the map to Explorers mode, and taps "Explore quests". */
+  private fun exploreQuestsFrom(tab: Tab) {
+    launchWithChat()
+    if (tab != Tab.QUESTS) select(tab)
+    mapMode.value = MapMode.EXPLORERS
+    openChat()
+    composeTestRule.runOnUiThread { exploreQuests() }
+    composeTestRule.waitForIdle()
+  }
+
   /** Opens a venue's page from the tab in use, as a tap on its card will. */
   private fun openVenuePage() {
     composeTestRule.waitForIdle()
@@ -157,6 +205,160 @@ class AroundAppTest {
         screenNode.assertDoesNotExist()
       }
     }
+  }
+
+  @Test
+  fun theChatOpensForItsId() {
+    launchWithChat()
+
+    openChat("a_b")
+
+    assertChatShown("a_b")
+  }
+
+  @Test
+  fun aChatIdWithReservedCharactersArrivesAsItIs() {
+    launchWithChat()
+
+    openChat("a/b?c=d&e%20f")
+
+    assertChatShown("a/b?c=d&e%20f")
+  }
+
+  @Test
+  fun theChatHasNoTabScreenBehindIt() {
+    launchWithChat()
+    select(Tab.PROFILE)
+
+    openChat()
+
+    composeTestRule.onNodeWithTag(Tab.PROFILE.screenTag).assertDoesNotExist()
+  }
+
+  @Test
+  fun backFromTheChatReturnsToTheTabItWasOpenedFrom() {
+    launchWithChat()
+    select(Tab.PROFILE)
+    openChat()
+
+    composeTestRule.pressBack()
+
+    composeTestRule.onNodeWithTag(CHAT_STUB).assertDoesNotExist()
+    assertShowing(Tab.PROFILE)
+  }
+
+  @Test
+  fun theChatsBackArrowReturnsToTheTabItWasOpenedFrom() {
+    launchWithChat()
+    select(Tab.MAP)
+    openChat()
+
+    composeTestRule.runOnUiThread { closeChat() }
+    composeTestRule.waitForIdle()
+
+    composeTestRule.onNodeWithTag(CHAT_STUB).assertDoesNotExist()
+    assertShowing(Tab.MAP)
+  }
+
+  // A fast double tap on "Start chat" would otherwise stack the chat twice
+  @Test
+  fun aDoubleTapOnStartChatOpensTheChatOnce() {
+    launchWithChat()
+    select(Tab.MAP)
+    composeTestRule.runOnUiThread {
+      navController.navigateToChat("a_b")
+      navController.navigateToChat("a_b")
+    }
+    composeTestRule.waitForIdle()
+
+    composeTestRule.pressBack()
+
+    assertShowing(Tab.MAP)
+  }
+
+  @Test
+  fun closingTheChatTwiceClosesOnlyTheChat() {
+    launchWithChat()
+    select(Tab.MAP)
+    openChat()
+
+    composeTestRule.runOnUiThread {
+      closeChat()
+      closeChat()
+    }
+    composeTestRule.waitForIdle()
+
+    assertShowing(Tab.MAP)
+  }
+
+  @Test
+  fun exploreQuestsFromTheMapTabShowsTheMapInQuestsMode() {
+    exploreQuestsFrom(Tab.MAP)
+
+    composeTestRule.onNodeWithTag(CHAT_STUB).assertDoesNotExist()
+    assertShowing(Tab.MAP)
+    assertEquals(MapMode.QUESTS, mapMode.value)
+  }
+
+  @Test
+  fun exploreQuestsFromTheProfileTabShowsTheMapInQuestsMode() {
+    exploreQuestsFrom(Tab.PROFILE)
+
+    composeTestRule.onNodeWithTag(CHAT_STUB).assertDoesNotExist()
+    assertShowing(Tab.MAP)
+    assertEquals(MapMode.QUESTS, mapMode.value)
+  }
+
+  @Test
+  fun exploreQuestsFromTheQuestsTabShowsTheMapInQuestsMode() {
+    exploreQuestsFrom(Tab.QUESTS)
+
+    composeTestRule.onNodeWithTag(CHAT_STUB).assertDoesNotExist()
+    assertShowing(Tab.MAP)
+    assertEquals(MapMode.QUESTS, mapMode.value)
+  }
+
+  // Back from the map reached this way leaves like from any tab, not into the chat again
+  @Test
+  fun backFromTheMapAfterExploreQuestsReturnsToQuests() {
+    exploreQuestsFrom(Tab.PROFILE)
+
+    composeTestRule.pressBack()
+
+    assertShowing(Tab.QUESTS)
+  }
+
+  @Test
+  fun aDoubleTapOnExploreQuestsClosesOnlyTheChat() {
+    launchWithChat()
+    select(Tab.PROFILE)
+    openChat()
+
+    composeTestRule.runOnUiThread {
+      exploreQuests()
+      exploreQuests()
+    }
+    composeTestRule.waitForIdle()
+
+    assertShowing(Tab.MAP)
+    composeTestRule.pressBack()
+    assertShowing(Tab.QUESTS)
+  }
+
+  @Test
+  fun exploreQuestsAfterTheChatWasClosedDoesNothing() {
+    launchWithChat()
+    select(Tab.PROFILE)
+    openChat()
+    composeTestRule.runOnUiThread { closeChat() }
+    composeTestRule.waitForIdle()
+    mapMode.value = MapMode.EXPLORERS
+
+    composeTestRule.runOnUiThread { exploreQuests() }
+    composeTestRule.waitForIdle()
+
+    assertShowing(Tab.PROFILE)
+    assertEquals(MapMode.EXPLORERS, mapMode.value)
   }
 
   @Test
@@ -462,6 +664,8 @@ private fun HalfFilledProof() {
   var written by rememberSaveable { mutableIntStateOf(0) }
   Text("$written", Modifier.testTag(PROOF).clickable { written++ })
 }
+
+private const val CHAT_STUB = "chat_stub"
 
 /** An accepted quest at the venue `venue-1`. */
 private fun overviewRow() =

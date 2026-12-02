@@ -6,6 +6,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -45,6 +49,8 @@ class ExplorerProfileSheetTest {
   private val chats = mutableListOf<String>()
   private var dismissals = 0
   private var offline by mutableStateOf(false)
+  private var starting by mutableStateOf(false)
+  private var startFailed by mutableStateOf(false)
   private val downloads = mutableListOf<String>()
   private val fakePictures = FakeUserPictureRepository()
 
@@ -73,6 +79,8 @@ class ExplorerProfileSheetTest {
                 open = false
               },
               zone = ZoneOffset.UTC,
+              starting = starting,
+              startFailed = startFailed,
           )
         }
       }
@@ -166,6 +174,47 @@ class ExplorerProfileSheetTest {
 
     compose.onNodeWithText(string(R.string.offline_needs_connection)).assertIsDisplayed()
     assertEquals(emptyList<String>(), chats)
+  }
+
+  @Test
+  fun whileAChatIsBeingStartedStartChatIsOffSoItCannotBeTappedTwice() {
+    starting = true
+    show()
+
+    startChat().assertIsNotEnabled().performClick()
+
+    assertEquals(emptyList<String>(), chats)
+    starting = false
+    compose.waitForIdle()
+    startChat().assertIsEnabled()
+  }
+
+  @Test
+  fun aFailedStartSaysSoAboveStartChatWhichStaysOnToTryAgain() {
+    startFailed = true
+    show()
+
+    compose.onNodeWithTag(C.Tag.EXPLORER_PROFILE_START_FAILED).assertIsDisplayed()
+    compose.onNodeWithText(string(R.string.explorer_profile_start_chat_failed)).assertIsDisplayed()
+    startChat().assertIsEnabled().performClick()
+    assertEquals(listOf("lena"), chats)
+  }
+
+  @Test
+  fun theFailureIsAnnouncedPolitely() {
+    startFailed = true
+    show()
+
+    compose
+        .onNodeWithTag(C.Tag.EXPLORER_PROFILE_START_FAILED)
+        .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+  }
+
+  @Test
+  fun withoutAFailureThereIsNoErrorLine() {
+    show()
+
+    compose.onNodeWithTag(C.Tag.EXPLORER_PROFILE_START_FAILED).assertDoesNotExist()
   }
 
   @Test

@@ -9,7 +9,11 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasTestTag
@@ -19,6 +23,9 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.aroundteam2026.aroundapp.model.chat.FakeDirectChatRepository
+import com.github.aroundteam2026.aroundapp.model.chat.GatedDirectChats
+import com.github.aroundteam2026.aroundapp.model.chat.directChatId
 import com.github.aroundteam2026.aroundapp.model.common.Location
 import com.github.aroundteam2026.aroundapp.model.connectivity.FakeConnectivityRepository
 import com.github.aroundteam2026.aroundapp.model.location.FakeLocationRepository
@@ -34,6 +41,8 @@ import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
 import com.github.aroundteam2026.aroundapp.model.venue.FakeVenueRepository
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
+import java.io.IOException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -58,6 +67,9 @@ class MapScreenExplorersTest {
       )
   private val presences = FakePresenceRepository()
   private val users = FakeUserRepository()
+  private val fakeChats = FakeDirectChatRepository()
+
+  private val chats = GatedDirectChats(fakeChats)
   private val explorersViewModel =
       NearbyExplorersViewModel(
           explorerUid = "me",
@@ -65,10 +77,17 @@ class MapScreenExplorersTest {
           presenceRepository = presences,
           userRepository = users,
           connectivityRepository = FakeConnectivityRepository(),
+          chatRepository = chats,
       )
+  private val openedChats = mutableListOf<String>()
+  private var hoistedMode: MutableState<MapMode>? = null
   private val pictureRepository = FakeUserPictureRepository { byteArrayOf(1, 2, 3) }
   private var explorers =
-      MapExplorers(explorersViewModel, FakeUserPictureRepository(), onStartChat = {})
+      MapExplorers(
+          explorersViewModel,
+          FakeUserPictureRepository(),
+          onChatStarted = { openedChats += it },
+      )
 
   /** The map, with the location permission granted, with or without the explorers' switch. */
   @Composable
@@ -77,13 +96,25 @@ class MapScreenExplorersTest {
         PermissionDialog(mapOf(ACCESS_FINE_LOCATION to true, ACCESS_COARSE_LOCATION to true))
     AroundAppTheme {
       CompositionLocalProvider(LocalActivityResultRegistryOwner provides dialog) {
-        MapScreen(
-            mapViewModel,
-            onFocusQuest = { _, _ -> },
-            onOpenQuest = { _, _ -> },
-            explorers = explorers.takeIf { withExplorers },
-            showOfflineBanner = false,
-        )
+        val mode = hoistedMode
+        if (mode == null) {
+          MapScreen(
+              mapViewModel,
+              onFocusQuest = { _, _ -> },
+              onOpenQuest = { _, _ -> },
+              explorers = explorers.takeIf { withExplorers },
+              showOfflineBanner = false,
+          )
+        } else {
+          MapScreen(
+              mapViewModel,
+              onFocusQuest = { _, _ -> },
+              onOpenQuest = { _, _ -> },
+              explorers = explorers.takeIf { withExplorers },
+              mode = mode,
+              showOfflineBanner = false,
+          )
+        }
       }
     }
   }
@@ -272,6 +303,139 @@ class MapScreenExplorersTest {
     node(C.Tag.EXPLORER_PROFILE_SHEET).assertIsDisplayed()
   }
 
+  /** Lena is around; the list is open on her card, and her sheet is shown. */
+  private fun showLenasSheet() {
+    runBlocking {
+      users.createUser(User("lena", "Lena M.", Role.EXPLORER, createdAt = 0L))
+      presences.show("lena", Location(46.5225, 6.6330), System.currentTimeMillis() + HOUR_MILLIS)
+    }
+    show()
+    openExplorersList()
+    openLenasSheetFromTheList()
+  }
+
+  private fun openLenasSheetFromTheList() {
+    composeTestRule.waitUntil(WAIT_MILLIS) {
+      composeTestRule.onAllNodes(hasTestTag(C.Tag.EXPLORER_CARD)).fetchSemanticsNodes().isNotEmpty()
+    }
+    composeTestRule.onAllNodes(hasTestTag(C.Tag.EXPLORER_CARD))[0].performClick()
+    composeTestRule.waitForIdle()
+    node(C.Tag.EXPLORER_PROFILE_SHEET).assertIsDisplayed()
+  }
+
+  private fun tapStartChat() {
+    node(C.Tag.EXPLORER_PROFILE_START_CHAT).performClick()
+    composeTestRule.waitForIdle()
+  }
+
+  @Test
+  fun startChatOpensTheChatAndClosesTheSheet() {
+    showLenasSheet()
+
+    tapStartChat()
+
+    assertEquals(listOf(directChatId("me", "lena")), openedChats)
+    node(C.Tag.EXPLORER_PROFILE_SHEET).assertDoesNotExist()
+  }
+
+  @Test
+  fun whileTheChatIsBeingStartedStartChatIsOffAndTheChatOpensOnce() {
+    chats.gate = CompletableDeferred()
+    showLenasSheet()
+
+    tapStartChat()
+    node(C.Tag.EXPLORER_PROFILE_START_CHAT).assertIsNotEnabled()
+    assertEquals(emptyList<String>(), openedChats)
+    chats.gate!!.complete(Unit)
+    composeTestRule.waitForIdle()
+
+    assertEquals(listOf(directChatId("me", "lena")), openedChats)
+  }
+
+  @Test
+  fun aFailedStartKeepsTheSheetOpenWithAnErrorAndStartChatOnToTryAgain() {
+    fakeChats.forcedFailure = IOException("down")
+    showLenasSheet()
+
+    tapStartChat()
+
+    node(C.Tag.EXPLORER_PROFILE_SHEET).assertIsDisplayed()
+    node(C.Tag.EXPLORER_PROFILE_START_FAILED).assertIsDisplayed()
+    node(C.Tag.EXPLORER_PROFILE_START_CHAT).assertIsEnabled()
+    assertEquals(emptyList<String>(), openedChats)
+  }
+
+  @Test
+  fun tryingAgainAfterAFailureOpensTheChat() {
+    fakeChats.forcedFailure = IOException("down")
+    showLenasSheet()
+    tapStartChat()
+    fakeChats.forcedFailure = null
+
+    tapStartChat()
+
+    assertEquals(listOf(directChatId("me", "lena")), openedChats)
+    node(C.Tag.EXPLORER_PROFILE_SHEET).assertDoesNotExist()
+  }
+
+  @Test
+  fun theErrorIsForgottenWhenTheSheetIsClosed() {
+    fakeChats.forcedFailure = IOException("down")
+    showLenasSheet()
+    tapStartChat()
+
+    node(C.Tag.EXPLORER_PROFILE_CLOSE).performClick()
+    composeTestRule.waitForIdle()
+    openLenasSheetFromTheList()
+
+    node(C.Tag.EXPLORER_PROFILE_START_FAILED).assertDoesNotExist()
+  }
+
+  @Test
+  fun closingTheSheetWhileTheChatIsBeingStartedOpensNothing() {
+    chats.gate = CompletableDeferred()
+    showLenasSheet()
+    tapStartChat()
+
+    node(C.Tag.EXPLORER_PROFILE_CLOSE).performClick()
+    composeTestRule.waitForIdle()
+    chats.gate!!.complete(Unit)
+    composeTestRule.waitForIdle()
+
+    assertEquals(emptyList<String>(), openedChats)
+  }
+
+  @Test
+  fun leavingExplorersModeWhileTheChatIsBeingStartedOpensNothing() {
+    val mode = mutableStateOf(MapMode.EXPLORERS)
+    hoistedMode = mode
+    chats.gate = CompletableDeferred()
+    showLenasSheet()
+    tapStartChat()
+
+    composeTestRule.runOnUiThread { mode.value = MapMode.QUESTS }
+    composeTestRule.waitForIdle()
+    chats.gate!!.complete(Unit)
+    composeTestRule.waitForIdle()
+
+    assertEquals(emptyList<String>(), openedChats)
+  }
+
+  @Test
+  fun theCallerCanSetTheMode() {
+    val mode = mutableStateOf(MapMode.QUESTS)
+    hoistedMode = mode
+    show()
+    node(C.Tag.MAP_MODE_QUESTS).assertIsSelected()
+
+    composeTestRule.runOnUiThread { mode.value = MapMode.EXPLORERS }
+    composeTestRule.waitForIdle()
+    node(C.Tag.MAP_MODE_EXPLORERS).assertIsSelected()
+    pickQuests()
+
+    assertEquals(MapMode.QUESTS, mode.value)
+  }
+
   // The pins and the list share one loader: a picture is downloaded once, however often the list
   // is opened, since the pager used to make its own each time it opened
   @Test
@@ -316,7 +480,7 @@ class MapScreenExplorersTest {
             return Result.failure(IllegalStateException("offline"))
           }
         }
-    explorers = MapExplorers(explorersViewModel, counting, onStartChat = {})
+    explorers = MapExplorers(explorersViewModel, counting, onChatStarted = {})
     showLena(PICTURE)
     return downloads
   }
@@ -327,7 +491,7 @@ class MapScreenExplorersTest {
     val uploaded = runBlocking {
       pictureRepository.upload("lena", Uri.parse("content://p")).getOrThrow()
     }
-    explorers = MapExplorers(explorersViewModel, pictureRepository, onStartChat = {})
+    explorers = MapExplorers(explorersViewModel, pictureRepository, onChatStarted = {})
     showLena(uploaded)
     show()
 
