@@ -190,7 +190,7 @@ Read and written through `DirectChatRepository`: `DirectChatRepositoryFirestore`
 
 ### `explorer_presence/{uid}`
 
-An explorer who chose to be seen by other explorers near them (E50, E51), until a time they pick: 1 hour, 2 hours or tonight (22:00), at most 24 hours away (`MAX_PRESENCE_HOURS`). Being visible is opt-in, and each explorer has at most one presence, under their uid. Hiding deletes it.
+An explorer who chose to be seen by other explorers near them (E50, E51), until a time they pick: 1 hour, 2 hours or tonight (22:00), at most 24 hours away (`MAX_PRESENCE_HOURS`). Being visible is opt-in, and each explorer has at most one presence, under their uid. Hiding deletes it, and so does signing out (`ProfileViewModel.signOut`), before the session ends since only the explorer may delete it. Offline, sign-out waits at most 2 s for it, so an explorer who signs out offline stays visible until `availableUntil`.
 
 | Field | Type | Notes |
 |---|---|---|
