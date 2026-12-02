@@ -15,7 +15,6 @@ import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.activity.result.contract.ActivityResultContracts.TakePicture
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -57,7 +56,6 @@ fun ProofPhotoPicker(
 ) {
   val context = LocalContext.current
   val state = rememberProofPhotoPickerState(photos)
-  LaunchedEffect(state) { state.discardStale() }
   val camera =
       rememberLauncherForActivityResult(TakePicture()) { taken ->
         state.onCameraResult(taken, onPhotoPicked)

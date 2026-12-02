@@ -179,6 +179,59 @@ class ProofUploadQueueWorkManagerTest {
   }
 
   @Test
+  fun keptPhotos_areTheCopiesOfWaitingAndFailedProofsOnly() = runWithTimeout {
+    queue.enqueue(RESERVATION_ID, VENUE_ID, EXPLORER_UID, PHOTO)
+    queue.enqueue(OTHER_RESERVATION_ID, VENUE_ID, EXPLORER_UID, RETAKE)
+    assertEquals(setOf(PHOTO, RETAKE), queue.keptPhotos().getOrThrow())
+
+    runOnline(RESERVATION_ID)
+    assertEquals(setOf(RETAKE), queue.keptPhotos().getOrThrow())
+
+    val failed = folder.newFile()
+    failUpload(failed)
+    assertEquals(setOf(RETAKE, failed), queue.keptPhotos().getOrThrow())
+  }
+
+  @Test
+  fun keptPhotos_leaveOutAFailedProofThatIsNotListedAsFailed() = runWithTimeout {
+    completions.submit(RESERVATION_ID, VENUE_ID, EXPLORER_UID, Proof.Photo(LOCATION))
+    completions.approve(completions.observeForReservation(RESERVATION_ID).first().single().id)
+    queue.enqueue(RESERVATION_ID, VENUE_ID, EXPLORER_UID, PHOTO)
+
+    runOnline(RESERVATION_ID)
+
+    assertTrue(queue.keptPhotos().getOrThrow().isEmpty())
+  }
+
+  @Test
+  fun keptPhotos_whenWorkManagerFails_returnsTheFailure() = runWithTimeout {
+    val failure = IllegalStateException(UNAVAILABLE)
+    val workManager =
+        mockk<WorkManager> { every { getWorkInfosByTagFlow(any()) } returns flow { throw failure } }
+
+    assertEquals(
+        failure,
+        ProofUploadQueueWorkManager(workManager) { true }.keptPhotos().exceptionOrNull(),
+    )
+  }
+
+  @Test
+  fun keptPhotos_whenCancelled_rethrowsTheCancellation() = runWithTimeout {
+    val cancelled = CancellationException(CANCELLED)
+    val workManager =
+        mockk<WorkManager> {
+          every { getWorkInfosByTagFlow(any()) } returns flow { throw cancelled }
+        }
+
+    val thrown =
+        assertThrows(CancellationException::class.java) {
+          runBlocking { ProofUploadQueueWorkManager(workManager) { true }.keptPhotos() }
+        }
+
+    assertEquals(CANCELLED, thrown.message)
+  }
+
+  @Test
   fun retry_queuesTheFailedProofAgainWithTheSamePhoto() = runWithTimeout {
     val photo = folder.newFile()
     failUpload(photo)

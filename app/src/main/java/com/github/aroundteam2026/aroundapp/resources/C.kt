@@ -217,6 +217,7 @@ object C {
     const val EXPLORER_PROFILE_WALK_TIME = "explorer_profile_walk_time"
     const val EXPLORER_PROFILE_FREE_UNTIL = "explorer_profile_free_until"
     const val EXPLORER_PROFILE_START_CHAT = "explorer_profile_start_chat"
+    const val EXPLORER_PROFILE_START_FAILED = "explorer_profile_start_failed"
     const val NEARBY_QUEST_TITLE = "nearby_quest_title"
     const val NEARBY_VENUE = "nearby_venue"
     const val NEARBY_SHOW_ON_MAP = "nearby_show_on_map"

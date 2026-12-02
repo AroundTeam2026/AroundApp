@@ -51,6 +51,14 @@ object Routes {
    */
   const val COMPLETE_QUEST = "$COMPLETE_QUEST_PREFIX/{$RESERVATION_ID}?$VENUE_NAME={$VENUE_NAME}"
 
+  /** Argument of [CHAT]: the id of the chat. */
+  const val CHAT_ID = "chatId"
+
+  private const val CHAT_PREFIX = "chat"
+
+  /** The screen of one direct chat. Build the route to one chat with [chat]. */
+  const val CHAT = "$CHAT_PREFIX/{$CHAT_ID}"
+
   /** The screen where an explorer types a party code to join the party it leads to. */
   const val JOIN_PARTY = "join_party"
 
@@ -83,7 +91,7 @@ object Routes {
   const val REVIEW_PROOF = "$REVIEW_PROOF_PREFIX/{$COMPLETION_ID}"
 
   /** Routes of the explorer's screens, registered in [AroundApp]. */
-  val EXPLORER = listOf(VENUE_PAGE, COMPLETE_QUEST, JOIN_PARTY, HISTORY)
+  val EXPLORER = listOf(VENUE_PAGE, COMPLETE_QUEST, JOIN_PARTY, HISTORY, CHAT)
 
   /** Routes of the venue's screens, for the venue's own NavHost. */
   val VENUE = listOf(VENUE_HOME, CREATE_QUEST, EDIT_QUEST, DASHBOARD, REVIEW_PROOF)
@@ -133,6 +141,17 @@ object Routes {
   fun reviewProof(completionId: String): String {
     require(completionId.isNotBlank()) { "A proof to review needs a completion id" }
     return "$REVIEW_PROOF_PREFIX/${Uri.encode(completionId)}"
+  }
+
+  /**
+   * The route to the chat [chatId].
+   *
+   * @param chatId id of the chat; it is encoded, so it may contain any character.
+   * @throws IllegalArgumentException if [chatId] is blank, which no route could match.
+   */
+  fun chat(chatId: String): String {
+    require(chatId.isNotBlank()) { "A chat needs an id" }
+    return "$CHAT_PREFIX/${Uri.encode(chatId)}"
   }
 
   /**

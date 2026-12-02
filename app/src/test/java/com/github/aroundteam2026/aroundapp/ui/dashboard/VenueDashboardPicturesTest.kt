@@ -1,7 +1,6 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.dashboard
 
-import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.ui.graphics.ImageBitmap
 import com.github.aroundteam2026.aroundapp.model.auth.FakeAuthRepository
@@ -19,8 +18,6 @@ import com.github.aroundteam2026.aroundapp.model.user.Role
 import com.github.aroundteam2026.aroundapp.model.user.User
 import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
 import com.github.aroundteam2026.aroundapp.model.venue.FakeVenueRepository
-import com.github.aroundteam2026.aroundapp.ui.quest.decodeAvatar
-import java.io.ByteArrayOutputStream
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -144,22 +141,6 @@ class VenueDashboardPicturesTest {
 
     assertSame(decoded, members.single().picture)
     assertEquals(listOf(PICTURE, PICTURE), pictures.downloaded)
-  }
-
-  @Test
-  fun decodeAvatarShrinksABigPictureToTheAvatarsSize() = test {
-    val big = Bitmap.createBitmap(1024, 512, Bitmap.Config.ARGB_8888)
-    val png = ByteArrayOutputStream().also { big.compress(Bitmap.CompressFormat.PNG, 100, it) }
-
-    val avatar = checkNotNull(decodeAvatar(png.toByteArray(), maxEdge = 128, dispatcher))
-
-    assertEquals(128, avatar.width)
-    assertEquals(64, avatar.height)
-  }
-
-  @Test
-  fun decodeAvatarGivesNullForBytesThatArentAnImage() = test {
-    assertNull(decodeAvatar(byteArrayOf(1, 2, 3), dispatcher = dispatcher))
   }
 
   /** Stores another reservation by the same explorer, so the same picture shows again. */

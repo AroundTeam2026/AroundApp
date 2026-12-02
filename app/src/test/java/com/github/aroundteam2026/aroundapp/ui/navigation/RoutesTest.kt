@@ -33,6 +33,7 @@ import com.github.aroundteam2026.aroundapp.ui.venuepage.navigateToVenuePage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -177,6 +178,25 @@ class RoutesTest {
       navController.currentBackStackEntry?.arguments?.getString(Routes.QUEST_ID)
     }
     assertNull(questId)
+  }
+
+  @Test
+  fun theChatIsAnExplorerRouteRegisteredInTheApp() {
+    launchApp()
+
+    assertTrue(Routes.CHAT in Routes.EXPLORER)
+    assertEquals(listOf(Routes.CHAT), registered(listOf(Routes.CHAT)))
+  }
+
+  @Test
+  fun theChatRouteEncodesItsId() {
+    assertEquals("chat/a%2Fb%3Fc", Routes.chat("a/b?c"))
+  }
+
+  @Test
+  fun theChatRouteRefusesABlankId() {
+    assertThrows(IllegalArgumentException::class.java) { Routes.chat("") }
+    assertThrows(IllegalArgumentException::class.java) { Routes.chat("  ") }
   }
 
   @Test
