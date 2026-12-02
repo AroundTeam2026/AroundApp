@@ -1,3 +1,4 @@
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.map
 
@@ -82,6 +83,7 @@ class MapScreenExplorersTest {
   private val openedChats = mutableListOf<String>()
   private var hoistedMode: MutableState<MapMode>? = null
   private val pictureRepository = FakeUserPictureRepository { byteArrayOf(1, 2, 3) }
+  private var chatsButton: MapChats? = null
   private var explorers =
       MapExplorers(
           explorersViewModel,
@@ -103,6 +105,7 @@ class MapScreenExplorersTest {
               onFocusQuest = { _, _ -> },
               onOpenQuest = { _, _ -> },
               explorers = explorers.takeIf { withExplorers },
+              chats = chatsButton,
               showOfflineBanner = false,
           )
         } else {
@@ -137,6 +140,36 @@ class MapScreenExplorersTest {
   private fun pickQuests() {
     node(C.Tag.MAP_MODE_QUESTS).performClick()
     composeTestRule.waitForIdle()
+  }
+
+  // #736: "My chats" opens from the map, in either mode, as the FF.1 frames place it
+  @Test
+  fun theChatButtonShowsInBothModesAndOpensMyChats() {
+    var opens = 0
+    chatsButton = MapChats(openCount = 2) { opens++ }
+    show()
+
+    node(C.Tag.MAP_CHATS_BUTTON).assertIsDisplayed()
+    pickExplorers()
+    node(C.Tag.MAP_CHATS_BUTTON).assertIsDisplayed().performClick()
+
+    assertEquals(1, opens)
+  }
+
+  @Test
+  fun withoutChatsThereIsNoChatButton() {
+    show()
+
+    node(C.Tag.MAP_CHATS_BUTTON).assertDoesNotExist()
+  }
+
+  @Test
+  fun theChatButtonShowsEvenWithoutTheExplorersSwitch() {
+    chatsButton = MapChats(openCount = 0) {}
+    show(withExplorers = false)
+
+    node(C.Tag.MAP_CHATS_BUTTON).assertIsDisplayed()
+    node(C.Tag.MAP_MODE_SWITCH).assertDoesNotExist()
   }
 
   @Test

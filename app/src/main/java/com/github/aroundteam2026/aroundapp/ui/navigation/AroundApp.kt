@@ -15,6 +15,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
@@ -25,8 +26,12 @@ import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepositoryProvi
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.chat.Chat
 import com.github.aroundteam2026.aroundapp.ui.chat.ChatViewModel
+import com.github.aroundteam2026.aroundapp.ui.chat.MyChatsScreen
+import com.github.aroundteam2026.aroundapp.ui.chat.MyChatsViewModel
 import com.github.aroundteam2026.aroundapp.ui.chat.chatDestination
+import com.github.aroundteam2026.aroundapp.ui.chat.myChatsDestination
 import com.github.aroundteam2026.aroundapp.ui.chat.navigateToChat
+import com.github.aroundteam2026.aroundapp.ui.chat.navigateToMyChats
 import com.github.aroundteam2026.aroundapp.ui.completion.Completion
 import com.github.aroundteam2026.aroundapp.ui.completion.CompletionViewModel
 import com.github.aroundteam2026.aroundapp.ui.completion.completionDestination
@@ -35,6 +40,7 @@ import com.github.aroundteam2026.aroundapp.ui.joinparty.JoinParty
 import com.github.aroundteam2026.aroundapp.ui.joinparty.JoinPartyViewModel
 import com.github.aroundteam2026.aroundapp.ui.joinparty.joinPartyDestination
 import com.github.aroundteam2026.aroundapp.ui.joinparty.navigateToJoinParty
+import com.github.aroundteam2026.aroundapp.ui.map.MapChats
 import com.github.aroundteam2026.aroundapp.ui.map.MapExplorers
 import com.github.aroundteam2026.aroundapp.ui.map.MapMode
 import com.github.aroundteam2026.aroundapp.ui.map.MapScreen
@@ -132,6 +138,23 @@ fun AroundApp(
         { reservationId, venueName, close ->
           Completion(venueName, close, CompletionViewModel.factory(reservationId, explorerUid))
         },
+    myChats:
+        @Composable
+        (
+            close: () -> Unit,
+            onOpenChat: (chatId: String) -> Unit,
+            onFindExplorers: () -> Unit,
+        ) -> Unit =
+        { close, onOpenChat, onFindExplorers ->
+          val context = LocalContext.current
+          MyChatsScreen(
+              viewModel(factory = MyChatsViewModel.factory(explorerUid)),
+              remember(context) { UserPictureRepositoryProvider.repository(context) },
+              close,
+              onOpenChat,
+              onFindExplorers,
+          )
+        },
     joinParty: @Composable (close: () -> Unit) -> Unit = { close ->
       JoinParty(close, JoinPartyViewModel.factory(explorerUid))
     },
@@ -178,6 +201,13 @@ fun AroundApp(
     )
     completionDestination(navController, screen = completion)
     joinPartyDestination(navController, screen = joinParty)
+    // Opened from the map, whose tab stays selected; "Find explorers" shows them there
+    myChatsDestination(navController) { close ->
+      myChats(close, navController::navigateToChat) {
+        mapMode.value = MapMode.EXPLORERS
+        close()
+      }
+    }
     chatDestination(navController) { chatId, close ->
       chat(chatId, close) {
         // Once, whatever the number of taps: the chat's own close does nothing the second time
@@ -253,6 +283,12 @@ private fun TabScreen(
                     pictures,
                     onChatStarted = navController::navigateToChat,
                 ),
+            chats =
+                viewModel<MyChatsViewModel>(factory = MyChatsViewModel.factory(explorerUid))
+                    .uiState
+                    .collectAsStateWithLifecycle()
+                    .value
+                    .let { MapChats(it.rows.size, navController::navigateToMyChats) },
             mode = mapMode,
         )
       }

@@ -7,9 +7,12 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -31,6 +34,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.resources.C
@@ -82,6 +86,7 @@ fun MapScreen(
     onOpenQuest: (venueId: String, questId: String) -> Unit,
     acceptViewModel: NearbyAcceptViewModel? = null,
     explorers: MapExplorers? = null,
+    chats: MapChats? = null,
     mode: MutableState<MapMode> = rememberSaveable { mutableStateOf(MapMode.QUESTS) },
     showOfflineBanner: Boolean = LocalShowOfflineBanner.current,
 ) {
@@ -264,8 +269,15 @@ fun MapScreen(
       if (showOfflineBanner) OfflineBanner()
       if (state.loadFailed) VenuesErrorBanner(viewModel::onRetry, retrying = state.retrying)
       if (state.locationRefused) LocationBanner(turnOnLocation)
-      if (explorers != null) {
-        MapModeSwitch(mode.value, onModeChange = { mode.value = it })
+      if (explorers != null || chats != null) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+          if (explorers != null) MapModeSwitch(mode.value, onModeChange = { mode.value = it })
+          Spacer(Modifier.weight(1f))
+          chats?.let { ChatsButton(it) }
+          // Google draws its my-location button in the top end corner: the chat button stays
+          // left of it, as the FF.1 frames place it next to Locate (#736)
+          if (state.showsUserLocation) Spacer(Modifier.width(LOCATE_ROOM))
+        }
       }
       SnackbarHost(snackbarHostState)
     }
@@ -279,3 +291,6 @@ fun MapScreen(
  */
 internal fun mapUiSettings(showsUserLocation: Boolean) =
     MapUiSettings(myLocationButtonEnabled = showsUserLocation, zoomControlsEnabled = false)
+
+/** Room for Google's my-location button, as wide as it is, and the gap the frames leave. */
+private val LOCATE_ROOM = 48.dp
