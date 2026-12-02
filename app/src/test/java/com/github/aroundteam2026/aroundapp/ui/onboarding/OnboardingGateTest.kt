@@ -117,6 +117,40 @@ class OnboardingGateTest {
   }
 
   @Test
+  fun twoQuickTapsOnNextTurnTwoPages() {
+    show()
+    compose.mainClock.autoAdvance = false
+
+    compose.onNodeWithTag(C.Tag.ONBOARDING_NEXT).performClick()
+    // Tapped again before the first page turn is over
+    compose.mainClock.advanceTimeBy(PART_OF_A_PAGE_TURN_MS)
+    compose.onNodeWithTag(C.Tag.ONBOARDING_NEXT).performClick()
+    compose.mainClock.autoAdvance = true
+    compose.waitForIdle()
+
+    assertPage("Prove it and get your reward", 3)
+  }
+
+  @Test
+  fun getStartedWaitsUntilTheLastPageIsFullyShown() {
+    show()
+    compose.onNodeWithTag(C.Tag.ONBOARDING_NEXT).performClick()
+    compose.waitForIdle()
+    compose.mainClock.autoAdvance = false
+
+    compose.onNodeWithTag(C.Tag.ONBOARDING_NEXT).performClick()
+    // Most of the way to the last page, but not there yet
+    compose.mainClock.advanceTimeBy(MOST_OF_A_PAGE_TURN_MS)
+    compose.onNodeWithTag(C.Tag.ONBOARDING_GET_STARTED).assertDoesNotExist()
+    compose.onNodeWithTag(C.Tag.ONBOARDING_NEXT).performClick()
+    compose.mainClock.autoAdvance = true
+    compose.waitForIdle()
+
+    assertPage("Prove it and get your reward", 3)
+    assertEquals(0, homeStarts)
+  }
+
+  @Test
   fun swipingTurnsThePage() {
     show()
 
@@ -214,5 +248,12 @@ class OnboardingGateTest {
     restoration.emulateSavedInstanceStateRestore()
 
     assertPage("Go with others", 2)
+  }
+
+  private companion object {
+    /** Into a page turn, before it reaches halfway. */
+    const val PART_OF_A_PAGE_TURN_MS = 16L
+    /** Past halfway through a page turn, before it ends. */
+    const val MOST_OF_A_PAGE_TURN_MS = 250L
   }
 }
