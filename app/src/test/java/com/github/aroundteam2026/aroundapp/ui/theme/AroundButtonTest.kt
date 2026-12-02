@@ -13,7 +13,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -55,11 +54,11 @@ class AroundButtonTest {
   }
 
   @Test
-  fun aLabelOnSeveralLinesMakesItTaller_insteadOfBeingCutOff() {
-    show("Turn on notifications for the quests around you", width = 120.dp)
+  fun aLabelOnSeveralLinesMakesItTaller_andIsCentred() {
+    val label = "Turn on notifications for the quests around you"
+    show(label, width = 120.dp)
 
-    val height = compose.onNodeWithTag(BUTTON).fetchSemanticsNode().boundsInRoot.height
-    assertTrue(height > with(compose.density) { AroundButtonHeight.toPx() })
+    compose.assertMainButtonFitsAndCentresWrappedLabel(BUTTON, label)
   }
 
   @Test

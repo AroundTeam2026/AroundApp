@@ -146,7 +146,11 @@ internal fun CreateQuestBar(
                 .semantics { if (saving && !state.editing) contentDescription = savingLabel },
     ) {
       if (saving && state.editing) {
-        Text(stringResource(R.string.edit_quest_saving), style = AroundTextStyles.Button)
+        Text(
+            stringResource(R.string.edit_quest_saving),
+            style = AroundTextStyles.Button,
+            textAlign = TextAlign.Center,
+        )
       } else if (saving) {
         CircularProgressIndicator(
             color = LocalContentColor.current,
@@ -159,6 +163,7 @@ internal fun CreateQuestBar(
                 if (state.editing) R.string.edit_quest_submit else R.string.create_quest_submit
             ),
             style = AroundTextStyles.Button,
+            textAlign = TextAlign.Center,
         )
       }
     }

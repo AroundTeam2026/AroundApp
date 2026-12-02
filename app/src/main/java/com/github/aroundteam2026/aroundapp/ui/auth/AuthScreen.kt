@@ -58,6 +58,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.aroundteam2026.aroundapp.R
@@ -741,7 +742,11 @@ private fun GoogleSignInButton(enabled: Boolean, onClick: () -> Unit) {
           contentDescription = null,
           modifier = Modifier.size(GoogleIconSize),
       )
-      Text(stringResource(R.string.auth_google_continue), style = AroundTextStyles.Button)
+      Text(
+          stringResource(R.string.auth_google_continue),
+          style = AroundTextStyles.Button,
+          textAlign = TextAlign.Center,
+      )
     }
   }
 }

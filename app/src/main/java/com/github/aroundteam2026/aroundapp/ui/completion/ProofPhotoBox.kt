@@ -242,7 +242,11 @@ private fun Choices(
                 .heightIn(min = AroundButtonHeight)
                 .testTag(C.Tag.PROOF_PHOTO_GALLERY),
     ) {
-      Text(stringResource(R.string.proof_photo_gallery), style = AroundTextStyles.Button)
+      Text(
+          stringResource(R.string.proof_photo_gallery),
+          style = AroundTextStyles.Button,
+          textAlign = TextAlign.Center,
+      )
     }
     if (error != null) {
       Text(

@@ -36,7 +36,7 @@ import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.navigation.pressBack
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundColors
-import com.github.aroundteam2026.aroundapp.ui.theme.assertMainButtonFitsWrappedLabel
+import com.github.aroundteam2026.aroundapp.ui.theme.assertMainButtonFitsAndCentresWrappedLabel
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -89,11 +89,11 @@ class AuthWelcomeTest {
 
   @Test
   @Config(qualifiers = "en-w320dp-h917dp-mdpi", fontScale = 2f)
-  fun onANarrowPhoneWithALargeFontTheGoogleButtonFitsItsWrappedLabel() {
+  fun onANarrowPhoneWithALargeFontTheGoogleButtonFitsAndCentresItsWrappedLabel() {
     launch()
     click(C.Tag.AUTH_WELCOME_SIGN_IN)
 
-    compose.assertMainButtonFitsWrappedLabel(C.Tag.AUTH_GOOGLE, "Continue with Google")
+    compose.assertMainButtonFitsAndCentresWrappedLabel(C.Tag.AUTH_GOOGLE, "Continue with Google")
   }
 
   @Test

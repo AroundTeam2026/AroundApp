@@ -9,18 +9,24 @@ import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 
 /**
  * Checks that the main button tagged [tag], whose [label] needs more than one line here (a narrow
  * screen with a large font), grew past [AroundButtonHeight] to fit it, instead of keeping a fixed
- * height and cutting the label off.
+ * height and cutting the label off, and centres each of its lines.
  */
-fun ComposeTestRule.assertMainButtonFitsWrappedLabel(tag: String, label: String) {
+fun ComposeTestRule.assertMainButtonFitsAndCentresWrappedLabel(tag: String, label: String) {
   val layout = labelLayout(tag, label)
   assertTrue("\"$label\" should wrap on this screen", layout.lineCount > 1)
   assertFalse("\"$label\" is cut off", layout.hasVisualOverflow)
+  for (line in 0 until layout.lineCount) {
+    val left = layout.getLineLeft(line)
+    val right = layout.size.width - layout.getLineRight(line)
+    assertEquals("line ${line + 1} of \"$label\" isn't centred", left, right, 1f)
+  }
   val height = onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.height
   assertTrue(
       "$tag should be taller than AroundButtonHeight",

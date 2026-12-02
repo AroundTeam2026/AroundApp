@@ -32,7 +32,7 @@ import com.github.aroundteam2026.aroundapp.model.venue.VenueRepository
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.SaveState
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
-import com.github.aroundteam2026.aroundapp.ui.theme.assertMainButtonFitsWrappedLabel
+import com.github.aroundteam2026.aroundapp.ui.theme.assertMainButtonFitsAndCentresWrappedLabel
 import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
@@ -86,10 +86,10 @@ class CreateQuestBarTest {
   // "Create quest" needs a second line only on a very narrow screen; native graphics measure it
   @Config(qualifiers = "en-w240dp-h917dp-mdpi", fontScale = 2f)
   @GraphicsMode(GraphicsMode.Mode.NATIVE)
-  fun onAVeryNarrowScreenWithALargeFontTheButtonFitsItsWrappedLabel() {
+  fun onAVeryNarrowScreenWithALargeFontTheButtonFitsAndCentresItsWrappedLabel() {
     show()
 
-    compose.assertMainButtonFitsWrappedLabel(C.Tag.CREATE_QUEST_SUBMIT, "Create quest")
+    compose.assertMainButtonFitsAndCentresWrappedLabel(C.Tag.CREATE_QUEST_SUBMIT, "Create quest")
   }
 
   @Test
