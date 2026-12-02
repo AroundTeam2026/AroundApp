@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
+<resources>
+    <!-- "My chats" (#736): the explorer's open chats, as in the FF.1 frames (#720) -->
+    <string name="my_chats_title">My chats</string>
+    <!-- On a row, right of the name: %1$d is a whole number of hours -->
+    <string name="my_chats_hours_left">%1$d h left</string>
+    <!-- The same in the chat's last hour: %1$d is a whole number of minutes, at least 1 -->
+    <string name="my_chats_minutes_left">%1$d min left</string>
+    <!-- Under the list: %1$d is how many hours a chat stays open -->
+    <string name="my_chats_footer">Newest first. A chat closes %1$d h after it started.</string>
+    <string name="my_chats_empty_title">No open chats</string>
+    <!-- %1$d is how many hours a chat stays open -->
+    <string name="my_chats_empty_body">Find explorers on the map, then start a chat from their profile. A chat stays open for %1$d h.</string>
+    <string name="my_chats_find_explorers">Find explorers</string>
+    <string name="my_chats_load_failed">Your chats couldn\'t be loaded.</string>
+    <!-- What tapping a row does, read by screen readers; %1$s is the other explorer's name -->
+    <string name="my_chats_open_chat">Open the chat with %1$s</string>
+</resources>
