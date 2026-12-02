@@ -5,6 +5,8 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
@@ -18,16 +20,17 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.common.Location
-import com.github.aroundteam2026.aroundapp.model.user.FakeUserPictureRepository
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.GraphicsMode
 
 /** Tests the explorers' list in the nearby sheet: its header, its cards and what replaces them. */
 @RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ExplorersPagerTest {
   @get:Rule val compose = createComposeRule()
 
@@ -39,6 +42,7 @@ class ExplorersPagerTest {
       explorers: List<NearbyExplorer>,
       status: ExplorersStatus = ExplorersStatus.LOADED,
       filters: NearbyFilters = NearbyFilters(),
+      pictures: Map<String, ImageBitmap> = emptyMap(),
   ) {
     compose.setContent {
       AroundAppTheme {
@@ -47,7 +51,7 @@ class ExplorersPagerTest {
             explorers,
             filters,
             onFiltersChange = { filtersGiven += it },
-            FakeUserPictureRepository(),
+            pictures,
             onOpen = { opened += it.uid },
             onClose = { closings++ },
         )
@@ -65,6 +69,21 @@ class ExplorersPagerTest {
     cards[0].assertTextContains("Lena M.")
     cards[1].assertTextContains("Tom K.")
     cards[2].assertTextContains("Aïcha J.")
+  }
+
+  @Test
+  fun aCardShowsThePictureItIsGivenAndOthersShowInitials() {
+    val lenaPicture = "gs://bucket/lena"
+    show(
+        listOf(LENA.copy(pictureUrl = lenaPicture), TOM),
+        pictures = mapOf(lenaPicture to ImageBitmap(8, 8)),
+    )
+
+    compose
+        .onAllNodesWithTag(C.Tag.EXPLORER_CARD_PICTURE, useUnmergedTree = true)
+        .assertCountEquals(1)
+    compose.onNodeWithText("LM", useUnmergedTree = true).assertDoesNotExist()
+    compose.onNodeWithText("TK", useUnmergedTree = true).assertIsDisplayed()
   }
 
   @Test
@@ -146,7 +165,7 @@ class ExplorersPagerTest {
             emptyList(),
             NearbyFilters(),
             onFiltersChange = {},
-            FakeUserPictureRepository(),
+            emptyMap(),
             onOpen = {},
             onClose = {},
         )

@@ -47,8 +47,9 @@ import com.google.maps.android.compose.rememberUpdatedMarkerState
 
 /**
  * Marks each of [explorers] on the map with a pin showing their picture, or their initials until it
- * arrives or when they have none. The pictures are downloaded from [pictures], each once.
- * [onMarkerClick] is called with the explorer whose pin is tapped.
+ * arrives or when they have none. [pictures] are the explorers' pictures by url, as
+ * [rememberExplorerPictures] loads them. [onMarkerClick] is called with the explorer whose pin is
+ * tapped.
  *
  * Like [QuestMarkers], each pin is drawn as an image, redrawn only when what it shows changes.
  */
@@ -56,13 +57,12 @@ import com.google.maps.android.compose.rememberUpdatedMarkerState
 @GoogleMapComposable
 fun ExplorerMarkers(
     explorers: List<NearbyExplorer>,
-    pictures: UserPictureRepository,
+    pictures: Map<String, ImageBitmap>,
     onMarkerClick: (NearbyExplorer) -> Unit,
 ) {
-  val loaded = rememberExplorerPictures(explorers, pictures)
   explorers.forEachIndexed { index, explorer ->
     key(explorer.uid) {
-      val picture = pictureOf(explorer, loaded)
+      val picture = pictureOf(explorer, pictures)
       MarkerComposable(
           // What the image shows: the name for the initials, and the picture once it is here
           explorer.name to picture,

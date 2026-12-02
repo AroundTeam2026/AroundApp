@@ -92,6 +92,17 @@ fun MapScreen(
   val explorersMode = explorers != null && mode == MapMode.EXPLORERS
   val explorersState = explorers?.viewModel?.uiState?.collectAsState()?.value
   val aroundExplorers = explorersState?.explorers.orEmpty()
+  // One loader for the pins and the list, so each picture is downloaded once. Nothing is loaded in
+  // Quests mode, and what was loaded stays when switching back.
+  val explorerPictures =
+      explorers
+          ?.let {
+            rememberExplorerPictures(
+                if (explorersMode) aroundExplorers else emptyList(),
+                it.pictures,
+            )
+          }
+          .orEmpty()
   // The quests keep their state while hidden, so Back must not close them unseen
   BackHandler(enabled = state.showsNearby && !explorersMode, onBack = viewModel::onNearbyClose)
   BackHandler(enabled = explorersMode && explorersListOpen) { explorersListOpen = false }
@@ -180,7 +191,7 @@ fun MapScreen(
       if (explorers != null && explorersMode) {
         ExplorerMarkers(
             aroundExplorers,
-            explorers.pictures,
+            explorerPictures,
             onMarkerClick = { pickedExplorer = it.uid },
         )
       } else {
@@ -206,6 +217,7 @@ fun MapScreen(
           onDistanceChange = { explorersDistance = it },
           onPick = { pickedExplorer = it.uid },
           pulledUpTop = maxOf(PULLED_UP_TOP, with(density) { bannersHeight.toDp() }),
+          explorerPictures = explorerPictures,
       )
     } else if (state.showsNearby) {
       NearbyQuestOverlay(
@@ -222,7 +234,7 @@ fun MapScreen(
           onAccept = { acceptViewModel?.accept(it) },
       )
     } else {
-      NearbyQuestsButton(
+      NearbyButton(
           viewModel::onNearbyOpen,
           Modifier.align(Alignment.BottomEnd).padding(AroundSpacing.Large),
       )

@@ -16,6 +16,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -23,7 +24,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.github.aroundteam2026.aroundapp.R
-import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
@@ -42,7 +42,7 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
  * @param explorers The explorers to list, already ordered and within [filters]'s distance.
  * @param filters The filters [explorers] already passed.
  * @param onFiltersChange Called with the filters the user picks.
- * @param pictures Where the explorers' pictures are downloaded from.
+ * @param pictures The explorers' pictures by url, as [rememberExplorerPictures] loads them.
  * @param onOpen Called with a card's explorer when the user taps the card.
  * @param onClose Called when the user taps the close button.
  * @param listExtraHeight How much taller than [LIST_MAX_HEIGHT] the list may grow, e.g. while the
@@ -54,7 +54,7 @@ internal fun ExplorersPager(
     explorers: List<NearbyExplorer>,
     filters: NearbyFilters,
     onFiltersChange: (NearbyFilters) -> Unit,
-    pictures: UserPictureRepository,
+    pictures: Map<String, ImageBitmap>,
     onOpen: (NearbyExplorer) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
@@ -62,7 +62,6 @@ internal fun ExplorersPager(
 ) {
   // Saved, so the filters stay open over rotation; they close with the pager
   var filtersOpen by rememberSaveable { mutableStateOf(false) }
-  val loaded = rememberExplorerPictures(explorers, pictures)
   val listed = status == ExplorersStatus.LOADED && explorers.isNotEmpty()
   val counter =
       when {
@@ -98,7 +97,7 @@ internal fun ExplorersPager(
           ) {
             // Keyed by explorer, so the cards in view keep their place when others come and go
             items(explorers, key = { it.uid }) { explorer ->
-              ExplorerCard(explorer, pictureOf(explorer, loaded), onClick = { onOpen(explorer) })
+              ExplorerCard(explorer, pictureOf(explorer, pictures), onClick = { onOpen(explorer) })
             }
           }
       status == ExplorersStatus.LOADED -> EmptyState(filters.isActive)

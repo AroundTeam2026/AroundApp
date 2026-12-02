@@ -4,6 +4,7 @@ package com.github.aroundteam2026.aroundapp.ui.map
 import android.Manifest.permission.ACCESS_COARSE_LOCATION
 import android.Manifest.permission.ACCESS_FINE_LOCATION
 import android.app.Application
+import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.compose.runtime.Composable
@@ -29,6 +30,7 @@ import com.github.aroundteam2026.aroundapp.model.user.FakeUserPictureRepository
 import com.github.aroundteam2026.aroundapp.model.user.FakeUserRepository
 import com.github.aroundteam2026.aroundapp.model.user.Role
 import com.github.aroundteam2026.aroundapp.model.user.User
+import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
 import com.github.aroundteam2026.aroundapp.model.venue.FakeVenueRepository
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
@@ -64,7 +66,8 @@ class MapScreenExplorersTest {
           userRepository = users,
           connectivityRepository = FakeConnectivityRepository(),
       )
-  private val explorers =
+  private val pictureRepository = FakeUserPictureRepository { byteArrayOf(1, 2, 3) }
+  private var explorers =
       MapExplorers(explorersViewModel, FakeUserPictureRepository(), onStartChat = {})
 
   /** The map, with the location permission granted, with or without the explorers' switch. */
@@ -244,12 +247,19 @@ class MapScreenExplorersTest {
     node(C.Tag.EXPLORERS_SHEET_EMPTY).assertIsDisplayed()
   }
 
-  @Test
-  fun tappingACardOpensThatExplorersProfileSheet() {
+  /** Lena, an explorer, shows herself near the user, with the picture at [pictureUrl] if given. */
+  private fun showLena(pictureUrl: String? = null) {
     runBlocking {
-      users.createUser(User("lena", "Lena M.", Role.EXPLORER, createdAt = 0L))
+      users.createUser(
+          User("lena", "Lena M.", Role.EXPLORER, createdAt = 0L, pictureUrl = pictureUrl)
+      )
       presences.show("lena", Location(46.5225, 6.6330), System.currentTimeMillis() + HOUR_MILLIS)
     }
+  }
+
+  @Test
+  fun tappingACardOpensThatExplorersProfileSheet() {
+    showLena()
     show()
     openExplorersList()
     composeTestRule.waitUntil(WAIT_MILLIS) {
@@ -260,6 +270,75 @@ class MapScreenExplorersTest {
 
     composeTestRule.waitForIdle()
     node(C.Tag.EXPLORER_PROFILE_SHEET).assertIsDisplayed()
+  }
+
+  // The pins and the list share one loader: a picture is downloaded once, however often the list
+  // is opened, since the pager used to make its own each time it opened
+  @Test
+  fun anExplorersPictureIsDownloadedOnceHoweverOftenTheListIsOpened() {
+    val downloads = seedAnExplorerWithAPicture()
+    show()
+
+    repeat(2) {
+      openExplorersList()
+      composeTestRule.waitUntil(WAIT_MILLIS) {
+        composeTestRule
+            .onAllNodes(hasTestTag(C.Tag.EXPLORER_CARD))
+            .fetchSemanticsNodes()
+            .isNotEmpty()
+      }
+      composeTestRule.runOnUiThread {
+        composeTestRule.activity.onBackPressedDispatcher.onBackPressed()
+      }
+      composeTestRule.waitForIdle()
+    }
+
+    assertEquals(listOf(PICTURE), downloads)
+  }
+
+  @Test
+  fun inQuestsModeNoExplorersPictureIsDownloaded() {
+    val downloads = seedAnExplorerWithAPicture()
+
+    show()
+    composeTestRule.waitForIdle()
+
+    assertEquals(emptyList<String>(), downloads)
+  }
+
+  /** Lena shows herself with a picture that can't be downloaded; the locations asked for. */
+  private fun seedAnExplorerWithAPicture(): List<String> {
+    val downloads = mutableListOf<String>()
+    val counting =
+        object : UserPictureRepository by FakeUserPictureRepository() {
+          override suspend fun download(location: String): Result<ByteArray> {
+            downloads += location
+            return Result.failure(IllegalStateException("offline"))
+          }
+        }
+    explorers = MapExplorers(explorersViewModel, counting, onStartChat = {})
+    showLena(PICTURE)
+    return downloads
+  }
+
+  // What the screen loaded for the pins is what the list's cards show, from the moment it opens
+  @Test
+  fun theListShowsThePicturesTheScreenLoaded() {
+    val uploaded = runBlocking {
+      pictureRepository.upload("lena", Uri.parse("content://p")).getOrThrow()
+    }
+    explorers = MapExplorers(explorersViewModel, pictureRepository, onStartChat = {})
+    showLena(uploaded)
+    show()
+
+    openExplorersList()
+
+    composeTestRule.waitUntil(WAIT_MILLIS) {
+      composeTestRule
+          .onAllNodes(hasTestTag(C.Tag.EXPLORER_CARD_PICTURE), useUnmergedTree = true)
+          .fetchSemanticsNodes()
+          .isNotEmpty()
+    }
   }
 
   @Test
@@ -294,6 +373,7 @@ class MapScreenExplorersTest {
 
   private companion object {
     const val HOUR_MILLIS = 60 * 60 * 1000L
+    const val PICTURE = "gs://bucket/user-pictures/lena/1"
     const val WAIT_MILLIS = 5_000L
   }
 }

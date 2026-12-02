@@ -112,7 +112,7 @@ private val CLOSING_FLING = 1_000.dp
  * @param tag The pill's test tag.
  */
 @Composable
-fun NearbyQuestsButton(
+fun NearbyButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     @StringRes text: Int = R.string.map_nearby_title,

@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -62,6 +63,7 @@ internal fun ExplorersOverlay(
     onDistanceChange: (DistanceFilter) -> Unit = {},
     onPick: (NearbyExplorer) -> Unit = {},
     pulledUpTop: Dp = PULLED_UP_TOP,
+    explorerPictures: Map<String, ImageBitmap> = emptyMap(),
 ) {
   Box(modifier.fillMaxSize()) {
     if (listOpen) {
@@ -71,7 +73,7 @@ internal fun ExplorersOverlay(
             state.explorers.within(distance),
             NearbyFilters(distance = distance),
             onFiltersChange = { onDistanceChange(it.distance) },
-            pictures,
+            explorerPictures,
             onOpen = onPick,
             onClose = { onListOpenChange(false) },
             listExtraHeight = listExtraHeight,
@@ -97,7 +99,7 @@ internal fun ExplorersOverlay(
             )
           }
         }
-        NearbyQuestsButton(
+        NearbyButton(
             onClick = { onListOpenChange(true) },
             modifier = Modifier.align(Alignment.End),
             text = R.string.explorers_pill,
