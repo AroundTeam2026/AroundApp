@@ -66,9 +66,9 @@ fun ComposeTestRule.seeTheQuestsCard(
   val inItsCard = hasAnyAncestor(hasTestTag("${C.Tag.OVERVIEW_ROW}_$reservationId"))
   waitFor(hasTestTag(C.Tag.OVERVIEW_ROW_TITLE) and hasText(questTitle) and inItsCard)
   val text = InstrumentationRegistry.getInstrumentation().targetContext.getString(status)
-  // The card shows its status in capitals
+  // The card shows its status in capitals, and a completed one its day after it (#739)
   val itsStatus =
-      hasText(text, ignoreCase = true) and
+      hasText(text, substring = true, ignoreCase = true) and
           hasAnyAncestor(hasTestTag(C.Tag.OVERVIEW_ROW_STATUS)) and
           inItsCard
   waitFor(itsStatus)
