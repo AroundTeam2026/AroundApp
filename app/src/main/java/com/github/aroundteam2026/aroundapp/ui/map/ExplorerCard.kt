@@ -1,27 +1,20 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.map
 
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -31,8 +24,6 @@ import androidx.compose.ui.unit.dp
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.quest.create.walkingMinutes
-import com.github.aroundteam2026.aroundapp.ui.quest.initialsOf
-import com.github.aroundteam2026.aroundapp.ui.theme.AroundColors
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 import java.time.ZoneId
@@ -62,29 +53,17 @@ internal fun ExplorerCard(
               role = Role.Button,
               onClick = onClick,
           )
-          .padding(vertical = AroundSpacing.Medium),
+          .padding(vertical = AroundSpacing.CompactGap),
       horizontalArrangement = Arrangement.spacedBy(AroundSpacing.InsetPadding),
       verticalAlignment = Alignment.CenterVertically,
   ) {
-    Box(
-        Modifier.size(AVATAR_SIZE).clip(CircleShape).background(explorerPinColor(explorer.uid)),
-        contentAlignment = Alignment.Center,
-    ) {
-      if (picture != null) {
-        Image(
-            picture,
-            null,
-            Modifier.fillMaxSize().testTag(C.Tag.EXPLORER_CARD_PICTURE),
-            contentScale = ContentScale.Crop,
-        )
-      } else {
-        Text(
-            initialsOf(explorer.name),
-            color = AroundColors.Paper,
-            style = AroundTextStyles.AvatarLarge,
-        )
-      }
-    }
+    ExplorerAvatar(
+        explorer,
+        picture,
+        AroundTextStyles.AvatarLarge,
+        C.Tag.EXPLORER_CARD_PICTURE,
+        Modifier.size(NEARBY_AVATAR_SIZE),
+    )
     Column(
         Modifier.weight(1f),
         verticalArrangement = Arrangement.spacedBy(AroundSpacing.SegmentGap),
@@ -123,5 +102,4 @@ internal fun ExplorerCard(
   }
 }
 
-private val AVATAR_SIZE = 60.dp
 private val CHEVRON_SIZE = 20.dp

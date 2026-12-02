@@ -3,6 +3,7 @@ package com.github.aroundteam2026.aroundapp.ui.map
 
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasText
@@ -10,6 +11,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.aroundteam2026.aroundapp.model.common.Location
 import com.github.aroundteam2026.aroundapp.resources.C
@@ -83,6 +85,13 @@ class ExplorerCardTest {
     compose.onNodeWithTag(C.Tag.EXPLORER_CARD).performClick()
 
     assertEquals(1, taps)
+  }
+
+  @Test
+  fun theCardIsAsTallAsInFigma() {
+    show()
+
+    compose.onNodeWithTag(C.Tag.EXPLORER_CARD).assertHeightIsEqualTo(80.dp)
   }
 
   @Test

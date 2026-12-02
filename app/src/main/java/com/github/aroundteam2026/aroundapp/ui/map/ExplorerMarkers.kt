@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.github.aroundteam2026.aroundapp.R
@@ -98,24 +99,47 @@ fun ExplorerPin(explorer: NearbyExplorer, picture: ImageBitmap?, modifier: Modif
             .size(POINTER_WIDTH, POINTER_HEIGHT)
             .background(ring, PointerShape)
     )
-    Box(
-        Modifier.size(PIN_DIAMETER)
-            .shadow(PIN_SHADOW, CircleShape)
-            .clip(CircleShape)
-            .background(explorerPinColor(explorer.uid))
-            .border(RING_WIDTH, ring, CircleShape),
-        contentAlignment = Alignment.Center,
-    ) {
-      if (picture != null) {
-        Image(
-            picture,
-            null,
-            Modifier.fillMaxSize().testTag(C.Tag.EXPLORER_PIN_PICTURE),
-            contentScale = ContentScale.Crop,
-        )
-      } else {
-        Text(initialsOf(explorer.name), color = AroundColors.Paper, style = AroundTextStyles.Button)
-      }
+    ExplorerAvatar(
+        explorer,
+        picture,
+        AroundTextStyles.Button,
+        C.Tag.EXPLORER_PIN_PICTURE,
+        Modifier.size(PIN_DIAMETER).shadow(PIN_SHADOW, CircleShape),
+    )
+    // The ring is drawn over the avatar's edge
+    Box(Modifier.size(PIN_DIAMETER).border(RING_WIDTH, ring, CircleShape))
+  }
+}
+
+/**
+ * An explorer's round avatar: their [picture], cropped to fill it, or their initials in
+ * [initialsStyle] on the colour of their own ([explorerPinColor]) while it loads or if they have
+ * none. The pin on the map and the card in the list both draw it, so they match.
+ *
+ * @param pictureTag The test tag of the picture, when it is shown.
+ * @param modifier Gives the avatar its size, and whatever the pin adds around it.
+ */
+@Composable
+internal fun ExplorerAvatar(
+    explorer: NearbyExplorer,
+    picture: ImageBitmap?,
+    initialsStyle: TextStyle,
+    pictureTag: String,
+    modifier: Modifier = Modifier,
+) {
+  Box(
+      modifier.clip(CircleShape).background(explorerPinColor(explorer.uid)),
+      contentAlignment = Alignment.Center,
+  ) {
+    if (picture != null) {
+      Image(
+          picture,
+          null,
+          Modifier.fillMaxSize().testTag(pictureTag),
+          contentScale = ContentScale.Crop,
+      )
+    } else {
+      Text(initialsOf(explorer.name), color = AroundColors.Paper, style = initialsStyle)
     }
   }
 }

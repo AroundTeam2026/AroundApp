@@ -131,20 +131,8 @@ fun NearbyQuestsButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 /**
- * The nearby quests over the map: the pager on a rounded sheet, under a grabber. At rest it isn't
- * modal, so the map stays usable around it.
- *
- * Dragged up, from the grabber, the header or the list, the sheet grows until it spans the width,
- * sits on the bottom edge and stops [pulledUpTop] under the top; only then does the list scroll.
- * The map behind it dims as it grows, and a tap there takes it back to rest. Let go partway, it
- * settles where a fling heads to, or else at rest or pulled up, whichever is nearer. Pulled up,
- * Back takes it back to rest too, and it never grows past its stop, even if its content does.
- * TalkBack pulls it up and back with the grabber's expand and collapse actions. How far it is
- * pulled up survives recreation.
- *
- * Dragged down, the list scrolls back to its top first, then the sheet shrinks back to rest. From
- * rest, the explorer closes it by dragging it down past a third of its height or flinging it down;
- * a shorter drag springs it back. The pager's close button closes it too.
+ * The nearby quests over the map: [NearbyQuestPager] on a [NearbySheet], which describes how the
+ * sheet is pulled up, dimmed, closed and read out. The pager's close button closes it too.
  *
  * @param quests The quests to list, already ordered.
  * @param locationOn Whether the explorer's location is on, so [quests] are closest first.
@@ -153,13 +141,10 @@ fun NearbyQuestsButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
  * @param onClose Called when the explorer closes the overlay.
  * @param filters The filters [quests] already passed.
  * @param onFiltersChange Called with the filters the explorer picks in the pager.
- * @param pulledUpTop How far under the top the pulled-up sheet stops: [PULLED_UP_TOP] in Figma, or
- *   lower, so whatever the map shows above it, such as its banners, stays visible. If it changes
- *   while the sheet is pulled up, the sheet follows it.
+ * @param pulledUpTop How far under the top the pulled-up sheet stops, as for [NearbySheet].
  * @param acceptState Where accepting each quest stands; "Accept quest" shows only when given.
  * @param onAccept Called with a card's quest when the explorer taps its "Accept quest".
- * @param modifier Places the overlay over the map's whole area; at rest the sheet keeps its own
- *   margin inside it, along the bottom edge.
+ * @param modifier Places the overlay over the map's whole area.
  */
 @Composable
 fun NearbyQuestOverlay(
@@ -192,13 +177,29 @@ fun NearbyQuestOverlay(
 }
 
 /**
- * The sheet the nearby quests and the nearby explorers share, with all the behaviour
- * [NearbyQuestOverlay] describes: the grabber, the pulling up, the dim, closing. What it holds is
- * [content], which is given how much taller than at rest its list may grow, as the sheet is pulled
- * up.
+ * The sheet the nearby quests and the nearby explorers share: a rounded sheet over the map, under a
+ * grabber. At rest it isn't modal, so the map stays usable around it.
+ *
+ * Dragged up, from the grabber, the header or the list, the sheet grows until it spans the width,
+ * sits on the bottom edge and stops [pulledUpTop] under the top; only then does the list scroll.
+ * The map behind it dims as it grows, and a tap there takes it back to rest. Let go partway, it
+ * settles where a fling heads to, or else at rest or pulled up, whichever is nearer. Pulled up,
+ * Back takes it back to rest too, and it never grows past its stop, even if its content does.
+ * TalkBack pulls it up and back with the grabber's expand and collapse actions. How far it is
+ * pulled up survives recreation.
+ *
+ * Dragged down, the list scrolls back to its top first, then the sheet shrinks back to rest. From
+ * rest, the explorer closes it by dragging it down past a third of its height or flinging it down;
+ * a shorter drag springs it back.
  *
  * @param onClose Called when the sheet is closed by dragging or flinging it down.
- * @param pulledUpTop How far under the top the pulled-up sheet stops.
+ * @param pulledUpTop How far under the top the pulled-up sheet stops: [PULLED_UP_TOP] in Figma, or
+ *   lower, so whatever the map shows above it, such as its banners, stays visible. If it changes
+ *   while the sheet is pulled up, the sheet follows it.
+ * @param modifier Places the sheet over the map's whole area; at rest it keeps its own margin
+ *   inside it, along the bottom edge.
+ * @param content What the sheet holds. It is given how much taller than at rest its list may grow
+ *   as the sheet is pulled up, so the list can take the whole travel.
  */
 @Composable
 internal fun NearbySheet(
