@@ -87,7 +87,9 @@ class MainActivity : ComponentActivity() {
                     AroundApp(
                         explorerUid = uid,
                         onSignOut = signOut,
-                        profileScreen = { ProfileScreen(signOut, setup, pictures) },
+                        profileScreen = { openHistory ->
+                          ProfileScreen(signOut, setup, pictures, openHistory)
+                        },
                     )
                   }
                 }

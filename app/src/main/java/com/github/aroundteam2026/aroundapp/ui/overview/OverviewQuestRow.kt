@@ -129,7 +129,7 @@ fun OverviewQuestRow(
         horizontalArrangement = Arrangement.spacedBy(AroundSpacing.Small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-      Status(row.status, row.proofSender, Modifier.weight(1f))
+      Status(row.status, row.proofSender, Modifier.weight(1f), completedOn(row, clock))
       Slot(row.slotStart, clock)
     }
     Row(
@@ -264,10 +264,15 @@ private fun ProofPill(
  * and "Waiting for the venue", or a check on the tertiary colour and "Approved"; then, for the
  * proof, an accent dot and "Waiting to upload" while a photo taken offline is queued, or "Proof
  * sent", or "Proof sent by Lea" when [sender] Lea sent the party's proof, a check and "Completed",
- * or a red dot and "Proof rejected".
+ * followed by the day [completedOn] if known, or a red dot and "Proof rejected".
  */
 @Composable
-private fun Status(status: OverviewRowStatus, sender: ProofSender?, modifier: Modifier) {
+private fun Status(
+    status: OverviewRowStatus,
+    sender: ProofSender?,
+    modifier: Modifier,
+    completedOn: String?,
+) {
   val colors = MaterialTheme.colorScheme
   Row(
       modifier.testTag(C.Tag.OVERVIEW_ROW_STATUS),
@@ -301,7 +306,10 @@ private fun Status(status: OverviewRowStatus, sender: ProofSender?, modifier: Mo
           }
           OverviewRowStatus.COMPLETED -> {
             Check()
-            stringResource(R.string.overview_status_completed) to colors.onSurface
+            val completed =
+                completedOn?.let { stringResource(R.string.overview_status_completed_on, it) }
+                    ?: stringResource(R.string.overview_status_completed)
+            completed to colors.onSurface
           }
           OverviewRowStatus.PROOF_REJECTED -> {
             Dot(colors.error)
@@ -384,6 +392,15 @@ private fun Slot(slotStart: Long, clock: Clock) {
   }
 }
 
+/** The day [row] was completed, e.g. "Jan 15, 2027", in [clock]'s zone; null unless known. */
+@Composable
+private fun completedOn(row: OverviewRow, clock: Clock): String? {
+  val locale = currentLocale()
+  return row.completedAt?.let {
+    slotFormat(COMPLETED_SKELETON, locale, clock.zone).format(Date(it))
+  }
+}
+
 /** The [SlotFormats] for the phone's locale and clock setting, in [zone], kept while they hold. */
 @Composable
 internal fun rememberSlotFormats(zone: ZoneId): SlotFormats {
@@ -439,6 +456,8 @@ private fun OneLine(text: String, tag: String, style: TextStyle, color: Color) {
 
 /** The weekday, day and month, in the order of the device's language. */
 private const val DAY_SKELETON = "EEEdMMM"
+/** The day a quest was completed, with its year, as the history goes back further (#739). */
+internal const val COMPLETED_SKELETON = "yMMMd"
 /** Hours and minutes on the 24-hour clock, or the 12-hour one with AM/PM, as the phone is set. */
 private const val HOURS_24 = "Hm"
 private const val HOURS_12 = "hm"

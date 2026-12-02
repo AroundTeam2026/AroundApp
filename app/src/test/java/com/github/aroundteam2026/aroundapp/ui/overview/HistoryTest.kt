@@ -1,0 +1,199 @@
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+package com.github.aroundteam2026.aroundapp.ui.overview
+
+import androidx.activity.ComponentActivity
+import androidx.annotation.StringRes
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.rememberNavController
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.aroundteam2026.aroundapp.R
+import com.github.aroundteam2026.aroundapp.model.connectivity.FakeConnectivityRepository
+import com.github.aroundteam2026.aroundapp.model.testUsers
+import com.github.aroundteam2026.aroundapp.model.user.FakeUserPictureRepository
+import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.navigation.AroundApp
+import com.github.aroundteam2026.aroundapp.ui.navigation.Routes
+import com.github.aroundteam2026.aroundapp.ui.navigation.Tab
+import com.github.aroundteam2026.aroundapp.ui.navigation.pressBack
+import com.github.aroundteam2026.aroundapp.ui.profile.ProfileScreen
+import com.github.aroundteam2026.aroundapp.ui.profile.ProfileSetupDestination
+import com.github.aroundteam2026.aroundapp.ui.profile.ProfileSetupViewModel
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
+import java.util.Date
+import java.util.Locale
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * Tests the quest history (#739): which rows it shows, and that the explorer's Profile opens it
+ * inside the whole app and back and system back return to the Profile.
+ */
+@RunWith(AndroidJUnit4::class)
+class HistoryTest {
+  @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+
+  private lateinit var navController: NavHostController
+
+  private fun text(@StringRes id: Int) = compose.activity.getString(id)
+
+  private fun rowOf(id: String) = compose.onNodeWithTag("${C.Tag.OVERVIEW_ROW}_$id")
+
+  /** The explorer's real Profile, which waits for their profile to be read. */
+  private fun profile(): ProfileSetupViewModel =
+      ProfileSetupViewModel(EXPLORER, testUsers(EXPLORER), PICTURES, FakeConnectivityRepository())
+
+  private fun showHistory(state: OverviewUiState, onBack: () -> Unit = {}) {
+    compose.setContent {
+      HistoryContent(state, onBack, { _, _ -> opened++ }, onRetry = {}, clock = CLOCK)
+    }
+  }
+
+  private var opened = 0
+
+  /** Shows the app on the Profile tab, whose history shows [rows]. */
+  private fun launchApp(rows: List<OverviewRow> = emptyList()) {
+    val profile = profile()
+    compose.setContent {
+      navController = rememberNavController()
+      AroundApp(
+          explorerUid = EXPLORER,
+          onSignOut = {},
+          navController = navController,
+          overview = { onOpenQuest, onJoinParty -> OverviewOnFakes(onOpenQuest, onJoinParty) },
+          profileScreen = { ProfileScreen({}, profile, PICTURES, it) },
+          history = { close ->
+            HistoryContent(OverviewUiState(OverviewStatus.LOADED, rows), close, { _, _ -> }, {})
+          },
+      )
+    }
+    compose.onNodeWithTag(Tab.PROFILE.tabTag).performClick()
+    compose.waitUntil(5_000) { profile.destination.value == ProfileSetupDestination.HOME }
+  }
+
+  private fun openHistory() {
+    compose.onNodeWithTag(C.Tag.PROFILE_HISTORY).performClick()
+    compose.waitForIdle()
+  }
+
+  private fun assertBackOnProfile() {
+    compose.onNodeWithTag(C.Tag.PROFILE_SCREEN).assertIsDisplayed()
+    compose.onNodeWithTag(C.Tag.HISTORY_SCREEN).assertDoesNotExist()
+  }
+
+  // Sorted by when the quest was completed, not by its slot
+  @Test
+  fun onlyCompletedQuestsShowTheMostRecentlyCompletedFirst() {
+    val rows =
+        listOf(
+            testOverviewRow(id = "waiting"),
+            completed("old", completedAt = TEST_SLOT).copy(slotStart = TEST_SLOT + 2),
+            testOverviewRow(id = "sent", status = OverviewRowStatus.PROOF_SENT),
+            completed("new", completedAt = TEST_SLOT + 1),
+        )
+
+    assertEquals(listOf("new", "old"), completedRows(rows).map { it.reservationId })
+  }
+
+  @Test
+  fun aCompletedQuestSaysOnWhichDay() {
+    showHistory(OverviewUiState(OverviewStatus.LOADED, listOf(completed("done"))))
+
+    val day = slotFormat(COMPLETED_SKELETON, Locale.getDefault(), UTC).format(Date(TEST_SLOT))
+    val label = compose.activity.getString(R.string.overview_status_completed_on, day)
+    compose.onNodeWithText(label.uppercase(Locale.getDefault())).assertIsDisplayed()
+  }
+
+  @Test
+  fun aFailureSaysTheHistoryCouldntLoad() {
+    showHistory(OverviewUiState(OverviewStatus.FAILED))
+
+    compose.onNodeWithText(text(R.string.history_failed)).assertIsDisplayed()
+  }
+
+  @Test
+  fun aCompletedQuestShowsAsItsCardAndOpensItsDetails() {
+    showHistory(
+        OverviewUiState(
+            OverviewStatus.LOADED,
+            listOf(completed("done"), testOverviewRow(id = "on")),
+        )
+    )
+
+    rowOf("on").assertDoesNotExist()
+    rowOf("done").assertIsDisplayed().performClick()
+    assertEquals(1, opened)
+  }
+
+  // Quests still under way don't count: the history says none is completed yet
+  @Test
+  fun withNoCompletedQuestItSaysSo() {
+    showHistory(OverviewUiState(OverviewStatus.LOADED, listOf(testOverviewRow())))
+
+    compose.onNodeWithText(text(R.string.history_empty_title)).assertIsDisplayed()
+    compose.onNodeWithText(text(R.string.history_empty_body)).assertIsDisplayed()
+  }
+
+  @Test
+  fun theProfileOpensTheHistoryAndKeepsItsTabSelected() {
+    launchApp(listOf(completed(testOverviewRow().reservationId)))
+    openHistory()
+
+    compose.onNodeWithText(text(R.string.history_title)).assertIsDisplayed()
+    rowOf(testOverviewRow().reservationId).assertIsDisplayed()
+    compose.onNodeWithTag(Tab.PROFILE.tabTag).assertIsSelected()
+  }
+
+  @Test
+  fun theBackArrowReturnsToTheProfile() {
+    launchApp()
+    openHistory()
+
+    compose.onNodeWithTag(C.Tag.HISTORY_BACK).performClick()
+    compose.waitForIdle()
+
+    assertBackOnProfile()
+  }
+
+  // A second open, as from a fast double tap, must not stack a second history to go back through
+  @Test
+  fun systemBackReturnsToTheProfileEvenAfterOpeningTwice() {
+    launchApp()
+    openHistory()
+    compose.runOnUiThread { navController.navigateToHistory() }
+    assertEquals(Routes.HISTORY, compose.runOnUiThread { navController.currentDestination?.route })
+
+    compose.pressBack()
+
+    assertBackOnProfile()
+  }
+
+  @Test
+  fun withoutAnActionTheProfileHasNoHistoryRow() {
+    val profile = profile()
+    compose.setContent { ProfileScreen({}, profile, PICTURES) }
+    compose.waitUntil(5_000) { profile.destination.value == ProfileSetupDestination.HOME }
+
+    compose.onNodeWithTag(C.Tag.PROFILE_HISTORY).assertDoesNotExist()
+  }
+
+  /** The quest of [id], whose approved proof was sent at [completedAt]. */
+  private fun completed(id: String, completedAt: Long = TEST_SLOT) =
+      testOverviewRow(id = id, status = OverviewRowStatus.COMPLETED).copy(completedAt = completedAt)
+
+  private companion object {
+    const val EXPLORER = "explorer"
+    val PICTURES = FakeUserPictureRepository()
+    val UTC: ZoneOffset = ZoneOffset.UTC
+    val CLOCK: Clock = Clock.fixed(Instant.ofEpochMilli(TEST_SLOT), UTC)
+  }
+}

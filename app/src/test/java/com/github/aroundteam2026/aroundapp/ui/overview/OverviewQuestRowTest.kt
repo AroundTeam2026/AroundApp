@@ -23,13 +23,11 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.github.aroundteam2026.aroundapp.R
-import com.github.aroundteam2026.aroundapp.model.quest.Reward
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.RESERVATION_ID
-import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.VENUE_ID
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.overview.testOverviewRow as row
 import com.github.aroundteam2026.aroundapp.ui.proof.ProofSender
 import com.github.aroundteam2026.aroundapp.ui.quest.CancelStatus
-import com.github.aroundteam2026.aroundapp.ui.quest.VenueAvatar
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import java.time.Clock
 import java.time.Instant
@@ -399,27 +397,6 @@ class OverviewQuestRowTest {
 
   /** The cancel button is a clickable of its own, so the card's merged node leaves it out. */
   private fun cancelButton() = compose.onNodeWithTag(C.Tag.CANCEL_RESERVATION)
-
-  private fun row(
-      status: OverviewRowStatus = OverviewRowStatus.WAITING,
-      partySize: Int = 1,
-      address: String? = "Rue du Pont 1",
-      reward: Reward? = Reward.FreeItem("Coffee", specifics = null),
-      slotStart: Long = SLOT,
-  ) =
-      OverviewRow(
-          reservationId = RESERVATION_ID,
-          questId = "fox",
-          venueId = VENUE_ID,
-          questTitle = "Find the hidden fox",
-          reward = reward,
-          venueName = "Café Lumen",
-          address = address,
-          avatar = VenueAvatar.Initials("CL"),
-          slotStart = slotStart,
-          partySize = partySize,
-          status = status,
-      )
 
   private companion object {
     /** 15 January 2027, 08:00 UTC. */

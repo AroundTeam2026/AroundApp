@@ -8,6 +8,8 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import android.text.format.DateFormat
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -54,23 +56,26 @@ private val ROW_ICON_SIZE = 20.dp
 
 /**
  * The Profile tab. With a [model] and [pictures], the Explorer's profile: their picture, name and
- * join date, an action that opens the edit form, and sign-out. Without them, a sign-out-only
- * placeholder; the venue's Profile tab is `VenueProfileScreen`.
+ * join date, an action that opens the edit form, one that opens their quest history when
+ * [onOpenHistory] is given, and sign-out. Without them, a sign-out-only placeholder; the venue's
+ * Profile tab is `VenueProfileScreen`.
  *
  * @param onSignOut ends the current session.
  * @param model the Explorer's profile, shared with the setup gate so a save shows here at once.
  * @param pictures loads the saved picture and uploads a new one.
+ * @param onOpenHistory opens the explorer's completed quests (#739); null hides the row.
  */
 @Composable
 fun ProfileScreen(
     onSignOut: () -> Unit,
     model: ProfileSetupViewModel? = null,
     pictures: UserPictureRepository? = null,
+    onOpenHistory: (() -> Unit)? = null,
 ) {
   if (model == null || pictures == null) {
     SignOutOnlyProfile(onSignOut)
   } else {
-    ExplorerProfile(onSignOut, model, pictures)
+    ExplorerProfile(onSignOut, model, pictures, onOpenHistory)
   }
 }
 
@@ -93,6 +98,7 @@ private fun ExplorerProfile(
     onSignOut: () -> Unit,
     model: ProfileSetupViewModel,
     pictures: UserPictureRepository,
+    onOpenHistory: (() -> Unit)?,
 ) {
   val user by model.profile.collectAsStateWithLifecycle()
   val editing by model.editing.collectAsStateWithLifecycle()
@@ -128,23 +134,21 @@ private fun ExplorerProfile(
         }
       }
     }
-    ProfileCard(
-        Modifier.testTag(C.Tag.PROFILE_EDIT_ACTION)
-            .clickable(role = Role.Button, onClick = model::startEditing)
-    ) {
-      Icon(painterResource(R.drawable.ic_profile), null, Modifier.size(ROW_ICON_SIZE))
-      Column(Modifier.weight(1f)) {
-        Text(
-            stringResource(R.string.profile_edit_title),
-            style = MaterialTheme.typography.titleMedium,
-        )
-        Text(
-            stringResource(R.string.profile_edit_subtitle),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-      }
-      Icon(painterResource(R.drawable.ic_chevron_right), null)
+    ActionCard(
+        C.Tag.PROFILE_EDIT_ACTION,
+        R.drawable.ic_profile,
+        R.string.profile_edit_title,
+        R.string.profile_edit_subtitle,
+        model::startEditing,
+    )
+    if (onOpenHistory != null) {
+      ActionCard(
+          C.Tag.PROFILE_HISTORY,
+          R.drawable.ic_quests,
+          R.string.history_title,
+          R.string.profile_history_subtitle,
+          onOpenHistory,
+      )
     }
     NotificationsCard()
     SignOutCard(onSignOut)
@@ -170,24 +174,41 @@ private fun ExplorerProfile(
 @Composable
 internal fun NotificationsCard() {
   val context = LocalContext.current
-  ProfileCard(
-      Modifier.testTag(C.Tag.PROFILE_NOTIFICATIONS).clickable(role = Role.Button) {
-        openNotificationSettings(context)
-      }
+  ActionCard(
+      C.Tag.PROFILE_NOTIFICATIONS,
+      R.drawable.ic_notifications,
+      R.string.profile_notifications_title,
+      R.string.profile_notifications_subtitle,
+      onClick = { openNotificationSettings(context) },
   ) {
-    Icon(painterResource(R.drawable.ic_notifications), null, Modifier.size(ROW_ICON_SIZE))
+    Icon(painterResource(R.drawable.ic_open_in_new), null, Modifier.size(ROW_ICON_SIZE))
+  }
+}
+
+/**
+ * A tappable profile card tagged [tag]: [icon], [title] over [subtitle], then [trailing], a chevron
+ * unless given.
+ */
+@Composable
+private fun ActionCard(
+    tag: String,
+    @DrawableRes icon: Int,
+    @StringRes title: Int,
+    @StringRes subtitle: Int,
+    onClick: () -> Unit,
+    trailing: @Composable () -> Unit = { Icon(painterResource(R.drawable.ic_chevron_right), null) },
+) {
+  ProfileCard(Modifier.testTag(tag).clickable(role = Role.Button, onClick = onClick)) {
+    Icon(painterResource(icon), null, Modifier.size(ROW_ICON_SIZE))
     Column(Modifier.weight(1f)) {
+      Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
       Text(
-          stringResource(R.string.profile_notifications_title),
-          style = MaterialTheme.typography.titleMedium,
-      )
-      Text(
-          stringResource(R.string.profile_notifications_subtitle),
+          stringResource(subtitle),
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
     }
-    Icon(painterResource(R.drawable.ic_open_in_new), null, Modifier.size(ROW_ICON_SIZE))
+    trailing()
   }
 }
 

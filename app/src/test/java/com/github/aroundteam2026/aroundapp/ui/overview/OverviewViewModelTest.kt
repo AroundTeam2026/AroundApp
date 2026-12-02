@@ -553,10 +553,13 @@ class OverviewViewModelTest {
     val proof = sendProof(id)
     runCurrent()
     assertEquals(OverviewRowStatus.PROOF_SENT, state.rows.single().status)
+    // Only an approved proof completes the quest, as of when it was sent (#739)
+    assertNull(state.rows.single().completedAt)
 
     completions.approve(proof).getOrThrow()
     runCurrent()
     assertEquals(OverviewRowStatus.COMPLETED, state.rows.single().status)
+    assertEquals(START, state.rows.single().completedAt)
   }
 
   // One proof stands for the whole party, so another member's counts as the explorer's

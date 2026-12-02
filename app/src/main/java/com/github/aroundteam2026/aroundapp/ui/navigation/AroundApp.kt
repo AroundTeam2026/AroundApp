@@ -27,7 +27,11 @@ import com.github.aroundteam2026.aroundapp.ui.joinparty.joinPartyDestination
 import com.github.aroundteam2026.aroundapp.ui.joinparty.navigateToJoinParty
 import com.github.aroundteam2026.aroundapp.ui.map.MapScreen
 import com.github.aroundteam2026.aroundapp.ui.map.NearbyAcceptViewModel
+import com.github.aroundteam2026.aroundapp.ui.overview.HistoryScreen
 import com.github.aroundteam2026.aroundapp.ui.overview.OverviewScreen
+import com.github.aroundteam2026.aroundapp.ui.overview.OverviewViewModel
+import com.github.aroundteam2026.aroundapp.ui.overview.historyDestination
+import com.github.aroundteam2026.aroundapp.ui.overview.navigateToHistory
 import com.github.aroundteam2026.aroundapp.ui.profile.ProfileScreen
 import com.github.aroundteam2026.aroundapp.ui.venuepage.VenuePage
 import com.github.aroundteam2026.aroundapp.ui.venuepage.navigateToVenuePage
@@ -82,6 +86,9 @@ private val INLINE_BANNER_TABS = setOf(Tab.QUESTS, Tab.MAP)
  * @param completion draws the screen where the explorer completes a reservation's quest, given the
  *   reservation's id, the venue's name and what closes it; tests pass their own so it doesn't read
  *   Firestore.
+ * @param history draws the quest history, given what closes it; tests pass their own so it doesn't
+ *   read Firestore.
+ * @param profileScreen draws the Profile tab, given what opens the quest history.
  * @param connectivityRepository tells the shell when the device is offline; tests pass a fake.
  */
 @Composable
@@ -117,7 +124,14 @@ fun AroundApp(
         { onOpenQuest, onJoinParty ->
           OverviewScreen(explorerUid, onOpenQuest, onJoinParty, navController::navigateToCompletion)
         },
-    profileScreen: @Composable () -> Unit = { ProfileScreen(onSignOut) },
+    history: @Composable (close: () -> Unit) -> Unit = { close ->
+      HistoryScreen(
+          viewModel(factory = OverviewViewModel.factory(explorerUid)),
+          close,
+          navController::openVenue,
+      )
+    },
+    profileScreen: @Composable (onOpenHistory: () -> Unit) -> Unit = { ProfileScreen(onSignOut) },
     screen: @Composable (Tab) -> Unit = {
       TabScreen(it, navController, explorerUid, overview, profileScreen)
     },
@@ -149,6 +163,7 @@ fun AroundApp(
     )
     completionDestination(navController, screen = completion)
     joinPartyDestination(navController, screen = joinParty)
+    historyDestination(navController, screen = history)
   }
 }
 
@@ -182,7 +197,7 @@ internal fun NavHostController.openVenue(
  * @param explorerUid the signed-in explorer, who accepts quests from the map's nearby quests.
  * @param overview draws the Quests tab's overview, given what opens a quest's details and the Join
  *   a party screen.
- * @param profileScreen draws the Profile tab.
+ * @param profileScreen draws the Profile tab, given what opens the quest history.
  */
 @Composable
 private fun TabScreen(
@@ -195,7 +210,7 @@ private fun TabScreen(
             onOpenQuest: (venueId: String, questId: String) -> Unit,
             onJoinParty: () -> Unit,
         ) -> Unit,
-    profileScreen: @Composable () -> Unit,
+    profileScreen: @Composable (onOpenHistory: () -> Unit) -> Unit,
 ) =
     when (tab) {
       Tab.MAP ->
@@ -209,5 +224,5 @@ private fun TabScreen(
           Box(Modifier.fillMaxSize().testTag(tab.screenTag)) {
             overview(navController::openVenue, navController::navigateToJoinParty)
           }
-      Tab.PROFILE -> profileScreen()
+      Tab.PROFILE -> profileScreen(navController::navigateToHistory)
     }
