@@ -40,6 +40,14 @@ data class ExplorerFilters(
   fun nextChange(explorers: List<NearbyExplorer>, now: Long): Long? =
       explorers.mapNotNull(::dropsOutAt).filter { it > now }.minOrNull()
 
+  /**
+   * The first moment [explorer] has less than [FreeForFilter.minMinutes] left, or null for any. The
+   * + 1 keeps exactly that long left passing.
+   */
   private fun dropsOutAt(explorer: NearbyExplorer): Long? =
-      freeFor.minMinutes?.let { explorer.availableUntil - it * 60_000L + 1 }
+      freeFor.minMinutes?.let { explorer.availableUntil - it * MINUTE_MS + 1 }
+
+  private companion object {
+    const val MINUTE_MS = 60_000L
+  }
 }

@@ -32,10 +32,13 @@ class ExplorerFilterPanelTest {
     var current by mutableStateOf(ExplorerFilters())
     compose.setContent {
       AroundAppTheme {
-        ExplorerFilterPanel(current) {
-          given += it
-          current = it
-        }
+        ExplorerFilterPanel(
+            current,
+            onFiltersChange = {
+              given += it
+              current = it
+            },
+        )
       }
     }
   }

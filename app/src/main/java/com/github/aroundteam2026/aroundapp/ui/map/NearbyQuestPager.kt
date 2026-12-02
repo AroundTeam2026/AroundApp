@@ -118,6 +118,7 @@ fun NearbyQuestPager(
         onClose,
         filtersOpen.takeIf { onFiltersChange != null },
         onToggleFilters = { filtersOpen = !filtersOpen },
+        filtersOn = filters.isActive,
     )
     if (filtersOpen && onFiltersChange != null) {
       NearbyFilterPanel(filters, locationOn, onFiltersChange)

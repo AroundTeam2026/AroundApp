@@ -2,6 +2,7 @@
 package com.github.aroundteam2026.aroundapp.ui.map
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import com.github.aroundteam2026.aroundapp.R
 
 /** The nearby explorers' filters, in the quests' [FilterPanel], resettable while one is set. */
@@ -9,8 +10,12 @@ import com.github.aroundteam2026.aroundapp.R
 internal fun ExplorerFilterPanel(
     filters: ExplorerFilters,
     onFiltersChange: (ExplorerFilters) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-  FilterPanel(onReset = { onFiltersChange(ExplorerFilters()) }.takeIf { filters.isActive }) {
+  FilterPanel(
+      modifier,
+      onReset = { onFiltersChange(ExplorerFilters()) }.takeIf { filters.isActive },
+  ) {
     FilterRow(
         R.string.explorers_filter_walk,
         WalkFilter.entries,
