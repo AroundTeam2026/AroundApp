@@ -67,8 +67,11 @@ class HistoryTest {
 
   private var opened = 0
 
-  /** Shows the app on the Profile tab, whose history shows [rows]. */
-  private fun launchApp(rows: List<OverviewRow> = emptyList()) {
+  /**
+   * Shows the app on the Profile tab, whose history shows [rows] and whose back arrow closes it
+   * [closes] times, as a fast double tap would.
+   */
+  private fun launchApp(rows: List<OverviewRow> = emptyList(), closes: Int = 1) {
     val profile = profile()
     compose.setContent {
       navController = rememberNavController()
@@ -79,7 +82,13 @@ class HistoryTest {
           overview = { onOpenQuest, onJoinParty -> OverviewOnFakes(onOpenQuest, onJoinParty) },
           profileScreen = { ProfileScreen({}, profile, PICTURES, it) },
           history = { close ->
-            HistoryContent(OverviewUiState(OverviewStatus.LOADED, rows), close, { _, _ -> }, {})
+            HistoryContent(
+                OverviewUiState(OverviewStatus.LOADED, rows),
+                { repeat(closes) { close() } },
+                { _, _ -> },
+                {},
+                CLOCK,
+            )
           },
       )
     }
@@ -198,6 +207,18 @@ class HistoryTest {
   @Test
   fun theBackArrowReturnsToTheProfile() {
     launchApp()
+    openHistory()
+
+    compose.onNodeWithTag(C.Tag.HISTORY_BACK).performClick()
+    compose.waitForIdle()
+
+    assertBackOnProfile()
+  }
+
+  // The second close of a double tap must not close the Profile below the history too
+  @Test
+  fun theBackArrowClosesOnlyTheHistoryEvenTwice() {
+    launchApp(closes = 2)
     openHistory()
 
     compose.onNodeWithTag(C.Tag.HISTORY_BACK).performClick()

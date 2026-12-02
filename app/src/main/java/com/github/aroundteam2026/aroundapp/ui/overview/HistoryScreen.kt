@@ -50,7 +50,7 @@ fun HistoryScreen(
     onOpenQuest: (venueId: String, questId: String) -> Unit,
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
-  HistoryContent(state, onBack, onOpenQuest, viewModel::retry)
+  HistoryContent(state, onBack, onOpenQuest, viewModel::retry, Clock.systemDefaultZone())
 }
 
 /**
@@ -60,6 +60,7 @@ fun HistoryScreen(
  * @param onBack Returns to the Profile.
  * @param onOpenQuest Opens the details of this quest on its venue's page, when its card is tapped.
  * @param onRetry Called when the explorer taps "Try again" after a failure.
+ * @param clock Tells the day each quest was completed.
  */
 @Composable
 fun HistoryContent(
@@ -67,7 +68,7 @@ fun HistoryContent(
     onBack: () -> Unit,
     onOpenQuest: (venueId: String, questId: String) -> Unit,
     onRetry: () -> Unit,
-    clock: Clock = Clock.systemDefaultZone(),
+    clock: Clock,
 ) {
   Column(
       Modifier.fillMaxSize()
@@ -104,6 +105,10 @@ fun HistoryContent(
         onOpenQuest,
         onRetry,
         clock,
+        // A completed quest can't be cancelled, and its proof was approved, so not sent again
+        onCancel = {},
+        onSendNewProof = { _, _ -> },
+        onRetryProof = {},
         emptyTitle = R.string.history_empty_title,
         emptyBody = R.string.history_empty_body,
         failed = R.string.history_failed,

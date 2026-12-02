@@ -146,7 +146,18 @@ fun OverviewContent(
           )
       )
     }
-    OverviewBody(state, onOpenQuest, onRetry, clock, onCancel, onSendNewProof, onRetryProof)
+    OverviewBody(
+        state,
+        onOpenQuest,
+        onRetry,
+        clock,
+        onCancel,
+        onSendNewProof,
+        onRetryProof,
+        R.string.overview_empty_title,
+        R.string.overview_empty_body,
+        R.string.overview_failed,
+    )
   }
 }
 
@@ -162,12 +173,12 @@ internal fun OverviewBody(
     onOpenQuest: (venueId: String, questId: String) -> Unit,
     onRetry: () -> Unit,
     clock: Clock,
-    onCancel: (reservationId: String) -> Unit = {},
-    onSendNewProof: (reservationId: String, venueName: String) -> Unit = { _, _ -> },
-    onRetryProof: (reservationId: String) -> Unit = {},
-    @StringRes emptyTitle: Int = R.string.overview_empty_title,
-    @StringRes emptyBody: Int = R.string.overview_empty_body,
-    @StringRes failed: Int = R.string.overview_failed,
+    onCancel: (reservationId: String) -> Unit,
+    onSendNewProof: (reservationId: String, venueName: String) -> Unit,
+    onRetryProof: (reservationId: String) -> Unit,
+    @StringRes emptyTitle: Int,
+    @StringRes emptyBody: Int,
+    @StringRes failed: Int,
 ) =
     when (state.status) {
       OverviewStatus.LOADING ->
