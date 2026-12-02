@@ -41,7 +41,7 @@ class MapChats(val openCount: Int, val onOpen: () -> Unit)
  * chats" can still be found.
  */
 @Composable
-internal fun ChatsButton(chats: MapChats, modifier: Modifier = Modifier) {
+internal fun ChatsButton(chats: MapChats) {
   val colors = MaterialTheme.colorScheme
   val label =
       if (chats.openCount > 0) {
@@ -51,7 +51,7 @@ internal fun ChatsButton(chats: MapChats, modifier: Modifier = Modifier) {
       } else {
         stringResource(R.string.my_chats_open)
       }
-  Box(modifier) {
+  Box {
     Surface(
         onClick = chats.onOpen,
         modifier =
