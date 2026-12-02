@@ -59,8 +59,10 @@ export async function sendChatMessage(
   await sendToMembers("notifyChatMessage", recipients, notification);
 }
 
+// `direct_messages`, not `messages`, as the app writes them (#757), so their TTL policy can't reach
+// the party and venue chat's `messages` (#814)
 export const notifyChatMessage = onDocumentCreated(
-  "direct_chats/{chatId}/messages/{messageId}",
+  "direct_chats/{chatId}/direct_messages/{messageId}",
   async (event) => {
     await sendChatMessage(event.params.chatId, event.data?.data());
   },

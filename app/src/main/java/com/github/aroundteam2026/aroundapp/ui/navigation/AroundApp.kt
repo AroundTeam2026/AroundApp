@@ -15,6 +15,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepository
+import com.github.aroundteam2026.aroundapp.model.notification.NotificationRoutes
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.completion.Completion
 import com.github.aroundteam2026.aroundapp.ui.completion.CompletionViewModel
@@ -122,6 +123,11 @@ fun AroundApp(
     },
     connectivityRepository: ConnectivityRepository? = null,
 ) {
+  // A tapped notification about the explorer's reservations and proofs shows the Quests tab. A
+  // chat's is left for the chat to open (#738).
+  ShowOpenedRoute(navController, accepts = { it == NotificationRoutes.QUESTS }) {
+    navController.showTab(Tab.QUESTS, Tab.entries, START_TAB)
+  }
   BottomTabScaffold(
       tabs = Tab.entries,
       startTab = START_TAB,

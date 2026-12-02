@@ -61,6 +61,22 @@ class ProofUploadQueueWorkManager(
           }
           .distinctUntilChanged()
 
+  override suspend fun keptPhotos(): Result<Set<File>> =
+      try {
+        // A failed proof that isn't listed in failed can't be retried, so its copy isn't needed
+        val needed = uploads.first().filter { !it.state.isFinished || failureOf(it) != null }
+        Result.success(
+            needed
+                .flatMap { work -> work.tags.mapNotNull(ProofUploadWorker::photoOf) }
+                .mapNotNull { it.path?.let(::File) }
+                .toSet()
+        )
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Exception) {
+        Result.failure(e)
+      }
+
   override suspend fun enqueue(
       reservationId: String,
       venueId: String,

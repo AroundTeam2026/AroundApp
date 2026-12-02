@@ -1,6 +1,8 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.onboarding
 
+import com.github.aroundteam2026.aroundapp.model.onboarding.ALICE
+import com.github.aroundteam2026.aroundapp.model.onboarding.BOB
 import com.github.aroundteam2026.aroundapp.model.onboarding.FakeOnboardingStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -27,7 +29,7 @@ class OnboardingViewModelTest {
   @After fun tearDown() = Dispatchers.resetMain()
 
   /** A ViewModel as when [uid] reaches home, once it has read whether they saw the pages. */
-  private fun TestScope.launch(uid: String = "alice"): OnboardingViewModel {
+  private fun TestScope.launch(uid: String = ALICE): OnboardingViewModel {
     val model = OnboardingViewModel(store, uid)
     advanceUntilIdle()
     return model
@@ -37,23 +39,23 @@ class OnboardingViewModelTest {
   fun itShowsTheFirstTimeOnly() =
       runTest(dispatcher) {
         val first = launch()
-        assertEquals(Onboarding.SHOWING, first.state.value)
+        assertEquals(OnboardingStatus.SHOWING, first.state.value)
 
         first.finish()
         advanceUntilIdle()
 
-        assertEquals(Onboarding.DONE, first.state.value)
-        assertTrue("alice" in store.seen)
-        assertEquals(Onboarding.DONE, launch().state.value)
+        assertEquals(OnboardingStatus.DONE, first.state.value)
+        assertTrue(ALICE in store.seen)
+        assertEquals(OnboardingStatus.DONE, launch().state.value)
       }
 
   @Test
   fun anotherExplorerOnThePhoneStillSeesIt() =
       runTest(dispatcher) {
-        launch("alice").finish()
+        launch(ALICE).finish()
         advanceUntilIdle()
 
-        assertEquals(Onboarding.SHOWING, launch("bob").state.value)
+        assertEquals(OnboardingStatus.SHOWING, launch(BOB).state.value)
       }
 
   @Test
@@ -65,20 +67,20 @@ class OnboardingViewModelTest {
         model.finish()
         advanceUntilIdle()
 
-        assertEquals(Onboarding.DONE, model.state.value)
-        assertFalse("alice" in store.seen)
-        assertEquals(Onboarding.SHOWING, launch().state.value)
+        assertEquals(OnboardingStatus.DONE, model.state.value)
+        assertFalse(ALICE in store.seen)
+        assertEquals(OnboardingStatus.SHOWING, launch().state.value)
       }
 
   @Test
   fun finishingBeforeTheCheckDoesNothing() =
       runTest(dispatcher) {
-        val model = OnboardingViewModel(store, "alice")
+        val model = OnboardingViewModel(store, ALICE)
 
         model.finish()
         advanceUntilIdle()
 
-        assertEquals(Onboarding.SHOWING, model.state.value)
-        assertFalse("alice" in store.seen)
+        assertEquals(OnboardingStatus.SHOWING, model.state.value)
+        assertFalse(ALICE in store.seen)
       }
 }

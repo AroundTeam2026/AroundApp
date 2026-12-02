@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
+<resources>
+    <!-- The placeholder of the chat's message field -->
+    <string name="chat_message_hint">Message</string>
+    <!-- The send button's description for screen readers -->
+    <string name="chat_send">Send</string>
+    <!-- Replaces the message field once the chat's 24 hours are up -->
+    <string name="chat_closed">This chat has closed</string>
+    <!-- Under the other explorer's name while the chat is open: %1$d is a whole number of hours -->
+    <string name="chat_closes_in_hours">Closes in %1$d h</string>
+    <!-- The same in its last hour: %1$d is a whole number of minutes -->
+    <string name="chat_closes_in_minutes">Closes in %1$d min</string>
+    <!-- Under the other explorer's name once the chat has closed -->
+    <string name="chat_closed_short">Closed</string>
+    <!-- Above the messages. %1$s: the other explorer's name; %2$d: how many hours a chat lasts;
+         %3$s: when it closes, e.g. "tomorrow at 14:20" -->
+    <string name="chat_window">You and %1$s can chat for %2$d h, until %3$s.</string>
+    <!-- The same when the other explorer's name is unknown -->
+    <string name="chat_window_no_name">You can chat for %1$d h, until %2$s.</string>
+    <!-- When a chat closes. %1$s: a time, e.g. "14:20" -->
+    <string name="chat_until_today">today at %1$s</string>
+    <string name="chat_until_tomorrow">tomorrow at %1$s</string>
+    <!-- %1$s: a date, e.g. "Wed, Dec 2"; %2$s: a time -->
+    <string name="chat_until_date">%1$s at %2$s</string>
+    <!-- The day above yesterday's messages -->
+    <string name="chat_yesterday">Yesterday</string>
+    <!-- A chat with no message yet. %1$s: the other explorer's name -->
+    <string name="chat_empty_title">Say hi to %1$s</string>
+    <!-- The same when the other explorer's name is unknown -->
+    <string name="chat_empty_title_no_name">Say hi</string>
+    <!-- %1$s: when the chat closes, e.g. "tomorrow at 14:20" -->
+    <string name="chat_empty_body">You can chat until %1$s. Pick a quest together, then share its party code here.</string>
+    <!-- The button above the message field that opens the map -->
+    <string name="chat_explore_quests">Explore quests</string>
+    <!-- When the chat couldn't be read -->
+    <string name="chat_load_failed">This chat couldn\'t be loaded.</string>
+    <!-- When a message couldn't be sent; its text is back in the field -->
+    <string name="chat_send_failed">Your message couldn\'t be sent. Try sending it again.</string>
+</resources>

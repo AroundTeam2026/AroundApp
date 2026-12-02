@@ -71,6 +71,10 @@ object AroundTextStyles {
   val Caption = body(13)
   val RowDescription = body(13, 18)
   val Small = body(12)
+  /** A chat message's text. */
+  val ChatMessage = body(15, 20)
+  /** The time under a chat message. */
+  val Timestamp = body(11)
   val Button = body(16, weight = FontWeight.SemiBold)
   val CardTitle = body(17, weight = FontWeight.SemiBold)
   val RowTitle = body(16, weight = FontWeight.SemiBold)

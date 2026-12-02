@@ -31,7 +31,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -41,7 +40,7 @@ import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.common.Location
 import com.github.aroundteam2026.aroundapp.model.common.boundsWithin
 import com.github.aroundteam2026.aroundapp.ui.map.FrameArea
-import com.github.aroundteam2026.aroundapp.ui.map.mapStyle
+import com.github.aroundteam2026.aroundapp.ui.map.rememberMapStyle
 import com.github.aroundteam2026.aroundapp.ui.map.toLatLng
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
 import com.github.aroundteam2026.aroundapp.ui.venue.rememberDraggableMarker
@@ -50,7 +49,6 @@ import com.google.android.gms.maps.MapView
 import com.google.android.gms.maps.model.Dash
 import com.google.android.gms.maps.model.Gap
 import com.google.android.gms.maps.model.LatLng
-import com.google.android.gms.maps.model.MapStyleOptions
 import com.google.maps.android.compose.Circle
 import com.google.maps.android.compose.ComposeMapColorScheme
 import com.google.maps.android.compose.GoogleMap
@@ -110,9 +108,7 @@ private fun RadiusMapContent(
     onMoved: ((Location) -> Unit)?,
     venue: Location?,
 ) {
-  val resources = LocalResources.current
-  val darkTheme = AroundTheme.isDark
-  val style = remember(resources, darkTheme) { MapStyleOptions(mapStyle(resources, darkTheme)) }
+  val style = rememberMapStyle()
   val dash = with(LocalDensity.current) { DASH.toPx() }
   val stroke = with(LocalDensity.current) { CIRCLE_STROKE.toPx() }
   val framing = remember { RadiusMapFraming(center) }

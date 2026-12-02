@@ -45,6 +45,14 @@ interface ProofUploadQueue {
   val failed: Flow<Map<String, UploadFailure>>
 
   /**
+   * The copies the [waiting] and [failed] proofs still need, as they are now: a waiting one's to
+   * upload it, and a failed one's to [retry] it. Nothing else may delete them meanwhile (#615).
+   *
+   * @return the copies, or the failure that kept them from being read.
+   */
+  suspend fun keptPhotos(): Result<Set<File>>
+
+  /**
    * Queues [reservationId]'s failed proof again, with the same photo, if it is still kept: it
    * leaves [failed] and is listed in [waiting]. Only a [UploadFailure.RETRYABLE] failure can pass
    * on a retry; a [UploadFailure.PHOTO_MISSING] one can't be retried.

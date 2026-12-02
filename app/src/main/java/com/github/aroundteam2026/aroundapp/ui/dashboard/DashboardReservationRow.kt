@@ -54,6 +54,7 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundPillShape
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
+import com.github.aroundteam2026.aroundapp.ui.theme.DISABLED_ALPHA
 import java.time.Clock
 import kotlinx.coroutines.delay
 
@@ -452,8 +453,6 @@ private fun RowScope.RowButton(
 private const val TITLE_MAX_LINES = 2
 private const val MAX_AVATARS = 3
 private const val NAMED_OTHERS = 2
-// Material's opacity for disabled content
-private const val DISABLED_ALPHA = 0.38f
 private val TEXT_GAP = 2.dp
 private val AVATAR_SIZE = 32.dp
 private val AVATAR_RING = 2.5.dp

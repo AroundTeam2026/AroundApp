@@ -361,7 +361,7 @@ class NearbyQuestOverlayTest {
   @Config(qualifiers = "en-w240dp-h917dp-mdpi", fontScale = 2f)
   @GraphicsMode(GraphicsMode.Mode.NATIVE)
   fun onAVeryNarrowScreenWithALargeFontTheNearbyQuestsButtonFitsAndCentresItsWrappedLabel() {
-    composeTestRule.setContent { NearbyQuestsButton(onClick = {}) }
+    composeTestRule.setContent { NearbyButton(onClick = {}) }
 
     // The pill's Figma height
     composeTestRule.assertButtonFitsAndCentresItsLabel(

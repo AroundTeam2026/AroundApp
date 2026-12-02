@@ -29,15 +29,13 @@ import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundCorners
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
+import com.github.aroundteam2026.aroundapp.ui.theme.DISABLED_ALPHA
 
 // The panel's own geometry, from Figma (frame 2016:1872); its gaps come from AroundSpacing
 private val LABEL_WIDTH = 58.dp
 private val OPTIONS_PADDING = 3.dp
 private val OPTION_PADDING = 6.dp
 private val OUTLINE_WIDTH = 1.dp
-
-/** Disabled options fade like Material's disabled content. */
-private const val DISABLED_ALPHA = 0.38f
 
 /**
  * The nearby quests' filters, as in Figma: a row of options for the distance and one for the
@@ -46,6 +44,7 @@ private const val DISABLED_ALPHA = 0.38f
  *
  * @param filters The filters chosen now.
  * @param onFiltersChange Called with the filters after the explorer picks an option.
+ * @param showReward Whether the reward row shows: the nearby explorers have no reward to filter by.
  */
 @Composable
 fun NearbyFilterPanel(
@@ -53,6 +52,7 @@ fun NearbyFilterPanel(
     locationOn: Boolean,
     onFiltersChange: (NearbyFilters) -> Unit,
     modifier: Modifier = Modifier,
+    showReward: Boolean = true,
 ) {
   Column(
       modifier
@@ -70,14 +70,16 @@ fun NearbyFilterPanel(
         enabled = locationOn,
         onSelect = { onFiltersChange(filters.copy(distance = it)) },
     )
-    FilterRow(
-        R.string.map_nearby_filter_reward,
-        options = RewardFilter.entries,
-        selected = filters.reward,
-        label = ::rewardLabel,
-        enabled = true,
-        onSelect = { onFiltersChange(filters.copy(reward = it)) },
-    )
+    if (showReward) {
+      FilterRow(
+          R.string.map_nearby_filter_reward,
+          options = RewardFilter.entries,
+          selected = filters.reward,
+          label = ::rewardLabel,
+          enabled = true,
+          onSelect = { onFiltersChange(filters.copy(reward = it)) },
+      )
+    }
   }
 }
 

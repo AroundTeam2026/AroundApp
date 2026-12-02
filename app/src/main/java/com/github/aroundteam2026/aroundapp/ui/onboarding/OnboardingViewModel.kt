@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /** Where the first-run pages stand for the signed-in explorer. */
-enum class Onboarding {
+enum class OnboardingStatus {
   /** Whether they were seen is being read; nothing is shown yet. */
   CHECKING,
   /** The pages are shown. */
@@ -31,19 +31,19 @@ enum class Onboarding {
 class OnboardingViewModel(private val store: OnboardingStore, private val uid: String) :
     ViewModel() {
 
-  private val _state = MutableStateFlow(Onboarding.CHECKING)
-  val state: StateFlow<Onboarding> = _state.asStateFlow()
+  private val _state = MutableStateFlow(OnboardingStatus.CHECKING)
+  val state: StateFlow<OnboardingStatus> = _state.asStateFlow()
 
   init {
     viewModelScope.launch {
-      _state.value = if (store.wasSeen(uid)) Onboarding.DONE else Onboarding.SHOWING
+      _state.value = if (store.wasSeen(uid)) OnboardingStatus.DONE else OnboardingStatus.SHOWING
     }
   }
 
   /** "Skip" or "Get started": home opens at once, then the pages are remembered as seen. */
   fun finish() {
-    if (_state.value != Onboarding.SHOWING) return
-    _state.value = Onboarding.DONE
+    if (_state.value != OnboardingStatus.SHOWING) return
+    _state.value = OnboardingStatus.DONE
     viewModelScope.launch {
       try {
         store.markSeen(uid)

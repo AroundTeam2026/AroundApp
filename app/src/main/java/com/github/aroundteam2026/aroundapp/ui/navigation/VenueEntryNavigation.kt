@@ -14,6 +14,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
 import com.github.aroundteam2026.aroundapp.model.auth.AuthRepository
+import com.github.aroundteam2026.aroundapp.model.notification.NotificationRoutes
 import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
 import com.github.aroundteam2026.aroundapp.model.venue.VenueRepository
 import com.github.aroundteam2026.aroundapp.model.venue.VenueRepositoryProvider
@@ -113,8 +114,22 @@ fun VenueEntryNavigation(
       )
     }
   }
+  // Above the home, e.g. on a half-filled quest form, a tapped notification for the venue opens
+  // the home on top, on its Dashboard, so Back returns to the form as it was left (#711). On the
+  // home itself VenueHome switches to the Dashboard tab; during onboarding the route waits for it.
+  ShowOpenedRoute(
+      navController,
+      accepts = { it == NotificationRoutes.VENUE_DASHBOARD && navController.isAboveVenueHome() },
+  ) {
+    navController.navigate(Routes.VENUE_HOME)
+  }
   if (start is VenueEntryStart.Area) ResumeOnArea(start.venueId, navController)
 }
+
+/** Whether a screen opened from the venue's home, such as its quest form, is shown above it. */
+private fun NavHostController.isAboveVenueHome() =
+    currentDestination?.route != Routes.VENUE_HOME &&
+        runCatching { getBackStackEntry(Routes.VENUE_HOME) }.isSuccess
 
 /**
  * Opens the area of the venue [venueId] above its business name, so Back from the area returns to

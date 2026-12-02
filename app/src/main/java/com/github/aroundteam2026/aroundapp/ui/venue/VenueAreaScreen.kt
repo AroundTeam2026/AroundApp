@@ -58,12 +58,14 @@ import com.github.aroundteam2026.aroundapp.ui.map.FrameArea
 import com.github.aroundteam2026.aroundapp.ui.map.ReportVisibleArea
 import com.github.aroundteam2026.aroundapp.ui.map.RequestLocationPermission
 import com.github.aroundteam2026.aroundapp.ui.map.rememberMapCamera
+import com.github.aroundteam2026.aroundapp.ui.map.rememberMapStyle
 import com.github.aroundteam2026.aroundapp.ui.map.toLatLng
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundCorners
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.LatLngBounds
 import com.google.maps.android.compose.CameraPositionState
 import com.google.maps.android.compose.Circle
+import com.google.maps.android.compose.ComposeMapColorScheme
 import com.google.maps.android.compose.GoogleMap
 import com.google.maps.android.compose.MapProperties
 import com.google.maps.android.compose.MapUiSettings
@@ -169,6 +171,8 @@ private fun AreaMap(
   // Outside the map's content, which only runs once the map exists
   val markerState = state.marker?.let { rememberDraggableMarker(it, onMarkerPlaced) }
   val color = MaterialTheme.colorScheme.primary
+  // The same style as the Explorer's map, so the venue's map doesn't glare in dark mode
+  val style = rememberMapStyle()
   BoxWithConstraints(Modifier.fillMaxSize()) {
     val width = constraints.maxWidth
     val height = constraints.maxHeight
@@ -176,7 +180,8 @@ private fun AreaMap(
         modifier = Modifier.fillMaxSize().testTag(C.Tag.VENUE_AREA_MAP),
         cameraPositionState = cameraPositionState,
         // Needs the permission, or the Maps SDK throws a SecurityException
-        properties = MapProperties(isMyLocationEnabled = state.showsUserLocation),
+        properties =
+            MapProperties(isMyLocationEnabled = state.showsUserLocation, mapStyleOptions = style),
         // The "Use my location" button replaces the Maps SDK's own, and its zoom buttons and
         // toolbar
         // would sit under it; pinching still zooms
@@ -186,6 +191,8 @@ private fun AreaMap(
                 zoomControlsEnabled = false,
                 mapToolbarEnabled = false,
             ),
+        // Whatever the style leaves uncoloured follows the theme too
+        mapColorScheme = ComposeMapColorScheme.FOLLOW_SYSTEM,
         onMapClick = { tap ->
           onMapTapped()
           val visible = cameraPositionState.projection?.visibleRegion?.latLngBounds

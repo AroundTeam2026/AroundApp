@@ -170,6 +170,17 @@ private fun NavHostController.navigateToTab(tab: BottomTab, currentTab: BottomTa
 }
 
 /**
+ * Shows [tab], one of [tabs], for a tapped notification (#711) without losing the screen the user
+ * left open. From another tab, that tab's screens are saved, and come back when it is reselected
+ * (see [navigateToTab]). In [tab] itself, a screen opened from it, such as a proof form opened from
+ * the Quests tab, stays: going back to the tab's own screen would drop what was typed in it.
+ */
+internal fun <T : BottomTab> NavHostController.showTab(tab: T, tabs: List<T>, startTab: T) {
+  val current = tabOfCurrentScreen(tabs, startTab)
+  if (current != tab) navigateToTab(tab, current)
+}
+
+/**
  * The tab the shown screen belongs to: the tab itself, or the tab it was opened from. Below the
  * shown screen, the back stack holds the start tab and at most one other tab (see [navigateToTab]),
  * so that other tab, if any, is the one in use.

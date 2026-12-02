@@ -2,6 +2,7 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.map
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -49,7 +50,8 @@ import com.github.aroundteam2026.aroundapp.ui.venuepage.AcceptStatus
 
 // The pager's own geometry, from Figma (frames 2006:688, 5234:29428 and 5488:31322); its gaps
 // come from AroundSpacing
-private val AVATAR_SIZE = 60.dp
+/** The avatar's size on a card in the nearby sheet, the quests' and the explorers' alike. */
+internal val NEARBY_AVATAR_SIZE = 60.dp
 private val LINE_SPACING = 3.dp
 private val TITLE_SPACING = 2.dp
 private val PIN_SIZE = 52.dp
@@ -60,7 +62,7 @@ private val SMALL_BUTTON_SIZE = 36.dp
  * The tallest the list grows before it scrolls: as in Figma, the second card shows only in part, so
  * the list reads as scrollable, and the sheet leaves most of the map in view.
  */
-private val LIST_MAX_HEIGHT = 302.dp
+internal val LIST_MAX_HEIGHT = 302.dp
 
 /**
  * The quests near the explorer, listed one card under the other in the order of [quests], under a
@@ -108,9 +110,13 @@ fun NearbyQuestPager(
   var filtersOpen by rememberSaveable { mutableStateOf(false) }
   val summary = filterSummary(filters)
   val header: @Composable (counter: String?) -> Unit = { counter ->
-    Header(counter, onClose, filtersOpen.takeIf { onFiltersChange != null }) {
-      filtersOpen = !filtersOpen
-    }
+    NearbyHeader(
+        stringResource(R.string.map_nearby_title),
+        counter,
+        onClose,
+        filtersOpen.takeIf { onFiltersChange != null },
+        onToggleFilters = { filtersOpen = !filtersOpen },
+    )
     if (filtersOpen && onFiltersChange != null) {
       NearbyFilterPanel(filters, locationOn, onFiltersChange)
     }
@@ -163,7 +169,7 @@ object NearbyQuestPagerDefaults {
                 ),
         dimensions =
             MarkerDefaults.dimensions.copy(
-                cardAvatarSize = AVATAR_SIZE,
+                cardAvatarSize = NEARBY_AVATAR_SIZE,
                 cardGap = AroundSpacing.InsetPadding,
                 cardLineSpacing = LINE_SPACING,
                 chipVerticalPadding = AroundSpacing.ExtraSmall,
@@ -173,15 +179,19 @@ object NearbyQuestPagerDefaults {
 }
 
 /**
- * "Nearby quests" over [counter] when there is one, the filter button unless [filtersOpen] is null,
- * filled while they are open, and the close button when [onClose] is given.
+ * The [title] over [counter] when there is one, the filter button unless [filtersOpen] is null,
+ * filled while they are open, and the close button when [onClose] is given. [closeLabel] and
+ * [filtersLabel] name the buttons for screen readers.
  */
 @Composable
-private fun Header(
+internal fun NearbyHeader(
+    title: String,
     counter: String?,
     onClose: (() -> Unit)?,
     filtersOpen: Boolean?,
     onToggleFilters: () -> Unit,
+    @StringRes closeLabel: Int = R.string.map_nearby_close,
+    @StringRes filtersLabel: Int = R.string.map_nearby_filters,
 ) {
   Row(
       horizontalArrangement = Arrangement.spacedBy(AroundSpacing.Small),
@@ -189,7 +199,7 @@ private fun Header(
   ) {
     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TITLE_SPACING)) {
       Text(
-          stringResource(R.string.map_nearby_title),
+          title,
           color = MaterialTheme.colorScheme.onSurface,
           style = AroundTextStyles.OverlayTitle,
       )
@@ -205,7 +215,7 @@ private fun Header(
     filtersOpen?.let { open ->
       RoundButton(
           R.drawable.ic_sliders,
-          R.string.map_nearby_filters,
+          filtersLabel,
           SMALL_BUTTON_SIZE,
           SMALL_BUTTON_SIZE,
           selected = open,
@@ -215,7 +225,7 @@ private fun Header(
     onClose?.let {
       RoundButton(
           R.drawable.ic_close,
-          R.string.map_nearby_close,
+          closeLabel,
           SMALL_BUTTON_SIZE,
           SMALL_BUTTON_SIZE,
           onClick = it,

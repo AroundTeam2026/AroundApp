@@ -70,6 +70,7 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundPillShape
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
+import com.github.aroundteam2026.aroundapp.ui.theme.DISABLED_ALPHA
 
 /** The proof form. Navigation supplies the reservation's ViewModel and the venue's display name. */
 @Composable
@@ -224,8 +225,10 @@ private fun CompletionSubmitButton(state: CompletionUiState, onSubmit: () -> Uni
             )
           } else {
             ButtonDefaults.buttonColors(
-                disabledContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f),
-                disabledContentColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.4f),
+                disabledContainerColor =
+                    MaterialTheme.colorScheme.primary.copy(alpha = DISABLED_ALPHA),
+                disabledContentColor =
+                    MaterialTheme.colorScheme.onPrimary.copy(alpha = DISABLED_ALPHA),
             )
           },
       shape = MaterialTheme.shapes.medium,

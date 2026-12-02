@@ -72,9 +72,9 @@ fun OnboardingGate(
   val state by model.state.collectAsStateWithLifecycle()
   when (state) {
     // Whether they were seen is read in a moment; nothing until then, so home can't start early
-    Onboarding.CHECKING -> Unit
-    Onboarding.SHOWING -> OnboardingScreen(onDone = model::finish)
-    Onboarding.DONE -> home()
+    OnboardingStatus.CHECKING -> Unit
+    OnboardingStatus.SHOWING -> OnboardingScreen(onDone = model::finish)
+    OnboardingStatus.DONE -> home()
   }
 }
 
@@ -103,9 +103,11 @@ internal fun OnboardingScreen(onDone: () -> Unit, modifier: Modifier = Modifier)
   val pages = OnboardingPage.entries
   val pager = rememberPagerState { pages.size }
   val scope = rememberCoroutineScope()
-  val last = pager.currentPage == pages.lastIndex
-  BackHandler(enabled = pager.currentPage > 0) {
-    scope.launch { pager.animateScrollToPage(pager.currentPage - 1) }
+  // A page turn changes currentPage halfway. A tap mid-turn goes on from where the pager is heading
+  // (targetPage), and "Get started" waits until the last page is fully shown (settledPage).
+  val last = pager.settledPage == pages.lastIndex
+  BackHandler(enabled = pager.targetPage > 0) {
+    scope.launch { pager.animateScrollToPage(pager.targetPage - 1) }
   }
   FullScreenColumn(
       top = AroundSpacing.Medium,
@@ -124,7 +126,7 @@ internal fun OnboardingScreen(onDone: () -> Unit, modifier: Modifier = Modifier)
     AroundButton(
         stringResource(if (last) R.string.onboarding_get_started else R.string.onboarding_next),
         onClick = {
-          if (last) onDone() else scope.launch { pager.animateScrollToPage(pager.currentPage + 1) }
+          if (last) onDone() else scope.launch { pager.animateScrollToPage(pager.targetPage + 1) }
         },
         modifier =
             Modifier.testTag(if (last) C.Tag.ONBOARDING_GET_STARTED else C.Tag.ONBOARDING_NEXT),
@@ -196,6 +198,6 @@ private val DOT = 8.dp
 @Preview(name = "Light", widthDp = 413, heightDp = 917)
 @Preview(name = "Dark", widthDp = 413, heightDp = 917, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
-internal fun OnboardingScreenPreview() {
+private fun OnboardingScreenPreview() {
   AroundAppTheme { OnboardingScreen(onDone = {}) }
 }

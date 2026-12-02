@@ -2,12 +2,10 @@
 package com.github.aroundteam2026.aroundapp.model.onboarding
 
 import android.content.Context
-import android.content.SharedPreferences
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import io.mockk.every
-import io.mockk.mockk
-import java.io.File
+import com.github.aroundteam2026.aroundapp.model.failingPrefsContext
+import com.github.aroundteam2026.aroundapp.model.prefsFile
 import java.io.IOException
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -23,38 +21,31 @@ class OnboardingStoreSharedPrefsTest {
   private val context = ApplicationProvider.getApplicationContext<Context>()
 
   /** The preferences file itself: what the next launch reads. */
-  private val file =
-      File(context.dataDir, "shared_prefs/${OnboardingStoreSharedPrefs.PREFS_NAME}.xml")
+  private val file = prefsFile(context, OnboardingStoreSharedPrefs.PREFS_NAME)
 
   private fun TestScope.store() =
       OnboardingStoreSharedPrefs(context, StandardTestDispatcher(testScheduler))
 
-  @Test fun aNewExplorerHasNotSeenThePages() = runTest { assertFalse(store().wasSeen("alice")) }
+  @Test fun aNewExplorerHasNotSeenThePages() = runTest { assertFalse(store().wasSeen(ALICE)) }
 
   @Test
   fun whatWasSeenIsOnDiskWhenItReturns_andIsReadBack() = runTest {
-    store().markSeen("alice")
+    store().markSeen(ALICE)
 
-    assertTrue(file.readText().contains("seen_alice"))
-    assertTrue(store().wasSeen("alice"))
+    assertTrue(file.readText().contains("seen_$ALICE"))
+    assertTrue(store().wasSeen(ALICE))
   }
 
   @Test
   fun itIsKeptPerExplorer() = runTest {
-    store().markSeen("alice")
+    store().markSeen(ALICE)
 
-    assertFalse(store().wasSeen("bob"))
+    assertFalse(store().wasSeen(BOB))
   }
 
   @Test(expected = IOException::class)
   fun aFailedWriteIsReported() = runTest {
-    val editor = mockk<SharedPreferences.Editor>()
-    every { editor.putBoolean(any(), any()) } returns editor
-    every { editor.commit() } returns false
-    val failing = mockk<Context>()
-    every { failing.getSharedPreferences(any(), any()) } returns
-        mockk { every { edit() } returns editor }
-
-    OnboardingStoreSharedPrefs(failing, StandardTestDispatcher(testScheduler)).markSeen("alice")
+    OnboardingStoreSharedPrefs(failingPrefsContext(), StandardTestDispatcher(testScheduler))
+        .markSeen(ALICE)
   }
 }

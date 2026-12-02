@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com> -->
+<resources>
+    <!-- The list of explorers near the user, in the map's Explorers mode -->
+    <string name="explorers_nearby_title">Explorers nearby</string>
+    <string name="explorers_pill">Nearby explorers</string>
+    <plurals name="explorers_count">
+        <item quantity="one">%d explorer</item>
+        <item quantity="other">%d explorers</item>
+    </plurals>
+    <string name="explorers_nearest_first">nearest first</string>
+    <string name="explorers_nobody_visible">Nobody is visible right now</string>
+    <string name="explorers_empty_title">No explorers around you</string>
+    <string name="explorers_empty_body">Explorers show up here when they choose to be visible. You can be visible too, from Profile.</string>
+    <string name="explorers_no_match">No explorers within this distance.</string>
+    <string name="explorers_loading">Looking for explorers…</string>
+    <string name="explorers_no_location">Turn on your location to see who is around.</string>
+    <string name="explorers_failed">Couldn\'t load the explorers. Try again in a moment.</string>
+    <!-- Read by screen readers: tapping a card opens the explorer's profile -->
+    <string name="explorers_open_profile">Open the explorer\'s profile</string>
+    <string name="explorers_close">Close nearby explorers</string>
+    <string name="explorers_filters">Filter nearby explorers</string>
+</resources>

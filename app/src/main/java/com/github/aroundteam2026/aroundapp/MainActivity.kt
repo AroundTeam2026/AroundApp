@@ -4,14 +4,17 @@
 package com.github.aroundteam2026.aroundapp
 
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.aroundteam2026.aroundapp.model.auth.AuthRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepositoryProvider
+import com.github.aroundteam2026.aroundapp.model.notification.NotificationPoster
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationPromptStoreSharedPrefs
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationRegistrationProvider
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationTokenRegistrarProvider
@@ -26,6 +29,8 @@ import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepositoryProvi
 import com.github.aroundteam2026.aroundapp.model.user.UserRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.venue.VenueRepositoryProvider
 import com.github.aroundteam2026.aroundapp.ui.navigation.AroundApp
+import com.github.aroundteam2026.aroundapp.ui.navigation.LocalOpenedRoute
+import com.github.aroundteam2026.aroundapp.ui.navigation.OpenedRoute
 import com.github.aroundteam2026.aroundapp.ui.navigation.RoleNavigation
 import com.github.aroundteam2026.aroundapp.ui.navigation.VenueEntry
 import com.github.aroundteam2026.aroundapp.ui.notification.NotificationPermissionGate
@@ -37,11 +42,16 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 
 /** Entry activity: shows the explorer or venue app depending on the signed-in role. */
 class MainActivity : ComponentActivity() {
+  /** The route of a tapped notification, until the signed-in role's navigation shows it (#711). */
+  private val openedRoute = OpenedRoute()
+
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     enableEdgeToEdge()
     // Registers the phone for notifications at each sign-in; only the first call starts it
     NotificationTokenRegistrarProvider.registrar.start()
+    // A recreated activity was already shown its route, and kept the screen it led to
+    if (savedInstanceState == null) openRouteOf(intent)
     setContent {
       val auth = AuthRepositoryProvider.repository
       val proofUploadQueue = remember { ProofUploadQueueProvider.queue(applicationContext) }
@@ -64,43 +74,58 @@ class MainActivity : ComponentActivity() {
       val connectivity = remember { ConnectivityRepositoryProvider.repository(applicationContext) }
       val notificationPrompt = remember { NotificationPromptStoreSharedPrefs(applicationContext) }
       val onboarding = remember { OnboardingStoreSharedPrefs(applicationContext) }
-      AroundAppTheme {
-        RoleNavigation(
-            authRepository = auth,
-            userRepository = users,
-            pendingRoleStore = pendingRole,
-            explorerScreen = { uid ->
-              val signOut = {
-                RefusedWritesProvider.forget(applicationContext, uid)
-                profile.signOut()
-              }
-              ExplorerProfileSetupGate(uid, users, pictures, connectivity, signOut) { setup ->
-                // The first-run pages come before the notification explanation, never with it
-                OnboardingGate(uid, onboarding) {
-                  NotificationPermissionGate(Role.EXPLORER, notificationPrompt) {
-                    AroundApp(
-                        explorerUid = uid,
-                        onSignOut = signOut,
-                        profileScreen = { ProfileScreen(signOut, setup, pictures) },
-                    )
+      CompositionLocalProvider(LocalOpenedRoute provides openedRoute) {
+        AroundAppTheme {
+          RoleNavigation(
+              authRepository = auth,
+              userRepository = users,
+              pendingRoleStore = pendingRole,
+              explorerScreen = { uid ->
+                val signOut = {
+                  RefusedWritesProvider.forget(applicationContext, uid)
+                  profile.signOut()
+                }
+                ExplorerProfileSetupGate(uid, users, pictures, connectivity, signOut) { setup ->
+                  // The first-run pages come before the notification explanation, never with it
+                  OnboardingGate(uid, onboarding) {
+                    NotificationPermissionGate(Role.EXPLORER, notificationPrompt) {
+                      AroundApp(
+                          explorerUid = uid,
+                          onSignOut = signOut,
+                          profileScreen = { ProfileScreen(signOut, setup, pictures) },
+                      )
+                    }
                   }
                 }
-              }
-            },
-            venueScreen = { uid ->
-              NotificationPermissionGate(Role.VENUE, notificationPrompt) {
-                VenueEntry(
-                    uid,
-                    auth,
-                    VenueRepositoryProvider.repository,
-                    onSignOut = { venueSignOut(applicationContext, uid, profile::signOut) },
-                    venuePictures = venuePictures,
-                )
-              }
-            },
-        )
+              },
+              venueScreen = { uid ->
+                NotificationPermissionGate(Role.VENUE, notificationPrompt) {
+                  VenueEntry(
+                      uid,
+                      auth,
+                      VenueRepositoryProvider.repository,
+                      onSignOut = { venueSignOut(applicationContext, uid, profile::signOut) },
+                      venuePictures = venuePictures,
+                  )
+                }
+              },
+          )
+        }
       }
     }
+  }
+
+  /** A tapped notification brings the open app back here, rather than starting it again (#711). */
+  override fun onNewIntent(intent: Intent) {
+    super.onNewIntent(intent)
+    openRouteOf(intent)
+  }
+
+  /**
+   * Asks the signed-in role's navigation to show the route a tapped notification put in [intent].
+   */
+  private fun openRouteOf(intent: Intent?) {
+    intent?.getStringExtra(NotificationPoster.EXTRA_ROUTE)?.let(openedRoute::open)
   }
 }
 

@@ -13,6 +13,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepository
+import com.github.aroundteam2026.aroundapp.model.notification.NotificationRoutes
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.dashboard.VenueDashboardScreen
 import com.github.aroundteam2026.aroundapp.ui.quest.list.VenueQuestsScreen
@@ -103,6 +104,10 @@ fun VenueHome(
     },
     connectivityRepository: ConnectivityRepository? = null,
 ) {
+  // A tapped notification for the venue shows the Dashboard tab (#711)
+  ShowOpenedRoute(navController, accepts = { it == NotificationRoutes.VENUE_DASHBOARD }) {
+    navController.showTab(VenueTab.DASHBOARD, VenueTab.entries, VENUE_START_TAB)
+  }
   BottomTabScaffold(
       tabs = VenueTab.entries,
       startTab = VENUE_START_TAB,

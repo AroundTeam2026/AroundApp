@@ -357,9 +357,7 @@ private fun Check() {
 @Composable
 private fun Slot(slotStart: Long, clock: Clock) {
   val colors = MaterialTheme.colorScheme
-  val locale = currentLocale()
-  val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
-  val formats = remember(locale, is24Hour, clock.zone) { SlotFormats(locale, is24Hour, clock.zone) }
+  val formats = rememberSlotFormats(clock.zone)
   val day =
       if (Instant.ofEpochMilli(slotStart).atZone(clock.zone).toLocalDate() == LocalDate.now(clock))
           stringResource(R.string.overview_slot_today)
@@ -386,8 +384,19 @@ private fun Slot(slotStart: Long, clock: Clock) {
   }
 }
 
-/** The day and time formats of a slot, for the phone's [locale] and clock setting, in [zone]. */
-private class SlotFormats(locale: Locale, is24Hour: Boolean, zone: ZoneId) {
+/** The [SlotFormats] for the phone's locale and clock setting, in [zone], kept while they hold. */
+@Composable
+internal fun rememberSlotFormats(zone: ZoneId): SlotFormats {
+  val locale = currentLocale()
+  val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
+  return remember(locale, is24Hour, zone) { SlotFormats(locale, is24Hour, zone) }
+}
+
+/**
+ * The day and time formats of a slot, for the phone's [locale] and clock setting, in [zone]. The
+ * chat uses them too, for its days and message times.
+ */
+internal class SlotFormats(locale: Locale, is24Hour: Boolean, zone: ZoneId) {
   val day: IcuDateFormat = slotFormat(DAY_SKELETON, locale, zone)
   val time: IcuDateFormat = slotFormat(if (is24Hour) HOURS_24 else HOURS_12, locale, zone)
 }
