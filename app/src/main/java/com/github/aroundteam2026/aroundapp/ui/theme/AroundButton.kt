@@ -12,10 +12,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
 /**
- * The 54 dp main buttons in the Figma frames: the main action of a full-screen step or a form.
- * [AroundButton], and the main buttons that keep their own `Button` (outlined, side by side or with
- * a spinner), take it as a minimum, so a label that needs a second line grows the button instead of
- * being cut off.
+ * The height of a screen's main button in the Figma frames: the main action of a full-screen step
+ * or a form. [AroundButton], and the main buttons that keep their own `Button` (outlined, side by
+ * side or with a spinner), take it as a minimum, so a label that needs a second line grows the
+ * button instead of being cut off.
  */
 val AroundButtonHeight = 54.dp
 
