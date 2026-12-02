@@ -3,9 +3,6 @@ package com.github.aroundteam2026.aroundapp.ui.onboarding
 
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -21,6 +18,7 @@ import androidx.compose.ui.test.swipeLeft
 import com.github.aroundteam2026.aroundapp.model.onboarding.FakeOnboardingStore
 import com.github.aroundteam2026.aroundapp.model.onboarding.OnboardingStore
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.HomeProbe
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
@@ -37,23 +35,12 @@ class OnboardingGateTest {
   @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
   private val store = FakeOnboardingStore()
 
-  /** How many times home started. */
-  private var homeStarts = 0
+  private val home = HomeProbe()
 
   /** Back presses the gate let through, which would leave the app. */
   private var backsToTheActivity = 0
 
-  /** Stands in for the explorer's home, counting how many times it started. */
-  @Composable
-  private fun Home() {
-    DisposableEffect(Unit) {
-      homeStarts++
-      onDispose {}
-    }
-    Text("Home")
-  }
-
-  /** The gate over [Home] on [store], as when the explorer [uid] reaches home. */
+  /** The gate over [home] on [store], as when the explorer [uid] reaches home. */
   private fun show(uid: String = "alice", store: OnboardingStore = this.store) {
     compose.runOnUiThread {
       compose.activity.onBackPressedDispatcher.addCallback(
@@ -65,7 +52,7 @@ class OnboardingGateTest {
       )
     }
     val model = OnboardingViewModel(store, uid)
-    compose.setContent { AroundAppTheme { OnboardingGate(uid, store, model) { Home() } } }
+    compose.setContent { AroundAppTheme { OnboardingGate(uid, store, model) { home.Content() } } }
     compose.waitForIdle()
   }
 
@@ -97,7 +84,7 @@ class OnboardingGateTest {
     show()
 
     assertPage("Find quests around you", 1)
-    assertEquals(0, homeStarts)
+    assertEquals(0, home.starts)
     compose.onNodeWithTag(C.Tag.ONBOARDING_GET_STARTED).assertDoesNotExist()
 
     compose.onNodeWithTag(C.Tag.ONBOARDING_NEXT).performClick()
@@ -111,8 +98,8 @@ class OnboardingGateTest {
     compose.waitForIdle()
 
     compose.onNodeWithTag(C.Tag.ONBOARDING).assertDoesNotExist()
-    compose.onNodeWithText("Home").assertIsDisplayed()
-    assertEquals(1, homeStarts)
+    compose.onNodeWithText(HomeProbe.TEXT).assertIsDisplayed()
+    assertEquals(1, home.starts)
     assertTrue("alice" in store.seen)
   }
 
@@ -147,7 +134,7 @@ class OnboardingGateTest {
     compose.waitForIdle()
 
     assertPage("Prove it and get your reward", 3)
-    assertEquals(0, homeStarts)
+    assertEquals(0, home.starts)
   }
 
   @Test
@@ -173,7 +160,7 @@ class OnboardingGateTest {
     compose.onNodeWithTag(C.Tag.ONBOARDING_SKIP).performClick()
     compose.waitForIdle()
 
-    compose.onNodeWithText("Home").assertIsDisplayed()
+    compose.onNodeWithText(HomeProbe.TEXT).assertIsDisplayed()
     assertTrue("alice" in store.seen)
   }
 
@@ -183,7 +170,7 @@ class OnboardingGateTest {
     show()
 
     compose.onNodeWithTag(C.Tag.ONBOARDING).assertDoesNotExist()
-    compose.onNodeWithText("Home").assertIsDisplayed()
+    compose.onNodeWithText(HomeProbe.TEXT).assertIsDisplayed()
   }
 
   @Test
@@ -211,23 +198,23 @@ class OnboardingGateTest {
     show(store = slow)
 
     compose.onNodeWithTag(C.Tag.ONBOARDING).assertDoesNotExist()
-    compose.onNodeWithText("Home").assertDoesNotExist()
+    compose.onNodeWithText(HomeProbe.TEXT).assertDoesNotExist()
 
     answer.complete(true)
     compose.waitForIdle()
 
-    compose.onNodeWithText("Home").assertIsDisplayed()
-    assertEquals(1, homeStarts)
+    compose.onNodeWithText(HomeProbe.TEXT).assertIsDisplayed()
+    assertEquals(1, home.starts)
   }
 
   @Test
   fun withoutAModelTheGateMakesItsOwn() {
-    compose.setContent { AroundAppTheme { OnboardingGate("alice", store) { Home() } } }
+    compose.setContent { AroundAppTheme { OnboardingGate("alice", store) { home.Content() } } }
 
     compose.onNodeWithTag(C.Tag.ONBOARDING_SKIP).performClick()
     compose.waitForIdle()
 
-    compose.onNodeWithText("Home").assertIsDisplayed()
+    compose.onNodeWithText(HomeProbe.TEXT).assertIsDisplayed()
     assertTrue("alice" in store.seen)
   }
 
