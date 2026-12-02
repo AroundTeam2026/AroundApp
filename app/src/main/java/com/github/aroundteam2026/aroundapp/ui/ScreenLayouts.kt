@@ -51,17 +51,19 @@ fun FullScreenColumn(
 }
 
 /**
- * A centred column at least as tall as the space it's given, so its content can be centred or
- * spread with weights, that scrolls when the content is taller, as in landscape or with a large
- * font.
+ * A column at least as tall as the space it's given, so its content can be centred or spread with
+ * weights, that scrolls when the content is taller, as in landscape or with a large font.
  *
  * @param contentPadding the space around the content, inside the scrolling area.
+ * @param horizontalAlignment where content narrower than the column goes. Unlike [Column] and
+ *   [FullScreenColumn], it centres by default, for a hero layout; a form passes [Alignment.Start].
  */
 @Composable
 fun FullHeightScrollColumn(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
     verticalArrangement: Arrangement.Vertical = Arrangement.Top,
+    horizontalAlignment: Alignment.Horizontal = Alignment.CenterHorizontally,
     content: @Composable ColumnScope.() -> Unit,
 ) {
   BoxWithConstraints(modifier) {
@@ -70,8 +72,8 @@ fun FullHeightScrollColumn(
             .verticalScroll(rememberScrollState())
             .heightIn(min = maxHeight)
             .padding(contentPadding),
-        horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = verticalArrangement,
+        horizontalAlignment = horizontalAlignment,
         content = content,
     )
   }
