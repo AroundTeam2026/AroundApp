@@ -200,6 +200,10 @@ object C {
     const val EXPLORER_PIN = "explorer_pin"
     const val EXPLORER_PIN_PICTURE = "explorer_pin_picture"
     const val EXPLORERS_EMPTY = "explorers_empty"
+    const val EXPLORER_CARD = "explorer_card"
+    const val EXPLORER_CARD_PICTURE = "explorer_card_picture"
+    const val EXPLORER_CARD_WALK_TIME = "explorer_card_walk_time"
+    const val EXPLORER_CARD_FREE_UNTIL = "explorer_card_free_until"
     // Explorer profile sheet
     const val EXPLORER_PROFILE_SHEET = "explorer_profile_sheet"
     const val EXPLORER_PROFILE_CLOSE = "explorer_profile_close"

@@ -49,7 +49,8 @@ import com.github.aroundteam2026.aroundapp.ui.venuepage.AcceptStatus
 
 // The pager's own geometry, from Figma (frames 2006:688, 5234:29428 and 5488:31322); its gaps
 // come from AroundSpacing
-private val AVATAR_SIZE = 60.dp
+/** The avatar's size on a card in the nearby sheet, the quests' and the explorers' alike. */
+internal val NEARBY_AVATAR_SIZE = 60.dp
 private val LINE_SPACING = 3.dp
 private val TITLE_SPACING = 2.dp
 private val PIN_SIZE = 52.dp
@@ -163,7 +164,7 @@ object NearbyQuestPagerDefaults {
                 ),
         dimensions =
             MarkerDefaults.dimensions.copy(
-                cardAvatarSize = AVATAR_SIZE,
+                cardAvatarSize = NEARBY_AVATAR_SIZE,
                 cardGap = AroundSpacing.InsetPadding,
                 cardLineSpacing = LINE_SPACING,
                 chipVerticalPadding = AroundSpacing.ExtraSmall,
