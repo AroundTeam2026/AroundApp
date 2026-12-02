@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
+<resources>
+    <!-- The "Meet explorers" card on the explorer's Profile -->
+    <string name="visibility_title">Meet explorers</string>
+    <string name="visibility_hidden">Hidden from other explorers</string>
+    <!-- %1$s: the time it ends, as 18:00 or 6:00 PM -->
+    <string name="visibility_visible_until">Visible until %1$s</string>
+    <string name="visibility_shared_hidden">Be visible on the map for a while. Other explorers see your position to about 10 m until then.</string>
+    <string name="visibility_shared_visible">Other explorers see your position to about 10 m until then.</string>
+    <string name="visibility_thirty_minutes">30 min</string>
+    <string name="visibility_one_hour">1 h</string>
+    <string name="visibility_three_hours">3 h</string>
+    <string name="visibility_all_day">All day</string>
+    <string name="visibility_custom">Custom</string>
+    <!-- %1$d: the minutes it adds, VisibilityViewModel.EXTENSION_MINUTES -->
+    <string name="visibility_extend">+%1$d min</string>
+    <string name="visibility_hide">Hide me</string>
+    <string name="visibility_retry">Retry</string>
+    <string name="visibility_load_failed">Couldn\'t load your visibility.</string>
+    <string name="visibility_no_location">Couldn\'t get your precise location.</string>
+    <string name="visibility_show_failed">Couldn\'t show you to explorers.</string>
+    <string name="visibility_hide_failed">Couldn\'t hide you.</string>
+    <!-- The dialog where the explorer picks when they stop being visible -->
+    <string name="visibility_picker_title">Visible until</string>
+    <!-- %1$d: the most hours ahead, MAX_PRESENCE_HOURS -->
+    <string name="visibility_picker_limit">Up to %1$d h from now.</string>
+    <string name="visibility_picker_cancel">Cancel</string>
+    <string name="visibility_picker_confirm">Show me</string>
+</resources>

@@ -14,11 +14,13 @@ import androidx.compose.runtime.remember
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.aroundteam2026.aroundapp.model.auth.AuthRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepositoryProvider
+import com.github.aroundteam2026.aroundapp.model.location.LocationRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationPoster
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationPromptStoreSharedPrefs
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationRegistrationProvider
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationTokenRegistrarProvider
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationTokenRepositoryProvider
+import com.github.aroundteam2026.aroundapp.model.presence.PresenceRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.quest.RefusedQuestWritesProvider
 import com.github.aroundteam2026.aroundapp.model.reservation.ProofUploadQueueProvider
 import com.github.aroundteam2026.aroundapp.model.reservation.RefusedWritesProvider
@@ -37,6 +39,7 @@ import com.github.aroundteam2026.aroundapp.ui.profile.ExplorerProfileSetupGate
 import com.github.aroundteam2026.aroundapp.ui.profile.ProfileScreen
 import com.github.aroundteam2026.aroundapp.ui.profile.ProfileViewModel
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
+import com.github.aroundteam2026.aroundapp.ui.visibility.VisibilityViewModel
 
 /** Entry activity: shows the explorer or venue app depending on the signed-in role. */
 class MainActivity : ComponentActivity() {
@@ -70,6 +73,7 @@ class MainActivity : ComponentActivity() {
         UserPictureRepositoryProvider.venueRepository(applicationContext)
       }
       val connectivity = remember { ConnectivityRepositoryProvider.repository(applicationContext) }
+      val locations = remember { LocationRepositoryProvider.repository(applicationContext) }
       val notificationPrompt = remember { NotificationPromptStoreSharedPrefs(applicationContext) }
       CompositionLocalProvider(LocalOpenedRoute provides openedRoute) {
         AroundAppTheme {
@@ -87,7 +91,20 @@ class MainActivity : ComponentActivity() {
                     AroundApp(
                         explorerUid = uid,
                         onSignOut = signOut,
-                        profileScreen = { ProfileScreen(signOut, setup, pictures) },
+                        profileScreen = {
+                          val visibility: VisibilityViewModel =
+                              viewModel(
+                                  key = uid,
+                                  factory =
+                                      VisibilityViewModel.factory(
+                                          uid,
+                                          PresenceRepositoryProvider.repository,
+                                          locations,
+                                          connectivity,
+                                      ),
+                              )
+                          ProfileScreen(signOut, setup, pictures, visibility)
+                        },
                     )
                   }
                 }
