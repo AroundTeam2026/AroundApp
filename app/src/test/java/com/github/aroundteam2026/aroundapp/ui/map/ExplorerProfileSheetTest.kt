@@ -22,6 +22,7 @@ import androidx.compose.ui.test.swipe
 import androidx.test.core.app.ApplicationProvider
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.chat.CHAT_DURATION
+import com.github.aroundteam2026.aroundapp.model.common.Location
 import com.github.aroundteam2026.aroundapp.model.user.FakeUserPictureRepository
 import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
 import com.github.aroundteam2026.aroundapp.resources.C
@@ -220,6 +221,7 @@ class ExplorerProfileSheetTest {
             uid = "lena",
             name = "Lena M.",
             pictureUrl = "gs://bucket/lena",
+            location = Location(46.5210, 6.6330),
             distanceMeters = 200.0,
             availableUntil = UNTIL,
         )

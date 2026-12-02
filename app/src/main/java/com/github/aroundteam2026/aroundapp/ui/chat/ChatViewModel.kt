@@ -195,6 +195,7 @@ class ChatViewModel(
           otherName = other?.displayName?.ifBlank { null },
           otherPicture = other?.pictureUrl?.let(pictures::get),
           timeLeft = open?.let { (it.closesAt - now).milliseconds } ?: Duration.ZERO,
+          closesAt = chat?.closesAt,
           closed = open == null,
       )
     }

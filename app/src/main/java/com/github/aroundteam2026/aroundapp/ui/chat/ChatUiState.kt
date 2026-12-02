@@ -37,6 +37,8 @@ data class ChatMessageItem(
  * @property otherName The other explorer's name, or null until read or if their profile is gone.
  * @property otherPicture The other explorer's picture, or null until downloaded or without one.
  * @property timeLeft How long the chat stays open, refreshed every minute; zero once closed.
+ * @property closesAt When the chat closes, or closed, in epoch milliseconds; null until it is read
+ *   or once it no longer exists.
  * @property closed Whether the chat is read-only: its time is up, or it no longer exists.
  * @property input The message being written.
  * @property sendFailed Whether the last send failed. Its text is back in [input] to send again.
@@ -47,6 +49,7 @@ data class ChatUiState(
     val otherName: String? = null,
     val otherPicture: ImageBitmap? = null,
     val timeLeft: Duration = Duration.ZERO,
+    val closesAt: Long? = null,
     val closed: Boolean = false,
     val input: String = "",
     val sendFailed: Boolean = false,

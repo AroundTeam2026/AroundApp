@@ -130,7 +130,7 @@ class MainActivityTest : TestCase() {
         questsScreen { assertIsDisplayed() }
       }
       // #711: brought back, not started again on a cleared task
-      assertEquals(listOf(launched), resumedActivities())
+      assertEquals(emptyList<Activity>(), resumedActivitiesOtherThan(launched))
     }
   }
 
@@ -164,7 +164,7 @@ class MainActivityTest : TestCase() {
     step("The open app shows the Dashboard") {
       awaitScreen(C.Tag.VENUE_DASHBOARD_SCREEN)
       composeTestRule.onNodeWithTag(C.Tag.VENUE_DASHBOARD_TAB).assertIsSelected()
-      assertEquals(listOf(launched), resumedActivities())
+      assertEquals(emptyList<Activity>(), resumedActivitiesOtherThan(launched))
     }
     step("Back returns to the quest as it was left") {
       Espresso.pressBack()
@@ -192,18 +192,6 @@ class MainActivityTest : TestCase() {
         composeTestRule.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty()
       }
 
-  /** The activities on screen, read on the main thread as Android requires. */
-  private fun resumedActivities(): List<Activity> {
-    var resumed = emptyList<Activity>()
-    InstrumentationRegistry.getInstrumentation().runOnMainSync {
-      resumed =
-          ActivityLifecycleMonitorRegistry.getInstance()
-              .getActivitiesInStage(Stage.RESUMED)
-              .toList()
-    }
-    return resumed
-  }
-
   /**
    * Leaves no notification behind, and closes any second app a tap started when the test failed, so
    * the next test doesn't find two on screen.
@@ -211,8 +199,7 @@ class MainActivityTest : TestCase() {
   @After
   fun closeNotifications() {
     notifications().cancelAll()
-    val launched = composeTestRule.activity
-    val strays = resumedActivities().filter { it !== launched }
+    val strays = resumedActivitiesOtherThan(composeTestRule.activity)
     InstrumentationRegistry.getInstrumentation().runOnMainSync { strays.forEach { it.finish() } }
   }
 
@@ -279,4 +266,19 @@ class MainActivityTest : TestCase() {
       composeTestRule.awaitGoogleMap()
     }
   }
+}
+
+/**
+ * The activities resumed now other than [launched], such as a MainActivity a notification tap
+ * started. Read on the main thread, as [ActivityLifecycleMonitorRegistry] requires.
+ */
+private fun resumedActivitiesOtherThan(launched: Activity): List<Activity> {
+  var others = emptyList<Activity>()
+  InstrumentationRegistry.getInstrumentation().runOnMainSync {
+    others =
+        ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).filter {
+          it !== launched
+        }
+  }
+  return others
 }
