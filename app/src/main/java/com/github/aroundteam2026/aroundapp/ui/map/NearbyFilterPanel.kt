@@ -29,15 +29,13 @@ import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundCorners
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
+import com.github.aroundteam2026.aroundapp.ui.theme.DISABLED_ALPHA
 
 // The panel's own geometry, from Figma (frame 2016:1872); its gaps come from AroundSpacing
 private val LABEL_WIDTH = 58.dp
 private val OPTIONS_PADDING = 3.dp
 private val OPTION_PADDING = 6.dp
 private val OUTLINE_WIDTH = 1.dp
-
-/** Disabled options fade like Material's disabled content. */
-private const val DISABLED_ALPHA = 0.38f
 
 /**
  * The nearby quests' filters, as in Figma: a row of options for the distance and one for the
