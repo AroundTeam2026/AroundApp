@@ -27,14 +27,15 @@ import kotlinx.coroutines.withTimeoutOrNull
  *   sign-out so the next user of the phone doesn't get their notifications.
  * @param notificationRegistration gives this phone's notification ID.
  * @param presence where the explorer is shown to other explorers, hidden at sign-out so they don't
- *   stay visible after leaving; null where nobody signing out can be shown, as on venue screens.
+ *   stay visible after leaving. Only [signOut] with `hidePresence` uses it, as venues are never
+ *   shown.
  */
 class ProfileViewModel(
     private val repository: AuthRepository,
     private val proofUploadQueue: ProofUploadQueue?,
     private val notificationTokens: NotificationTokenRepository,
     private val notificationRegistration: NotificationRegistration,
-    private val presence: PresenceRepository? = null,
+    private val presence: PresenceRepository,
 ) : ViewModel() {
   /**
    * Cancels every queued proof, then deletes this phone's notification ID and, when [hidePresence],
@@ -57,9 +58,11 @@ class ProfileViewModel(
         }
         val uid = repository.currentUserId.value ?: return@launch
         coroutineScope {
-          launch { logFailure("Deleting the phone's notification ID") { deletePhoneToken(uid) } }
-          if (hidePresence && presence != null) {
-            launch { logFailure("Hiding the explorer") { presence.hide(uid) } }
+          launch {
+            attemptBeforeSignOut("Deleting the phone's notification ID") { deletePhoneToken(uid) }
+          }
+          if (hidePresence) {
+            launch { attemptBeforeSignOut("Hiding the explorer") { presence.hide(uid) } }
           }
         }
       } finally {
@@ -75,7 +78,7 @@ class ProfileViewModel(
           .fold({ id -> notificationTokens.delete(uid, id) }, { Result.failure(it) })
 
   /** Runs [action] for at most [SIGN_OUT_TIMEOUT_MS], logging when [what] timed out or failed. */
-  private suspend fun logFailure(what: String, action: suspend () -> Result<Unit>) {
+  private suspend fun attemptBeforeSignOut(what: String, action: suspend () -> Result<Unit>) {
     val result = withTimeoutOrNull(SIGN_OUT_TIMEOUT_MS) { action() }
     when {
       result == null -> Log.w(TAG, "$what at sign-out timed out")
@@ -94,14 +97,14 @@ class ProfileViewModel(
 
     /**
      * Supplies the repository, queue, notification and presence interfaces when Compose creates
-     * this ViewModel; a venue passes null for the queue and the presence.
+     * this ViewModel; a venue passes null for the queue.
      */
     fun factory(
         repository: AuthRepository,
         proofUploadQueue: ProofUploadQueue?,
         notificationTokens: NotificationTokenRepository,
         notificationRegistration: NotificationRegistration,
-        presence: PresenceRepository? = null,
+        presence: PresenceRepository,
     ): ViewModelProvider.Factory = viewModelFactory {
       initializer {
         ProfileViewModel(

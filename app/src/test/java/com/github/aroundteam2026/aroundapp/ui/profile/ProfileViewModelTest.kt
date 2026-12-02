@@ -54,7 +54,7 @@ class ProfileViewModelTest {
   private fun viewModel(
       queue: ProofUploadQueue? = this.queue,
       tokens: NotificationTokenRepository = this.tokens,
-      presence: PresenceRepository? = this.presence,
+      presence: PresenceRepository = this.presence,
   ): ProfileViewModel =
       ViewModelProvider(
           store,
@@ -254,19 +254,14 @@ class ProfileViewModelTest {
   }
 
   @Test
-  fun signOut_hidingPresenceWithoutARepository_asForAVenue_signsOut() {
-    viewModel(presence = null).signOut(hidePresence = true)
-
-    assertNull(repository.currentUserId.value)
-  }
-
-  @Test
-  fun signOut_whenHidingFails_stillSignsOut() = runTest {
+  fun signOut_whenHidingFails_stillDeletesThePhonesTokenAndSignsOut() = runTest {
     showExplorer()
+    savePhoneToken()
     presence.forcedFailure = IllegalStateException(UNAVAILABLE)
 
     viewModel().signOut(hidePresence = true)
 
+    assertTrue(tokens.tokensOf(EXPLORER_UID).isEmpty())
     assertNull(repository.currentUserId.value)
   }
 
