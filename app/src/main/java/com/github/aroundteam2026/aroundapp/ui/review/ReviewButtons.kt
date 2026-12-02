@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundButtonHeight
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
@@ -49,7 +50,7 @@ internal fun RowScope.SecondaryButton(
               disabledContentColor = accent.disabled(),
           ),
   ) {
-    Text(text, style = AroundTextStyles.Button)
+    Text(text, style = AroundTextStyles.Button, textAlign = TextAlign.Center)
   }
 }
 
@@ -84,7 +85,7 @@ internal fun RowScope.PrimaryButton(
       )
       Spacer(Modifier.width(AroundSpacing.Small))
     }
-    Text(text, style = AroundTextStyles.Button)
+    Text(text, style = AroundTextStyles.Button, textAlign = TextAlign.Center)
   }
 }
 

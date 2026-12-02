@@ -199,7 +199,11 @@ internal fun NotificationPermissionScreen(role: Role, onAllow: () -> Unit, onNot
                 .heightIn(min = AroundButtonHeight)
                 .testTag(C.Tag.NOTIFICATION_PROMPT_NOT_NOW),
     ) {
-      Text(stringResource(R.string.notification_prompt_not_now), style = AroundTextStyles.Button)
+      Text(
+          stringResource(R.string.notification_prompt_not_now),
+          style = AroundTextStyles.Button,
+          textAlign = TextAlign.Center,
+      )
     }
   }
 }

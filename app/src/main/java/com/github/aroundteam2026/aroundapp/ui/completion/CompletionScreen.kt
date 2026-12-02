@@ -250,7 +250,11 @@ private fun CompletionSubmitButton(state: CompletionUiState, onSubmit: () -> Uni
       )
       Spacer(Modifier.width(AroundSpacing.Small))
     }
-    Text(stringResource(submitLabel(state)), style = AroundTextStyles.Button)
+    Text(
+        stringResource(submitLabel(state)),
+        style = AroundTextStyles.Button,
+        textAlign = TextAlign.Center,
+    )
   }
 }
 

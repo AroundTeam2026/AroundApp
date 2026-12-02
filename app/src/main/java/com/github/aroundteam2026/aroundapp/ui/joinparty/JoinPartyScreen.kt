@@ -48,6 +48,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.aroundteam2026.aroundapp.R
@@ -320,6 +321,7 @@ private fun SubmitButton(state: JoinPartyUiState, onSubmit: () -> Unit) {
             }
         ),
         style = AroundTextStyles.Button,
+        textAlign = TextAlign.Center,
     )
   }
 }

@@ -31,6 +31,7 @@ import com.github.aroundteam2026.aroundapp.model.reservation.Proof
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundColors
+import com.github.aroundteam2026.aroundapp.ui.theme.assertButtonFitsAndCentresItsLabel
 import java.io.ByteArrayOutputStream
 import java.time.Clock
 import java.time.Instant
@@ -124,6 +125,22 @@ class ReviewProofScreenTest {
     )
     compose.onNodeWithTag(C.Tag.REVIEW_PROOF_APPROVE).assertIsEnabled()
     compose.onNodeWithTag(C.Tag.REVIEW_PROOF_REJECT).assertIsEnabled()
+  }
+
+  @Test
+  // Each button has half the width, but its label needs a second line only on a very narrow screen
+  @Config(qualifiers = "en-w240dp-h917dp-mdpi", fontScale = 2f)
+  fun onAVeryNarrowScreenWithALargeFontTheRejectAndApproveButtonsFitAndCentreTheirWrappedLabels() {
+    show(PHOTO)
+
+    compose.assertButtonFitsAndCentresItsLabel(
+        C.Tag.REVIEW_PROOF_REJECT,
+        string(R.string.review_proof_reject),
+    )
+    compose.assertButtonFitsAndCentresItsLabel(
+        C.Tag.REVIEW_PROOF_APPROVE,
+        string(R.string.review_proof_approve),
+    )
   }
 
   @Test

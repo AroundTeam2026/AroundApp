@@ -33,12 +33,14 @@ import com.github.aroundteam2026.aroundapp.model.reservation.MAX_TEXT_ANSWER_LEN
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.SaveState
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
+import com.github.aroundteam2026.aroundapp.ui.theme.assertButtonFitsAndCentresItsLabel
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w413dp-h917dp-mdpi")
@@ -191,6 +193,21 @@ class CompletionScreenTest {
         .performTextInput("  " + "x".repeat(MAX_TEXT_ANSWER_LENGTH) + "  ")
     compose.onNodeWithTag(C.Tag.COMPLETION_SUBMIT).assertIsEnabled()
     compose.onNodeWithText(tooLongMessage).assertDoesNotExist()
+  }
+
+  @Test
+  @Config(qualifiers = "en-w320dp-h917dp-mdpi", fontScale = 2f)
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  fun onANarrowPhoneWithALargeFontTheSubmitButtonFitsAndCentresItsWrappedLabel() {
+    // Its longest label, after its icon
+    state = state.copy(answer = "Mochi", sendingLater = true)
+    show()
+
+    compose.assertButtonFitsAndCentresItsLabel(
+        C.Tag.COMPLETION_SUBMIT,
+        ApplicationProvider.getApplicationContext<Application>()
+            .getString(R.string.waiting_to_send),
+    )
   }
 
   @Test
