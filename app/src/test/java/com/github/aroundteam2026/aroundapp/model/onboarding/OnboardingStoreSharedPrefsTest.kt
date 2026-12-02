@@ -26,26 +26,26 @@ class OnboardingStoreSharedPrefsTest {
   private fun TestScope.store() =
       OnboardingStoreSharedPrefs(context, StandardTestDispatcher(testScheduler))
 
-  @Test fun aNewExplorerHasNotSeenThePages() = runTest { assertFalse(store().wasSeen("alice")) }
+  @Test fun aNewExplorerHasNotSeenThePages() = runTest { assertFalse(store().wasSeen(ALICE)) }
 
   @Test
   fun whatWasSeenIsOnDiskWhenItReturns_andIsReadBack() = runTest {
-    store().markSeen("alice")
+    store().markSeen(ALICE)
 
-    assertTrue(file.readText().contains("seen_alice"))
-    assertTrue(store().wasSeen("alice"))
+    assertTrue(file.readText().contains("seen_$ALICE"))
+    assertTrue(store().wasSeen(ALICE))
   }
 
   @Test
   fun itIsKeptPerExplorer() = runTest {
-    store().markSeen("alice")
+    store().markSeen(ALICE)
 
-    assertFalse(store().wasSeen("bob"))
+    assertFalse(store().wasSeen(BOB))
   }
 
   @Test(expected = IOException::class)
   fun aFailedWriteIsReported() = runTest {
     OnboardingStoreSharedPrefs(failingPrefsContext(), StandardTestDispatcher(testScheduler))
-        .markSeen("alice")
+        .markSeen(ALICE)
   }
 }

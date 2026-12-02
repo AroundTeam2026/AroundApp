@@ -18,3 +18,9 @@ class FakeOnboardingStore(vararg seen: String) : OnboardingStore {
     seen += uid
   }
 }
+
+/** The explorer the onboarding tests sign in as. */
+const val ALICE = "alice"
+
+/** Another explorer on the same phone. */
+const val BOB = "bob"

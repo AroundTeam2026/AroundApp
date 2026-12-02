@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
+import com.github.aroundteam2026.aroundapp.model.onboarding.ALICE
 import com.github.aroundteam2026.aroundapp.model.onboarding.FakeOnboardingStore
 import com.github.aroundteam2026.aroundapp.model.onboarding.OnboardingStore
 import com.github.aroundteam2026.aroundapp.resources.C
@@ -41,7 +42,7 @@ class OnboardingGateTest {
   private var backsToTheActivity = 0
 
   /** The gate over [home] on [store], as when the explorer [uid] reaches home. */
-  private fun show(uid: String = "alice", store: OnboardingStore = this.store) {
+  private fun show(uid: String = ALICE, store: OnboardingStore = this.store) {
     compose.runOnUiThread {
       compose.activity.onBackPressedDispatcher.addCallback(
           object : OnBackPressedCallback(true) {
@@ -100,7 +101,7 @@ class OnboardingGateTest {
     compose.onNodeWithTag(C.Tag.ONBOARDING).assertDoesNotExist()
     compose.onNodeWithText(HomeProbe.TEXT).assertIsDisplayed()
     assertEquals(1, home.starts)
-    assertTrue("alice" in store.seen)
+    assertTrue(ALICE in store.seen)
   }
 
   @Test
@@ -161,12 +162,12 @@ class OnboardingGateTest {
     compose.waitForIdle()
 
     compose.onNodeWithText(HomeProbe.TEXT).assertIsDisplayed()
-    assertTrue("alice" in store.seen)
+    assertTrue(ALICE in store.seen)
   }
 
   @Test
   fun anExplorerWhoSawThePagesGoesStraightHome() {
-    store.seen += "alice"
+    store.seen += ALICE
     show()
 
     compose.onNodeWithTag(C.Tag.ONBOARDING).assertDoesNotExist()
@@ -209,13 +210,13 @@ class OnboardingGateTest {
 
   @Test
   fun withoutAModelTheGateMakesItsOwn() {
-    compose.setContent { AroundAppTheme { OnboardingGate("alice", store) { home.Content() } } }
+    compose.setContent { AroundAppTheme { OnboardingGate(ALICE, store) { home.Content() } } }
 
     compose.onNodeWithTag(C.Tag.ONBOARDING_SKIP).performClick()
     compose.waitForIdle()
 
     compose.onNodeWithText(HomeProbe.TEXT).assertIsDisplayed()
-    assertTrue("alice" in store.seen)
+    assertTrue(ALICE in store.seen)
   }
 
   @Test
