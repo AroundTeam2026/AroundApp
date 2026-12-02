@@ -64,6 +64,7 @@ import com.github.aroundteam2026.aroundapp.ui.profile.PicturePicker
 import com.github.aroundteam2026.aroundapp.ui.profile.PictureRow
 import com.github.aroundteam2026.aroundapp.ui.profile.ProfileAvatar
 import com.github.aroundteam2026.aroundapp.ui.profile.rememberPicturePicker
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundButtonHeight
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundCorners
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundShapes
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
@@ -320,7 +321,7 @@ fun VenueInitializationContent(
           colors = ButtonDefaults.buttonColors(),
           modifier =
               Modifier.fillMaxWidth()
-                  .heightIn(min = 54.dp)
+                  .heightIn(min = AroundButtonHeight)
                   .testTag(C.Tag.VENUE_INITIALIZATION_CONTINUE),
       ) {
         Text(

@@ -64,6 +64,7 @@ import com.github.aroundteam2026.aroundapp.ui.OfflineHint
 import com.github.aroundteam2026.aroundapp.ui.ProfilePhoto
 import com.github.aroundteam2026.aroundapp.ui.completion.ProofPhotos
 import com.github.aroundteam2026.aroundapp.ui.navigation.ProfileError
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundButtonHeight
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundShapes
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
@@ -199,7 +200,9 @@ internal fun ProfileForm(
         enabled = !form.saving && !picker.preparing && !offline,
         shape = AroundShapes.medium,
         modifier =
-            Modifier.fillMaxWidth().height(CONTINUE_HEIGHT).testTag(C.Tag.PROFILE_SETUP_CONTINUE),
+            Modifier.fillMaxWidth()
+                .height(AroundButtonHeight)
+                .testTag(C.Tag.PROFILE_SETUP_CONTINUE),
     ) {
       Text(stringResource(continueLabelOf(form.saving, editing)))
     }
@@ -436,7 +439,6 @@ private val EDIT_TITLE_GAP = 36.dp
 private val PHOTO_ACTIONS_GAP = 6.dp
 private val PHOTO_BUTTON_HEIGHT = 44.dp
 private val PHOTO_BUTTON_BORDER = 1.5.dp
-private val CONTINUE_HEIGHT = 54.dp
 private val AVATAR_SIZE = 64.dp
 private val AVATAR_ICON_SIZE = 28.dp
 

@@ -43,6 +43,7 @@ import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.proof.ProofPhotoViewer
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundButtonHeight
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundCorners
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundPillShape
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
@@ -220,7 +221,7 @@ private fun Choices(
         shape = MaterialTheme.shapes.medium,
         modifier =
             Modifier.fillMaxWidth()
-                .height(BUTTON_HEIGHT)
+                .height(AroundButtonHeight)
                 .testTag(
                     if (cameraRefused) C.Tag.PROOF_PHOTO_OPEN_SETTINGS else C.Tag.PROOF_PHOTO_TAKE
                 ),
@@ -242,7 +243,8 @@ private fun Choices(
                 containerColor = colors.surface,
                 contentColor = AroundTheme.colors.accentText,
             ),
-        modifier = Modifier.fillMaxWidth().height(BUTTON_HEIGHT).testTag(C.Tag.PROOF_PHOTO_GALLERY),
+        modifier =
+            Modifier.fillMaxWidth().height(AroundButtonHeight).testTag(C.Tag.PROOF_PHOTO_GALLERY),
     ) {
       Text(stringResource(R.string.proof_photo_gallery), style = AroundTextStyles.Button)
     }
@@ -270,7 +272,6 @@ private val ICON_SIZE = 28.dp
 private val CONTENT_GAP = 6.dp
 // Figma's "Gap" frame: with the two content gaps around it, 20dp between the text and the buttons
 private val BUTTONS_EXTRA_GAP = 8.dp
-private val BUTTON_HEIGHT = 54.dp
 private val OUTLINE_WIDTH = 1.5.dp
 
 @Preview(name = "Light")
