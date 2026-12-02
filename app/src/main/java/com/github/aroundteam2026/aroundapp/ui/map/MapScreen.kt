@@ -31,6 +31,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntSize
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.resources.C
@@ -136,6 +137,11 @@ fun MapScreen(
     explorers?.viewModel?.onLocationPermissionResult(granted)
   }
   RequestLocationPermission(onLocationResult)
+  // Rewards that expired while the phone slept are dropped as soon as the map is back
+  LifecycleResumeEffect(viewModel) {
+    viewModel.onResume()
+    onPauseOrDispose {}
+  }
   val turnOnLocation = rememberTurnOnLocation(onLocationResult)
   val mapStyle = rememberMapStyle()
   val markerColors = MarkerDefaults.colors()
