@@ -5,22 +5,47 @@ import androidx.annotation.StringRes
 import com.github.aroundteam2026.aroundapp.R
 
 /**
+ * The routes the functions put in a notification (`NotificationRoute` in functions/src/notify.ts):
+ * the screen of the user's role that its tap shows (#711).
+ */
+object NotificationRoutes {
+  /** The explorer's Quests tab. */
+  const val QUESTS = "quests"
+
+  /** The venue's Dashboard tab. */
+  const val VENUE_DASHBOARD = "venue_dashboard"
+
+  /** One of the explorer's chats. */
+  const val CHAT = "chat"
+}
+
+/**
  * The Android channels notifications are shown on, one per kind and role, as in #631's note. The
  * user can turn each one off in the app's notification settings (#643).
  *
  * @property id the channel's id: never change it, or Android forgets the user's choice for it.
  * @property label the name Android shows for it in the app's notification settings.
+ * @property route the route of the notifications shown on it, one of [NotificationRoutes].
  * @property alertsOnce whether a newer notification about the same subject replaces the shown one
  *   silently, rather than ringing again.
  */
 enum class NotificationChannelKind(
     val id: String,
     @param:StringRes val label: Int,
+    val route: String,
     val alertsOnce: Boolean = false,
 ) {
-  RESERVATIONS("reservations", R.string.notification_channel_reservations),
-  PROOFS("proofs", R.string.notification_channel_proofs),
-  BOOKING_REQUESTS("booking_requests", R.string.notification_channel_booking_requests),
+  RESERVATIONS(
+      "reservations",
+      R.string.notification_channel_reservations,
+      NotificationRoutes.QUESTS,
+  ),
+  PROOFS("proofs", R.string.notification_channel_proofs, NotificationRoutes.QUESTS),
+  BOOKING_REQUESTS(
+      "booking_requests",
+      R.string.notification_channel_booking_requests,
+      NotificationRoutes.VENUE_DASHBOARD,
+  ),
   /**
    * A party's new proof. Alerts once (#754): the upload worker can submit one proof more than once,
    * and each reaches the venue as a new proof. Reviewing the proof removes it, so the next proof
@@ -29,11 +54,16 @@ enum class NotificationChannelKind(
   PROOFS_TO_REVIEW(
       "proofs_to_review",
       R.string.notification_channel_proofs_to_review,
+      NotificationRoutes.VENUE_DASHBOARD,
       alertsOnce = true,
   ),
-  CANCELLATIONS("cancellations", R.string.notification_channel_cancellations),
+  CANCELLATIONS(
+      "cancellations",
+      R.string.notification_channel_cancellations,
+      NotificationRoutes.VENUE_DASHBOARD,
+  ),
   /** A new message in one of the explorer's chats (#737). */
-  MESSAGES("messages", R.string.notification_channel_messages),
+  MESSAGES("messages", R.string.notification_channel_messages, NotificationRoutes.CHAT),
 }
 
 /**
@@ -73,21 +103,22 @@ data class AroundNotification(
     /** The channel of a notification of [kind] for [route]'s role, or null for an unknown pair. */
     private fun channelOf(kind: String?, route: String?): NotificationChannelKind? =
         when (route) {
-          "quests" ->
+          NotificationRoutes.QUESTS ->
               when (kind) {
                 "reservation" -> NotificationChannelKind.RESERVATIONS
                 "proof" -> NotificationChannelKind.PROOFS
                 // Only venues are told about cancellations (#641)
                 else -> null
               }
-          "venue_dashboard" ->
+          NotificationRoutes.VENUE_DASHBOARD ->
               when (kind) {
                 "reservation" -> NotificationChannelKind.BOOKING_REQUESTS
                 "proof" -> NotificationChannelKind.PROOFS_TO_REVIEW
                 "cancellation" -> NotificationChannelKind.CANCELLATIONS
                 else -> null
               }
-          "chat" -> if (kind == "message") NotificationChannelKind.MESSAGES else null
+          NotificationRoutes.CHAT ->
+              if (kind == "message") NotificationChannelKind.MESSAGES else null
           else -> null
         }
   }

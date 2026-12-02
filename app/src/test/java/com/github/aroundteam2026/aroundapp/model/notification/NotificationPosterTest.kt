@@ -55,15 +55,39 @@ class NotificationPosterTest {
     assertEquals(NotificationManager.IMPORTANCE_HIGH, channel.importance)
   }
 
+  // #711: a cleared task would drop the screen left open, such as a half-filled quest form
   @Test
-  fun tappingItOpensTheAppOnAClearedTask() {
+  fun tappingItBringsTheOpenAppBackWithItsRoute() {
     poster.post(PROOF_TO_REVIEW)
 
-    // MainActivityTest.tappingANotificationOpensTheQuestsTab checks the screen it lands on
+    // MainActivityTest's notification tests check the screen it lands on, in the same activity
     val opened = shadowOf(shown().single().contentIntent).savedIntent
     assertEquals(MainActivity::class.java.name, opened.component?.className)
-    assertTrue(opened.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
-    assertTrue(opened.flags and Intent.FLAG_ACTIVITY_CLEAR_TASK != 0)
+    val bringsBack =
+        Intent.FLAG_ACTIVITY_NEW_TASK or
+            Intent.FLAG_ACTIVITY_CLEAR_TOP or
+            Intent.FLAG_ACTIVITY_SINGLE_TOP
+    assertEquals(bringsBack, opened.flags and bringsBack)
+    assertEquals(0, opened.flags and Intent.FLAG_ACTIVITY_CLEAR_TASK)
+    assertEquals(
+        NotificationRoutes.VENUE_DASHBOARD,
+        opened.getStringExtra(NotificationPoster.EXTRA_ROUTE),
+    )
+  }
+
+  // Android tells PendingIntents apart without their extras: a shared one would carry one route
+  @Test
+  fun eachNotificationOpensItsOwnRoute() {
+    poster.post(PROOF_TO_REVIEW)
+    poster.post(CHAT_MESSAGE)
+
+    assertEquals(
+        setOf(NotificationRoutes.VENUE_DASHBOARD, NotificationRoutes.CHAT),
+        shown()
+            .map { shadowOf(it.contentIntent).savedIntent }
+            .map { it.getStringExtra(NotificationPoster.EXTRA_ROUTE) }
+            .toSet(),
+    )
   }
 
   @Test
