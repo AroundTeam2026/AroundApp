@@ -10,6 +10,22 @@ import org.junit.Test
 
 /** Tests [nearbyExplorers]: who the Explorers mode lists, and in which order. */
 class NearbyExplorersTest {
+  private val near = NearbyExplorer("near", "Near", null, Location(46.5, 6.6), 500.0, 1L)
+  private val far = near.copy(uid = "far", distanceMeters = 500.1)
+  private val unknown = near.copy(uid = "unknown", distanceMeters = null)
+
+  @Test
+  fun withinAnyDistanceKeepsEveryone() {
+    assertEquals(listOf(near, far, unknown), listOf(near, far, unknown).within(DistanceFilter.ANY))
+  }
+
+  @Test
+  fun withinADistanceKeepsThoseAtMostThatFarAndThoseWithNoDistance() {
+    assertEquals(
+        listOf(near, unknown),
+        listOf(near, far, unknown).within(DistanceFilter.WITHIN_500_M),
+    )
+  }
 
   private val now = 1_000_000L
   private val later = now + 60 * 60 * 1000L

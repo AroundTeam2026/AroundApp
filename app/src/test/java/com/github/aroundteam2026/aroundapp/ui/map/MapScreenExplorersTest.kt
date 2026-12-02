@@ -4,6 +4,7 @@ package com.github.aroundteam2026.aroundapp.ui.map
 import android.Manifest.permission.ACCESS_COARSE_LOCATION
 import android.Manifest.permission.ACCESS_FINE_LOCATION
 import android.app.Application
+import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.compose.runtime.Composable
@@ -11,6 +12,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -26,10 +28,14 @@ import com.github.aroundteam2026.aroundapp.model.testQuest
 import com.github.aroundteam2026.aroundapp.model.testVenue
 import com.github.aroundteam2026.aroundapp.model.user.FakeUserPictureRepository
 import com.github.aroundteam2026.aroundapp.model.user.FakeUserRepository
+import com.github.aroundteam2026.aroundapp.model.user.Role
+import com.github.aroundteam2026.aroundapp.model.user.User
+import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
 import com.github.aroundteam2026.aroundapp.model.venue.FakeVenueRepository
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -50,15 +56,18 @@ class MapScreenExplorersTest {
           FakeVenueRepository(listOf(testVenue(id = "cafe", name = "Café Lumen"))),
           FakeConnectivityRepository(),
       )
+  private val presences = FakePresenceRepository()
+  private val users = FakeUserRepository()
   private val explorersViewModel =
       NearbyExplorersViewModel(
           explorerUid = "me",
           locationRepository = FakeLocationRepository(here),
-          presenceRepository = FakePresenceRepository(),
-          userRepository = FakeUserRepository(),
+          presenceRepository = presences,
+          userRepository = users,
           connectivityRepository = FakeConnectivityRepository(),
       )
-  private val explorers =
+  private val pictureRepository = FakeUserPictureRepository { byteArrayOf(1, 2, 3) }
+  private var explorers =
       MapExplorers(explorersViewModel, FakeUserPictureRepository(), onStartChat = {})
 
   /** The map, with the location permission granted, with or without the explorers' switch. */
@@ -183,6 +192,169 @@ class MapScreenExplorersTest {
     node(C.Tag.NEARBY_BUTTON).assertDoesNotExist()
   }
 
+  private fun openExplorersList() {
+    pickExplorers()
+    node(C.Tag.EXPLORERS_BUTTON).performClick()
+    composeTestRule.waitForIdle()
+  }
+
+  @Test
+  fun thePillOnlyShowsInExplorersMode() {
+    show()
+    node(C.Tag.EXPLORERS_BUTTON).assertDoesNotExist()
+
+    pickExplorers()
+
+    node(C.Tag.EXPLORERS_BUTTON).assertIsDisplayed()
+    node(C.Tag.NEARBY_BUTTON).assertDoesNotExist()
+  }
+
+  @Test
+  fun thePillOpensTheNearbyExplorersInTheSheet() {
+    show()
+
+    openExplorersList()
+
+    node(C.Tag.NEARBY_OVERLAY).assertIsDisplayed()
+    node(C.Tag.EXPLORERS_SHEET_EMPTY).assertIsDisplayed()
+    node(C.Tag.EXPLORERS_BUTTON).assertDoesNotExist()
+  }
+
+  @Test
+  fun backClosesTheExplorersList() {
+    show()
+    openExplorersList()
+
+    composeTestRule.runOnUiThread {
+      composeTestRule.activity.onBackPressedDispatcher.onBackPressed()
+    }
+    composeTestRule.waitForIdle()
+
+    node(C.Tag.NEARBY_OVERLAY).assertDoesNotExist()
+    node(C.Tag.EXPLORERS_BUTTON).assertIsDisplayed()
+  }
+
+  @Test
+  fun theExplorersListIsHiddenInQuestsModeAndStillOpenBackInExplorersMode() {
+    show()
+    openExplorersList()
+
+    pickQuests()
+    node(C.Tag.EXPLORERS_SHEET_EMPTY).assertDoesNotExist()
+    node(C.Tag.NEARBY_OVERLAY).assertDoesNotExist()
+    pickExplorers()
+
+    node(C.Tag.EXPLORERS_SHEET_EMPTY).assertIsDisplayed()
+  }
+
+  /** Lena, an explorer, shows herself near the user, with the picture at [pictureUrl] if given. */
+  private fun showLena(pictureUrl: String? = null) {
+    runBlocking {
+      users.createUser(
+          User("lena", "Lena M.", Role.EXPLORER, createdAt = 0L, pictureUrl = pictureUrl)
+      )
+      presences.show("lena", Location(46.5225, 6.6330), System.currentTimeMillis() + HOUR_MILLIS)
+    }
+  }
+
+  @Test
+  fun tappingACardOpensThatExplorersProfileSheet() {
+    showLena()
+    show()
+    openExplorersList()
+    composeTestRule.waitUntil(WAIT_MILLIS) {
+      composeTestRule.onAllNodes(hasTestTag(C.Tag.EXPLORER_CARD)).fetchSemanticsNodes().isNotEmpty()
+    }
+
+    composeTestRule.onAllNodes(hasTestTag(C.Tag.EXPLORER_CARD))[0].performClick()
+
+    composeTestRule.waitForIdle()
+    node(C.Tag.EXPLORER_PROFILE_SHEET).assertIsDisplayed()
+  }
+
+  // The pins and the list share one loader: a picture is downloaded once, however often the list
+  // is opened, since the pager used to make its own each time it opened
+  @Test
+  fun anExplorersPictureIsDownloadedOnceHoweverOftenTheListIsOpened() {
+    val downloads = seedAnExplorerWithAPicture()
+    show()
+
+    repeat(2) {
+      openExplorersList()
+      composeTestRule.waitUntil(WAIT_MILLIS) {
+        composeTestRule
+            .onAllNodes(hasTestTag(C.Tag.EXPLORER_CARD))
+            .fetchSemanticsNodes()
+            .isNotEmpty()
+      }
+      composeTestRule.runOnUiThread {
+        composeTestRule.activity.onBackPressedDispatcher.onBackPressed()
+      }
+      composeTestRule.waitForIdle()
+    }
+
+    assertEquals(listOf(PICTURE), downloads)
+  }
+
+  @Test
+  fun inQuestsModeNoExplorersPictureIsDownloaded() {
+    val downloads = seedAnExplorerWithAPicture()
+
+    show()
+    composeTestRule.waitForIdle()
+
+    assertEquals(emptyList<String>(), downloads)
+  }
+
+  /** Lena shows herself with a picture that can't be downloaded; the locations asked for. */
+  private fun seedAnExplorerWithAPicture(): List<String> {
+    val downloads = mutableListOf<String>()
+    val counting =
+        object : UserPictureRepository by FakeUserPictureRepository() {
+          override suspend fun download(location: String): Result<ByteArray> {
+            downloads += location
+            return Result.failure(IllegalStateException("offline"))
+          }
+        }
+    explorers = MapExplorers(explorersViewModel, counting, onStartChat = {})
+    showLena(PICTURE)
+    return downloads
+  }
+
+  // What the screen loaded for the pins is what the list's cards show, from the moment it opens
+  @Test
+  fun theListShowsThePicturesTheScreenLoaded() {
+    val uploaded = runBlocking {
+      pictureRepository.upload("lena", Uri.parse("content://p")).getOrThrow()
+    }
+    explorers = MapExplorers(explorersViewModel, pictureRepository, onStartChat = {})
+    showLena(uploaded)
+    show()
+
+    openExplorersList()
+
+    composeTestRule.waitUntil(WAIT_MILLIS) {
+      composeTestRule
+          .onAllNodes(hasTestTag(C.Tag.EXPLORER_CARD_PICTURE), useUnmergedTree = true)
+          .fetchSemanticsNodes()
+          .isNotEmpty()
+    }
+  }
+
+  @Test
+  fun theOpenExplorersListSurvivesRotation() {
+    shadowOf(ApplicationProvider.getApplicationContext<Application>())
+        .grantPermissions(ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION)
+    val restoration = StateRestorationTester(composeTestRule)
+    restoration.setContent { MapWithExplorers(withExplorers = true) }
+    openExplorersList()
+
+    restoration.emulateSavedInstanceStateRestore()
+    composeTestRule.waitForIdle()
+
+    node(C.Tag.EXPLORERS_SHEET_EMPTY).assertIsDisplayed()
+  }
+
   @Test
   fun withNoExplorerAroundExplorersModeSaysSo() {
     show()
@@ -197,5 +369,11 @@ class MapScreenExplorersTest {
     show()
 
     node(C.Tag.EXPLORERS_EMPTY).assertDoesNotExist()
+  }
+
+  private companion object {
+    const val HOUR_MILLIS = 60 * 60 * 1000L
+    const val PICTURE = "gs://bucket/user-pictures/lena/1"
+    const val WAIT_MILLIS = 5_000L
   }
 }

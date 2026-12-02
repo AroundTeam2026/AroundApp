@@ -47,8 +47,9 @@ import com.google.maps.android.compose.rememberUpdatedMarkerState
 
 /**
  * Marks each of [explorers] on the map with a pin showing their picture, or their initials until it
- * arrives or when they have none. The pictures are downloaded from [pictures], each once.
- * [onMarkerClick] is called with the explorer whose pin is tapped.
+ * arrives or when they have none. [pictures] are the explorers' pictures by url, as
+ * [rememberExplorerPictures] loads them. [onMarkerClick] is called with the explorer whose pin is
+ * tapped.
  *
  * Like [QuestMarkers], each pin is drawn as an image, redrawn only when what it shows changes.
  */
@@ -56,16 +57,12 @@ import com.google.maps.android.compose.rememberUpdatedMarkerState
 @GoogleMapComposable
 fun ExplorerMarkers(
     explorers: List<NearbyExplorer>,
-    pictures: UserPictureRepository,
+    pictures: Map<String, ImageBitmap>,
     onMarkerClick: (NearbyExplorer) -> Unit,
 ) {
-  val scope = rememberCoroutineScope()
-  val loader = remember(pictures) { ProfilePictures(scope, pictures) }
-  LaunchedEffect(explorers) { loader.load(explorers.mapNotNull { it.pictureUrl }) }
-  val loaded by loader.pictures.collectAsState()
   explorers.forEachIndexed { index, explorer ->
     key(explorer.uid) {
-      val picture = pictureOf(explorer, loaded)
+      val picture = pictureOf(explorer, pictures)
       MarkerComposable(
           // What the image shows: the name for the initials, and the picture once it is here
           explorer.name to picture,
@@ -142,6 +139,18 @@ internal fun ExplorerAvatar(
       Text(initialsOf(explorer.name), color = AroundColors.Paper, style = initialsStyle)
     }
   }
+}
+
+/** The pictures of [explorers], by url, downloaded through [pictures] as they come into view. */
+@Composable
+internal fun rememberExplorerPictures(
+    explorers: List<NearbyExplorer>,
+    pictures: UserPictureRepository,
+): Map<String, ImageBitmap> {
+  val scope = rememberCoroutineScope()
+  val loader = remember(pictures) { ProfilePictures(scope, pictures) }
+  LaunchedEffect(explorers) { loader.load(explorers.mapNotNull { it.pictureUrl }) }
+  return loader.pictures.collectAsState().value
 }
 
 /** The picture of [explorer] among the [loaded] ones, by url: null while it isn't here yet. */
