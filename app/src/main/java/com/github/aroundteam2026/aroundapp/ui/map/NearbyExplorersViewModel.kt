@@ -3,23 +3,38 @@ package com.github.aroundteam2026.aroundapp.ui.map
 
 import android.util.Log
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.CreationExtras
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.github.aroundteam2026.aroundapp.model.chat.DirectChatRepository
+import com.github.aroundteam2026.aroundapp.model.chat.DirectChatRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.common.Location
 import com.github.aroundteam2026.aroundapp.model.common.boundsWithin
 import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepository
+import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.location.LocationRepository
+import com.github.aroundteam2026.aroundapp.model.location.LocationRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.presence.PresenceRepository
+import com.github.aroundteam2026.aroundapp.model.presence.PresenceRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.user.UserRepository
+import com.github.aroundteam2026.aroundapp.model.user.UserRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.user.observeProfiles
 import com.github.aroundteam2026.aroundapp.ui.map.MapViewModel.Companion.NEARBY_RADIUS_METERS
 import com.github.aroundteam2026.aroundapp.ui.observeOffline
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
@@ -58,11 +73,16 @@ enum class ExplorersStatus {
  * @property offline Whether the device is offline. [explorers] are then the ones last heard of, who
  *   may have left or hidden since, so the screen says so, and starting a chat, which needs a
  *   connection, is disabled.
+ * @property startingChat Whether a chat is being started, so "Start chat" can wait for it.
+ * @property startChatFailedFor The uid of the explorer whose chat could not be started, until the
+ *   user tries again or [NearbyExplorersViewModel.clearChatStart]; `null` if none failed.
  */
 data class NearbyExplorersUiState(
     val status: ExplorersStatus = ExplorersStatus.LOCATING,
     val explorers: List<NearbyExplorer> = emptyList(),
     val offline: Boolean = false,
+    val startingChat: Boolean = false,
+    val startChatFailedFor: String? = null,
 )
 
 /**
@@ -75,6 +95,11 @@ data class NearbyExplorersUiState(
  *
  * Offline, it keeps the explorers last heard of and says it is offline. Back online, a listing that
  * failed loads again without [onRetry], as the map's quests do.
+ *
+ * [startChat] opens a chat with an explorer through [chatRepository], one at a time, and announces
+ * it on [chatStarted]. While it waits, [NearbyExplorersUiState.startingChat] is set; if it fails,
+ * [NearbyExplorersUiState.startChatFailedFor] says for whom, until the next try or
+ * [clearChatStart].
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class NearbyExplorersViewModel(
@@ -83,12 +108,22 @@ class NearbyExplorersViewModel(
     private val presenceRepository: PresenceRepository,
     private val userRepository: UserRepository,
     connectivityRepository: ConnectivityRepository,
+    private val chatRepository: DirectChatRepository,
     private val clock: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
   private val position = MutableStateFlow<Position>(Position.Locating)
   /** Each new value listens to the explorers again (see [onRetry]). */
   private val attempts = MutableStateFlow(0)
   private var lookup: Job? = null
+  private var chatStart: Job? = null
+  private val chat = MutableStateFlow(ChatStart())
+  private val startedChats = MutableSharedFlow<String>(extraBufferCapacity = 1)
+
+  /**
+   * The ids of the chats [startChat] opens, each announced once, to whoever listens when it opens.
+   * A chat opened while nobody listens is not kept for later, so a stale one never opens a screen.
+   */
+  val chatStarted: SharedFlow<String> = startedChats.asSharedFlow()
 
   private val offline =
       connectivityRepository
@@ -109,7 +144,13 @@ class NearbyExplorersViewModel(
 
   /** What the Explorers mode shows now; the map observes it. */
   val uiState: StateFlow<NearbyExplorersUiState> =
-      combine(search, offline) { found, isOffline -> found.copy(offline = isOffline) }
+      combine(search, offline, chat) { found, isOffline, starting ->
+            found.copy(
+                offline = isOffline,
+                startingChat = starting.inFlight,
+                startChatFailedFor = starting.failedFor,
+            )
+          }
           .stateIn(viewModelScope, SharingStarted.Eagerly, NearbyExplorersUiState())
 
   init {
@@ -140,6 +181,38 @@ class NearbyExplorersViewModel(
    */
   fun onRetry() {
     if (position.value == Position.Unknown) locate() else attempts.update { it + 1 }
+  }
+
+  /**
+   * Starts a chat with the explorer [uid], and announces it on [chatStarted] once it is open. Does
+   * nothing while another start is waiting, so a second tap doesn't open two.
+   */
+  fun startChat(uid: String) {
+    if (chatStart?.isActive == true) return
+    chat.value = ChatStart(inFlight = true)
+    chatStart = viewModelScope.launch {
+      chatRepository
+          .startChat(explorerUid, uid)
+          .onSuccess {
+            chat.value = ChatStart()
+            startedChats.tryEmit(it)
+          }
+          .onFailure {
+            if (it is CancellationException) throw it
+            Log.w(TAG, "Starting a chat with $uid failed", it)
+            chat.value = ChatStart(failedFor = uid)
+          }
+    }
+  }
+
+  /**
+   * Forgets the chat start: a start still waiting is cancelled and never announced, and a failure
+   * is no longer reported. Called when the user turns to something else.
+   */
+  fun clearChatStart() {
+    chatStart?.cancel()
+    chatStart = null
+    chat.value = ChatStart()
   }
 
   private fun locate() {
@@ -174,6 +247,9 @@ class NearbyExplorersViewModel(
             emit(NearbyExplorersUiState(ExplorersStatus.FAILED))
           }
 
+  /** Where starting a chat stands. */
+  private data class ChatStart(val inFlight: Boolean = false, val failedFor: String? = null)
+
   /** The user's position, as far as the view model knows it. */
   private sealed interface Position {
     data object Locating : Position
@@ -183,7 +259,23 @@ class NearbyExplorersViewModel(
     data class Known(val location: Location) : Position
   }
 
-  private companion object {
-    const val TAG = "NearbyExplorersVM"
+  companion object {
+    private const val TAG = "NearbyExplorersVM"
+
+    /** Builds the ViewModel of the explorer [explorerUid] on the app's repositories. */
+    fun factory(explorerUid: String): ViewModelProvider.Factory = viewModelFactory {
+      initializer {
+        NearbyExplorersViewModel(
+            explorerUid,
+            LocationRepositoryProvider.repository(app()),
+            PresenceRepositoryProvider.repository,
+            UserRepositoryProvider.repository,
+            ConnectivityRepositoryProvider.repository(app()),
+            DirectChatRepositoryProvider.repository,
+        )
+      }
+    }
+
+    private fun CreationExtras.app() = this[APPLICATION_KEY]!!
   }
 }

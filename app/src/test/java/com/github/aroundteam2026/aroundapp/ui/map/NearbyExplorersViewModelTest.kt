@@ -1,6 +1,9 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.map
 
+import com.github.aroundteam2026.aroundapp.model.chat.DirectChatRepository
+import com.github.aroundteam2026.aroundapp.model.chat.FakeDirectChatRepository
+import com.github.aroundteam2026.aroundapp.model.chat.directChatId
 import com.github.aroundteam2026.aroundapp.model.common.GeoBounds
 import com.github.aroundteam2026.aroundapp.model.common.Location
 import com.github.aroundteam2026.aroundapp.model.common.boundsWithin
@@ -21,6 +24,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -31,6 +35,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -49,6 +54,8 @@ class NearbyExplorersViewModelTest {
   private val presences = WatchedPresences(FakePresenceRepository(now = { START }))
   private val users = FakeUserRepository()
   private val connectivity = FakeConnectivityRepository()
+  private val fakeChats = FakeDirectChatRepository()
+  private val chats = WatchedChats(fakeChats)
 
   private val viewModel by lazy {
     NearbyExplorersViewModel(
@@ -57,6 +64,7 @@ class NearbyExplorersViewModelTest {
         presenceRepository = presences,
         userRepository = users,
         connectivityRepository = connectivity,
+        chatRepository = chats,
         clock = { START + dispatcher.scheduler.currentTime },
     )
   }
@@ -321,6 +329,199 @@ class NearbyExplorersViewModelTest {
     assertEquals(1, location.calls)
     assertEquals(1, presences.asked.size)
     assertEquals(ExplorersStatus.LOADED, state.status)
+  }
+
+  /** Collects the chats the view model starts, as they are announced. */
+  private fun TestScope.collectStarts(): List<String> {
+    val started = mutableListOf<String>()
+    backgroundScope.launch { viewModel.chatStarted.collect { started += it } }
+    runCurrent()
+    return started
+  }
+
+  @Test
+  fun startingAChatAnnouncesItsIdAndWhoItIsWith() = test {
+    val started = collectStarts()
+
+    viewModel.startChat("lea")
+    runCurrent()
+
+    assertEquals(listOf(directChatId("me", "lea")), started)
+    assertEquals(listOf("me" to "lea"), chats.asked)
+    assertFalse(state.startingChat)
+    assertNull(state.startChatFailedFor)
+  }
+
+  @Test
+  fun isStartingWhileTheChatIsBeingOpenedAndIgnoresAnotherTap() = test {
+    val started = collectStarts()
+    chats.gate = CompletableDeferred()
+
+    viewModel.startChat("lea")
+    runCurrent()
+    viewModel.startChat("lea")
+    viewModel.startChat("noe")
+    runCurrent()
+
+    assertTrue(state.startingChat)
+    assertEquals(listOf("me" to "lea"), chats.asked)
+    chats.gate!!.complete(Unit)
+    runCurrent()
+    assertFalse(state.startingChat)
+    assertEquals(listOf(directChatId("me", "lea")), started)
+  }
+
+  @Test
+  fun aFailedStartSaysForWhomAndAnnouncesNothing() = test {
+    val started = collectStarts()
+    fakeChats.forcedFailure = IOException("down")
+
+    viewModel.startChat("lea")
+    runCurrent()
+
+    assertEquals("lea", state.startChatFailedFor)
+    assertFalse(state.startingChat)
+    assertEquals(emptyList<String>(), started)
+  }
+
+  @Test
+  fun startingAChatOfflineFails() = test {
+    val started = collectStarts()
+    fakeChats.offline = true
+
+    viewModel.startChat("lea")
+    runCurrent()
+
+    assertEquals("lea", state.startChatFailedFor)
+    assertEquals(emptyList<String>(), started)
+  }
+
+  @Test
+  fun tryingAgainClearsTheErrorAtOnceAndCanSucceed() = test {
+    val started = collectStarts()
+    fakeChats.forcedFailure = IOException("down")
+    viewModel.startChat("lea")
+    runCurrent()
+    fakeChats.forcedFailure = null
+    chats.gate = CompletableDeferred()
+
+    viewModel.startChat("lea")
+    runCurrent()
+
+    assertNull(state.startChatFailedFor)
+    assertTrue(state.startingChat)
+    chats.gate!!.complete(Unit)
+    runCurrent()
+    assertEquals(listOf(directChatId("me", "lea")), started)
+    assertNull(state.startChatFailedFor)
+  }
+
+  @Test
+  fun clearingTheStartForgetsTheError() = test {
+    fakeChats.forcedFailure = IOException("down")
+    viewModel.startChat("lea")
+    runCurrent()
+
+    viewModel.clearChatStart()
+    runCurrent()
+
+    assertNull(state.startChatFailedFor)
+    assertFalse(state.startingChat)
+  }
+
+  @Test
+  fun clearingTheStartCancelsTheOneInFlightSoItIsNeverAnnouncedNorFails() = test {
+    val started = collectStarts()
+    chats.gate = CompletableDeferred()
+    viewModel.startChat("lea")
+    runCurrent()
+
+    viewModel.clearChatStart()
+    runCurrent()
+    chats.gate!!.complete(Unit)
+    runCurrent()
+
+    assertFalse(state.startingChat)
+    assertNull(state.startChatFailedFor)
+    assertEquals(emptyList<String>(), started)
+  }
+
+  // A repository may report its cancelled call as a failed result instead of throwing
+  @Test
+  fun aStartCancelledAsAFailedResultIsNotAFailure() = test {
+    chats.gate = CompletableDeferred()
+    chats.swallowCancellation = true
+    viewModel.startChat("lea")
+    runCurrent()
+
+    viewModel.clearChatStart()
+    runCurrent()
+
+    assertNull(state.startChatFailedFor)
+  }
+
+  @Test
+  fun anotherChatCanBeStartedAfterTheStartWasCleared() = test {
+    val started = collectStarts()
+    chats.gate = CompletableDeferred()
+    viewModel.startChat("lea")
+    runCurrent()
+    viewModel.clearChatStart()
+    chats.gate = null
+
+    viewModel.startChat("noe")
+    runCurrent()
+
+    assertEquals(listOf(directChatId("me", "noe")), started)
+  }
+
+  @Test
+  fun aChatStartedWhileNobodyListensIsNotAnnouncedLater() = test {
+    viewModel.startChat("lea")
+    runCurrent()
+
+    val started = collectStarts()
+
+    assertEquals(emptyList<String>(), started)
+  }
+
+  @Test
+  fun theStartingAndTheErrorSurviveTheSearchChanging() = test {
+    fakeChats.forcedFailure = IOException("down")
+    located()
+    viewModel.startChat("lea")
+    runCurrent()
+
+    viewModel.onRetry()
+    runCurrent()
+
+    assertEquals("lea", state.startChatFailedFor)
+  }
+
+  /**
+   * The shared [FakeDirectChatRepository], recording who [startChat] is asked for, and not
+   * answering before [gate] completes.
+   */
+  private class WatchedChats(private val chats: FakeDirectChatRepository) :
+      DirectChatRepository by chats {
+    val asked = mutableListOf<Pair<String, String>>()
+    var gate: CompletableDeferred<Unit>? = null
+
+    /** Whether a call cancelled while waiting returns the cancellation as a failed result. */
+    var swallowCancellation = false
+
+    override suspend fun startChat(myUid: String, otherUid: String): Result<String> {
+      asked += myUid to otherUid
+      if (swallowCancellation) {
+        runCatching { gate?.await() }
+            .onFailure {
+              return Result.failure(it)
+            }
+      } else {
+        gate?.await()
+      }
+      return chats.startChat(myUid, otherUid)
+    }
   }
 
   /**

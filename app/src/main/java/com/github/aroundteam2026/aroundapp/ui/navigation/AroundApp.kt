@@ -8,7 +8,11 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
@@ -16,7 +20,12 @@ import androidx.navigation.compose.rememberNavController
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepository
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationRoutes
+import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepositoryProvider
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.chat.Chat
+import com.github.aroundteam2026.aroundapp.ui.chat.ChatViewModel
+import com.github.aroundteam2026.aroundapp.ui.chat.chatDestination
+import com.github.aroundteam2026.aroundapp.ui.chat.navigateToChat
 import com.github.aroundteam2026.aroundapp.ui.completion.Completion
 import com.github.aroundteam2026.aroundapp.ui.completion.CompletionViewModel
 import com.github.aroundteam2026.aroundapp.ui.completion.completionDestination
@@ -25,13 +34,17 @@ import com.github.aroundteam2026.aroundapp.ui.joinparty.JoinParty
 import com.github.aroundteam2026.aroundapp.ui.joinparty.JoinPartyViewModel
 import com.github.aroundteam2026.aroundapp.ui.joinparty.joinPartyDestination
 import com.github.aroundteam2026.aroundapp.ui.joinparty.navigateToJoinParty
+import com.github.aroundteam2026.aroundapp.ui.map.MapExplorers
+import com.github.aroundteam2026.aroundapp.ui.map.MapMode
 import com.github.aroundteam2026.aroundapp.ui.map.MapScreen
 import com.github.aroundteam2026.aroundapp.ui.map.NearbyAcceptViewModel
+import com.github.aroundteam2026.aroundapp.ui.map.NearbyExplorersViewModel
 import com.github.aroundteam2026.aroundapp.ui.overview.OverviewScreen
 import com.github.aroundteam2026.aroundapp.ui.profile.ProfileScreen
 import com.github.aroundteam2026.aroundapp.ui.venuepage.VenuePage
 import com.github.aroundteam2026.aroundapp.ui.venuepage.navigateToVenuePage
 import com.github.aroundteam2026.aroundapp.ui.venuepage.venuePageDestination
+import java.time.Clock
 
 /** The explorer's top-level destinations, one per tab of the bottom bar. */
 enum class Tab(
@@ -77,6 +90,9 @@ private val INLINE_BANNER_TABS = setOf(Tab.QUESTS, Tab.MAP)
  * @param overview draws the Quests tab's overview, given what opens a quest's details on its
  *   venue's page and what opens the Join a party screen; tests pass their own so the overview
  *   doesn't read Firestore.
+ * @param chat draws a direct chat, given its id, what closes it, and what the chat's "Explore
+ *   quests" button calls; tests pass their own so the chat doesn't read Firestore.
+ * @param mapMode the mode of the map, which "Explore quests" sets back to Quests.
  * @param joinParty draws the screen where the explorer joins a party by its code, given what closes
  *   it; tests pass their own so it doesn't read Firestore.
  * @param completion draws the screen where the explorer completes a reservation's quest, given the
@@ -101,6 +117,16 @@ fun AroundApp(
         { venueId, questId, focusQuestId, onBack, onSubmitProof ->
           VenuePage(venueId, questId, focusQuestId, explorerUid, onBack, onSubmitProof)
         },
+    chat: @Composable (chatId: String, onBack: () -> Unit, onExploreQuests: () -> Unit) -> Unit =
+        { chatId, onBack, onExploreQuests ->
+          Chat(
+              chatId,
+              onBack,
+              onExploreQuests,
+              ChatViewModel.factory(chatId),
+              Clock.systemDefaultZone(),
+          )
+        },
     completion: @Composable (reservationId: String, venueName: String, close: () -> Unit) -> Unit =
         { reservationId, venueName, close ->
           Completion(venueName, close, CompletionViewModel.factory(reservationId, explorerUid))
@@ -118,8 +144,9 @@ fun AroundApp(
           OverviewScreen(explorerUid, onOpenQuest, onJoinParty, navController::navigateToCompletion)
         },
     profileScreen: @Composable () -> Unit = { ProfileScreen(onSignOut) },
+    mapMode: MutableState<MapMode> = rememberSaveable { mutableStateOf(MapMode.QUESTS) },
     screen: @Composable (Tab) -> Unit = {
-      TabScreen(it, navController, explorerUid, overview, profileScreen)
+      TabScreen(it, navController, explorerUid, mapMode, overview, profileScreen)
     },
     connectivityRepository: ConnectivityRepository? = null,
 ) {
@@ -139,7 +166,8 @@ fun AroundApp(
       inlineBannerTabs = INLINE_BANNER_TABS,
       // The venue's page and a quest's details show the offline card where Figma places it, and
       // the proof form shows its own, saying when a photo will be sent later
-      inlineBannerRoutes = setOf(Routes.VENUE_PAGE, Routes.COMPLETE_QUEST),
+      // The chat shows its own offline banner under its header
+      inlineBannerRoutes = setOf(Routes.VENUE_PAGE, Routes.COMPLETE_QUEST, Routes.CHAT),
   ) {
     // Explorer screens only: the venue's screens belong to the venue's own NavHost
     venuePageDestination(
@@ -149,6 +177,16 @@ fun AroundApp(
     )
     completionDestination(navController, screen = completion)
     joinPartyDestination(navController, screen = joinParty)
+    chatDestination(navController) { chatId, close ->
+      chat(chatId, close) {
+        // Once, whatever the number of taps: the chat's own close does nothing the second time
+        if (navController.currentDestination?.route == Routes.CHAT) {
+          mapMode.value = MapMode.QUESTS
+          close()
+          navController.showTab(Tab.MAP, Tab.entries, START_TAB)
+        }
+      }
+    }
   }
 }
 
@@ -179,7 +217,9 @@ internal fun NavHostController.openVenue(
  * @param navController opens a venue's page when its card on the map is tapped, a quest's details
  *   on it when the quest is tapped in the map's nearby quests or its row in the overview is, and
  *   the Join a party screen from the overview.
- * @param explorerUid the signed-in explorer, who accepts quests from the map's nearby quests.
+ * @param explorerUid the signed-in explorer, who accepts quests from the map's nearby quests and
+ *   starts chats with the explorers around.
+ * @param mapMode the mode of the map.
  * @param overview draws the Quests tab's overview, given what opens a quest's details and the Join
  *   a party screen.
  * @param profileScreen draws the Profile tab.
@@ -189,6 +229,7 @@ private fun TabScreen(
     tab: Tab,
     navController: NavHostController,
     explorerUid: String,
+    mapMode: MutableState<MapMode>,
     overview:
         @Composable
         (
@@ -198,12 +239,21 @@ private fun TabScreen(
     profileScreen: @Composable () -> Unit,
 ) =
     when (tab) {
-      Tab.MAP ->
-          MapScreen(
-              onFocusQuest = navController::openVenueFromMap,
-              onOpenQuest = navController::openVenue,
-              acceptViewModel = viewModel(factory = NearbyAcceptViewModel.factory(explorerUid)),
-          )
+      Tab.MAP -> {
+        val pictures = UserPictureRepositoryProvider.repository(LocalContext.current)
+        MapScreen(
+            onFocusQuest = navController::openVenueFromMap,
+            onOpenQuest = navController::openVenue,
+            acceptViewModel = viewModel(factory = NearbyAcceptViewModel.factory(explorerUid)),
+            explorers =
+                MapExplorers(
+                    viewModel(factory = NearbyExplorersViewModel.factory(explorerUid)),
+                    pictures,
+                    onChatStarted = navController::navigateToChat,
+                ),
+            mode = mapMode,
+        )
+      }
       // The tab keeps its own tag, whatever the overview becomes
       Tab.QUESTS ->
           Box(Modifier.fillMaxSize().testTag(tab.screenTag)) {
