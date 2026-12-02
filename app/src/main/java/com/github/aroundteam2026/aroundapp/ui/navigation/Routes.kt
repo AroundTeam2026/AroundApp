@@ -59,6 +59,9 @@ object Routes {
   /** The screen of one direct chat. Build the route to one chat with [chat]. */
   const val CHAT = "$CHAT_PREFIX/{$CHAT_ID}"
 
+  /** The explorer's open chats, "My chats" (#736), opened from the map. */
+  const val MY_CHATS = "my_chats"
+
   /** The screen where an explorer types a party code to join the party it leads to. */
   const val JOIN_PARTY = "join_party"
 
@@ -91,7 +94,7 @@ object Routes {
   const val REVIEW_PROOF = "$REVIEW_PROOF_PREFIX/{$COMPLETION_ID}"
 
   /** Routes of the explorer's screens, registered in [AroundApp]. */
-  val EXPLORER = listOf(VENUE_PAGE, COMPLETE_QUEST, JOIN_PARTY, HISTORY, CHAT)
+  val EXPLORER = listOf(VENUE_PAGE, COMPLETE_QUEST, JOIN_PARTY, HISTORY, CHAT, MY_CHATS)
 
   /** Routes of the venue's screens, for the venue's own NavHost. */
   val VENUE = listOf(VENUE_HOME, CREATE_QUEST, EDIT_QUEST, DASHBOARD, REVIEW_PROOF)
