@@ -7,10 +7,12 @@ import androidx.activity.OnBackPressedCallback
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -24,6 +26,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.github.aroundteam2026.aroundapp.model.address.FakeAddressSearchRepository
 import com.github.aroundteam2026.aroundapp.model.auth.FakeAuthRepository
+import com.github.aroundteam2026.aroundapp.model.notification.NotificationRoutes
 import com.github.aroundteam2026.aroundapp.model.quest.FakeQuestRepository
 import com.github.aroundteam2026.aroundapp.model.testVenue
 import com.github.aroundteam2026.aroundapp.model.user.FakeUserPictureRepository
@@ -39,6 +42,7 @@ import com.github.aroundteam2026.aroundapp.ui.venue.venueProfileFactoryOnFakes
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -53,6 +57,16 @@ class VenueEntryNavigationTest {
   private val venues = FakeVenueRepository()
   private var exits = 0
 
+  /** Stands in for MainActivity's: the route of a notification the test taps. */
+  private val opened = OpenedRoute()
+
+  /** Taps a notification about the venue's reservations or proofs, as MainActivity hands it on. */
+  private fun tapNotification() {
+    compose.waitForIdle()
+    compose.runOnUiThread { opened.open(NotificationRoutes.VENUE_DASHBOARD) }
+    compose.waitForIdle()
+  }
+
   private fun launch(
       restoration: StateRestorationTester? = null,
       start: VenueEntryStart = VenueEntryStart.Initialization,
@@ -65,26 +79,28 @@ class VenueEntryNavigationTest {
         }
     )
     val content: @androidx.compose.runtime.Composable () -> Unit = {
-      AroundAppTheme {
-        VenueEntryNavigation(
-            auth,
-            venues,
-            FakeUserPictureRepository(),
-            locationScreen = { uid, onSaved, onBack ->
-              Column {
-                Button(onClick = onSaved, modifier = Modifier.testTag("location")) { Text(uid) }
-                Button(onClick = onBack, modifier = Modifier.testTag("location-back")) {
-                  Text("Back")
+      CompositionLocalProvider(LocalOpenedRoute provides opened) {
+        AroundAppTheme {
+          VenueEntryNavigation(
+              auth,
+              venues,
+              FakeUserPictureRepository(),
+              locationScreen = { uid, onSaved, onBack ->
+                Column {
+                  Button(onClick = onSaved, modifier = Modifier.testTag("location")) { Text(uid) }
+                  Button(onClick = onBack, modifier = Modifier.testTag("location-back")) {
+                    Text("Back")
+                  }
                 }
-              }
-            },
-            createQuestFactory = createQuestFactoryOnFakes(),
-            venueQuestsFactory = venueQuestsFactoryOnFakes(),
-            dashboardFactory = venueDashboardFactoryOnFakes(),
-            venueProfileFactory = venueProfileFactoryOnFakes(),
-            signOutFactory = profileFactoryOnFakes(auth),
-            start = start,
-        )
+              },
+              createQuestFactory = createQuestFactoryOnFakes(),
+              venueQuestsFactory = venueQuestsFactoryOnFakes(),
+              dashboardFactory = venueDashboardFactoryOnFakes(),
+              venueProfileFactory = venueProfileFactoryOnFakes(),
+              signOutFactory = profileFactoryOnFakes(auth),
+              start = start,
+          )
+        }
       }
     }
     if (restoration == null) compose.setContent(content) else restoration.setContent(content)
@@ -156,6 +172,46 @@ class VenueEntryNavigationTest {
     compose.onNodeWithTag("location").assertDoesNotExist()
     compose.onNodeWithTag(C.Tag.VENUE_INITIALIZATION_CONTINUE).performClick()
     compose.onNodeWithTag("location").assertTextEquals("venue-owner")
+  }
+
+  // #711: the Dashboard opens above the form, and Back returns to the form as it was left
+  @Test
+  fun aTappedNotificationOpensTheDashboardAboveAHalfFilledQuestForm() {
+    launch(start = VenueEntryStart.Home)
+    openQuestForm()
+    compose.onNodeWithTag(C.Tag.CREATE_QUEST_TITLE).performTextInput("Latte art")
+
+    tapNotification()
+    compose.onNodeWithTag(C.Tag.VENUE_DASHBOARD_SCREEN).assertIsDisplayed()
+    compose.onNodeWithTag(C.Tag.VENUE_DASHBOARD_TAB).assertIsSelected()
+    assertNull(opened.route)
+
+    compose.pressBack()
+    compose.onNodeWithTag(C.Tag.CREATE_QUEST_TITLE).assertTextContains("Latte art")
+    assertEquals(0, exits)
+  }
+
+  @Test
+  fun onTheHomeATappedNotificationShowsTheDashboardTab() {
+    launch(start = VenueEntryStart.Home)
+    compose.onNodeWithTag(C.Tag.VENUE_QUESTS_TAB).performClick()
+
+    tapNotification()
+    compose.onNodeWithTag(C.Tag.VENUE_DASHBOARD_TAB).assertIsSelected()
+    compose.onNodeWithTag(C.Tag.VENUE_DASHBOARD_SCREEN).assertIsDisplayed()
+    assertNull(opened.route)
+  }
+
+  // Onboarding has no Dashboard yet: the route waits for the home
+  @Test
+  fun duringOnboardingATappedNotificationWaitsForTheHome() {
+    launch()
+    tapNotification()
+    compose.onNodeWithTag(C.Tag.VENUE_INITIALIZATION_SCREEN).assertIsDisplayed()
+
+    finishOnboarding()
+    compose.onNodeWithTag(C.Tag.VENUE_DASHBOARD_SCREEN).assertIsDisplayed()
+    compose.runOnIdle { assertNull(opened.route) }
   }
 
   /** System Back must close the nested form, not leave the signed-in venue graph. */

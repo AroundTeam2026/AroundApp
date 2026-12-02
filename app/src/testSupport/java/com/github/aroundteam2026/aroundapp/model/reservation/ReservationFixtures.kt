@@ -4,8 +4,8 @@ package com.github.aroundteam2026.aroundapp.model.reservation
 import java.io.File
 
 /**
- * Values shared by reservation and proof-upload tests, so each test file doesn't redefine its own
- * copy. [RESERVATION_ID] is a reservation of [EXPLORER_UID] at [VENUE_ID], and
+ * Values shared by reservation, proof-upload and venue tests, so each test file doesn't redefine
+ * its own copy. [RESERVATION_ID] is a reservation of [EXPLORER_UID] at [VENUE_ID], and
  * [OTHER_RESERVATION_ID] a second one. [PHOTO] is a proof photo for it and [RETAKE] the photo that
  * replaces it.
  */

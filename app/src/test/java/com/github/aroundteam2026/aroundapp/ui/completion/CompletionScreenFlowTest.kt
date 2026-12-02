@@ -142,6 +142,7 @@ class CompletionScreenFlowTest {
               connectivity,
               FakeProofUploadQueue(),
               discardPhoto = { true },
+              discardStalePhotos = { 0 },
           )
       store.put("completion", viewModel)
     }

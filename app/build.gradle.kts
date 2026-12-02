@@ -1,8 +1,12 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 // Co-authored-by: OpenAI Codex <noreply@openai.com>
 import com.ncorti.ktfmt.gradle.tasks.KtfmtBaseTask
+import groovy.json.JsonSlurper
+import java.io.ByteArrayOutputStream
 import java.util.Properties
+import javax.inject.Inject
 import org.gradle.kotlin.dsl.DependencyHandlerScope
+import org.gradle.process.ExecOperations
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 buildscript { configurations.classpath { resolutionStrategy.activateDependencyLocking() } }
@@ -53,7 +57,7 @@ android {
   defaultConfig {
     applicationId = "com.github.aroundteam2026.aroundapp"
     minSdk = 28
-    targetSdk = 36
+    targetSdk = 37
     versionCode = 6
     versionName = "0.1.4"
 
@@ -308,3 +312,61 @@ val checkNoFakesInMain =
     }
 
 tasks.named("check") { dependsOn(checkNoFakesInMain) }
+
+/**
+ * Forwards the Firebase emulators' ports from every connected device to this machine with `adb
+ * reverse`, so device tests reach them on the device's own loopback (`127.0.0.1`).
+ *
+ * Android 17 blocks an app that targets it from the local network without the
+ * `ACCESS_LOCAL_NETWORK` permission, and the emulator's alias for this machine, `10.0.2.2`, counts
+ * as local network (#786). Fails if a device refuses the forward, so a test never times out on a
+ * Firebase call without saying why.
+ */
+abstract class ReverseFirebaseEmulatorPorts @Inject constructor(private val exec: ExecOperations) :
+    DefaultTask() {
+  @get:InputFile abstract val adb: RegularFileProperty
+
+  @get:Input abstract val ports: ListProperty<Int>
+
+  @TaskAction
+  fun reverse() {
+    val adbPath = adb.get().asFile.absolutePath
+    val listing = ByteArrayOutputStream()
+    exec.exec {
+      commandLine(adbPath, "devices")
+      standardOutput = listing
+    }
+    // "adb devices" prints a header, then one "<serial>\tdevice" line per device that's ready
+    val serials =
+        listing.toString().lines().map { it.split('\t') }.filter { it.getOrNull(1) == "device" }
+    serials.forEach { (serial) ->
+      ports.get().forEach { port ->
+        exec.exec { commandLine(adbPath, "-s", serial, "reverse", "tcp:$port", "tcp:$port") }
+      }
+    }
+  }
+}
+
+// The ports come from firebase.json, which also starts the emulators, so the two never disagree
+@Suppress("UNCHECKED_CAST")
+val firebaseEmulatorPorts =
+    (JsonSlurper().parse(rootProject.file("firebase.json")) as Map<String, Any>)["emulators"]
+        .let { it as Map<String, Map<String, Any>> }
+        .let { emulators ->
+          listOf("auth", "firestore", "storage").map {
+            (emulators.getValue(it)["port"] as Number).toInt()
+          }
+        }
+
+val reverseFirebaseEmulatorPorts =
+    tasks.register<ReverseFirebaseEmulatorPorts>("reverseFirebaseEmulatorPorts") {
+      group = "verification"
+      description =
+          "Forwards the Firebase emulators' ports from every connected device (adb reverse)."
+      adb.set(androidComponents.sdkComponents.adb)
+      ports.set(firebaseEmulatorPorts)
+    }
+
+tasks
+    .matching { it.name == "connectedDebugAndroidTest" }
+    .configureEach { dependsOn(reverseFirebaseEmulatorPorts) }

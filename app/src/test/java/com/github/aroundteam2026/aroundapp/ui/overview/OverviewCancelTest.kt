@@ -11,6 +11,7 @@ import com.github.aroundteam2026.aroundapp.model.reservation.FakeCompletionRepos
 import com.github.aroundteam2026.aroundapp.model.reservation.FakeProofUploadQueue
 import com.github.aroundteam2026.aroundapp.model.reservation.FakeReservationRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.Proof
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.VENUE_ID
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationStatus
 import com.github.aroundteam2026.aroundapp.model.reservation.newPendingReservation
@@ -63,8 +64,8 @@ class OverviewCancelTest {
     OverviewViewModel(
         EXPLORER,
         reservations,
-        ScriptedQuestRepository(quest = { id -> testQuest(id = id, venueId = CAFE) }),
-        FakeVenueRepository(listOf(testVenue(id = CAFE))),
+        ScriptedQuestRepository(quest = { id -> testQuest(id = id, venueId = VENUE_ID) }),
+        FakeVenueRepository(listOf(testVenue(id = VENUE_ID))),
         party,
         completions,
         FakeUserRepository(),
@@ -86,7 +87,7 @@ class OverviewCancelTest {
   private suspend fun book(questId: String): String =
       fake
           .createReservation(
-              newPendingReservation(questId, CAFE, TEST_EXPLORER_NAME, START),
+              newPendingReservation(questId, VENUE_ID, TEST_EXPLORER_NAME, START),
               EXPLORER,
           )
           .getOrThrow()
@@ -103,7 +104,7 @@ class OverviewCancelTest {
   private suspend fun TestScope.queueProofAndOpen(): String {
     val id = book("fox")
     fake.updateStatus(id, ReservationStatus.APPROVED)
-    uploads.enqueue(id, CAFE, EXPLORER, File("proof.jpg")).getOrThrow()
+    uploads.enqueue(id, VENUE_ID, EXPLORER, File("proof.jpg")).getOrThrow()
     viewModel
     runCurrent()
     return id
@@ -401,7 +402,7 @@ class OverviewCancelTest {
   fun aReservationWhoseProofWasSentIsNotCancelled() = test {
     val id = book("fox")
     fake.updateStatus(id, ReservationStatus.APPROVED)
-    completions.submit(id, CAFE, EXPLORER, Proof.Text("By the window")).getOrThrow()
+    completions.submit(id, VENUE_ID, EXPLORER, Proof.Text("By the window")).getOrThrow()
     viewModel
     runCurrent()
     assertEquals(OverviewRowStatus.PROOF_SENT, state.rows.single().status)
@@ -425,7 +426,6 @@ class OverviewCancelTest {
 
   private companion object {
     const val EXPLORER = "explorer"
-    const val CAFE = "cafe"
     const val START = 1_800_000_000_000L
   }
 }

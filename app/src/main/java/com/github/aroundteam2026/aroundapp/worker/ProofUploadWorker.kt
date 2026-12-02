@@ -52,9 +52,10 @@ import kotlinx.coroutines.flow.first
  * by the security rules, a copy that is gone, input the repositories reject, or a completion the
  * venue already approved. A failed run's output holds one of the `ERROR_*` codes under [KEY_ERROR].
  *
- * The copy is only deleted once its proof is submitted, so a failed run leaves it for the next one,
- * and [ProofPhotos.discardStale] deletes it if no run succeeds. A photo can't be replaced, so a run
- * whose upload worked but whose submission didn't leaves that upload unused, as
+ * The copy is only deleted once its proof is submitted, so a failed run leaves it for the next one.
+ * [ProofPhotos.discardStale] leaves it alone while its proof is queued or failed, and deletes it
+ * once it no longer is, if no run succeeded (#615). A photo can't be replaced, so a run whose
+ * upload worked but whose submission didn't leaves that upload unused, as
  * [ProofPhotoRepository.upload] describes; the next run uploads the photo again.
  *
  * Only a submission the server confirmed ([WriteConfirmation.CONFIRMED]) deletes the copy and

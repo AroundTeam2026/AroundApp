@@ -34,7 +34,7 @@ Go through each point before approving (or opening) a pull request.
 - [ ] Functions are short and do one thing
 
 ## Coverage
-- [ ] Line coverage of new code is at least 90% (see the SonarCloud comment on the PR); if not, the PR description justifies why
+- [ ] Line coverage of new code is at least 95% (SonarCloud's "Line coverage on new code": https://sonarcloud.io/component_measures?id=AroundTeam2026_AroundApp&pullRequest=<number>&metric=new_line_coverage; the bot's comment counts branches too, so it can be lower); if not, the PR description justifies why
 
 ## Naming conventions
 - [ ] camelCase for functions and variables, PascalCase for classes and composables, UPPER_SNAKE_CASE for constants

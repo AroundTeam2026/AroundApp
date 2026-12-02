@@ -27,6 +27,7 @@ import com.github.aroundteam2026.aroundapp.model.reservation.MAX_TEXT_ANSWER_LEN
 import com.github.aroundteam2026.aroundapp.model.reservation.Proof
 import com.github.aroundteam2026.aroundapp.model.reservation.ProofPhotoRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.Reservation
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.VENUE_ID
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationStatus
 import com.github.aroundteam2026.aroundapp.model.reservation.completionId
@@ -78,19 +79,24 @@ class CompletionViewModelTest {
           listOf(
               testQuest(
                   id = "fox",
-                  venueId = CAFE,
+                  venueId = VENUE_ID,
                   title = "Find the fox",
                   proofType = ProofType.TEXT,
               ),
               testQuest(
                   id = "photo",
-                  venueId = CAFE,
+                  venueId = VENUE_ID,
                   title = "Snap the owl",
                   proofType = ProofType.PHOTO,
               ),
-              testQuest(id = "short-radius", venueId = CAFE, proofType = ProofType.TEXT)
+              testQuest(id = "short-radius", venueId = VENUE_ID, proofType = ProofType.TEXT)
                   .copy(radiusMeters = 20),
-              testQuest(id = "away", venueId = CAFE, location = AWAY, proofType = ProofType.TEXT),
+              testQuest(
+                  id = "away",
+                  venueId = VENUE_ID,
+                  location = AWAY,
+                  proofType = ProofType.TEXT,
+              ),
           ),
       )
   private val questRepository = GatedQuests(quests)
@@ -98,12 +104,15 @@ class CompletionViewModelTest {
   private val completions = GatedCompletions(fakeCompletions)
   private val photos = FakeProofPhotoRepository()
   private var photoRepository: ProofPhotoRepository = photos
-  private var venues = FakeVenueRepository(listOf(testVenue(id = CAFE)))
+  private var venues = FakeVenueRepository(listOf(testVenue(id = VENUE_ID)))
   private val locations = FakeLocationRepository(VENUE_LOCATION)
   private val connectivity = FakeConnectivityRepository()
   private var connectivityRepository: ConnectivityRepository = connectivity
   private val discarded = mutableListOf<Uri>()
   private val queue = FakeProofUploadQueue()
+
+  /** The copies each stale-photo cleanup was told to keep. */
+  private val keptOnCleanup = mutableListOf<Set<File>>()
 
   /** The reservations whose proof the server hasn't confirmed yet. */
   private val unsent = MutableStateFlow(emptySet<String>())
@@ -121,6 +130,10 @@ class CompletionViewModelTest {
         connectivityRepository,
         queue,
         discardPhoto = { discarded.add(it) },
+        discardStalePhotos = {
+          keptOnCleanup += it
+          0
+        },
     )
   }
 
@@ -143,7 +156,7 @@ class CompletionViewModelTest {
     val id =
         reservations
             .createReservation(
-                newPendingReservation(questId, CAFE, TEST_EXPLORER_NAME, NOW),
+                newPendingReservation(questId, VENUE_ID, TEST_EXPLORER_NAME, NOW),
                 EXPLORER,
             )
             .getOrThrow()
@@ -311,7 +324,7 @@ class CompletionViewModelTest {
     val completion = stored().single()
     assertEquals(Proof.Text("The fox is by the till"), completion.proof)
     assertEquals(reservationId, completion.reservationId)
-    assertEquals(CAFE, completion.venueId)
+    assertEquals(VENUE_ID, completion.venueId)
     assertEquals(EXPLORER, completion.explorerUid)
     assertEquals(SaveState.Saved(completionId(reservationId)), state.saveState)
     assertEquals(0, photos.uploads.size)
@@ -385,7 +398,7 @@ class CompletionViewModelTest {
   @Test
   fun aQuestAwayFromItsVenueIsSubmittedFromItsOwnLocation() = test {
     // Its venue has no marker: the quest's own location is all the check needs
-    venues = FakeVenueRepository(listOf(testVenue(id = CAFE, location = null)))
+    venues = FakeVenueRepository(listOf(testVenue(id = VENUE_ID, location = null)))
     open("away")
     locations.preciseLocation = AWAY
     viewModel.updateAnswer("The fox")
@@ -412,7 +425,7 @@ class CompletionViewModelTest {
 
   @Test
   fun aMissingVenueMarkerCannotAuthorizeSubmission() = test {
-    venues = FakeVenueRepository(listOf(testVenue(id = CAFE, location = null)))
+    venues = FakeVenueRepository(listOf(testVenue(id = VENUE_ID, location = null)))
     open("fox")
     viewModel.updateAnswer("The fox")
 
@@ -515,7 +528,7 @@ class CompletionViewModelTest {
 
     val id =
         fakeCompletions
-            .submit(reservationId, CAFE, EXPLORER, Proof.Text("Earlier"))
+            .submit(reservationId, VENUE_ID, EXPLORER, Proof.Text("Earlier"))
             .getOrThrow()
             .let { completionId(reservationId) }
             .also { fakeCompletions.approve(it).getOrThrow() }
@@ -537,7 +550,7 @@ class CompletionViewModelTest {
 
     val id =
         fakeCompletions
-            .submit(reservationId, CAFE, EXPLORER, Proof.Text("Earlier"))
+            .submit(reservationId, VENUE_ID, EXPLORER, Proof.Text("Earlier"))
             .getOrThrow()
             .let { completionId(reservationId) }
             .also { fakeCompletions.approve(it).getOrThrow() }
@@ -584,6 +597,26 @@ class CompletionViewModelTest {
   }
 
   @Test
+  fun openingDeletesTheStalePhotosButNotTheQueuedCopies() = test {
+    val queued = File(QUEUED_PHOTO_PATH)
+    queue.enqueue(QUEUED_RESERVATION_ID, VENUE_ID, EXPLORER, queued)
+
+    open("photo")
+
+    assertEquals(listOf(setOf(queued)), keptOnCleanup)
+  }
+
+  // A queued copy that is deleted can never be sent, so not knowing which are queued keeps all
+  @Test
+  fun openingDeletesNothingWhenTheQueuedCopiesCantBeRead() = test {
+    queue.keptPhotosFailure = IllegalStateException()
+
+    open("photo")
+
+    assertTrue(keptOnCleanup.isEmpty())
+  }
+
+  @Test
   fun anOfflinePhotoIsQueuedInsteadOfUploaded() = test {
     connectivity.online.value = false
     open("photo")
@@ -619,7 +652,7 @@ class CompletionViewModelTest {
   @Test
   fun aWaitingPhotoIsReplacedThroughTheQueueEvenOnline() = test {
     open("photo")
-    queue.enqueue(reservationId, CAFE, EXPLORER, PHOTO_FILE)
+    queue.enqueue(reservationId, VENUE_ID, EXPLORER, PHOTO_FILE)
     runCurrent()
     assertTrue(state.photoWaiting)
     viewModel.pickPhoto(PHOTO)
@@ -941,7 +974,7 @@ class CompletionViewModelTest {
     runCurrent()
     assertTrue(state.sendingLater)
 
-    fakeCompletions.submit(reservationId, CAFE, FRIEND, Proof.Text("At the door")).getOrThrow()
+    fakeCompletions.submit(reservationId, VENUE_ID, FRIEND, Proof.Text("At the door")).getOrThrow()
     unsent.value = emptySet()
     runCurrent()
 
@@ -995,7 +1028,7 @@ class CompletionViewModelTest {
     viewModel.submit()
     runCurrent()
 
-    fakeCompletions.submit(reservationId, CAFE, FRIEND, Proof.Text("At the door")).getOrThrow()
+    fakeCompletions.submit(reservationId, VENUE_ID, FRIEND, Proof.Text("At the door")).getOrThrow()
     fakeCompletions.approve(completionId(reservationId)).getOrThrow()
     runCurrent()
 
@@ -1013,7 +1046,9 @@ class CompletionViewModelTest {
     viewModel.submit()
     runCurrent()
 
-    fakeCompletions.submit(reservationId, CAFE, EXPLORER, Proof.Text("By the till")).getOrThrow()
+    fakeCompletions
+        .submit(reservationId, VENUE_ID, EXPLORER, Proof.Text("By the till"))
+        .getOrThrow()
     runCurrent()
     submitGate.complete(Unit)
     runCurrent()
@@ -1033,7 +1068,7 @@ class CompletionViewModelTest {
     viewModel.submit()
     runCurrent()
 
-    fakeCompletions.submit(reservationId, CAFE, EXPLORER, Proof.Text("Earlier")).getOrThrow()
+    fakeCompletions.submit(reservationId, VENUE_ID, EXPLORER, Proof.Text("Earlier")).getOrThrow()
     fakeCompletions.approve(completionId(reservationId)).getOrThrow()
     runCurrent()
     submitGate.complete(Unit)
@@ -1064,7 +1099,7 @@ class CompletionViewModelTest {
   fun anApprovedCompletionShowsSubmittedWhenTheFormOpens() = test {
     reservationId = book("fox")
     fakeCompletions
-        .submit(reservationId, CAFE, EXPLORER, Proof.Text("By the till"))
+        .submit(reservationId, VENUE_ID, EXPLORER, Proof.Text("By the till"))
         .getOrThrow()
         .let { completionId(reservationId) }
         .also { fakeCompletions.approve(it).getOrThrow() }
@@ -1083,7 +1118,7 @@ class CompletionViewModelTest {
     reservationId = book("fox")
     val id =
         fakeCompletions
-            .submit(reservationId, CAFE, EXPLORER, Proof.Text("By the till"))
+            .submit(reservationId, VENUE_ID, EXPLORER, Proof.Text("By the till"))
             .getOrThrow()
             .let { completionId(reservationId) }
     fakeCompletions.reject(id, "Not the right fox").getOrThrow()
@@ -1105,7 +1140,7 @@ class CompletionViewModelTest {
   @Test
   fun aTeammatesPendingProofCanBeReplacedByANewProof() = test {
     reservationId = book("fox")
-    fakeCompletions.submit(reservationId, CAFE, FRIEND, Proof.Text("Blurry")).getOrThrow()
+    fakeCompletions.submit(reservationId, VENUE_ID, FRIEND, Proof.Text("Blurry")).getOrThrow()
     viewModel
     runCurrent()
     assertFalse(state.sentByTeammate)
@@ -1123,7 +1158,7 @@ class CompletionViewModelTest {
   @Test
   fun aCompletionOfAnotherReservationDoesNotCount() = test {
     val other = book("fox")
-    fakeCompletions.submit(other, CAFE, EXPLORER, Proof.Text("By the till")).getOrThrow()
+    fakeCompletions.submit(other, VENUE_ID, EXPLORER, Proof.Text("By the till")).getOrThrow()
     open("photo")
 
     assertEquals(SaveState.Idle, state.saveState)
@@ -1135,7 +1170,7 @@ class CompletionViewModelTest {
     assertEquals(SaveState.Idle, state.saveState)
 
     fakeCompletions
-        .submit(reservationId, CAFE, EXPLORER, Proof.Text("By the till"))
+        .submit(reservationId, VENUE_ID, EXPLORER, Proof.Text("By the till"))
         .getOrThrow()
         .let { completionId(reservationId) }
         .also { fakeCompletions.approve(it).getOrThrow() }
@@ -1149,7 +1184,7 @@ class CompletionViewModelTest {
   fun aTeammatesCompletionOfTheSameReservationShowsSentByTeammate() = test {
     reservationId = book("fox")
     fakeCompletions
-        .submit(reservationId, CAFE, FRIEND, Proof.Text("By the till"))
+        .submit(reservationId, VENUE_ID, FRIEND, Proof.Text("By the till"))
         .getOrThrow()
         .let { completionId(reservationId) }
         .also { fakeCompletions.approve(it).getOrThrow() }
@@ -1168,7 +1203,7 @@ class CompletionViewModelTest {
     assertTrue(state.canSubmit)
 
     fakeCompletions
-        .submit(reservationId, CAFE, FRIEND, Proof.Text("At the door"))
+        .submit(reservationId, VENUE_ID, FRIEND, Proof.Text("At the door"))
         .getOrThrow()
         .let { completionId(reservationId) }
         .also { fakeCompletions.approve(it).getOrThrow() }
@@ -1196,7 +1231,7 @@ class CompletionViewModelTest {
 
     fakeCompletions.forcedFailure = null
     fakeCompletions
-        .submit(reservationId, CAFE, FRIEND, Proof.Text("At the door"))
+        .submit(reservationId, VENUE_ID, FRIEND, Proof.Text("At the door"))
         .getOrThrow()
         .let { completionId(reservationId) }
         .also { fakeCompletions.approve(it).getOrThrow() }
@@ -1218,7 +1253,7 @@ class CompletionViewModelTest {
     assertEquals(SaveState.Saving, state.saveState)
 
     fakeCompletions
-        .submit(reservationId, CAFE, FRIEND, Proof.Text("At the door"))
+        .submit(reservationId, VENUE_ID, FRIEND, Proof.Text("At the door"))
         .getOrThrow()
         .let { completionId(reservationId) }
         .also { fakeCompletions.approve(it).getOrThrow() }
@@ -1237,7 +1272,7 @@ class CompletionViewModelTest {
     reservationId = book("fox")
     // Completed earlier, but the listener's first answer is still on its way
     fakeCompletions
-        .submit(reservationId, CAFE, EXPLORER, Proof.Text("By the till"))
+        .submit(reservationId, VENUE_ID, EXPLORER, Proof.Text("By the till"))
         .getOrThrow()
         .let { completionId(reservationId) }
         .also { fakeCompletions.approve(it).getOrThrow() }
@@ -1305,10 +1340,11 @@ class CompletionViewModelTest {
   }
 
   private companion object {
-    const val CAFE = "cafe"
     const val EXPLORER = "explorer"
     const val FRIEND = "friend"
     const val NOW = 1_800_000_000_000L
+    const val QUEUED_PHOTO_PATH = "/proofs/proof-queued.jpg"
+    const val QUEUED_RESERVATION_ID = "queued-reservation"
     val VENUE_LOCATION = Location(46.5220, 6.6330)
     /** Where the quest "away" takes place, kilometres from its venue. */
     val AWAY = Location(46.5191, 6.5668)

@@ -3,6 +3,7 @@
 package com.github.aroundteam2026.aroundapp.ui.map
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.animation.core.animate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -107,12 +108,19 @@ private val CLOSING_FLING = 1_000.dp
  *
  * @param onClick Called when the explorer taps the pill.
  * @param modifier Places the pill; the map puts it in its bottom-end corner.
+ * @param text What the pill says: "Nearby quests", or "Nearby explorers" in Explorers mode.
+ * @param tag The pill's test tag.
  */
 @Composable
-fun NearbyQuestsButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun NearbyButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    @StringRes text: Int = R.string.map_nearby_title,
+    tag: String = C.Tag.NEARBY_BUTTON,
+) {
   Button(
       onClick,
-      modifier.testTag(C.Tag.NEARBY_BUTTON).height(BUTTON_HEIGHT),
+      modifier.testTag(tag).height(BUTTON_HEIGHT),
       shape = AroundPillShape,
       elevation = ButtonDefaults.buttonElevation(defaultElevation = BUTTON_ELEVATION),
       contentPadding = PaddingValues(start = BUTTON_START_PADDING, end = BUTTON_END_PADDING),
@@ -123,7 +131,7 @@ fun NearbyQuestsButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
         Modifier.size(BUTTON_ICON_SIZE),
     )
     Text(
-        stringResource(R.string.map_nearby_title),
+        stringResource(text),
         Modifier.padding(start = AroundSpacing.Small),
         style = AroundTextStyles.Subtitle,
     )
@@ -131,20 +139,8 @@ fun NearbyQuestsButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 /**
- * The nearby quests over the map: the pager on a rounded sheet, under a grabber. At rest it isn't
- * modal, so the map stays usable around it.
- *
- * Dragged up, from the grabber, the header or the list, the sheet grows until it spans the width,
- * sits on the bottom edge and stops [pulledUpTop] under the top; only then does the list scroll.
- * The map behind it dims as it grows, and a tap there takes it back to rest. Let go partway, it
- * settles where a fling heads to, or else at rest or pulled up, whichever is nearer. Pulled up,
- * Back takes it back to rest too, and it never grows past its stop, even if its content does.
- * TalkBack pulls it up and back with the grabber's expand and collapse actions. How far it is
- * pulled up survives recreation.
- *
- * Dragged down, the list scrolls back to its top first, then the sheet shrinks back to rest. From
- * rest, the explorer closes it by dragging it down past a third of its height or flinging it down;
- * a shorter drag springs it back. The pager's close button closes it too.
+ * The nearby quests over the map: [NearbyQuestPager] on a [NearbySheet], which describes how the
+ * sheet is pulled up, dimmed, closed and read out. The pager's close button closes it too.
  *
  * @param quests The quests to list, already ordered.
  * @param locationOn Whether the explorer's location is on, so [quests] are closest first.
@@ -153,13 +149,10 @@ fun NearbyQuestsButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
  * @param onClose Called when the explorer closes the overlay.
  * @param filters The filters [quests] already passed.
  * @param onFiltersChange Called with the filters the explorer picks in the pager.
- * @param pulledUpTop How far under the top the pulled-up sheet stops: [PULLED_UP_TOP] in Figma, or
- *   lower, so whatever the map shows above it, such as its banners, stays visible. If it changes
- *   while the sheet is pulled up, the sheet follows it.
+ * @param pulledUpTop How far under the top the pulled-up sheet stops, as for [NearbySheet].
  * @param acceptState Where accepting each quest stands; "Accept quest" shows only when given.
  * @param onAccept Called with a card's quest when the explorer taps its "Accept quest".
- * @param modifier Places the overlay over the map's whole area; at rest the sheet keeps its own
- *   margin inside it, along the bottom edge.
+ * @param modifier Places the overlay over the map's whole area.
  */
 @Composable
 fun NearbyQuestOverlay(
@@ -174,6 +167,54 @@ fun NearbyQuestOverlay(
     modifier: Modifier = Modifier,
     acceptState: NearbyAcceptUiState? = null,
     onAccept: (NearbyQuest) -> Unit = {},
+) {
+  NearbySheet(onClose, pulledUpTop, modifier) { listExtraHeight ->
+    NearbyQuestPager(
+        quests,
+        locationOn,
+        onOpenQuest,
+        onShowOnMap,
+        onClose = onClose,
+        filters = filters,
+        onFiltersChange = onFiltersChange,
+        acceptState = acceptState,
+        onAccept = onAccept,
+        listExtraHeight = listExtraHeight,
+    )
+  }
+}
+
+/**
+ * The sheet the nearby quests and the nearby explorers share: a rounded sheet over the map, under a
+ * grabber. At rest it isn't modal, so the map stays usable around it.
+ *
+ * Dragged up, from the grabber, the header or the list, the sheet grows until it spans the width,
+ * sits on the bottom edge and stops [pulledUpTop] under the top; only then does the list scroll.
+ * The map behind it dims as it grows, and a tap there takes it back to rest. Let go partway, it
+ * settles where a fling heads to, or else at rest or pulled up, whichever is nearer. Pulled up,
+ * Back takes it back to rest too, and it never grows past its stop, even if its content does.
+ * TalkBack pulls it up and back with the grabber's expand and collapse actions. How far it is
+ * pulled up survives recreation.
+ *
+ * Dragged down, the list scrolls back to its top first, then the sheet shrinks back to rest. From
+ * rest, the explorer closes it by dragging it down past a third of its height or flinging it down;
+ * a shorter drag springs it back.
+ *
+ * @param onClose Called when the sheet is closed by dragging or flinging it down.
+ * @param pulledUpTop How far under the top the pulled-up sheet stops: [PULLED_UP_TOP] in Figma, or
+ *   lower, so whatever the map shows above it, such as its banners, stays visible. If it changes
+ *   while the sheet is pulled up, the sheet follows it.
+ * @param modifier Places the sheet over the map's whole area; at rest it keeps its own margin
+ *   inside it, along the bottom edge.
+ * @param content What the sheet holds. It is given how much taller than at rest its list may grow
+ *   as the sheet is pulled up, so the list can take the whole travel.
+ */
+@Composable
+internal fun NearbySheet(
+    onClose: () -> Unit,
+    pulledUpTop: Dp,
+    modifier: Modifier = Modifier,
+    content: @Composable (listExtraHeight: Dp) -> Unit,
 ) {
   val colors = MaterialTheme.colorScheme
   val density = LocalDensity.current
@@ -264,20 +305,8 @@ fun NearbyQuestOverlay(
               .size(GRABBER_WIDTH, GRABBER_HEIGHT)
               .background(colors.outline, AroundPillShape)
       )
-      NearbyQuestPager(
-          quests,
-          locationOn,
-          onOpenQuest,
-          onShowOnMap,
-          onClose = onClose,
-          filters = filters,
-          onFiltersChange = onFiltersChange,
-          acceptState = acceptState,
-          onAccept = onAccept,
-          // The list takes the whole travel, plus the bottom margin and padding the sheet drops
-          listExtraHeight =
-              with(density) { ((reach + large + OVERLAY_PADDING.toPx()) * motion.pulled).toDp() },
-      )
+      // The list takes the whole travel, plus the bottom margin and padding the sheet drops
+      content(with(density) { ((reach + large + OVERLAY_PADDING.toPx()) * motion.pulled).toDp() })
     }
   }
 }

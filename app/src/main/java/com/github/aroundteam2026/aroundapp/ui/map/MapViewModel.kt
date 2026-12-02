@@ -86,7 +86,8 @@ data class MapUiState(
  * around the explorer once their position is known.
  *
  * It marks every venue on screen that has valid quests, keeping up as quests and venues change and
- * as rewards expire, by [clock]. At most one pin is open into its card at a time. It also lists the
+ * as rewards expire, by [clock], and catching up on those that expired while the phone slept when
+ * the screen calls [onResume]. At most one pin is open into its card at a time. It also lists the
  * valid quests near the explorer, from the same quests, venues and position as the pins. If the
  * quests or their venues fail to load, it says so until [onRetry] loads them.
  *
@@ -127,6 +128,8 @@ class MapViewModel(
   private val questAttempts = MutableStateFlow(0)
   /** The venues' attempt: each new value listens to them again (see [reload]). */
   private val venueAttempts = MutableStateFlow(0)
+  /** How many times the map resumed: each new value reads the clock again (see [onResume]). */
+  private val resumes = MutableStateFlow(0)
   /**
    * The last reload asked of each listener. It waits until [content] holds that attempt's answer,
    * which arrives with the answer itself, so the screen never sees one without the other.
@@ -306,6 +309,15 @@ class MapViewModel(
     attempts.value = attempt
   }
 
+  /**
+   * Called each time the map resumes. The wait for the next reward to expire doesn't count while
+   * the phone sleeps, so the rewards that expired meanwhile are dropped now rather than once the
+   * rest of that wait runs out.
+   */
+  fun onResume() {
+    resumes.value++
+  }
+
   /** Called when the explorer closes the nearby quests. */
   fun onNearbyClose() {
     _uiState.update { it.copy(showsNearby = false) }
@@ -333,11 +345,12 @@ class MapViewModel(
 
   /**
    * The active quests, their venues, the explorer's position and the time, again whenever quests or
-   * their venues change, when a reward expires, and once the explorer is located. Without quests
-   * there are none; without venues there are none either, as each quest is shown under its venue's
-   * name. A failure to load the quests or the venues is logged and reported in [Loaded.failed]
-   * until they load, on [onRetry] or, for the venues, for a new set of venues. Each answer carries
-   * the [Loaded.attempt] of the listener that gave it.
+   * their venues change, when a reward expires, once the explorer is located, and each time the map
+   * resumes, as the wait for a reward to expire stops while the phone sleeps. Without quests there
+   * are none; without venues there are none either, as each quest is shown under its venue's name.
+   * A failure to load the quests or the venues is logged and reported in [Loaded.failed] until they
+   * load, on [onRetry] or, for the venues, for a new set of venues. Each answer carries the
+   * [Loaded.attempt] of the listener that gave it.
    *
    * The quests are listened to once, for both the pins and the nearby list, and their venues again
    * only when the set of venues changes, as each new listener costs Firestore reads. A failure
@@ -374,7 +387,7 @@ class MapViewModel(
                   }
             }
             .keptOffline()
-    return combine(quests, venues, explorer) { current, known, here ->
+    return combine(quests, venues, explorer, resumes) { current, known, here, _ ->
           Triple(current, known, here)
         }
         .transformLatest { (quests, venues, here) ->

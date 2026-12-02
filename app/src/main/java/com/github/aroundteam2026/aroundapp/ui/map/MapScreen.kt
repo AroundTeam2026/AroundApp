@@ -14,20 +14,24 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntSize
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.resources.C
@@ -35,8 +39,6 @@ import com.github.aroundteam2026.aroundapp.ui.map.marker.MarkerDefaults
 import com.github.aroundteam2026.aroundapp.ui.navigation.LocalShowOfflineBanner
 import com.github.aroundteam2026.aroundapp.ui.navigation.OfflineBanner
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
-import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
-import com.google.android.gms.maps.model.MapStyleOptions
 import com.google.maps.android.compose.CameraPositionState
 import com.google.maps.android.compose.ComposeMapColorScheme
 import com.google.maps.android.compose.GoogleMap
@@ -63,6 +65,13 @@ import com.google.maps.android.compose.MapUiSettings
  * @param acceptViewModel Accepts the nearby quests from their "Accept quest"; without it, they
  *   offer none. It also says once, in a snackbar under the banners, that the server refused a
  *   booking the explorer hadn't been told about.
+ * @param explorers Adds the Quests / Explorers switch under the banners: in Explorers mode the
+ *   quests, their pins and the nearby quests are hidden, each explorer around has a pin that opens
+ *   their profile sheet, and a note says when there are none. The mode survives rotation, and the
+ *   quests come back as they were when switching back. Without it, the map only shows quests.
+ *   "Start chat" on a sheet starts the chat through its view model, closes the sheet and then calls
+ *   [MapExplorers.onChatStarted]; if it fails, the sheet stays open and says so.
+ * @param mode The mode the map is in, which the caller may also set. Survives rotation by default.
  * @param showOfflineBanner Overlays the shared offline banner at the top of the map; by default,
  *   while the shell says the device is offline.
  */
@@ -73,12 +82,45 @@ fun MapScreen(
     onFocusQuest: (venueId: String, questId: String) -> Unit,
     onOpenQuest: (venueId: String, questId: String) -> Unit,
     acceptViewModel: NearbyAcceptViewModel? = null,
+    explorers: MapExplorers? = null,
+    mode: MutableState<MapMode> = rememberSaveable { mutableStateOf(MapMode.QUESTS) },
     showOfflineBanner: Boolean = LocalShowOfflineBanner.current,
 ) {
   val state by viewModel.uiState.collectAsState()
   // First, so the overlay's own Back, which lowers a pulled-up sheet, is registered after it and
   // asked first, even when the two enter the composition together
-  BackHandler(enabled = state.showsNearby, onBack = viewModel::onNearbyClose)
+  var pickedExplorer by rememberSaveable { mutableStateOf<String?>(null) }
+  var explorersListOpen by rememberSaveable { mutableStateOf(false) }
+  var explorersDistance by rememberSaveable { mutableStateOf(DistanceFilter.ANY) }
+  val explorersMode = explorers != null && mode.value == MapMode.EXPLORERS
+  val explorersState = explorers?.viewModel?.uiState?.collectAsState()?.value
+  val aroundExplorers = explorersState?.explorers.orEmpty()
+  // One loader for the pins and the list, so each picture is downloaded once. Nothing is loaded in
+  // Quests mode, and what was loaded stays when switching back.
+  val explorerPictures =
+      explorers
+          ?.let {
+            rememberExplorerPictures(
+                if (explorersMode) aroundExplorers else emptyList(),
+                it.pictures,
+            )
+          }
+          .orEmpty()
+  if (explorers != null) {
+    val onChatStarted by rememberUpdatedState(explorers.onChatStarted)
+    // Leaving Explorers mode, however it happens, drops a chat still being started: it would open
+    // a chat the explorer has turned away from
+    LaunchedEffect(explorersMode) { if (!explorersMode) explorers.viewModel.clearChatStart() }
+    LaunchedEffect(explorers.viewModel) {
+      explorers.viewModel.chatStarted.collect {
+        pickedExplorer = null
+        onChatStarted(it)
+      }
+    }
+  }
+  // The quests keep their state while hidden, so Back must not close them unseen
+  BackHandler(enabled = state.showsNearby && !explorersMode, onBack = viewModel::onNearbyClose)
+  BackHandler(enabled = explorersMode && explorersListOpen) { explorersListOpen = false }
   val acceptState = acceptViewModel?.uiState?.collectAsState()?.value
   val snackbarHostState = remember { SnackbarHostState() }
   val refusedNotice = stringResource(R.string.accept_quest_refused_notice)
@@ -90,13 +132,18 @@ fun MapScreen(
       acceptViewModel.onRefusalNoticeShown()
     }
   }
-  RequestLocationPermission(viewModel::onLocationPermissionResult)
-  val turnOnLocation = rememberTurnOnLocation(viewModel::onLocationPermissionResult)
-  // Unlike the context's, these follow configuration changes
-  val resources = LocalResources.current
-  // The light style would glare in dark mode, which has its own
-  val darkTheme = AroundTheme.isDark
-  val mapStyle = remember(resources, darkTheme) { MapStyleOptions(mapStyle(resources, darkTheme)) }
+  val onLocationResult: (Boolean) -> Unit = { granted ->
+    viewModel.onLocationPermissionResult(granted)
+    explorers?.viewModel?.onLocationPermissionResult(granted)
+  }
+  RequestLocationPermission(onLocationResult)
+  // Rewards that expired while the phone slept are dropped as soon as the map is back
+  LifecycleResumeEffect(viewModel) {
+    viewModel.onResume()
+    onPauseOrDispose {}
+  }
+  val turnOnLocation = rememberTurnOnLocation(onLocationResult)
+  val mapStyle = rememberMapStyle()
   val markerColors = MarkerDefaults.colors()
   val markerStyle = remember(markerColors) { MarkerDefaults.style(markerColors) }
   val density = LocalDensity.current
@@ -115,6 +162,12 @@ fun MapScreen(
     else viewModel.onPinClick(pin.key)
   }
 
+  fun onExplorersMapTap() {
+    explorerAt(mapTaps.take(), aroundExplorers, density, cameraPositionState.projection)?.let {
+      pickedExplorer = it.uid
+    }
+  }
+
   fun onMapTap(sdkMarker: VenuePin? = null) {
     val projection = cameraPositionState.projection
     val project = projection?.let { map ->
@@ -123,6 +176,8 @@ fun MapScreen(
     val hit = markerHits.find(mapTaps.take(), state.pins, state.selectedPinKey, sdkMarker, project)
     if (hit == null) viewModel.onMapClick() else openMarker(hit)
   }
+
+  fun onAnyMapTap() = if (explorersMode) onExplorersMapTap() else onMapTap()
 
   BoxWithConstraints(Modifier.fillMaxSize().testTag(C.Tag.MAP_SCREEN)) {
     val width = constraints.maxWidth
@@ -140,8 +195,8 @@ fun MapScreen(
         // Whatever the style leaves uncoloured follows the theme too, where the device's Maps
         // renderer has dark colours; it uses the light ones unless told otherwise
         mapColorScheme = ComposeMapColorScheme.FOLLOW_SYSTEM,
-        onMapClick = { onMapTap() },
-        onPOIClick = { onMapTap() },
+        onMapClick = { onAnyMapTap() },
+        onPOIClick = { onAnyMapTap() },
     ) {
       FrameArea(state.areaToFrame, cameraPositionState, width, height, viewModel::onAreaFramed)
       ReportVisibleArea(
@@ -149,15 +204,41 @@ fun MapScreen(
           IntSize(width, height),
           viewModel::onVisibleAreaChanged,
       )
-      QuestMarkers(
-          pins = state.pins,
-          selectedPinKey = state.selectedPinKey,
-          style = markerStyle,
-          onMarkerClick = ::onMapTap,
-          onCardSize = markerHits::recordCardSize,
-      )
+      if (explorers != null && explorersMode) {
+        ExplorerMarkers(
+            aroundExplorers,
+            explorerPictures,
+            onMarkerClick = { pickedExplorer = it.uid },
+        )
+      } else {
+        QuestMarkers(
+            pins = state.pins,
+            selectedPinKey = state.selectedPinKey,
+            style = markerStyle,
+            onMarkerClick = ::onMapTap,
+            onCardSize = markerHits::recordCardSize,
+        )
+      }
     }
-    if (state.showsNearby) {
+    if (explorers != null && explorersMode) {
+      ExplorersOverlay(
+          explorersState ?: NearbyExplorersUiState(),
+          pickedExplorer,
+          explorers.pictures,
+          explorers.viewModel::startChat,
+          onDismiss = {
+            pickedExplorer = null
+            explorers.viewModel.clearChatStart()
+          },
+          listOpen = explorersListOpen,
+          onListOpenChange = { explorersListOpen = it },
+          distance = explorersDistance,
+          onDistanceChange = { explorersDistance = it },
+          onPick = { pickedExplorer = it.uid },
+          pulledUpTop = maxOf(PULLED_UP_TOP, with(density) { bannersHeight.toDp() }),
+          explorerPictures = explorerPictures,
+      )
+    } else if (state.showsNearby) {
       NearbyQuestOverlay(
           state.nearby,
           locationOn = state.showsUserLocation,
@@ -172,7 +253,7 @@ fun MapScreen(
           onAccept = { acceptViewModel?.accept(it) },
       )
     } else {
-      NearbyQuestsButton(
+      NearbyButton(
           viewModel::onNearbyOpen,
           Modifier.align(Alignment.BottomEnd).padding(AroundSpacing.Large),
       )
@@ -189,6 +270,9 @@ fun MapScreen(
       if (showOfflineBanner) OfflineBanner()
       if (state.loadFailed) VenuesErrorBanner(viewModel::onRetry, retrying = state.retrying)
       if (state.locationRefused) LocationBanner(turnOnLocation)
+      if (explorers != null) {
+        MapModeSwitch(mode.value, onModeChange = { mode.value = it })
+      }
       SnackbarHost(snackbarHostState)
     }
   }

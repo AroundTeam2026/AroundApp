@@ -5,7 +5,6 @@ package com.github.aroundteam2026.aroundapp.ui.venuepage
 
 import android.content.res.Configuration
 import androidx.annotation.StringRes
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,7 +27,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -54,6 +52,7 @@ import com.github.aroundteam2026.aroundapp.model.quest.DiscountUnit
 import com.github.aroundteam2026.aroundapp.model.quest.ProofType
 import com.github.aroundteam2026.aroundapp.model.quest.Reward
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.RoundBackButton
 import com.github.aroundteam2026.aroundapp.ui.navigation.LocalShowOfflineBanner
 import com.github.aroundteam2026.aroundapp.ui.navigation.OfflineBanner
 import com.github.aroundteam2026.aroundapp.ui.quest.QuestAvatar
@@ -248,22 +247,10 @@ internal fun VenuePageTopBar(onBack: () -> Unit, @StringRes title: Int? = null) 
           .padding(horizontal = AroundSpacing.ScreenHorizontal, vertical = AroundSpacing.Medium),
       contentAlignment = Alignment.Center,
   ) {
-    Surface(
-        onClick = onBack,
-        shape = AroundPillShape,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-        modifier =
-            Modifier.align(Alignment.CenterStart).size(BACK_SIZE).testTag(C.Tag.VENUE_PAGE_BACK),
-    ) {
-      Box(contentAlignment = Alignment.Center) {
-        Icon(
-            painterResource(R.drawable.ic_chevron_left),
-            stringResource(R.string.back),
-            tint = MaterialTheme.colorScheme.onSurface,
-        )
-      }
-    }
+    RoundBackButton(
+        onBack,
+        Modifier.align(Alignment.CenterStart).testTag(C.Tag.VENUE_PAGE_BACK),
+    )
     title?.let {
       Text(
           stringResource(it),
@@ -444,7 +431,6 @@ internal val DefaultQuestRow: VenuePageQuestRow = { quest, selected, onClick, on
   VenueQuestRow(quest, selected, onClick, onDetails = onDetails)
 }
 
-private val BACK_SIZE = 44.dp
 private val AVATAR_SIZE = 64.dp
 private val ADDRESS_ICON_SIZE = 16.dp
 private val DIVIDER_WIDTH = 1.dp

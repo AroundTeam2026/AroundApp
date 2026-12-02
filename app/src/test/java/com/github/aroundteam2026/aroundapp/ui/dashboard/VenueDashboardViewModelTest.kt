@@ -14,6 +14,7 @@ import com.github.aroundteam2026.aroundapp.model.reservation.FakeCompletionRepos
 import com.github.aroundteam2026.aroundapp.model.reservation.FakeReservationRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.Proof
 import com.github.aroundteam2026.aroundapp.model.reservation.Reservation
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.VENUE_ID
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationStatus
 import com.github.aroundteam2026.aroundapp.model.reservation.completionId
@@ -882,7 +883,6 @@ class VenueDashboardViewModelTest {
   }
 
   private companion object {
-    const val VENUE_ID = "cafe"
     const val HOUR = 3_600_000L
     const val DAY = 24 * HOUR
     const val NOW = 1_800_000_000_000L

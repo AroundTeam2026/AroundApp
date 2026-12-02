@@ -1,0 +1,395 @@
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+package com.github.aroundteam2026.aroundapp.ui.chat
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.github.aroundteam2026.aroundapp.R
+import com.github.aroundteam2026.aroundapp.model.chat.CHAT_DURATION
+import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.RoundBackButton
+import com.github.aroundteam2026.aroundapp.ui.navigation.LocalShowOfflineBanner
+import com.github.aroundteam2026.aroundapp.ui.navigation.OfflineBanner
+import com.github.aroundteam2026.aroundapp.ui.overview.SlotFormats
+import com.github.aroundteam2026.aroundapp.ui.overview.rememberSlotFormats
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundPillShape
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
+import java.time.Clock
+import java.time.Instant
+import java.time.LocalDate
+import java.util.Date
+
+/**
+ * The chat with another explorer, as in the FF.1 frames (#720): who it is with and how long it
+ * stays open, the messages with a day above each day's first, the "Explore quests" button, and the
+ * message field, replaced by "This chat has closed" once the chat has closed.
+ *
+ * While the chat loads it shows a spinner; if it can't be read, a message and a button to try
+ * again. A message that couldn't be sent is said in a snackbar, and its text is back in the field.
+ *
+ * @param onBack Called by the back button.
+ * @param onExploreQuests Called by "Explore quests", always shown, which opens the map (#735).
+ * @param clock The time zone and today's date, for the days and times shown.
+ * @param showOfflineBanner Shows the shared offline banner under the header; by default, while the
+ *   shell says the device is offline. Messages can still be written: they wait to send.
+ */
+@Composable
+fun ChatScreen(
+    viewModel: ChatViewModel,
+    onBack: () -> Unit,
+    onExploreQuests: () -> Unit,
+    clock: Clock,
+    showOfflineBanner: Boolean = LocalShowOfflineBanner.current,
+) {
+  val state by viewModel.uiState.collectAsStateWithLifecycle()
+  ChatContent(
+      state,
+      ChatActions(
+          onBack = onBack,
+          onExploreQuests = onExploreQuests,
+          onInputChange = viewModel::setInput,
+          onSend = viewModel::send,
+          onRetry = viewModel::retry,
+          onSendErrorShown = viewModel::clearSendError,
+      ),
+      clock,
+      showOfflineBanner,
+  )
+}
+
+/** What the chat screen's buttons and field call. */
+internal class ChatActions(
+    val onBack: () -> Unit,
+    val onExploreQuests: () -> Unit,
+    val onInputChange: (String) -> Unit,
+    val onSend: () -> Unit,
+    val onRetry: () -> Unit,
+    val onSendErrorShown: () -> Unit,
+)
+
+/** [ChatScreen] for a given [state], so it can be shown without a view model. */
+@Composable
+internal fun ChatContent(
+    state: ChatUiState,
+    actions: ChatActions,
+    clock: Clock,
+    showOfflineBanner: Boolean,
+) {
+  val formats = rememberSlotFormats(clock.zone)
+  val snackbar = remember { SnackbarHostState() }
+  val sendFailed = stringResource(R.string.chat_send_failed)
+  LaunchedEffect(state.sendFailed) {
+    if (state.sendFailed) {
+      snackbar.showSnackbar(sendFailed)
+      actions.onSendErrorShown()
+    }
+  }
+  Column(
+      Modifier.fillMaxSize()
+          .background(MaterialTheme.colorScheme.background)
+          .safeDrawingPadding()
+          .testTag(C.Tag.CHAT_SCREEN)
+  ) {
+    Header(state, actions.onBack)
+    if (showOfflineBanner) {
+      OfflineBanner(Modifier.padding(horizontal = AroundSpacing.Large))
+    }
+    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+      when {
+        state.status == ChatStatus.LOADING ->
+            CircularProgressIndicator(Modifier.testTag(C.Tag.CHAT_LOADING))
+        state.status == ChatStatus.FAILED -> Failed(actions.onRetry)
+        state.messages.isEmpty() && !state.closed -> Empty(state, clock, formats)
+        else -> Messages(state, clock, formats)
+      }
+    }
+    SnackbarHost(snackbar)
+    ExploreQuests(actions.onExploreQuests)
+    if (state.status == ChatStatus.LOADED && state.closed) {
+      ChatClosedBar()
+    } else {
+      ChatComposer(state.input, actions.onInputChange, state.canSend, actions.onSend)
+    }
+  }
+}
+
+/** The back button, then the other explorer's avatar, name, and how long the chat stays open. */
+@Composable
+private fun Header(state: ChatUiState, onBack: () -> Unit) {
+  val colors = MaterialTheme.colorScheme
+  Row(
+      Modifier.fillMaxWidth()
+          .padding(horizontal = AroundSpacing.ScreenHorizontal, vertical = AroundSpacing.Medium),
+      horizontalArrangement = Arrangement.spacedBy(AroundSpacing.Medium),
+      verticalAlignment = Alignment.CenterVertically,
+  ) {
+    RoundBackButton(onBack, Modifier.testTag(C.Tag.CHAT_BACK))
+    ChatAvatar(state.otherName, state.otherPicture, HEADER_AVATAR_SIZE, AroundTextStyles.FieldLabel)
+    Column {
+      Text(
+          state.otherName ?: stringResource(R.string.dashboard_unknown_explorer),
+          Modifier.semantics { heading() },
+          color = colors.onSurface,
+          style = AroundTextStyles.CardTitle,
+          maxLines = 1,
+      )
+      timeLeftText(state)?.let { (text, closed) ->
+        Text(
+            text,
+            Modifier.testTag(C.Tag.CHAT_TIME_LEFT),
+            color = if (closed) colors.error else colors.onSurfaceVariant,
+            style = AroundTextStyles.Small,
+        )
+      }
+    }
+  }
+}
+
+/**
+ * "Closes in 23 h", in minutes in the last hour, or "Closed", with whether it is closed; null until
+ * the chat is read.
+ */
+@Composable
+private fun timeLeftText(state: ChatUiState): Pair<String, Boolean>? =
+    when {
+      state.status != ChatStatus.LOADED -> null
+      state.closed -> stringResource(R.string.chat_closed_short) to true
+      state.timeLeft.inWholeHours >= 1 ->
+          stringResource(R.string.chat_closes_in_hours, state.timeLeft.inWholeHours) to false
+      else ->
+          // Never "0 min" while it is still open
+          stringResource(
+              R.string.chat_closes_in_minutes,
+              maxOf(1, state.timeLeft.inWholeMinutes),
+          ) to false
+    }
+
+/**
+ * The messages, oldest first, under the line saying until when the two can chat, with the day above
+ * each day's first message. Scrolls to the newest one when it arrives.
+ */
+@Composable
+private fun Messages(state: ChatUiState, clock: Clock, formats: SlotFormats) {
+  val list = rememberLazyListState()
+  val newest = state.messages.lastOrNull()?.id
+  LaunchedEffect(newest) {
+    if (newest != null) list.scrollToItem(list.layoutInfo.totalItemsCount - 1)
+  }
+  LazyColumn(
+      Modifier.fillMaxSize().testTag(C.Tag.CHAT_MESSAGES),
+      state = list,
+      contentPadding =
+          PaddingValues(
+              horizontal = AroundSpacing.ScreenHorizontal,
+              vertical = AroundSpacing.Large,
+          ),
+      // Few messages sit at the bottom, by the field, as in Figma
+      verticalArrangement = Arrangement.spacedBy(AroundSpacing.Large, Alignment.Bottom),
+  ) {
+    state.closesAt?.let { closesAt ->
+      item(key = WINDOW_KEY) { WindowLine(state, closesAt, clock, formats) }
+    }
+    messageItems(state, clock, formats)
+  }
+}
+
+/** Each message, after its day when it is that day's first. */
+private fun LazyListScope.messageItems(state: ChatUiState, clock: Clock, formats: SlotFormats) {
+  var previousDay: LocalDate? = null
+  for (message in state.messages) {
+    val day = Instant.ofEpochMilli(message.sentAt).atZone(clock.zone).toLocalDate()
+    if (day != previousDay) {
+      item(key = "day-$day") { DayChip(day, message.sentAt, clock, formats) }
+      previousDay = day
+    }
+    item(key = message.id) {
+      ChatBubble(
+          text = message.text,
+          time = formats.time.format(Date(message.sentAt)),
+          mine = message.mine,
+          pending = message.pending,
+          avatar = {
+            ChatAvatar(
+                state.otherName,
+                state.otherPicture,
+                CHAT_BUBBLE_AVATAR_SIZE,
+                AroundTextStyles.Label,
+            )
+          },
+      )
+    }
+  }
+}
+
+/** "You and Lena can chat for 24 h, until tomorrow at 14:20." */
+@Composable
+private fun WindowLine(state: ChatUiState, closesAt: Long, clock: Clock, formats: SlotFormats) {
+  val until = untilText(closesAt, clock, formats)
+  val hours = CHAT_DURATION.inWholeHours.toInt()
+  Text(
+      state.otherName?.let { stringResource(R.string.chat_window, it, hours, until) }
+          ?: stringResource(R.string.chat_window_no_name, hours, until),
+      Modifier.fillMaxWidth().testTag(C.Tag.CHAT_WINDOW),
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+      style = AroundTextStyles.Small,
+      textAlign = TextAlign.Center,
+  )
+}
+
+/** "Today", "Yesterday" or a date such as "Mon, Nov 30", in a chip centred above the day. */
+@Composable
+private fun DayChip(day: LocalDate, sentAt: Long, clock: Clock, formats: SlotFormats) {
+  val today = LocalDate.now(clock)
+  val label =
+      when (day) {
+        today -> stringResource(R.string.overview_slot_today)
+        today.minusDays(1) -> stringResource(R.string.chat_yesterday)
+        else -> formats.day.format(Date(sentAt))
+      }
+  Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+    Text(
+        label,
+        Modifier.background(AroundTheme.colors.panel, AroundPillShape)
+            .padding(horizontal = AroundSpacing.CompactGap, vertical = AroundSpacing.ExtraSmall)
+            .testTag(C.Tag.CHAT_DAY),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = AroundTextStyles.Label,
+    )
+  }
+}
+
+/** "Say hi to Lena", and until when the two can chat, before the first message. */
+@Composable
+private fun Empty(state: ChatUiState, clock: Clock, formats: SlotFormats) {
+  val colors = MaterialTheme.colorScheme
+  Column(
+      Modifier.padding(horizontal = AroundSpacing.ScreenHorizontal).testTag(C.Tag.CHAT_EMPTY),
+      horizontalAlignment = Alignment.CenterHorizontally,
+      verticalArrangement = Arrangement.spacedBy(AroundSpacing.Medium),
+  ) {
+    Box(
+        Modifier.size(EMPTY_ICON_CIRCLE).background(colors.primaryContainer, AroundPillShape),
+        contentAlignment = Alignment.Center,
+    ) {
+      Icon(
+          painterResource(R.drawable.ic_chat),
+          contentDescription = null,
+          Modifier.size(EMPTY_ICON_SIZE),
+          tint = colors.primary,
+      )
+    }
+    Text(
+        state.otherName?.let { stringResource(R.string.chat_empty_title, it) }
+            ?: stringResource(R.string.chat_empty_title_no_name),
+        color = colors.onBackground,
+        style = AroundTextStyles.OverlayTitle,
+        textAlign = TextAlign.Center,
+    )
+    state.closesAt?.let {
+      Text(
+          stringResource(R.string.chat_empty_body, untilText(it, clock, formats)),
+          color = colors.onSurfaceVariant,
+          style = AroundTextStyles.BodyMedium,
+          textAlign = TextAlign.Center,
+      )
+    }
+  }
+}
+
+/** Why the chat couldn't be read, and a button to try again. */
+@Composable
+private fun Failed(onRetry: () -> Unit) {
+  Column(
+      Modifier.padding(horizontal = AroundSpacing.ScreenHorizontal).testTag(C.Tag.CHAT_FAILED),
+      horizontalAlignment = Alignment.CenterHorizontally,
+      verticalArrangement = Arrangement.spacedBy(AroundSpacing.Large),
+  ) {
+    Text(
+        stringResource(R.string.chat_load_failed),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = AroundTextStyles.Body,
+        textAlign = TextAlign.Center,
+    )
+    Button(onRetry, Modifier.testTag(C.Tag.CHAT_RETRY)) {
+      Text(stringResource(R.string.try_again), style = AroundTextStyles.Button)
+    }
+  }
+}
+
+/** The big "Explore quests" button above the field, which sends the two to the map. */
+@Composable
+private fun ExploreQuests(onClick: () -> Unit) {
+  Button(
+      onClick,
+      Modifier.fillMaxWidth()
+          .padding(horizontal = AroundSpacing.ScreenHorizontal, vertical = AroundSpacing.Medium)
+          .heightIn(min = EXPLORE_HEIGHT)
+          .testTag(C.Tag.CHAT_EXPLORE_QUESTS),
+      shape = AroundPillShape,
+  ) {
+    Icon(
+        painterResource(R.drawable.ic_address_pin),
+        contentDescription = null,
+        Modifier.size(EXPLORE_ICON_SIZE),
+    )
+    Text(
+        stringResource(R.string.chat_explore_quests),
+        Modifier.padding(start = AroundSpacing.Small),
+        style = AroundTextStyles.Button,
+    )
+  }
+}
+
+/** "today at 14:20", "tomorrow at 14:20", or "Wed, Dec 2 at 14:20" further away. */
+@Composable
+private fun untilText(closesAt: Long, clock: Clock, formats: SlotFormats): String {
+  val time = formats.time.format(Date(closesAt))
+  val today = LocalDate.now(clock)
+  return when (Instant.ofEpochMilli(closesAt).atZone(clock.zone).toLocalDate()) {
+    today -> stringResource(R.string.chat_until_today, time)
+    today.plusDays(1) -> stringResource(R.string.chat_until_tomorrow, time)
+    else -> stringResource(R.string.chat_until_date, formats.day.format(Date(closesAt)), time)
+  }
+}
+
+private const val WINDOW_KEY = "window"
+private val HEADER_AVATAR_SIZE = 40.dp
+private val EMPTY_ICON_CIRCLE = 72.dp
+private val EMPTY_ICON_SIZE = 32.dp
+private val EXPLORE_HEIGHT = 52.dp
+private val EXPLORE_ICON_SIZE = 24.dp

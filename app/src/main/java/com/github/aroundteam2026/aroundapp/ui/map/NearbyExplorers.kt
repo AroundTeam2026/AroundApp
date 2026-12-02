@@ -14,6 +14,7 @@ import com.github.aroundteam2026.aroundapp.ui.map.MapViewModel.Companion.NEARBY_
  * @property uid The explorer's user id.
  * @property name Their display name.
  * @property pictureUrl The Cloud Storage location of their picture, or null when they have none.
+ * @property location Where they are, as their presence says: where the map puts their pin.
  * @property distanceMeters How far they are from the user, or null when the user's position is
  *   unknown.
  * @property availableUntil When they stop being visible, in epoch milliseconds.
@@ -22,9 +23,16 @@ data class NearbyExplorer(
     val uid: String,
     val name: String,
     val pictureUrl: String?,
+    val location: Location,
     val distanceMeters: Double?,
     val availableUntil: Long,
 )
+
+/** The explorers no farther than [distance] allows; one whose distance is unknown stays. */
+fun List<NearbyExplorer>.within(distance: DistanceFilter): List<NearbyExplorer> {
+  val max = distance.maxMeters ?: return this
+  return filter { it.distanceMeters == null || it.distanceMeters <= max }
+}
 
 /**
  * The explorers in [presences] that the user [me] at [from] can meet at [now], nearest first.
@@ -50,6 +58,7 @@ fun nearbyExplorers(
               uid = presence.uid,
               name = profile.displayName,
               pictureUrl = profile.pictureUrl,
+              location = presence.location,
               distanceMeters = distance,
               availableUntil = presence.availableUntil,
           )

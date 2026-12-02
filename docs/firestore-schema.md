@@ -150,7 +150,7 @@ Completions written before #466 under `{reservationId}_{explorerUid}` were only 
 | `textAnswer` | string? | The written answer, for a `TEXT` quest. At most 1000 characters. |
 | `status` | `PENDING`, `APPROVED` or `REJECTED` | |
 | `rejectReason` | string? | Required when `status` is `REJECTED`, not blank and at most 300 characters; must be absent otherwise. Enforced in `Completion` and by the rules. |
-| `submittedAt` | timestamp | When the latest proof was sent. |
+| `submittedAt` | timestamp | When the latest proof reached the server: the server's time, which the rules require (`request.time`), written as `FieldValue.serverTimestamp()` (#755). Every new proof, a replacement included, gets a new one, which the venue's notification relies on. |
 | `proofId` | string | Submission identity (at most 128 characters). New proofs get a fresh id; upload retries keep it. Optional for older app versions. |
 
 Exactly one of `photoUrl` and `textAnswer` is present, and it isn't blank (enforced by `Proof`). Which one must match the quest's `proofType`, which the rules check.
@@ -185,13 +185,13 @@ One document per message, under an auto id. The same shape as the planned [party
 | `direct_chats/{chatId}` | Only its 2 members. They may also find that a chat of theirs doesn't exist yet, which starting one needs; nobody else learns whether two people have a chat. | A member creates it with another explorer: both have role `EXPLORER`, the id matches `memberUids`, `createdAt` is `request.time` and `closesAt` 24 hours later, give or take 5 minutes, since the phone sets it from its own clock. Once closed, a member may update it only to reopen it: same `memberUids`, new `createdAt` and `closesAt` set the same way. No delete. |
 | `direct_chats/{chatId}/direct_messages` | Only the chat's 2 members. | A member creates a message as themselves before the chat's `closesAt`, with `sentAt` set to `request.time` and the chat's `closesAt` copied. Never updated or deleted. |
 
-**Cleanup:** a TTL policy on `direct_chats.closesAt` deletes closed chats, and one on the `direct_messages` collection group's `closesAt` deletes their messages, since a TTL policy never deletes subcollections. Firestore can take up to a day to delete them, so the app never trusts that a closed chat is gone: it checks `closesAt`. If the chat is already deleted, starting it again creates it anew. The policies are set in the Firebase console with E16.3 (#726).
+**Cleanup:** a TTL policy on `direct_chats.closesAt` deletes closed chats, and one on the `direct_messages` collection group's `closesAt` deletes their messages, since a TTL policy never deletes subcollections. Firestore can take up to a day to delete them, so the app never trusts that a closed chat is gone: it checks `closesAt`. If the chat is already deleted, starting it again creates it anew. The policies are set in the Firebase console, as the README's Firebase configuration says.
 
-Read and written through `DirectChatRepository`: `FakeDirectChatRepository` in unit tests; the Firestore one comes in E16.3 (#726).
+Read and written through `DirectChatRepository`: `DirectChatRepositoryFirestore` in the app, `FakeDirectChatRepository` in unit tests. Its queries filter on one field and sort in the app, so they need no composite index.
 
 ### `explorer_presence/{uid}`
 
-An explorer who chose to be seen by other explorers near them (E50, E51), until a time they pick: 1 hour, 2 hours or tonight. Being visible is opt-in, and each explorer has at most one presence, under their uid. Hiding deletes it.
+An explorer who chose to be seen by other explorers near them (E50, E51), until a time they pick: 1 hour, 2 hours or tonight (22:00), at most 24 hours away (`MAX_PRESENCE_HOURS`). Being visible is opt-in, and each explorer has at most one presence, under their uid. Hiding deletes it.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -201,15 +201,11 @@ An explorer who chose to be seen by other explorers near them (E50, E51), until 
 
 No name or picture is copied here: the app reads them from `users/{uid}` with `observeProfiles`, so they never go stale.
 
-**Who can read and write** (the rules come in E50.2, #723):
+Who reads and writes it is in the [rules summary](#security-rules-summary-v2).
 
-| Path | Read | Write |
-|---|---|---|
-| `explorer_presence/{uid}` | Explorers only: a signed-in user whose `users` document has role `EXPLORER` gets and lists them. Venues can't. | Only the explorer `uid`, with role `EXPLORER`: creates or replaces it with exactly the fields above, and deletes it. |
+**Expiry:** a TTL policy on `explorer_presence.availableUntil` deletes presences once they end. Firestore can take up to a day to delete one, so the app never trusts that an ended presence is gone: `observeNearby` leaves out explorers no longer available, and the app compares its own `availableUntil` with the time. The policy is set in the Firebase console, as the README's Firebase configuration says. It needs `availableUntil` to be a timestamp, as the conventions above say.
 
-**Expiry:** a TTL policy on `explorer_presence.availableUntil` deletes presences once they end. Firestore can take up to a day to delete one, so the app never trusts that an ended presence is gone: `observeNearby` leaves out explorers no longer available, and the app compares its own `availableUntil` with the time. The policy is set in the Firebase console with E50.3 (#725). It needs `availableUntil` to be a timestamp, as the conventions above say.
-
-Read and written through `PresenceRepository`: `FakePresenceRepository` in unit tests; the Firestore one comes in E50.3 (#725).
+Read and written through `PresenceRepository`: `PresenceRepositoryFirestore` in the app, `FakePresenceRepository` in unit tests. `observeNearby` queries the latitude band of the bounds, since a geopoint sorts by latitude first, and leaves out the other longitudes and the ended presences in the app, so it needs no composite index.
 
 ## Party size
 
@@ -253,10 +249,11 @@ Every create and update must match its collection's table above: only the listed
 | `party_codes` | Anyone signed in may get the code their `party_code_lookups` document names; nobody lists them. | Created only in the same batch as the reservation whose `partyCode` it is, with `reservationId` alone. Never updated or deleted. |
 | `party_code_lookups` | Only its user. | Only its user: created with `count` 1 and `windowStart` the server's time, then each update counts one more with any party code, up to 10, or once an hour has passed since `windowStart` starts a new window at 1. No delete. |
 | `completions` | The explorer who submitted it, the party's `JOINED` members and its venue. Anyone signed in may read an id that has no completion, so an answer to an unknown id can report it. | Any `JOINED` member of an `APPROVED` reservation creates the party's, as themselves in `explorerUid`, `PENDING` and without a `rejectReason`, under the reservation's id, repeating the reservation's `venueId`, with the proof its quest's `proofType` asks for. A `JOINED` member of the reservation can replace a `PENDING` or `REJECTED` one with a new proof of the same shape: `PENDING`, without a `rejectReason`, as themselves in `explorerUid`, for the same reservation and venue and the proof its quest asks for; an `APPROVED` one can't be replaced. Apart from that only the venue changes it: a `PENDING` one to `REJECTED`, changing only `status` and `rejectReason`, and a `PENDING` or `REJECTED` one to `APPROVED`, changing only `status` and removing any `rejectReason`. `APPROVED` is final. No delete. |
+| `explorer_presence` | Only signed-in users whose `users` document has role `EXPLORER` get and list them; venues can't, so they never see anyone. An ended one, whose `availableUntil` has passed, only its explorer gets. | Only the explorer `uid`, with role `EXPLORER`, creates, replaces and deletes their own, with `updatedAt` the server's time and `availableUntil` later than it and at most 24 hours after it. |
 
 `direct_chats` and its `direct_messages`: see [`direct_chats`](#direct_chatschatid).
 
-`explorer_presence` has no rules yet, so everything is denied until E50.2 (#723): see [`explorer_presence`](#explorer_presenceuid).
+Any explorer can list every `explorer_presence`, not only the ones near them: the rules can't know where the reader is. So a script signed in as an explorer can collect where all visible explorers are, to about 10 m, at once. Showing is opt-in and lasts at most 24 hours, which limits that. A list also returns ended presences until the TTL policy deletes them, up to a day later: a query can't filter on the server's time, so the rules can't hold a list to `availableUntil` as they do a get. `observeNearby` leaves them out, but a modified app can still read them.
 
 Joining a party needs only its reservation's id, and a `JOINED` membership lets the explorer read the reservation. So an explorer who learns the id of someone else's `PENDING` reservation can join that party, though not cancel it: only its creator cancels (#536). Ids are random and only shown to the party and the venue, so this rests on them staying private. A party code leads to its reservation's id, and is much shorter and easier to guess than an id, so each user may look up 10 codes per window of at least an hour, about 10 an hour on average (see [`party_code_lookups`](#party_code_lookupsuid)): with about 887 million codes and a thousand pending parties, one account trying codes finds a party about once in 10 years, though many accounts find one sooner. Anyone given a code can still join its party; an invite check, e.g. when parties get companions, would close that. Any explorer can also read a reservation they know the id of, so its `explorerName`, `status` and `joinedCount` are no more private than the id or the party code that leads to it. Other venues can't.
 
