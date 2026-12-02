@@ -270,7 +270,8 @@ private fun partyIdsOf(reservations: List<Reservation>, completions: List<Comple
  * ties going to the smallest id; rejected and cancelled ones are left out. The proofs to review
  * follow the same order, and the rejected proofs the opposite one, most recently sent first. A
  * missing party counts as empty, and an unreadable [venue] leaves the header empty. Each pending
- * reservation gets its [ApproveBlock] from its quest and party. Reservations have no visit time
+ * reservation gets its [ApproveBlock] from its quest and party, and each approved one whose party
+ * is now below its quest's size gets that size, [shortOfSizeOf]. Reservations have no visit time
  * yet, so nothing is sorted or filtered by slot.
  */
 internal fun dashboardOf(
@@ -332,9 +333,19 @@ internal fun approveBlockOf(quest: Quest?, joined: Int): ApproveBlock? =
     }
 
 /**
+ * The size [quest] asks for if an approved party of [joined] explorers is below it, or null.
+ * Explorers only join a pending party, so an approved one only shrinks, as its members leave. Not
+ * [meetsPartySize]: a party above a size the venue made exact after approving it isn't short. A
+ * party not read, so of no member, or of a deleted [quest] gets null rather than "expect 0".
+ */
+internal fun shortOfSizeOf(quest: Quest?, joined: Int): Int? =
+    quest?.minPartySize?.takeIf { joined in 1 until it }
+
+/**
  * The row of this reservation, whose party has [members], leader first: the leader's name is their
  * profile's, or else the one stored with the reservation. Only a pending reservation gets an
- * [ApproveBlock]: an approved one has nothing to approve.
+ * [ApproveBlock]: an approved one has nothing to approve. Only an approved one gets a
+ * [DashboardReservation.shortOfSize]: a pending one's [ApproveBlock] already says it is too small.
  */
 private fun Reservation.toDashboardReservation(
     questsById: Map<String, Quest>,
@@ -353,6 +364,8 @@ private fun Reservation.toDashboardReservation(
       members = members,
       groupSize = quest?.minPartySize?.takeIf { it > 1 },
       exactGroupSize = quest?.exactPartySize == true,
+      shortOfSize =
+          shortOfSizeOf(quest, members.size).takeIf { status == ReservationStatus.APPROVED },
   )
 }
 

@@ -85,6 +85,9 @@ data class VenueDashboardUiState(
  *   well, or was deleted.
  * @property exactGroupSize Whether the quest takes exactly [groupSize] explorers, "3 of 4 joined",
  *   rather than at least that many, "6 joined · at least 4".
+ * @property shortOfSize The size its quest asks for, if the party of this approved reservation is
+ *   now below it: explorers left after the venue approved it, so the row says to expect [partySize]
+ *   instead. Null otherwise, and always for a pending reservation, whose [approveBlock] says so.
  */
 data class DashboardReservation(
     val reservationId: String,
@@ -97,6 +100,7 @@ data class DashboardReservation(
     val members: List<DashboardMember> = emptyList(),
     val groupSize: Int? = null,
     val exactGroupSize: Boolean = false,
+    val shortOfSize: Int? = null,
 )
 
 /**

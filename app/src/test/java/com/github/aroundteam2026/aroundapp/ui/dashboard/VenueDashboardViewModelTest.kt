@@ -138,12 +138,15 @@ class VenueDashboardViewModelTest {
     createdAt = requestedAt
     val reservation = newPendingReservation(questId, venueId, name, slotStart)
     val id = fake.createReservation(reservation, "explorer").getOrThrow()
-    repeat(partySize - 1) { party.join(id, "friend-$it").getOrThrow() }
+    repeat(partySize - 1) { party.join(id, friendUid(it)).getOrThrow() }
     if (status != ReservationStatus.PENDING) fake.updateStatus(id, status).getOrThrow()
     return id
   }
 
   private fun ids(rows: List<DashboardReservation>) = rows.map { it.reservationId }
+
+  /** The uid of the [index]-th explorer [reserve] adds to a party after its creator, from 0. */
+  private fun friendUid(index: Int) = "friend-$index"
 
   /**
    * Stores a pending proof of the reservation [reservationId] by [explorerUid], sent at [sentAt].
@@ -686,6 +689,63 @@ class VenueDashboardViewModelTest {
   }
 
   @Test
+  fun anApprovedPartyThatLosesMembersSaysHowManyToExpectLive() = test {
+    val atLeast =
+        reserve(
+            questId = sizedQuest(AT_LEAST_SIZE),
+            ReservationStatus.APPROVED,
+            partySize = AT_LEAST_SIZE + 1,
+        )
+    val exactly =
+        reserve(
+            questId = sizedQuest(EXACT_SIZE, exact = true),
+            ReservationStatus.APPROVED,
+            partySize = EXACT_SIZE,
+        )
+    watch()
+    assertTrue(state.upcoming.all { it.shortOfSize == null })
+
+    // Still at its size: no warning
+    party.withdraw(atLeast, friendUid(0)).getOrThrow()
+    assertNull(state.upcoming.first { it.reservationId == atLeast }.shortOfSize)
+
+    party.withdraw(atLeast, friendUid(1)).getOrThrow()
+    party.withdraw(exactly, friendUid(0)).getOrThrow()
+
+    val short = state.upcoming.first { it.reservationId == atLeast }
+    val shortExact = state.upcoming.first { it.reservationId == exactly }
+    assertEquals(AT_LEAST_SIZE - 1, short.partySize)
+    assertEquals(AT_LEAST_SIZE, short.shortOfSize)
+    assertEquals(EXACT_SIZE - 1, shortExact.partySize)
+    assertEquals(EXACT_SIZE, shortExact.shortOfSize)
+  }
+
+  @Test
+  fun aPendingPartyBelowItsSizeIsBlockedNotShort() = test {
+    reserve(questId = sizedQuest(AT_LEAST_SIZE))
+    watch()
+
+    assertNull(state.needsAnswer.single().shortOfSize)
+  }
+
+  @Test
+  fun anApprovedPartyAboveASizeMadeExactIsntShort() = test {
+    val questId = sizedQuest(EXACT_SIZE)
+    reserve(questId = questId, ReservationStatus.APPROVED, partySize = EXACT_SIZE + 1)
+    watch()
+
+    quests.updateQuest(quests.getQuest(questId)!!.copy(exactPartySize = true)).getOrThrow()
+
+    assertNull(state.upcoming.single().shortOfSize)
+  }
+
+  @Test
+  fun aPartyNotReadOrOfADeletedQuestIsntShort() {
+    assertNull(shortOfSizeOf(testQuest(minPartySize = AT_LEAST_SIZE), joined = 0))
+    assertNull(shortOfSizeOf(null, joined = 1))
+  }
+
+  @Test
   fun approvingAPartyBelowItsSizeSavesNothing() = test {
     val id = reserve(questId = sizedQuest(3), partySize = 2)
     watch()
@@ -794,7 +854,7 @@ class VenueDashboardViewModelTest {
     watch()
 
     // A member may leave an approved party: it stays approved, with nothing to approve
-    party.withdraw(id, "friend-0").getOrThrow()
+    party.withdraw(id, friendUid(0)).getOrThrow()
 
     assertEquals(1, state.upcoming.single().partySize)
     assertNull(state.upcoming.single().approveBlock)
@@ -886,6 +946,9 @@ class VenueDashboardViewModelTest {
     const val HOUR = 3_600_000L
     const val DAY = 24 * HOUR
     const val NOW = 1_800_000_000_000L
+    /** The size of a quest for at least a group, and of one for exactly a group. */
+    const val AT_LEAST_SIZE = 3
+    const val EXACT_SIZE = 2
     val TEXT_PROOF = Proof.Text("The owl hides behind the bar")
   }
 }
