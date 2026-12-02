@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -180,8 +182,8 @@ object NearbyQuestPagerDefaults {
 
 /**
  * The [title] over [counter] when there is one, the filter button unless [filtersOpen] is null,
- * filled while they are open, and the close button when [onClose] is given. [closeLabel] and
- * [filtersLabel] name the buttons for screen readers.
+ * filled while they are open and marked with a dot while [filtersOn], and the close button when
+ * [onClose] is given. [closeLabel] and [filtersLabel] name the buttons for screen readers.
  */
 @Composable
 internal fun NearbyHeader(
@@ -192,6 +194,7 @@ internal fun NearbyHeader(
     onToggleFilters: () -> Unit,
     @StringRes closeLabel: Int = R.string.map_nearby_close,
     @StringRes filtersLabel: Int = R.string.map_nearby_filters,
+    filtersOn: Boolean = false,
 ) {
   Row(
       horizontalArrangement = Arrangement.spacedBy(AroundSpacing.Small),
@@ -213,14 +216,16 @@ internal fun NearbyHeader(
       }
     }
     filtersOpen?.let { open ->
-      RoundButton(
-          R.drawable.ic_sliders,
-          filtersLabel,
-          SMALL_BUTTON_SIZE,
-          SMALL_BUTTON_SIZE,
-          selected = open,
-          onClick = onToggleFilters,
-      )
+      BadgedBox(badge = { if (filtersOn) Badge(Modifier.testTag(C.Tag.NEARBY_FILTERS_ON)) }) {
+        RoundButton(
+            R.drawable.ic_sliders,
+            filtersLabel,
+            SMALL_BUTTON_SIZE,
+            SMALL_BUTTON_SIZE,
+            selected = open,
+            onClick = onToggleFilters,
+        )
+      }
     }
     onClose?.let {
       RoundButton(

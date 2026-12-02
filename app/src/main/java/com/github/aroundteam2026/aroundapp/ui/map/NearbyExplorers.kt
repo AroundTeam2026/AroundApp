@@ -28,12 +28,6 @@ data class NearbyExplorer(
     val availableUntil: Long,
 )
 
-/** The explorers no farther than [distance] allows; one whose distance is unknown stays. */
-fun List<NearbyExplorer>.within(distance: DistanceFilter): List<NearbyExplorer> {
-  val max = distance.maxMeters ?: return this
-  return filter { it.distanceMeters == null || it.distanceMeters <= max }
-}
-
 /**
  * The explorers in [presences] that the user [me] at [from] can meet at [now], nearest first.
  *

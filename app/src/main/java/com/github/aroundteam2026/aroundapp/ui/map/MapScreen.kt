@@ -85,7 +85,6 @@ fun MapScreen(
   var mode by rememberSaveable { mutableStateOf(MapMode.QUESTS) }
   var pickedExplorer by rememberSaveable { mutableStateOf<String?>(null) }
   var explorersListOpen by rememberSaveable { mutableStateOf(false) }
-  var explorersDistance by rememberSaveable { mutableStateOf(DistanceFilter.ANY) }
   val explorersMode = explorers != null && mode == MapMode.EXPLORERS
   val explorersState = explorers?.viewModel?.uiState?.collectAsState()?.value
   val aroundExplorers = explorersState?.explorers.orEmpty()
@@ -206,8 +205,7 @@ fun MapScreen(
           onDismiss = { pickedExplorer = null },
           listOpen = explorersListOpen,
           onListOpenChange = { explorersListOpen = it },
-          distance = explorersDistance,
-          onDistanceChange = { explorersDistance = it },
+          onFiltersChange = explorers.viewModel::onFiltersChange,
           onPick = { pickedExplorer = it.uid },
           pulledUpTop = maxOf(PULLED_UP_TOP, with(density) { bannersHeight.toDp() }),
           explorerPictures = explorerPictures,
