@@ -202,9 +202,9 @@ No name or picture is copied here: the app reads them from `users/{uid}` with `o
 
 Who reads and writes it is in the [rules summary](#security-rules-summary-v2).
 
-**Expiry:** a TTL policy on `explorer_presence.availableUntil` deletes presences once they end. Firestore can take up to a day to delete one, so the app never trusts that an ended presence is gone: `observeNearby` leaves out explorers no longer available, and the app compares its own `availableUntil` with the time. The policy is set in the Firebase console with E50.3 (#725). It needs `availableUntil` to be a timestamp, as the conventions above say.
+**Expiry:** a TTL policy on `explorer_presence.availableUntil` deletes presences once they end. Firestore can take up to a day to delete one, so the app never trusts that an ended presence is gone: `observeNearby` leaves out explorers no longer available, and the app compares its own `availableUntil` with the time. The policy is set in the Firebase console, as the README's Firebase configuration says. It needs `availableUntil` to be a timestamp, as the conventions above say.
 
-Read and written through `PresenceRepository`: `FakePresenceRepository` in unit tests; the Firestore one comes in E50.3 (#725).
+Read and written through `PresenceRepository`: `PresenceRepositoryFirestore` in the app, `FakePresenceRepository` in unit tests. `observeNearby` queries the latitude band of the bounds, since a geopoint sorts by latitude first, and leaves out the other longitudes and the ended presences in the app, so it needs no composite index.
 
 ## Party size
 
