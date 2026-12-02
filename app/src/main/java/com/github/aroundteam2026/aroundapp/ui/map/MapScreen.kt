@@ -26,7 +26,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntSize
@@ -37,8 +36,6 @@ import com.github.aroundteam2026.aroundapp.ui.map.marker.MarkerDefaults
 import com.github.aroundteam2026.aroundapp.ui.navigation.LocalShowOfflineBanner
 import com.github.aroundteam2026.aroundapp.ui.navigation.OfflineBanner
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
-import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
-import com.google.android.gms.maps.model.MapStyleOptions
 import com.google.maps.android.compose.CameraPositionState
 import com.google.maps.android.compose.ComposeMapColorScheme
 import com.google.maps.android.compose.GoogleMap
@@ -123,11 +120,7 @@ fun MapScreen(
   }
   RequestLocationPermission(onLocationResult)
   val turnOnLocation = rememberTurnOnLocation(onLocationResult)
-  // Unlike the context's, these follow configuration changes
-  val resources = LocalResources.current
-  // The light style would glare in dark mode, which has its own
-  val darkTheme = AroundTheme.isDark
-  val mapStyle = remember(resources, darkTheme) { MapStyleOptions(mapStyle(resources, darkTheme)) }
+  val mapStyle = rememberMapStyle()
   val markerColors = MarkerDefaults.colors()
   val markerStyle = remember(markerColors) { MarkerDefaults.style(markerColors) }
   val density = LocalDensity.current
