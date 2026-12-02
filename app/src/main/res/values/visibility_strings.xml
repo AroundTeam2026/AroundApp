@@ -6,6 +6,8 @@
     <string name="visibility_hidden">Hidden from other explorers</string>
     <!-- %1$s: the time it ends, as 18:00 or 6:00 PM -->
     <string name="visibility_visible_until">Visible until %1$s</string>
+    <!-- %1$s: the time it ends tomorrow, as 15:10 or 3:10 PM -->
+    <string name="visibility_visible_until_tomorrow">Visible until %1$s tomorrow</string>
     <string name="visibility_shared_hidden">Be visible on the map for a while. Other explorers see your position to about 10 m until then.</string>
     <string name="visibility_shared_visible">Other explorers see your position to about 10 m until then.</string>
     <string name="visibility_thirty_minutes">30 min</string>
@@ -25,6 +27,7 @@
     <string name="visibility_picker_title">Visible until</string>
     <!-- %1$d: the most hours ahead, MAX_PRESENCE_HOURS -->
     <string name="visibility_picker_limit">Up to %1$d h from now.</string>
+    <string name="visibility_picker_tomorrow">That time has passed today, so this ends tomorrow.</string>
     <string name="visibility_picker_cancel">Cancel</string>
     <string name="visibility_picker_confirm">Show me</string>
 </resources>

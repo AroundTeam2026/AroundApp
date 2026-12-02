@@ -27,15 +27,13 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.width
 import com.github.aroundteam2026.aroundapp.R
-import com.github.aroundteam2026.aroundapp.model.common.Location
+import com.github.aroundteam2026.aroundapp.model.TEST_EXPLORER_NAME
 import com.github.aroundteam2026.aroundapp.model.connectivity.FakeConnectivityRepository
 import com.github.aroundteam2026.aroundapp.model.location.FakeLocationRepository
 import com.github.aroundteam2026.aroundapp.model.presence.FakePresenceRepository
 import com.github.aroundteam2026.aroundapp.model.presence.MAX_PRESENCE_HOURS
+import com.github.aroundteam2026.aroundapp.model.testUsers
 import com.github.aroundteam2026.aroundapp.model.user.FakeUserPictureRepository
-import com.github.aroundteam2026.aroundapp.model.user.FakeUserRepository
-import com.github.aroundteam2026.aroundapp.model.user.Role
-import com.github.aroundteam2026.aroundapp.model.user.User
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.profile.ProfileScreen
 import com.github.aroundteam2026.aroundapp.ui.profile.ProfileSetupDestination
@@ -44,7 +42,6 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
-import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -59,7 +56,7 @@ class MeetExplorersCardTest {
   /** What the card asked for, in order. */
   private val calls = mutableListOf<Any>()
 
-  /** Shows the card in [state], at [now] for the time picker. */
+  /** Shows the card in [state], at [now] on [TODAY]. */
   private fun show(state: VisibilityUiState, now: LocalTime = AFTERNOON) {
     compose.setContent { AroundAppTheme { Card(state, now) } }
   }
@@ -73,7 +70,7 @@ class MeetExplorersCardTest {
         onExtend = { calls += EXTEND },
         onHide = { calls += HIDE },
         onRetry = { calls += RETRY },
-        now = { now },
+        now = { TODAY.atTime(now) },
     )
   }
 
@@ -172,6 +169,36 @@ class MeetExplorersCardTest {
   }
 
   @Test
+  fun thePickerWarnsThatATimePassedTodayEndsTomorrow() {
+    use24HourClock(true)
+    show(HIDDEN, now = LocalTime.of(15, 20))
+    compose.onNodeWithTag(C.Tag.VISIBILITY_CUSTOM).performClick()
+    compose.onNodeWithTag(C.Tag.VISIBILITY_PICKER_TOMORROW).assertDoesNotExist()
+
+    val fields = compose.onAllNodes(hasSetTextAction())
+    fields[0].performTextReplacement("15")
+    fields[1].performTextReplacement("10")
+
+    compose.onNodeWithText(text(R.string.visibility_picker_tomorrow)).assertIsDisplayed()
+    compose.onNodeWithTag(C.Tag.VISIBILITY_PICKER_CONFIRM).performClick()
+    assertEquals(listOf<Any>(LocalTime.of(15, 10)), calls)
+  }
+
+  @Test
+  fun showMeIsDisabledOfflineAndWhileSending() {
+    var state by mutableStateOf(HIDDEN)
+    compose.setContent { AroundAppTheme { Card(state) } }
+    compose.onNodeWithTag(C.Tag.VISIBILITY_CUSTOM).performClick()
+
+    state = HIDDEN.copy(offline = true)
+    compose.onNodeWithTag(C.Tag.VISIBILITY_PICKER_CONFIRM).assertIsNotEnabled()
+    state = HIDDEN.copy(busy = true)
+    compose.onNodeWithTag(C.Tag.VISIBILITY_PICKER_CONFIRM).assertIsNotEnabled()
+    state = HIDDEN
+    compose.onNodeWithTag(C.Tag.VISIBILITY_PICKER_CONFIRM).assertIsEnabled()
+  }
+
+  @Test
   fun cancelClosesThePickerWithoutShowingTheExplorer() {
     show(HIDDEN)
     compose.onNodeWithTag(C.Tag.VISIBILITY_CUSTOM).performClick()
@@ -240,6 +267,16 @@ class MeetExplorersCardTest {
     compose
         .onNodeWithTag(C.Tag.VISIBILITY_STATUS)
         .assertTextContains(text(R.string.visibility_visible_until, "6:00"), substring = true)
+  }
+
+  @Test
+  fun visibleUntilTomorrowSaysSo() {
+    use24HourClock(true)
+    show(VISIBLE.copy(visibleUntil = endAt(TODAY.plusDays(1), 15, 10)), now = LocalTime.of(15, 20))
+
+    compose
+        .onNodeWithTag(C.Tag.VISIBILITY_STATUS)
+        .assertTextContains(text(R.string.visibility_visible_until_tomorrow, "15:10"))
   }
 
   @Test
@@ -318,16 +355,15 @@ class MeetExplorersCardTest {
 
   @Test
   fun theExplorersProfileShowsTheCardUnderTheirName() {
-    val users = FakeUserRepository()
+    val users = testUsers(VISIBILITY_TEST_UID)
     val pictures = FakeUserPictureRepository()
-    runBlocking { users.createUser(User(UID, NAME, Role.EXPLORER, JOINED_AT)).getOrThrow() }
     val connectivity = FakeConnectivityRepository()
-    val setup = ProfileSetupViewModel(UID, users, pictures, connectivity)
+    val setup = ProfileSetupViewModel(VISIBILITY_TEST_UID, users, pictures, connectivity)
     val visibility =
         VisibilityViewModel(
-            UID,
+            VISIBILITY_TEST_UID,
             FakePresenceRepository(),
-            FakeLocationRepository(HERE),
+            FakeLocationRepository(VISIBILITY_TEST_LOCATION),
             connectivity,
         )
     compose.setContent { AroundAppTheme { ProfileScreen({}, setup, pictures, visibility) } }
@@ -336,7 +372,7 @@ class MeetExplorersCardTest {
       compose.onAllNodesWithTag(C.Tag.VISIBILITY_CUSTOM).fetchSemanticsNodes().isNotEmpty()
     }
 
-    val name = compose.onNodeWithText(NAME).getUnclippedBoundsInRoot()
+    val name = compose.onNodeWithText(TEST_EXPLORER_NAME).getUnclippedBoundsInRoot()
     val card = compose.onAllNodesWithTag(C.Tag.VISIBILITY_CARD).onFirst()
     card.assertIsDisplayed()
     assertTrue(name.bottom <= card.getUnclippedBoundsInRoot().top)
@@ -344,28 +380,23 @@ class MeetExplorersCardTest {
   }
 
   private companion object {
-    const val UID = "explorer"
-    const val NAME = "Ada"
-    const val JOINED_AT = 1L
-    val HERE = Location(46.5191, 6.5668)
     const val EXTEND = "extend"
     const val HIDE = "hide"
     const val RETRY = "retry"
     const val WAIT_MS = 5_000L
     val AFTERNOON: LocalTime = LocalTime.of(15, 0)
+
+    /** The day the card is shown on. */
+    val TODAY: LocalDate = LocalDate.of(2026, 11, 27)
+
+    /** [hour]:[minute] on [date], in the phone's time zone, as the card reads an end. */
+    fun endAt(date: LocalDate, hour: Int, minute: Int = 0): Long =
+        date.atTime(hour, minute).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+
     val HIDDEN = VisibilityUiState(loading = false, presets = VisibilityPreset.entries)
 
-    /** Visible until 18:00 today, in the phone's time zone, as the card shows it. */
+    /** Visible until 18:00 [TODAY]. */
     val VISIBLE =
-        VisibilityUiState(
-            loading = false,
-            visibleUntil =
-                LocalDate.now()
-                    .atTime(18, 0)
-                    .atZone(ZoneId.systemDefault())
-                    .toInstant()
-                    .toEpochMilli(),
-            canExtend = true,
-        )
+        VisibilityUiState(loading = false, visibleUntil = endAt(TODAY, 18), canExtend = true)
   }
 }

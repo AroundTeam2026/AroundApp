@@ -60,7 +60,11 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextButton
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
 import com.github.aroundteam2026.aroundapp.ui.theme.DISABLED_ALPHA
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import java.util.Date
 
@@ -106,7 +110,8 @@ fun MeetExplorersCard(model: VisibilityViewModel, modifier: Modifier = Modifier)
  * until when, with "+30 min" and "Hide me". It says what is shared, and its buttons are disabled
  * offline or while a change is being sent.
  *
- * @param now The current time of day, from which the time picker starts.
+ * @param now The current date and time, from which the time picker starts and against which an end
+ *   is today or tomorrow.
  */
 @Composable
 fun MeetExplorersCard(
@@ -117,7 +122,7 @@ fun MeetExplorersCard(
     onHide: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
-    now: () -> LocalTime = LocalTime::now,
+    now: () -> LocalDateTime = LocalDateTime::now,
 ) {
   var picking by rememberSaveable { mutableStateOf(false) }
   val enabled = !state.offline && !state.busy
@@ -132,7 +137,7 @@ fun MeetExplorersCard(
         Modifier.fillMaxWidth().padding(AroundSpacing.CardPadding),
         verticalArrangement = Arrangement.spacedBy(AroundSpacing.InsetPadding),
     ) {
-      Header(state.loading, until)
+      Header(state.loading, until, today = now().toLocalDate())
       if (!state.loading) {
         Text(
             stringResource(
@@ -199,7 +204,9 @@ fun MeetExplorersCard(
   LaunchedEffect(until) { if (until != null) picking = false }
   if (picking && until == null) {
     EndTimePicker(
-        initial = nextFullHour(now()),
+        initial = nextFullHour(now().toLocalTime()),
+        enabled = enabled,
+        passedToday = { it <= now().toLocalTime() },
         onDismiss = { picking = false },
         onConfirm = {
           picking = false
@@ -209,9 +216,12 @@ fun MeetExplorersCard(
   }
 }
 
-/** The icon tile, the title and, once read, whether others can see the explorer. */
+/**
+ * The icon tile, the title and, once read, whether others can see the explorer. An end after
+ * [today] says so, as a custom time earlier than now ends tomorrow.
+ */
 @Composable
-private fun Header(loading: Boolean, until: Long?) {
+private fun Header(loading: Boolean, until: Long?, today: LocalDate) {
   Row(
       horizontalArrangement = Arrangement.spacedBy(AroundSpacing.InsetPadding),
       verticalAlignment = Alignment.CenterVertically,
@@ -238,8 +248,14 @@ private fun Header(loading: Boolean, until: Long?) {
           )
         } else {
           val time = DateFormat.getTimeFormat(LocalContext.current).format(Date(until))
+          val endsToday =
+              Instant.ofEpochMilli(until).atZone(ZoneId.systemDefault()).toLocalDate() <= today
           Text(
-              stringResource(R.string.visibility_visible_until, time),
+              stringResource(
+                  if (endsToday) R.string.visibility_visible_until
+                  else R.string.visibility_visible_until_tomorrow,
+                  time,
+              ),
               status,
               style = AroundTextStyles.Helper,
               color = AroundTheme.colors.sage,
@@ -339,12 +355,18 @@ private fun Line(
 
 /**
  * Asks when the explorer stops being visible, typed in by default as in Figma, with a switch to the
- * clock dial. It follows the phone's 12 or 24 hour setting.
+ * clock dial. It follows the phone's 12 or 24 hour setting, and warns when the time has passed
+ * today, as the explorer then stays visible until it comes tomorrow.
+ *
+ * @param enabled Whether "Show me" can be tapped: not offline or while a change is being sent.
+ * @param passedToday Whether a time of day has already passed today.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun EndTimePicker(
     initial: LocalTime,
+    enabled: Boolean,
+    passedToday: (LocalTime) -> Boolean,
     onDismiss: () -> Unit,
     onConfirm: (LocalTime) -> Unit,
 ) {
@@ -384,6 +406,14 @@ private fun EndTimePicker(
             style = AroundTextStyles.Caption,
             color = muted,
         )
+        if (passedToday(LocalTime.of(time.hour, time.minute))) {
+          Text(
+              stringResource(R.string.visibility_picker_tomorrow),
+              Modifier.testTag(C.Tag.VISIBILITY_PICKER_TOMORROW),
+              style = AroundTextStyles.Helper,
+              color = accent,
+          )
+        }
         Row(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(AroundSpacing.Small),
@@ -407,6 +437,7 @@ private fun EndTimePicker(
           AroundTextButton(
               onClick = { onConfirm(LocalTime.of(time.hour, time.minute)) },
               modifier = Modifier.testTag(C.Tag.VISIBILITY_PICKER_CONFIRM),
+              enabled = enabled,
           ) {
             Text(
                 stringResource(R.string.visibility_picker_confirm),

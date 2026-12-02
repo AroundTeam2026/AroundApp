@@ -229,6 +229,7 @@ object C {
     const val VISIBILITY_PICKER = "visibility_picker"
     const val VISIBILITY_PICKER_CANCEL = "visibility_picker_cancel"
     const val VISIBILITY_PICKER_CONFIRM = "visibility_picker_confirm"
+    const val VISIBILITY_PICKER_TOMORROW = "visibility_picker_tomorrow"
     const val NEARBY_QUEST_TITLE = "nearby_quest_title"
     const val NEARBY_VENUE = "nearby_venue"
     const val NEARBY_SHOW_ON_MAP = "nearby_show_on_map"
