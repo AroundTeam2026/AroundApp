@@ -76,8 +76,8 @@ data class NearbyExplorersUiState(
  * documents are only deleted later.
  *
  * Offline, it keeps the explorers last heard of and says it is offline. Back online, a listing that
- * failed loads again without [onRetry], as the map's quests do.
- * It lists only those who pass the [ExplorerFilters] picked, kept here to survive rotation.
+ * failed loads again without [onRetry], as the map's quests do. It lists only those who pass the
+ * [ExplorerFilters] picked, kept here to survive rotation.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class NearbyExplorersViewModel(

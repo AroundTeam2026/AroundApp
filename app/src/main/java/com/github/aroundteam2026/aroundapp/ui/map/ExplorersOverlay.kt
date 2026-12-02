@@ -40,9 +40,9 @@ class MapExplorers(
 
 /**
  * What the Explorers mode shows over the map: the "Nearby explorers" pill, which opens the nearby
- * sheet with the explorers of [state]; a note over the pill when [state] has none, because nobody is
- * around or passes its filters; and the profile sheet of the explorer picked by [selectedUid], as
- * long as they are still listed. [onDismiss] is called when the profile sheet is closed.
+ * sheet with the explorers of [state]; a note over the pill when [state] has none, because nobody
+ * is around or passes its filters; and the profile sheet of the explorer picked by [selectedUid],
+ * as long as they are still listed. [onDismiss] is called when the profile sheet is closed.
  *
  * @param listOpen Whether the nearby sheet is open; [onListOpenChange] opens and closes it.
  * @param onFiltersChange Called with the filters the user picks in the sheet.
