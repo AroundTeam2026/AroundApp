@@ -17,15 +17,22 @@ import androidx.compose.ui.unit.dp
 val AroundButtonHeight = 54.dp
 
 /**
- * A full-screen flow's main action, filled and full width: "Create account" on Welcome, "Turn on
- * notifications", "Next" in the first-run pages.
+ * A screen's main action, filled and full width, such as the button that continues a form or a
+ * flow.
  *
  * @param text the label.
+ * @param enabled false greys the button out and ignores taps, e.g. while saving.
  */
 @Composable
-fun AroundButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun AroundButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
   Button(
       onClick = onClick,
+      enabled = enabled,
       shape = MaterialTheme.shapes.medium,
       modifier = modifier.fillMaxWidth().heightIn(min = AroundButtonHeight),
   ) {

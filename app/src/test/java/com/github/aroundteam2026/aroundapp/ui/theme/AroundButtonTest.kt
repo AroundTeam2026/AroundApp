@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -29,11 +30,16 @@ class AroundButtonTest {
   private var clicks = 0
 
   /** The button labelled [label], in a column [width] wide. */
-  private fun show(label: String, width: Dp = 360.dp) {
+  private fun show(label: String, width: Dp = 360.dp, enabled: Boolean = true) {
     compose.setContent {
       AroundAppTheme {
         Box(Modifier.width(width)) {
-          AroundButton(label, onClick = { clicks++ }, modifier = Modifier.testTag(BUTTON))
+          AroundButton(
+              label,
+              onClick = { clicks++ },
+              modifier = Modifier.testTag(BUTTON),
+              enabled = enabled,
+          )
         }
       }
     }
@@ -54,6 +60,15 @@ class AroundButtonTest {
 
     val height = compose.onNodeWithTag(BUTTON).fetchSemanticsNode().boundsInRoot.height
     assertTrue(height > with(compose.density) { AroundButtonHeight.toPx() })
+  }
+
+  @Test
+  fun aDisabledButtonIgnoresTaps() {
+    show("Saving…", enabled = false)
+
+    compose.onNodeWithTag(BUTTON).assertIsNotEnabled().performClick()
+
+    assertEquals(0, clicks)
   }
 
   private companion object {
