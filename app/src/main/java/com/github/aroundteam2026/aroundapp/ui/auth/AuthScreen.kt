@@ -29,7 +29,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -67,6 +66,7 @@ import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.auth.AuthInputValidation
 import com.github.aroundteam2026.aroundapp.model.user.Role
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundButton
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundButtonHeight
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundCorners
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundPillShape
@@ -527,14 +527,12 @@ private fun AuthSubmitButton(
     state: AuthUiState,
     mode: AuthFormMode,
 ) {
-  Button(
+  AroundButton(
+      stringResource(authSubmitLabel(mode)),
       onClick = { submitAuthForm(viewModel, mode) },
       enabled = !state.isLoading,
-      shape = MaterialTheme.shapes.medium,
-      modifier = Modifier.fillMaxWidth().height(AroundButtonHeight).testTag(C.Tag.AUTH_SUBMIT),
-  ) {
-    Text(stringResource(authSubmitLabel(mode)), style = AroundTextStyles.Button)
-  }
+      modifier = Modifier.testTag(C.Tag.AUTH_SUBMIT),
+  )
 }
 
 private fun submitAuthForm(viewModel: AuthViewModel, mode: AuthFormMode) {
@@ -734,7 +732,8 @@ private fun GoogleSignInButton(enabled: Boolean, onClick: () -> Unit) {
   OutlinedButton(
       onClick = onClick,
       enabled = enabled,
-      modifier = Modifier.fillMaxWidth().height(AroundButtonHeight).testTag(C.Tag.AUTH_GOOGLE),
+      modifier =
+          Modifier.fillMaxWidth().heightIn(min = AroundButtonHeight).testTag(C.Tag.AUTH_GOOGLE),
       shape = MaterialTheme.shapes.medium,
       border = BorderStroke(OutlineWidth, colors.outline),
       colors =

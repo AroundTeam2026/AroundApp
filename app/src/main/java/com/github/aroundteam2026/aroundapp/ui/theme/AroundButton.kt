@@ -11,8 +11,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 /**
- * The height of a full-screen flow's main buttons, as in the Figma frames. [AroundButton] takes it
- * as a minimum, so a label that needs a second line grows the button instead of being cut off.
+ * The 54 dp main buttons in the Figma frames: the main action of a full-screen step or a form.
+ * [AroundButton], and the main buttons that keep their own `Button` (outlined, side by side or with
+ * a spinner), take it as a minimum, so a label that needs a second line grows the button instead of
+ * being cut off.
  */
 val AroundButtonHeight = 54.dp
 

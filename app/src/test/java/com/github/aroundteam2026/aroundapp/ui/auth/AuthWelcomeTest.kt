@@ -36,6 +36,7 @@ import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.navigation.pressBack
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundColors
+import com.github.aroundteam2026.aroundapp.ui.theme.assertMainButtonFitsWrappedLabel
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -84,6 +85,15 @@ class AuthWelcomeTest {
   private fun assertOnWelcome() {
     compose.onNodeWithTag(C.Tag.AUTH_WELCOME).assertIsDisplayed()
     compose.onNodeWithTag(C.Tag.AUTH_EMAIL).assertDoesNotExist()
+  }
+
+  @Test
+  @Config(qualifiers = "en-w320dp-h917dp-mdpi", fontScale = 2f)
+  fun onANarrowPhoneWithALargeFontTheGoogleButtonFitsItsWrappedLabel() {
+    launch()
+    click(C.Tag.AUTH_WELCOME_SIGN_IN)
+
+    compose.assertMainButtonFitsWrappedLabel(C.Tag.AUTH_GOOGLE, "Continue with Google")
   }
 
   @Test

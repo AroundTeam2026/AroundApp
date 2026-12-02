@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -139,7 +139,7 @@ internal fun CreateQuestBar(
             } else ButtonDefaults.buttonColors(),
         modifier =
             Modifier.fillMaxWidth()
-                .height(AroundButtonHeight)
+                .heightIn(min = AroundButtonHeight)
                 .testTag(C.Tag.CREATE_QUEST_SUBMIT)
                 // On the button, not the spinner: the spinner's semantics aren't merged into the
                 // button, so TalkBack would read an unlabelled button while it has no text

@@ -20,6 +20,7 @@ import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.map.marker.assertDpEquals
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
+import com.github.aroundteam2026.aroundapp.ui.theme.assertMainButtonFitsWrappedLabel
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -93,6 +94,17 @@ class ProofPhotoBoxTest {
 
     assertDpEquals("box height", FIGMA_BOX_HEIGHT, height(C.Tag.PROOF_PHOTO))
     assertDpEquals("button height", FIGMA_BUTTON_HEIGHT, height(C.Tag.PROOF_PHOTO_TAKE))
+  }
+
+  @Test
+  @Config(qualifiers = "en-w320dp-h917dp-mdpi", fontScale = 2f)
+  fun onANarrowPhoneWithALargeFontTheGalleryButtonFitsItsWrappedLabel() {
+    show()
+
+    compose.assertMainButtonFitsWrappedLabel(
+        C.Tag.PROOF_PHOTO_GALLERY,
+        app.getString(R.string.proof_photo_gallery),
+    )
   }
 
   @Test

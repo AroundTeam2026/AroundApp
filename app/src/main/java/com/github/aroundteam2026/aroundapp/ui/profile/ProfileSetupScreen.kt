@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -64,7 +63,7 @@ import com.github.aroundteam2026.aroundapp.ui.OfflineHint
 import com.github.aroundteam2026.aroundapp.ui.ProfilePhoto
 import com.github.aroundteam2026.aroundapp.ui.completion.ProofPhotos
 import com.github.aroundteam2026.aroundapp.ui.navigation.ProfileError
-import com.github.aroundteam2026.aroundapp.ui.theme.AroundButtonHeight
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundButton
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundShapes
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
@@ -195,17 +194,12 @@ internal fun ProfileForm(
       OfflineHint(R.string.offline_profile_needs_connection)
       Spacer(Modifier.height(AroundSpacing.Medium))
     }
-    Button(
+    AroundButton(
+        stringResource(continueLabelOf(form.saving, editing)),
         onClick = model::save,
         enabled = !form.saving && !picker.preparing && !offline,
-        shape = AroundShapes.medium,
-        modifier =
-            Modifier.fillMaxWidth()
-                .height(AroundButtonHeight)
-                .testTag(C.Tag.PROFILE_SETUP_CONTINUE),
-    ) {
-      Text(stringResource(continueLabelOf(form.saving, editing)))
-    }
+        modifier = Modifier.testTag(C.Tag.PROFILE_SETUP_CONTINUE),
+    )
   }
 }
 

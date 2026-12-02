@@ -14,9 +14,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -43,6 +43,7 @@ import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.proof.ProofPhotoViewer
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundButton
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundButtonHeight
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundCorners
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundPillShape
@@ -215,24 +216,17 @@ private fun Choices(
         textAlign = TextAlign.Center,
     )
     Spacer(Modifier.height(BUTTONS_EXTRA_GAP))
-    Button(
+    AroundButton(
+        stringResource(
+            if (cameraRefused) R.string.proof_photo_open_settings else R.string.proof_photo_take
+        ),
         onClick = if (cameraRefused) onOpenSettings else onTakePhoto,
         enabled = enabled,
-        shape = MaterialTheme.shapes.medium,
         modifier =
-            Modifier.fillMaxWidth()
-                .height(AroundButtonHeight)
-                .testTag(
-                    if (cameraRefused) C.Tag.PROOF_PHOTO_OPEN_SETTINGS else C.Tag.PROOF_PHOTO_TAKE
-                ),
-    ) {
-      Text(
-          stringResource(
-              if (cameraRefused) R.string.proof_photo_open_settings else R.string.proof_photo_take
-          ),
-          style = AroundTextStyles.Button,
-      )
-    }
+            Modifier.testTag(
+                if (cameraRefused) C.Tag.PROOF_PHOTO_OPEN_SETTINGS else C.Tag.PROOF_PHOTO_TAKE
+            ),
+    )
     OutlinedButton(
         onClick = onChooseFromGallery,
         enabled = enabled,
@@ -244,7 +238,9 @@ private fun Choices(
                 contentColor = AroundTheme.colors.accentText,
             ),
         modifier =
-            Modifier.fillMaxWidth().height(AroundButtonHeight).testTag(C.Tag.PROOF_PHOTO_GALLERY),
+            Modifier.fillMaxWidth()
+                .heightIn(min = AroundButtonHeight)
+                .testTag(C.Tag.PROOF_PHOTO_GALLERY),
     ) {
       Text(stringResource(R.string.proof_photo_gallery), style = AroundTextStyles.Button)
     }
