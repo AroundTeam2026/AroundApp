@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -415,6 +416,27 @@ class AroundAppTest {
 
     composeTestRule.onNodeWithTag(PROOF).assertTextEquals("2")
     composeTestRule.onNodeWithTag(Tab.QUESTS.tabTag).assertIsSelected()
+    assertNull(opened.route)
+  }
+
+  // Whoever signs in next mustn't be shown a route the last session left waiting
+  @Test
+  fun aWaitingRouteIsDroppedWhenTheAppLeaves() {
+    var signedIn by mutableStateOf(true)
+    launch {
+      if (signedIn) {
+        AroundApp(
+            explorerUid = "explorer",
+            onSignOut = {},
+            screen = { Text(it.route, Modifier.testTag(it.screenTag)) },
+        )
+      }
+    }
+    tapNotification(NotificationRoutes.CHAT)
+    assertEquals(NotificationRoutes.CHAT, opened.route)
+
+    composeTestRule.runOnUiThread { signedIn = false }
+    composeTestRule.waitForIdle()
     assertNull(opened.route)
   }
 

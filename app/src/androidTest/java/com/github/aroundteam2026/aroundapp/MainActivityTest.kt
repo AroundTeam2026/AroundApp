@@ -4,6 +4,7 @@ package com.github.aroundteam2026.aroundapp
 
 import android.app.Activity
 import android.app.NotificationManager
+import android.content.Intent
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -33,6 +34,7 @@ import com.github.aroundteam2026.aroundapp.model.common.Location
 import com.github.aroundteam2026.aroundapp.model.notification.AroundNotification
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationChannelKind
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationPoster
+import com.github.aroundteam2026.aroundapp.model.notification.NotificationRoutes
 import com.github.aroundteam2026.aroundapp.model.quest.ProofType
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.screen.MainScreen
@@ -213,6 +215,35 @@ class MainActivityTest : TestCase() {
     composeTestRule.activityRule.scenario.recreate()
     ComposeScreen.onComposeScreen<MainScreen>(composeTestRule) {
       navBar { assertIsDisplayed() }
+      profileTab { assertIsSelected() }
+      profileScreen { assertIsDisplayed() }
+    }
+  }
+
+  // #711: the route of the tap that started the app was shown once; showing it again on recreation
+  // would undo the tab chosen since
+  @Test
+  fun activityRecreationDoesNotShowTheTappedRouteAgain() {
+    composeTestRule.createAccount()
+    ComposeScreen.onComposeScreen<MainScreen>(composeTestRule) {
+      profileTab { performClick() }
+      profileScreen { assertIsDisplayed() }
+    }
+    // As if a tap on a reservation's notification had started the app: Android recreates the
+    // activity with that intent
+    composeTestRule.activityRule.scenario.onActivity {
+      it.intent =
+          Intent(it.intent).putExtra(NotificationPoster.EXTRA_ROUTE, NotificationRoutes.QUESTS)
+    }
+    composeTestRule.activityRule.scenario.recreate()
+
+    composeTestRule.activityRule.scenario.onActivity {
+      assertEquals(
+          NotificationRoutes.QUESTS,
+          it.intent.getStringExtra(NotificationPoster.EXTRA_ROUTE),
+      )
+    }
+    ComposeScreen.onComposeScreen<MainScreen>(composeTestRule) {
       profileTab { assertIsSelected() }
       profileScreen { assertIsDisplayed() }
     }

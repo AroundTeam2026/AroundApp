@@ -2,6 +2,7 @@
 package com.github.aroundteam2026.aroundapp.ui.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -13,8 +14,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 
 /**
  * The route of the notification tapped last (#711), until the screen it names is shown.
- * MainActivity opens it; the signed-in role's navigation shows the screen and marks it shown, so
- * one tap shows it once, even after the screen is left and drawn again.
+ * MainActivity opens it; the signed-in role's navigation shows the screen and clears it, so one tap
+ * shows it once, even after the screen is left and drawn again.
  */
 @Stable
 class OpenedRoute {
@@ -27,8 +28,8 @@ class OpenedRoute {
     this.route = route
   }
 
-  /** Marks the route as shown. */
-  fun shown() {
+  /** Forgets the route: it was shown, or no screen that could show it is left. */
+  fun clear() {
     route = null
   }
 }
@@ -38,7 +39,9 @@ val LocalOpenedRoute = staticCompositionLocalOf { OpenedRoute() }
 
 /**
  * Calls [show] when a tapped notification's route is one [accepts] says [navController]'s screens
- * show, then marks it shown. A route no screen accepts waits, e.g. until the role's home is drawn.
+ * show, then clears it. A route no screen accepts waits, e.g. for the venue's home after its
+ * onboarding, but is dropped once these screens leave, e.g. at sign-out: whoever signs in next
+ * mustn't be shown it.
  */
 @Composable
 internal fun ShowOpenedRoute(
@@ -53,7 +56,8 @@ internal fun ShowOpenedRoute(
   LaunchedEffect(route, ready) {
     if (ready && route != null && accepts(route)) {
       show()
-      opened.shown()
+      opened.clear()
     }
   }
+  DisposableEffect(opened) { onDispose { opened.clear() } }
 }
