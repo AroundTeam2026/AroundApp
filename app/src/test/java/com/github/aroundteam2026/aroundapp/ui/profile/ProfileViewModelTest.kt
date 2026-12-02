@@ -4,10 +4,13 @@ package com.github.aroundteam2026.aroundapp.ui.profile
 
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
+import com.github.aroundteam2026.aroundapp.model.TEST_LOCATION
 import com.github.aroundteam2026.aroundapp.model.auth.FakeAuthRepository
 import com.github.aroundteam2026.aroundapp.model.notification.FakeNotificationRegistration
 import com.github.aroundteam2026.aroundapp.model.notification.FakeNotificationTokenRepository
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationTokenRepository
+import com.github.aroundteam2026.aroundapp.model.presence.FakePresenceRepository
+import com.github.aroundteam2026.aroundapp.model.presence.PresenceRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.FakeProofUploadQueue
 import com.github.aroundteam2026.aroundapp.model.reservation.ProofUploadQueue
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.PHOTO
@@ -37,6 +40,7 @@ class ProfileViewModelTest {
   private val queue = FakeProofUploadQueue()
   private val tokens = FakeNotificationTokenRepository()
   private val registration = FakeNotificationRegistration()
+  private val presence = FakePresenceRepository()
   private val store = ViewModelStore()
 
   @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -50,9 +54,29 @@ class ProfileViewModelTest {
   private fun viewModel(
       queue: ProofUploadQueue? = this.queue,
       tokens: NotificationTokenRepository = this.tokens,
+      presence: PresenceRepository = this.presence,
   ): ProfileViewModel =
-      ViewModelProvider(store, ProfileViewModel.factory(repository, queue, tokens, registration))[
-          ProfileViewModel::class.java]
+      ViewModelProvider(
+          store,
+          ProfileViewModel.factory(repository, queue, tokens, registration, presence),
+      )[ProfileViewModel::class.java]
+
+  /** Shows the explorer to other explorers until far in the future, as the Meet card does. */
+  private suspend fun showExplorer() {
+    presence.show(EXPLORER_UID, TEST_LOCATION, Long.MAX_VALUE).getOrThrow()
+  }
+
+  /** A presence whose hide never answers, as Firestore's while offline. */
+  private val offlinePresence =
+      object : PresenceRepository by presence {
+        override suspend fun hide(uid: String): Result<Unit> = awaitCancellation()
+      }
+
+  /** A token repository whose delete never answers, as Firestore's while offline. */
+  private val offlineTokens =
+      object : NotificationTokenRepository by tokens {
+        override suspend fun delete(uid: String, token: String): Result<Unit> = awaitCancellation()
+      }
 
   /** Saves this phone's ID for the explorer, as the registrar does at sign-in. */
   private suspend fun savePhoneToken() {
@@ -179,19 +203,105 @@ class ProfileViewModelTest {
 
   @Test
   fun signOut_whenDeletingTheTokenNeverAnswers_signsOutAfterTheTimeout() = runTest {
-    val offline =
-        object : NotificationTokenRepository by tokens {
-          override suspend fun delete(uid: String, token: String): Result<Unit> =
-              awaitCancellation()
-        }
-
-    viewModel(tokens = offline).signOut()
-    advanceTimeBy(ProfileViewModel.TOKEN_DELETE_TIMEOUT_MS - 1)
+    viewModel(tokens = offlineTokens).signOut()
+    advanceTimeBy(ProfileViewModel.SIGN_OUT_TIMEOUT_MS - 1)
     runCurrent()
     assertNotNull(repository.currentUserId.value)
 
     advanceTimeBy(1)
     runCurrent()
+    assertNull(repository.currentUserId.value)
+  }
+
+  @Test
+  fun signOut_hidingPresence_hidesTheExplorerWhileStillSignedIn() = runTest {
+    showExplorer()
+    var signedInWhileHiding: String? = null
+    val watched =
+        object : PresenceRepository by presence {
+          override suspend fun hide(uid: String): Result<Unit> {
+            signedInWhileHiding = repository.currentUserId.value
+            return presence.hide(uid)
+          }
+        }
+
+    viewModel(presence = watched).signOut(hidePresence = true)
+
+    assertEquals(EXPLORER_UID, signedInWhileHiding)
+    assertNull(presence.observeOwn(EXPLORER_UID).first())
+    assertNull(repository.currentUserId.value)
+  }
+
+  @Test
+  fun signOut_hidingPresence_alsoDeletesThePhonesToken() = runTest {
+    showExplorer()
+    savePhoneToken()
+
+    viewModel().signOut(hidePresence = true)
+
+    assertNull(presence.observeOwn(EXPLORER_UID).first())
+    assertTrue(tokens.tokensOf(EXPLORER_UID).isEmpty())
+  }
+
+  @Test
+  fun signOut_withoutHidingPresence_leavesThePresence() = runTest {
+    showExplorer()
+
+    viewModel().signOut()
+
+    assertNotNull(presence.observeOwn(EXPLORER_UID).first())
+    assertNull(repository.currentUserId.value)
+  }
+
+  @Test
+  fun signOut_whenHidingFails_stillDeletesThePhonesTokenAndSignsOut() = runTest {
+    showExplorer()
+    savePhoneToken()
+    presence.forcedFailure = IllegalStateException(UNAVAILABLE)
+
+    viewModel().signOut(hidePresence = true)
+
+    assertTrue(tokens.tokensOf(EXPLORER_UID).isEmpty())
+    assertNull(repository.currentUserId.value)
+  }
+
+  @Test
+  fun signOut_whenNobodyIsSignedIn_hidesNobody() = runTest {
+    showExplorer()
+    repository.signOut()
+
+    viewModel().signOut(hidePresence = true)
+
+    assertNotNull(presence.observeOwn(EXPLORER_UID).first())
+  }
+
+  @Test
+  fun signOut_whenHidingNeverAnswers_signsOutAfterTheTimeout() = runTest {
+    viewModel(presence = offlinePresence).signOut(hidePresence = true)
+    advanceTimeBy(ProfileViewModel.SIGN_OUT_TIMEOUT_MS - 1)
+    runCurrent()
+    assertNotNull(repository.currentUserId.value)
+
+    advanceTimeBy(1)
+    runCurrent()
+    assertNull(repository.currentUserId.value)
+  }
+
+  @Test
+  fun signOut_whenHidingAndDeletingTheTokenNeverAnswer_waitsForThemTogether() = runTest {
+    viewModel(tokens = offlineTokens, presence = offlinePresence).signOut(hidePresence = true)
+    advanceTimeBy(ProfileViewModel.SIGN_OUT_TIMEOUT_MS)
+    runCurrent()
+
+    assertNull(repository.currentUserId.value)
+  }
+
+  @Test
+  fun signOut_whenClearedWhileHiding_stillSignsOut() {
+    viewModel(presence = offlinePresence).signOut(hidePresence = true)
+
+    store.clear()
+
     assertNull(repository.currentUserId.value)
   }
 
