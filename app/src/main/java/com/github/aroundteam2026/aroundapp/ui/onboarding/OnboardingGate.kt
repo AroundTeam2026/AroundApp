@@ -198,6 +198,6 @@ private val DOT = 8.dp
 @Preview(name = "Light", widthDp = 413, heightDp = 917)
 @Preview(name = "Dark", widthDp = 413, heightDp = 917, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
-internal fun OnboardingScreenPreview() {
+private fun OnboardingScreenPreview() {
   AroundAppTheme { OnboardingScreen(onDone = {}) }
 }

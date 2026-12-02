@@ -232,13 +232,6 @@ class OnboardingGateTest {
   }
 
   @Test
-  fun thePreviewShowsTheFirstPage() {
-    compose.setContent { OnboardingScreenPreview() }
-
-    assertPage("Find quests around you", 1)
-  }
-
-  @Test
   fun theOpenPageSurvivesRotation() {
     val restoration = StateRestorationTester(compose)
     restoration.setContent { AroundAppTheme { OnboardingScreen(onDone = {}) } }
