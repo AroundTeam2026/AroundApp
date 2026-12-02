@@ -85,6 +85,16 @@ class ExplorerCardTest {
     assertEquals(1, taps)
   }
 
+  @Test
+  fun withoutAModifierOrAZoneItStillShowsTheCard() {
+    compose.setContent { AroundAppTheme { ExplorerCard(LENA, null, onClick = { taps++ }) } }
+
+    compose.onNodeWithTag(C.Tag.EXPLORER_CARD).assertIsDisplayed().performClick()
+
+    assertEquals(1, taps)
+    node(C.Tag.EXPLORER_CARD_FREE_UNTIL).assertIsDisplayed()
+  }
+
   private companion object {
     /** 18:00 UTC on 1 December 2026. */
     const val FREE_UNTIL_1800_UTC = 1_796_148_000_000L
