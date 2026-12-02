@@ -343,6 +343,16 @@ class ProofUploadWorkerTest {
     assertTrue(photos.uploads.isEmpty())
   }
 
+  // The proof id is the kept copy's file name (#766): a photo naming no file has none to keep
+  @Test
+  fun aPhotoWithoutAFileName_stopsWithoutUploadingOrDiscarding() = runBlocking {
+    val input = Data.Builder().putAll(input()).putString(KEY_PHOTO, "file:///").build()
+
+    assertEquals(failure(ERROR_BAD_INPUT), worker(input = input).doWork())
+    assertTrue(photos.uploads.isEmpty())
+    assertTrue(discarded.isEmpty())
+  }
+
   // ---- helpers ----
 
   private fun request(): OneTimeWorkRequest =
