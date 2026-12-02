@@ -17,6 +17,7 @@ import com.github.aroundteam2026.aroundapp.model.WriteConfirmation
 import com.github.aroundteam2026.aroundapp.model.party.PartyRepository
 import com.github.aroundteam2026.aroundapp.model.party.PartyRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.party.isJoined
+import com.github.aroundteam2026.aroundapp.model.photo.PhotoFiles
 import com.github.aroundteam2026.aroundapp.model.reservation.CompletionRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.CompletionRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.reservation.Proof
@@ -26,7 +27,6 @@ import com.github.aroundteam2026.aroundapp.model.reservation.ReservationReposito
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationStatus
 import com.github.aroundteam2026.aroundapp.model.reservation.isRulesRefusal
-import com.github.aroundteam2026.aroundapp.ui.completion.ProofPhotos
 import java.io.FileNotFoundException
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.cancellation.CancellationException
@@ -34,9 +34,9 @@ import kotlinx.coroutines.flow.first
 
 /**
  * Sends a photo proof once the device is online, even if the app was closed meanwhile (#406): it
- * uploads the copy [ProofPhotos] keeps in app storage (#412) through [ProofPhotoRepository],
- * submits the proof with the photo's `gs://` location through [CompletionRepository], then deletes
- * the copy. The upload queue (#538) enqueues it with [buildRequest].
+ * uploads the copy [PhotoFiles] keeps in app storage (#412) through [ProofPhotoRepository], submits
+ * the proof with the photo's `gs://` location through [CompletionRepository], then deletes the
+ * copy. The upload queue (#538) enqueues it with [buildRequest].
  *
  * Before uploading, it reads the reservation through [ReservationRepository] and the sender's
  * membership through [PartyRepository]: if the reservation is no longer
@@ -52,7 +52,7 @@ import kotlinx.coroutines.flow.first
  * venue already approved. A failed run's output holds one of the `ERROR_*` codes under [KEY_ERROR].
  *
  * The copy is only deleted once its proof is submitted, so a failed run leaves it for the next one.
- * [ProofPhotos.discardStale] leaves it alone while its proof is queued or failed, and deletes it
+ * [PhotoFiles.discardStale] leaves it alone while its proof is queued or failed, and deletes it
  * once it no longer is, if no run succeeded (#615). A photo can't be replaced, so a run whose
  * upload worked but whose submission didn't leaves that upload unused, as
  * [ProofPhotoRepository.upload] describes; the next run uploads the photo again.
@@ -61,7 +61,7 @@ import kotlinx.coroutines.flow.first
  * succeeds. One it hasn't confirmed in time ([WriteConfirmation.QUEUED]), e.g. on a weak
  * connection, may still be refused, so the copy stays: the run is retried while attempts are left,
  * and the next one submits again. On the last attempt the run succeeds anyway, without deleting the
- * copy: Firestore keeps the write and sends it later, and [ProofPhotos.discardStale] deletes the
+ * copy: Firestore keeps the write and sends it later, and [PhotoFiles.discardStale] deletes the
  * copy.
  *
  * @param photos Uploads the photo.
@@ -91,7 +91,7 @@ class ProofUploadWorker(
       CompletionRepositoryProvider.repository,
       ReservationRepositoryProvider.repository,
       PartyRepositoryProvider.repository,
-      ProofPhotos(context)::discard,
+      PhotoFiles(context)::discard,
   )
 
   override suspend fun doWork(): Result {
@@ -189,7 +189,7 @@ class ProofUploadWorker(
     /** Input: uid of the party member sending the proof. */
     const val KEY_EXPLORER_UID = "explorer_uid"
 
-    /** Input: the kept copy, as the `file://` [Uri] [ProofPhotos.shrink] returns, as a string. */
+    /** Input: the kept copy, as the `file://` [Uri] [PhotoFiles.shrink] returns, as a string. */
     const val KEY_PHOTO = "photo"
 
     /** Output of a success: the photo's `gs://` location, as [Proof.Photo] stores it. */
@@ -280,7 +280,7 @@ class ProofUploadWorker(
         tag.removePrefix(prefix).takeIf { it != tag && it.isNotEmpty() }
 
     /**
-     * The work that sends [photo], a copy [ProofPhotos] keeps, as the proof of the reservation
+     * The work that sends [photo], a copy [PhotoFiles] keeps, as the proof of the reservation
      * [reservationId]. It waits for a network connection and retries with exponential backoff, and
      * is tagged with [TAG], its [uniqueWorkName], its photo, its venue and its sender.
      */

@@ -1,13 +1,11 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
-package com.github.aroundteam2026.aroundapp.ui.completion
+package com.github.aroundteam2026.aroundapp.model.photo
 
 import android.content.ContentResolver
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.net.Uri
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.content.FileProvider
 import com.github.aroundteam2026.aroundapp.model.reservation.PROOF_PHOTO_LIMIT_BYTES
 import java.io.ByteArrayOutputStream
@@ -24,8 +22,9 @@ import kotlinx.coroutines.withContext
 class ProofPhotoTooBigException : IOException("The proof photo is still too big once shrunk")
 
 /**
- * Prepares proof photos on the phone, in the app's private storage: a file the camera app writes a
- * new photo into, a smaller JPEG copy of a taken or picked photo, and a preview to show it.
+ * Prepares photos on the phone, for proofs and profile pictures, in the app's private storage: a
+ * file the camera app writes a new photo into, a smaller JPEG copy of a taken or picked photo, and
+ * a preview to show it.
  *
  * Unlike the cache, which the system may clear at any time, app storage keeps the copy readable
  * until its proof is uploaded: while its screen is open for now, and as groundwork for uploading it
@@ -46,7 +45,7 @@ class ProofPhotoTooBigException : IOException("The proof photo is still too big 
  * @param compress Writes a bitmap as a JPEG and tells whether it could; [Bitmap.compress] unless a
  *   test needs it to fail.
  */
-class ProofPhotos(
+class PhotoFiles(
     private val context: Context,
     private val io: CoroutineDispatcher = Dispatchers.IO,
     private val limitBytes: Int = PROOF_PHOTO_LIMIT_BYTES,
@@ -96,12 +95,12 @@ class ProofPhotos(
       }
 
   /**
-   * [photo], at most [PREVIEW_EDGE] pixels on its longer side, to show on screen.
+   * [photo], at most [PREVIEW_EDGE] pixels on its longer side, to show on screen. A plain [Bitmap],
+   * so this class needs no UI library: screens turn it into an `ImageBitmap`.
    *
    * @throws IOException if [photo] can't be read or isn't an image.
    */
-  suspend fun preview(photo: Uri): ImageBitmap =
-      withContext(io) { decode(photo, PREVIEW_EDGE).asImageBitmap() }
+  suspend fun preview(photo: Uri): Bitmap = withContext(io) { decode(photo, PREVIEW_EDGE) }
 
   /**
    * Deletes [photo] if it is one of this folder's files: a camera target or a shrunk copy. Anything
