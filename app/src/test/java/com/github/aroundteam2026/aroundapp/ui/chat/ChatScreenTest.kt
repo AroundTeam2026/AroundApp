@@ -201,6 +201,15 @@ class ChatScreenTest {
     compose.onNodeWithTag(C.Tag.CHAT_MESSAGES).assertDoesNotExist()
   }
 
+  // Before its closing time is read, the empty chat says hi without saying until when
+  @Test
+  fun anEmptyChatWithoutItsClosingTime_saysHiWithoutTheTime() {
+    show(OPEN.copy(messages = emptyList(), closesAt = null))
+
+    compose.onNodeWithText(string(R.string.chat_empty_title, "Lena M.")).assertIsDisplayed()
+    compose.onNodeWithText("Pick a quest together", substring = true).assertDoesNotExist()
+  }
+
   @Test
   fun anEmptyChatWithoutTheirName_justSaysHi() {
     show(OPEN.copy(messages = emptyList(), otherName = null))

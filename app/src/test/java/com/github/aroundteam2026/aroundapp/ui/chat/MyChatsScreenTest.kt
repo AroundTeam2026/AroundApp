@@ -2,28 +2,47 @@
 package com.github.aroundteam2026.aroundapp.ui.chat
 
 import android.app.Application
+import android.graphics.Bitmap
+import android.net.Uri
 import androidx.activity.ComponentActivity
-import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.lifecycle.viewmodel.MutableCreationExtras
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.chat.CHAT_DURATION
+import com.github.aroundteam2026.aroundapp.model.chat.FakeDirectChatRepository
+import com.github.aroundteam2026.aroundapp.model.user.FakeUserPictureRepository
+import com.github.aroundteam2026.aroundapp.model.user.FakeUserRepository
+import com.github.aroundteam2026.aroundapp.model.user.Role
+import com.github.aroundteam2026.aroundapp.model.user.User
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
+import com.google.firebase.FirebaseApp
+import java.io.ByteArrayOutputStream
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /** Tests what "My chats" (#736) shows in each state, and each of its buttons. */
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
 class MyChatsScreenTest {
   @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
@@ -35,12 +54,15 @@ class MyChatsScreenTest {
   private var findExplorers = 0
   private var retries = 0
 
-  private fun show(state: MyChatsUiState, loaded: Map<String, ImageBitmap> = emptyMap()) {
+  private val state = mutableStateOf(MyChatsUiState())
+
+  private fun show(state: MyChatsUiState) {
+    this.state.value = state
     compose.setContent {
       AroundAppTheme {
         MyChatsContent(
-            state,
-            loaded,
+            this.state.value,
+            emptyMap(),
             onBack = { backs++ },
             onOpenChat = { opened += it },
             onFindExplorers = { findExplorers++ },
@@ -51,14 +73,10 @@ class MyChatsScreenTest {
   }
 
   private fun loaded(vararg rows: MyChatRow) =
-      MyChatsUiState(status = MyChatsStatus.LOADED, rows = rows.toList(), now = NOW)
+      MyChatsUiState(MyChatsStatus.LOADED, rows.toList(), NOW)
 
-  private fun row(
-      id: String = "chat-1",
-      name: String? = "Lena M.",
-      closesIn: Long = 23 * HOUR,
-      lastMessage: String? = "Let's go. I'll accept it and send you the party code.",
-  ) = MyChatRow(id, "uid-$id", name, null, NOW + closesIn, lastMessage)
+  private fun row(id: String, name: String?, closesIn: Long, lastMessage: String?) =
+      MyChatRow(id, "uid-$id", name, null, NOW + closesIn, lastMessage)
 
   /** The node tagged [tag] on the row of [chatId], which merges its texts. */
   private fun inRow(chatId: String, tag: String) =
@@ -67,52 +85,33 @@ class MyChatsScreenTest {
           useUnmergedTree = true,
       )
 
-  @Test
-  fun aRowShowsTheOtherExplorerTheTimeLeftAndTheNewestMessage() {
-    show(loaded(row()))
+  private fun text(text: String) = compose.onNodeWithText(text, useUnmergedTree = true)
 
-    compose.onNodeWithText("Lena M.", useUnmergedTree = true).assertIsDisplayed()
-    inRow("chat-1", C.Tag.MY_CHATS_TIME_LEFT).assertTextEquals("23 h left")
-    inRow("chat-1", C.Tag.MY_CHATS_PREVIEW)
+  @Test
+  fun eachRowShowsTheOtherExplorerTheTimeLeftAndTheNewestMessageAndOpensItsChat() {
+    show(
+        loaded(
+            row("a", "Lena M.", 23 * HOUR, "Let's go. I'll accept it and send you the party code."),
+            // No name, no message yet, in the last hour
+            row("b", null, 45 * MINUTE, null),
+            row("c", "Tom K.", 20_000L, "Party code: B3X9 2L"),
+        )
+    )
+
+    text("Lena M.").assertIsDisplayed()
+    inRow("a", C.Tag.MY_CHATS_TIME_LEFT).assertTextEquals("23 h left")
+    inRow("a", C.Tag.MY_CHATS_PREVIEW)
         .assertTextEquals("Let's go. I'll accept it and send you the party code.")
-    compose
-        .onNodeWithText(app.getString(R.string.my_chats_footer, CHAT_DURATION.inWholeHours))
-        .assertIsDisplayed()
-  }
+    text(app.getString(R.string.dashboard_unknown_explorer)).assertIsDisplayed()
+    inRow("b", C.Tag.MY_CHATS_TIME_LEFT).assertTextEquals("45 min left")
+    inRow("b", C.Tag.MY_CHATS_PREVIEW).assertDoesNotExist()
+    // Never "0 min left" while it is still open
+    inRow("c", C.Tag.MY_CHATS_TIME_LEFT).assertTextEquals("1 min left")
+    text(app.getString(R.string.my_chats_footer, CHAT_DURATION.inWholeHours)).assertIsDisplayed()
 
-  @Test
-  fun inItsLastHourAChatCountsMinutesAndNeverZero() {
-    show(loaded(row("a", closesIn = 45 * MINUTE), row("b", closesIn = 20_000L)))
-
-    inRow("a", C.Tag.MY_CHATS_TIME_LEFT).assertTextEquals("45 min left")
-    inRow("b", C.Tag.MY_CHATS_TIME_LEFT).assertTextEquals("1 min left")
-  }
-
-  @Test
-  fun anExplorerWithoutANameAndAChatWithoutMessagesStillShow() {
-    show(loaded(row(name = null, lastMessage = null)))
-
-    compose
-        .onNodeWithText(app.getString(R.string.dashboard_unknown_explorer), useUnmergedTree = true)
-        .assertIsDisplayed()
-    inRow("chat-1", C.Tag.MY_CHATS_PREVIEW).assertDoesNotExist()
-  }
-
-  @Test
-  fun tappingARowOpensItsChat() {
-    show(loaded(row("chat-1"), row("chat-2", name = "Tom K.")))
-
-    compose.onNodeWithTag("${C.Tag.MY_CHATS_ROW}_chat-2").performClick()
-
-    assertEquals(listOf("chat-2"), opened)
-  }
-
-  @Test
-  fun theBackButtonClosesTheScreen() {
-    show(loaded(row()))
-
+    compose.onNodeWithTag("${C.Tag.MY_CHATS_ROW}_c").performClick()
     compose.onNodeWithTag(C.Tag.MY_CHATS_BACK).performClick()
-
+    assertEquals(listOf("c"), opened)
     assertEquals(1, backs)
   }
 
@@ -120,10 +119,8 @@ class MyChatsScreenTest {
   fun withNoOpenChatItSuggestsFindingExplorers() {
     show(loaded())
 
-    compose.onNodeWithTag(C.Tag.MY_CHATS_EMPTY).assertIsDisplayed()
-    compose.onNodeWithText(app.getString(R.string.my_chats_empty_title)).assertIsDisplayed()
-    compose
-        .onNodeWithText(app.getString(R.string.my_chats_empty_body, CHAT_DURATION.inWholeHours))
+    text(app.getString(R.string.my_chats_empty_title)).assertIsDisplayed()
+    text(app.getString(R.string.my_chats_empty_body, CHAT_DURATION.inWholeHours))
         .assertIsDisplayed()
     compose.onNodeWithTag(C.Tag.MY_CHATS_LIST).assertDoesNotExist()
     compose.onNodeWithTag(C.Tag.MY_CHATS_FIND_EXPLORERS).performClick()
@@ -132,21 +129,63 @@ class MyChatsScreenTest {
   }
 
   @Test
-  fun whileLoadingItShowsOnlyTheSpinner() {
+  fun itShowsOnlyASpinnerWhileLoadingAndATryAgainOnceItFailed() {
     show(MyChatsUiState())
-
     compose.onNodeWithTag(C.Tag.MY_CHATS_LOADING).assertIsDisplayed()
     compose.onNodeWithTag(C.Tag.MY_CHATS_EMPTY).assertDoesNotExist()
-  }
 
-  @Test
-  fun aFailureOffersToTryAgain() {
-    show(MyChatsUiState(status = MyChatsStatus.FAILED))
-
-    compose.onNodeWithText(app.getString(R.string.my_chats_load_failed)).assertIsDisplayed()
+    state.value = MyChatsUiState(MyChatsStatus.FAILED)
+    text(app.getString(R.string.my_chats_load_failed)).assertIsDisplayed()
     compose.onNodeWithTag(C.Tag.MY_CHATS_RETRY).performClick()
 
     assertEquals(1, retries)
+  }
+
+  // The screen as the app builds it: its ViewModel on fakes, and the other explorer's picture
+  @Test
+  fun theScreenShowsItsViewModelsChatsWithTheirPictures() {
+    val png =
+        ByteArrayOutputStream().also {
+          Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888)
+              .compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+    val pictures = FakeUserPictureRepository { png.toByteArray() }
+    val chats = FakeDirectChatRepository { NOW }
+    val users = FakeUserRepository()
+    runBlocking {
+      val location = pictures.upload("lena", Uri.parse("content://photo")).getOrThrow()
+      users.createUser(User("lena", "Lena M.", Role.EXPLORER, 0L, location))
+      chats.startChat("me", "lena").getOrThrow()
+      // And one without a picture, which the screen has nothing to download for
+      users.createUser(User("tom", "Tom K.", Role.EXPLORER, 0L))
+      chats.startChat("me", "tom").getOrThrow()
+    }
+    val viewModel = MyChatsViewModel("me", chats, users, flowOf(NOW))
+    compose.setContent {
+      AroundAppTheme { MyChatsScreen(viewModel, pictures, {}, { opened += it }, {}) }
+    }
+
+    compose.waitUntil {
+      compose.onAllNodesWithTag(C.Tag.CHAT_AVATAR_PICTURE, true).fetchSemanticsNodes().isNotEmpty()
+    }
+    compose.onNodeWithText("Lena M.", useUnmergedTree = true).assertIsDisplayed()
+    compose.onNodeWithText("Tom K.", useUnmergedTree = true).assertIsDisplayed()
+  }
+
+  // The factory reads the app's repositories; the paused main dispatcher keeps Firestore unqueried
+  @Test
+  fun theFactoryBuildsTheViewModel() {
+    Dispatchers.setMain(StandardTestDispatcher())
+    try {
+      if (FirebaseApp.getApps(app).isEmpty()) FirebaseApp.initializeApp(app)
+      val viewModel =
+          MyChatsViewModel.factory("me")
+              .create(MyChatsViewModel::class.java, MutableCreationExtras())
+
+      assertEquals(MyChatsStatus.LOADING, viewModel.uiState.value.status)
+    } finally {
+      Dispatchers.resetMain()
+    }
   }
 
   private companion object {

@@ -133,8 +133,23 @@ internal fun ChatContent(
       when {
         state.status == ChatStatus.LOADING ->
             CircularProgressIndicator(Modifier.testTag(C.Tag.CHAT_LOADING))
-        state.status == ChatStatus.FAILED -> Failed(actions.onRetry)
-        state.messages.isEmpty() && !state.closed -> Empty(state, clock, formats)
+        state.status == ChatStatus.FAILED ->
+            ChatLoadFailed(
+                stringResource(R.string.chat_load_failed),
+                C.Tag.CHAT_FAILED,
+                C.Tag.CHAT_RETRY,
+                actions.onRetry,
+            )
+        state.messages.isEmpty() && !state.closed ->
+            ChatEmptyState(
+                state.otherName?.let { stringResource(R.string.chat_empty_title, it) }
+                    ?: stringResource(R.string.chat_empty_title_no_name),
+                state.closesAt?.let {
+                  stringResource(R.string.chat_empty_body, untilText(it, clock, formats))
+                },
+                C.Tag.CHAT_EMPTY,
+                below = null,
+            )
         else -> Messages(state, clock, formats)
       }
     }
@@ -293,12 +308,20 @@ private fun DayChip(day: LocalDate, sentAt: Long, clock: Clock, formats: SlotFor
   }
 }
 
-/** "Say hi to Lena", and until when the two can chat, before the first message. */
+/**
+ * A chat screen with nothing to list (#720): the chat icon on a round tile, [title], [body] if any,
+ * then [below]. "Say hi to Lena" in a chat; "No open chats" in "My chats" (#736).
+ */
 @Composable
-private fun Empty(state: ChatUiState, clock: Clock, formats: SlotFormats) {
+internal fun ChatEmptyState(
+    title: String,
+    body: String?,
+    tag: String,
+    below: (@Composable () -> Unit)?,
+) {
   val colors = MaterialTheme.colorScheme
   Column(
-      Modifier.padding(horizontal = AroundSpacing.ScreenHorizontal).testTag(C.Tag.CHAT_EMPTY),
+      Modifier.padding(horizontal = AroundSpacing.ScreenHorizontal).testTag(tag),
       horizontalAlignment = Alignment.CenterHorizontally,
       verticalArrangement = Arrangement.spacedBy(AroundSpacing.Medium),
   ) {
@@ -314,38 +337,38 @@ private fun Empty(state: ChatUiState, clock: Clock, formats: SlotFormats) {
       )
     }
     Text(
-        state.otherName?.let { stringResource(R.string.chat_empty_title, it) }
-            ?: stringResource(R.string.chat_empty_title_no_name),
+        title,
         color = colors.onBackground,
         style = AroundTextStyles.OverlayTitle,
         textAlign = TextAlign.Center,
     )
-    state.closesAt?.let {
+    body?.let {
       Text(
-          stringResource(R.string.chat_empty_body, untilText(it, clock, formats)),
+          it,
           color = colors.onSurfaceVariant,
           style = AroundTextStyles.BodyMedium,
           textAlign = TextAlign.Center,
       )
     }
+    below?.invoke()
   }
 }
 
-/** Why the chat couldn't be read, and a button to try again. */
+/** Why a chat screen couldn't load: [message], and "Try again". Shared with "My chats" (#736). */
 @Composable
-private fun Failed(onRetry: () -> Unit) {
+internal fun ChatLoadFailed(message: String, tag: String, retryTag: String, onRetry: () -> Unit) {
   Column(
-      Modifier.padding(horizontal = AroundSpacing.ScreenHorizontal).testTag(C.Tag.CHAT_FAILED),
+      Modifier.padding(horizontal = AroundSpacing.ScreenHorizontal).testTag(tag),
       horizontalAlignment = Alignment.CenterHorizontally,
       verticalArrangement = Arrangement.spacedBy(AroundSpacing.Large),
   ) {
     Text(
-        stringResource(R.string.chat_load_failed),
+        message,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         style = AroundTextStyles.Body,
         textAlign = TextAlign.Center,
     )
-    Button(onRetry, Modifier.testTag(C.Tag.CHAT_RETRY)) {
+    Button(onRetry, Modifier.testTag(retryTag)) {
       Text(stringResource(R.string.try_again), style = AroundTextStyles.Button)
     }
   }

@@ -20,7 +20,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -35,7 +34,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -101,14 +99,18 @@ internal fun MyChatsContent(
           .testTag(C.Tag.MY_CHATS_SCREEN)
   ) {
     Header(onBack)
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
       when {
         state.status == MyChatsStatus.LOADING ->
-            CircularProgressIndicator(
-                Modifier.align(Alignment.Center).testTag(C.Tag.MY_CHATS_LOADING)
+            CircularProgressIndicator(Modifier.testTag(C.Tag.MY_CHATS_LOADING))
+        state.status == MyChatsStatus.FAILED ->
+            ChatLoadFailed(
+                stringResource(R.string.my_chats_load_failed),
+                C.Tag.MY_CHATS_FAILED,
+                C.Tag.MY_CHATS_RETRY,
+                onRetry,
             )
-        state.status == MyChatsStatus.FAILED -> Failed(onRetry, Modifier.align(Alignment.Center))
-        state.rows.isEmpty() -> Empty(onFindExplorers, Modifier.align(Alignment.Center))
+        state.rows.isEmpty() -> Empty(onFindExplorers)
         else -> Chats(state, loaded, onOpenChat)
       }
     }
@@ -144,11 +146,11 @@ private fun Chats(
     onOpenChat: (chatId: String) -> Unit,
 ) {
   Column(
-      Modifier.fillMaxWidth()
+      Modifier.fillMaxSize()
           .verticalScroll(rememberScrollState())
-          .padding(horizontal = LIST_HORIZONTAL)
-          .padding(top = LIST_TOP, bottom = AroundSpacing.Large),
-      verticalArrangement = Arrangement.spacedBy(FOOTER_GAP),
+          .padding(horizontal = AroundSpacing.ScreenHorizontal)
+          .padding(top = AroundSpacing.Small, bottom = AroundSpacing.Large),
+      verticalArrangement = Arrangement.spacedBy(AroundSpacing.Large),
   ) {
     Surface(
         Modifier.fillMaxWidth()
@@ -185,7 +187,7 @@ private fun ChatRow(
           ) {
             onOpenChat(row.chatId)
           }
-          .padding(horizontal = ROW_HORIZONTAL, vertical = ROW_VERTICAL)
+          .padding(horizontal = AroundSpacing.Large, vertical = ROW_VERTICAL)
           .testTag("${C.Tag.MY_CHATS_ROW}_${row.chatId}"),
       horizontalArrangement = Arrangement.spacedBy(AVATAR_GAP),
       verticalAlignment = Alignment.CenterVertically,
@@ -240,87 +242,32 @@ private fun timeLeftText(closesAt: Long, now: Long): String {
 
 /** No open chat: what a chat is for, and a way to the explorers on the map. */
 @Composable
-private fun Empty(onFindExplorers: () -> Unit, modifier: Modifier) {
-  val colors = MaterialTheme.colorScheme
-  Column(
-      modifier.padding(horizontal = LIST_HORIZONTAL).testTag(C.Tag.MY_CHATS_EMPTY),
-      horizontalAlignment = Alignment.CenterHorizontally,
-      verticalArrangement = Arrangement.spacedBy(EMPTY_GAP),
-  ) {
-    Box(
-        Modifier.size(EMPTY_ICON_CIRCLE).background(colors.primaryContainer, AroundPillShape),
-        contentAlignment = Alignment.Center,
-    ) {
-      Icon(
-          painterResource(R.drawable.ic_chat),
-          contentDescription = null,
-          Modifier.size(EMPTY_ICON_SIZE),
-          tint = colors.primary,
-      )
-    }
-    Text(
+private fun Empty(onFindExplorers: () -> Unit) =
+    ChatEmptyState(
         stringResource(R.string.my_chats_empty_title),
-        Modifier.semantics { heading() },
-        color = colors.onSurface,
-        style = AroundTextStyles.OverlayTitle,
-        textAlign = TextAlign.Center,
-    )
-    Text(
         stringResource(R.string.my_chats_empty_body, CHAT_DURATION.inWholeHours),
-        Modifier.width(EMPTY_BODY_WIDTH),
-        color = colors.onSurfaceVariant,
-        style = AroundTextStyles.Body,
-        textAlign = TextAlign.Center,
+        C.Tag.MY_CHATS_EMPTY,
+        below = {
+          Button(
+              onFindExplorers,
+              Modifier.width(EMPTY_BUTTON_WIDTH)
+                  .height(EMPTY_BUTTON_HEIGHT)
+                  .testTag(C.Tag.MY_CHATS_FIND_EXPLORERS),
+              shape = AroundPillShape,
+          ) {
+            Text(stringResource(R.string.my_chats_find_explorers), style = AroundTextStyles.Button)
+          }
+        },
     )
-    Spacer(Modifier.height(EMPTY_BUTTON_GAP - EMPTY_GAP))
-    Button(
-        onFindExplorers,
-        Modifier.width(EMPTY_BUTTON_WIDTH)
-            .height(EMPTY_BUTTON_HEIGHT)
-            .testTag(C.Tag.MY_CHATS_FIND_EXPLORERS),
-        shape = AroundPillShape,
-    ) {
-      Text(stringResource(R.string.my_chats_find_explorers), style = AroundTextStyles.Button)
-    }
-  }
-}
-
-@Composable
-private fun Failed(onRetry: () -> Unit, modifier: Modifier) {
-  Column(
-      modifier.padding(horizontal = LIST_HORIZONTAL).testTag(C.Tag.MY_CHATS_FAILED),
-      horizontalAlignment = Alignment.CenterHorizontally,
-      verticalArrangement = Arrangement.spacedBy(AroundSpacing.Large),
-  ) {
-    Text(
-        stringResource(R.string.my_chats_load_failed),
-        color = MaterialTheme.colorScheme.onSurface,
-        style = AroundTextStyles.Body,
-        textAlign = TextAlign.Center,
-    )
-    Button(onRetry, Modifier.testTag(C.Tag.MY_CHATS_RETRY), shape = AroundPillShape) {
-      Text(stringResource(R.string.try_again), style = AroundTextStyles.Button)
-    }
-  }
-}
 
 // Sizes from the FF.1 frames (#720)
 private val BACK_SIZE = 44.dp
-private val LIST_HORIZONTAL = 24.dp
-private val LIST_TOP = 8.dp
-private val FOOTER_GAP = 16.dp
 private val CARD_SHAPE = RoundedCornerShape(20.dp)
 private val CARD_ELEVATION = 6.dp
 private val ROW_HEIGHT = 76.dp
-private val ROW_HORIZONTAL = 16.dp
 private val ROW_VERTICAL = 14.dp
 private val AVATAR_SIZE = 48.dp
 private val AVATAR_GAP = 14.dp
 private val TEXT_GAP = 2.dp
-private val EMPTY_GAP = 12.dp
-private val EMPTY_ICON_CIRCLE = 72.dp
-private val EMPTY_ICON_SIZE = 32.dp
-private val EMPTY_BODY_WIDTH = 300.dp
-private val EMPTY_BUTTON_GAP = 16.dp
 private val EMPTY_BUTTON_WIDTH = 240.dp
 private val EMPTY_BUTTON_HEIGHT = 52.dp
