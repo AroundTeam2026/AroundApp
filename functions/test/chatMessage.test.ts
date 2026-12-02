@@ -1,6 +1,8 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { getFirestore } from "firebase-admin/firestore";
 import { logger } from "firebase-functions";
 import { NotificationMessage, sendToUser, UNNAMED_LEADER } from "../src/notify";
@@ -154,10 +156,15 @@ describe("notifyChatMessage", () => {
     expect(Array.from(preview("a".repeat(PREVIEW_LENGTH)))).toHaveLength(PREVIEW_LENGTH);
   });
 
-  it("runs on new messages of a chat", () => {
+  it("runs on new messages of a chat, where the rules let the app write them", () => {
+    const document = "direct_chats/{chatId}/direct_messages/{messageId}";
     expect(notifyChatMessage.__endpoint.eventTrigger).toMatchObject({
       eventType: "google.cloud.firestore.document.v1.created",
-      eventFilterPathPatterns: { document: "direct_chats/{chatId}/messages/{messageId}" },
+      eventFilterPathPatterns: { document },
     });
+    // The app can only write where the rules match, so renaming the collection on one side
+    // alone fails here instead of silencing the notifications (#814)
+    const rules = readFileSync(join(__dirname, "..", "..", "firestore.rules"), "utf8");
+    expect(rules).toContain(`match /${document} {`);
   });
 });
