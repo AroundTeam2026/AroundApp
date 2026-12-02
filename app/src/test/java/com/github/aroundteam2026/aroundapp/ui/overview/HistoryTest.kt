@@ -14,8 +14,15 @@ import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.connectivity.FakeConnectivityRepository
+import com.github.aroundteam2026.aroundapp.model.party.FakePartyRepository
+import com.github.aroundteam2026.aroundapp.model.quest.FakeQuestRepository
+import com.github.aroundteam2026.aroundapp.model.reservation.FakeCompletionRepository
+import com.github.aroundteam2026.aroundapp.model.reservation.FakeProofUploadQueue
+import com.github.aroundteam2026.aroundapp.model.reservation.FakeReservationRepository
 import com.github.aroundteam2026.aroundapp.model.testUsers
 import com.github.aroundteam2026.aroundapp.model.user.FakeUserPictureRepository
+import com.github.aroundteam2026.aroundapp.model.user.FakeUserRepository
+import com.github.aroundteam2026.aroundapp.model.venue.FakeVenueRepository
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.navigation.AroundApp
 import com.github.aroundteam2026.aroundapp.ui.navigation.Routes
@@ -102,6 +109,41 @@ class HistoryTest {
         )
 
     assertEquals(listOf("new", "old"), completedRows(rows).map { it.reservationId })
+  }
+
+  // Two quests completed at the same time keep one order, whatever order the overview gives
+  @Test
+  fun questsCompletedAtTheSameTimeGoBySmallestIdFirst() {
+    val rows = listOf(completed("b"), completed("a"))
+
+    assertEquals(listOf("a", "b"), completedRows(rows).map { it.reservationId })
+  }
+
+  @Test
+  fun tryAgainListensToTheReservationsAgain() {
+    val party = FakePartyRepository()
+    val reservations = BreakableReservations(FakeReservationRepository(party = party))
+    reservations.broken = true
+    val viewModel =
+        OverviewViewModel(
+            EXPLORER,
+            reservations,
+            FakeQuestRepository(),
+            FakeVenueRepository(),
+            party,
+            FakeCompletionRepository(),
+            FakeUserRepository(),
+            FakeConnectivityRepository(),
+            FakeProofUploadQueue(),
+        )
+    compose.setContent { HistoryScreen(viewModel, onBack = {}, onOpenQuest = { _, _ -> }) }
+    compose.onNodeWithText(text(R.string.history_failed)).assertIsDisplayed()
+
+    reservations.broken = false
+    compose.onNodeWithTag(C.Tag.OVERVIEW_RETRY).performClick()
+
+    // Loaded this time, with nothing completed
+    compose.onNodeWithText(text(R.string.history_empty_title)).assertIsDisplayed()
   }
 
   @Test

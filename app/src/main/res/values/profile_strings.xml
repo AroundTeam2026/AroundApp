@@ -5,7 +5,7 @@
     <string name="profile_notifications_title">Notifications</string>
     <string name="profile_notifications_subtitle">Choose which ones Around sends</string>
     <!-- The quest history, opened from the explorer's Profile (#739) -->
-    <string name="history_title">Quest history</string>
+    <string name="history_title">My history</string>
     <string name="profile_history_subtitle">The quests you completed</string>
     <string name="history_empty_title">No completed quests yet</string>
     <string name="history_failed">Couldn\'t load your quest history. Check your connection and try again.</string>
