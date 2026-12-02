@@ -188,6 +188,14 @@ One document per message, under an auto id. The same shape as the planned [party
 
 Read and written through `DirectChatRepository`: `DirectChatRepositoryFirestore` in the app, `FakeDirectChatRepository` in unit tests. Its queries filter on one field and sort in the app, so they need no composite index.
 
+### `direct_chat_reminders/{chatId}`
+
+The 1-hour reminders sent before a chat closes (#819), one document per chat, under the chat's id. Only the `notifyChatClosing` Cloud Function reads and writes it, through the Admin SDK: no rule matches it, so no phone can read or write it.
+
+| Field | Type | Notes |
+|---|---|---|
+| `closesAt` | timestamp | The chat's `closesAt` the reminder was sent for. A run that finds the chat again sends nothing; a reopened chat has a new `closesAt`, so it is reminded again. |
+
 ### `explorer_presence/{uid}`
 
 An explorer who chose to be seen by other explorers near them (E50, E51), until a time they pick: 1 hour, 2 hours or tonight (22:00), at most 24 hours away (`MAX_PRESENCE_HOURS`). Being visible is opt-in, and each explorer has at most one presence, under their uid. Hiding deletes it.

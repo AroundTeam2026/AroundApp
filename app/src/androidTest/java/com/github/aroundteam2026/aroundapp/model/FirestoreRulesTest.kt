@@ -1809,6 +1809,26 @@ class FirestoreRulesTest {
     assertEquals(1, assertSucceeds(directMessagesOf(chat).get(Source.SERVER)).size())
   }
 
+  // ---- direct_chat_reminders ----
+
+  @Test
+  fun noPhoneReadsOrWritesTheChatClosingReminders() {
+    val other = newUser(Role.EXPLORER)
+    val explorer = newUser(Role.EXPLORER)
+    // Only the notifyChatClosing Cloud Function keeps them, through the Admin SDK (#819)
+    val reminder = db.collection("direct_chat_reminders").document(chatOf(explorer, other).id)
+    writeBypassingRules(
+        "direct_chat_reminders/${reminder.id}",
+        mapOf("closesAt" to timeIn(1.hours)),
+        db.app.options.projectId!!,
+    )
+
+    assertDenied(reminder.get(Source.SERVER), "a member's read")
+    assertDenied(db.collection("direct_chat_reminders").get(Source.SERVER), "a list")
+    assertDenied(reminder.set(mapOf("closesAt" to timeIn(2.hours))), "a member's write")
+    assertDenied(reminder.delete(), "a member's delete")
+  }
+
   // ---- explorer_presence ----
 
   @Test
