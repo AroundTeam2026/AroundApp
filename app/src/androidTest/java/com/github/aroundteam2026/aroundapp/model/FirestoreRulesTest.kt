@@ -1411,6 +1411,9 @@ class FirestoreRulesTest {
             "an unknown field" to valid + ("questId" to "quest-1"),
             "no submittedAt" to valid - "submittedAt",
             "a submittedAt that is not a timestamp" to valid + ("submittedAt" to 42),
+            // #755: the phone's own clock, which could be set to anything
+            "the phone's time instead of the server's" to
+                valid + ("submittedAt" to Timestamp.now()),
             "already approved" to valid + ("status" to "APPROVED"),
             "a reject reason" to valid + ("rejectReason" to "Blurry"),
             "another venue" to valid + ("venueId" to explorer.uid),
@@ -1483,7 +1486,8 @@ class FirestoreRulesTest {
     val venue = newUser(Role.VENUE)
     val otherVenue = newUser(Role.VENUE)
     val completion = submittedCompletion(explorer, venue)
-    val reservationId = assertSucceeds(completion.get(Source.SERVER)).getString("reservationId")!!
+    val submitted = assertSucceeds(completion.get(Source.SERVER))
+    val reservationId = submitted.getString("reservationId")!!
     val valid = completion(reservationId, explorer, venue)
     val otherApproved = approvedReservationOf(explorer, venue)
 
@@ -1491,6 +1495,11 @@ class FirestoreRulesTest {
         mapOf(
             "an unknown field" to valid + ("questId" to "quest-1"),
             "no submittedAt" to valid - "submittedAt",
+            // #755: a replacement keeping the old time would reach the venue unnoticed
+            "the replaced proof's time" to
+                valid + ("submittedAt" to submitted.getTimestamp("submittedAt")!!),
+            "the phone's time instead of the server's" to
+                valid + ("submittedAt" to Timestamp.now()),
             "already approved" to valid + ("status" to "APPROVED"),
             "a reject reason" to valid + ("rejectReason" to "Blurry"),
             "another venue" to valid + ("venueId" to otherVenue.uid),
@@ -2127,7 +2136,8 @@ class FirestoreRulesTest {
           "explorerUid" to explorer.uid,
           "textAnswer" to "The answer",
           "status" to "PENDING",
-          "submittedAt" to Timestamp.now(),
+          // The server's time, as the rules require (#755) and the app writes it
+          "submittedAt" to FieldValue.serverTimestamp(),
       )
 
   /**
