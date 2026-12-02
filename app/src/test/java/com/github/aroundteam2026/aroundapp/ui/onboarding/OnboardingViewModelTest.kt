@@ -37,14 +37,14 @@ class OnboardingViewModelTest {
   fun itShowsTheFirstTimeOnly() =
       runTest(dispatcher) {
         val first = launch()
-        assertEquals(Onboarding.SHOWING, first.state.value)
+        assertEquals(OnboardingStatus.SHOWING, first.state.value)
 
         first.finish()
         advanceUntilIdle()
 
-        assertEquals(Onboarding.DONE, first.state.value)
+        assertEquals(OnboardingStatus.DONE, first.state.value)
         assertTrue("alice" in store.seen)
-        assertEquals(Onboarding.DONE, launch().state.value)
+        assertEquals(OnboardingStatus.DONE, launch().state.value)
       }
 
   @Test
@@ -53,7 +53,7 @@ class OnboardingViewModelTest {
         launch("alice").finish()
         advanceUntilIdle()
 
-        assertEquals(Onboarding.SHOWING, launch("bob").state.value)
+        assertEquals(OnboardingStatus.SHOWING, launch("bob").state.value)
       }
 
   @Test
@@ -65,9 +65,9 @@ class OnboardingViewModelTest {
         model.finish()
         advanceUntilIdle()
 
-        assertEquals(Onboarding.DONE, model.state.value)
+        assertEquals(OnboardingStatus.DONE, model.state.value)
         assertFalse("alice" in store.seen)
-        assertEquals(Onboarding.SHOWING, launch().state.value)
+        assertEquals(OnboardingStatus.SHOWING, launch().state.value)
       }
 
   @Test
@@ -78,7 +78,7 @@ class OnboardingViewModelTest {
         model.finish()
         advanceUntilIdle()
 
-        assertEquals(Onboarding.SHOWING, model.state.value)
+        assertEquals(OnboardingStatus.SHOWING, model.state.value)
         assertFalse("alice" in store.seen)
       }
 }

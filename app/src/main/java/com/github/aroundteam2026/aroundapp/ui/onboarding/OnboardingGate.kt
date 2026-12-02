@@ -72,9 +72,9 @@ fun OnboardingGate(
   val state by model.state.collectAsStateWithLifecycle()
   when (state) {
     // Whether they were seen is read in a moment; nothing until then, so home can't start early
-    Onboarding.CHECKING -> Unit
-    Onboarding.SHOWING -> OnboardingScreen(onDone = model::finish)
-    Onboarding.DONE -> home()
+    OnboardingStatus.CHECKING -> Unit
+    OnboardingStatus.SHOWING -> OnboardingScreen(onDone = model::finish)
+    OnboardingStatus.DONE -> home()
   }
 }
 
