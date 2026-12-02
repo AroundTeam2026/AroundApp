@@ -26,8 +26,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -50,7 +48,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.tooling.preview.Preview
@@ -64,7 +61,7 @@ import com.github.aroundteam2026.aroundapp.ui.profile.PicturePicker
 import com.github.aroundteam2026.aroundapp.ui.profile.PictureRow
 import com.github.aroundteam2026.aroundapp.ui.profile.ProfileAvatar
 import com.github.aroundteam2026.aroundapp.ui.profile.rememberPicturePicker
-import com.github.aroundteam2026.aroundapp.ui.theme.AroundButtonHeight
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundButton
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundCorners
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundShapes
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
@@ -306,36 +303,21 @@ fun VenueInitializationContent(
         )
       }
       Spacer(Modifier.weight(1f).heightIn(min = 24.dp))
-      Button(
+      AroundButton(
+          stringResource(
+              when {
+                state.isSaving -> R.string.venue_initialization_saving
+                state.editing -> R.string.venue_initialization_edit_continue
+                else -> R.string.venue_initialization_continue
+              }
+          ),
           onClick = {
             keyboard?.hide()
             onSubmit()
           },
           enabled = state.canContinue && !preparingPicture,
-          shape = AroundShapes.medium,
-          contentPadding =
-              androidx.compose.foundation.layout.PaddingValues(
-                  horizontal = 16.dp,
-                  vertical = 12.dp,
-              ),
-          colors = ButtonDefaults.buttonColors(),
-          modifier =
-              Modifier.fillMaxWidth()
-                  .heightIn(min = AroundButtonHeight)
-                  .testTag(C.Tag.VENUE_INITIALIZATION_CONTINUE),
-      ) {
-        Text(
-            stringResource(
-                when {
-                  state.isSaving -> R.string.venue_initialization_saving
-                  state.editing -> R.string.venue_initialization_edit_continue
-                  else -> R.string.venue_initialization_continue
-                }
-            ),
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = FontWeight.SemiBold,
-        )
-      }
+          modifier = Modifier.testTag(C.Tag.VENUE_INITIALIZATION_CONTINUE),
+      )
     }
   }
 }
