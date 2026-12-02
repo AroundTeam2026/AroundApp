@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.auth.FakeAuthRepository
@@ -28,6 +29,7 @@ import com.github.aroundteam2026.aroundapp.model.quest.fakeRefusedQuestWrites
 import com.github.aroundteam2026.aroundapp.model.testQuest
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
+import com.github.aroundteam2026.aroundapp.ui.theme.assertButtonFitsAndCentresItsLabel
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -37,6 +39,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w413dp-h917dp-mdpi")
@@ -188,6 +191,20 @@ class VenueQuestsScreenTest {
     compose.onNodeWithTag(C.Tag.VENUE_NEW_QUEST).assertDoesNotExist()
     compose.onNodeWithTag(C.Tag.VENUE_QUESTS_CREATE_FIRST).performClick()
     assertEquals(1, formsOpened)
+  }
+
+  @Test
+  @Config(qualifiers = "en-w320dp-h917dp-mdpi", fontScale = 2f)
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  fun onANarrowPhoneWithALargeFontTheCreateFirstButtonFitsAndCentresItsWrappedLabel() {
+    show(VenueQuestsUiState.Loaded(emptyList()))
+
+    // The button's Figma height
+    compose.assertButtonFitsAndCentresItsLabel(
+        C.Tag.VENUE_QUESTS_CREATE_FIRST,
+        string(R.string.venue_quests_create_first),
+        minHeight = 52.dp,
+    )
   }
 
   @Test

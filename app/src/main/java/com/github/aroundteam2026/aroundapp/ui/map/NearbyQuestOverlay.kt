@@ -58,6 +58,7 @@ import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
@@ -112,7 +113,7 @@ private val CLOSING_FLING = 1_000.dp
 fun NearbyQuestsButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
   Button(
       onClick,
-      modifier.testTag(C.Tag.NEARBY_BUTTON).height(BUTTON_HEIGHT),
+      modifier.testTag(C.Tag.NEARBY_BUTTON).heightIn(min = BUTTON_HEIGHT),
       shape = AroundPillShape,
       elevation = ButtonDefaults.buttonElevation(defaultElevation = BUTTON_ELEVATION),
       contentPadding = PaddingValues(start = BUTTON_START_PADDING, end = BUTTON_END_PADDING),
@@ -126,6 +127,7 @@ fun NearbyQuestsButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
         stringResource(R.string.map_nearby_title),
         Modifier.padding(start = AroundSpacing.Small),
         style = AroundTextStyles.Subtitle,
+        textAlign = TextAlign.Center,
     )
   }
 }

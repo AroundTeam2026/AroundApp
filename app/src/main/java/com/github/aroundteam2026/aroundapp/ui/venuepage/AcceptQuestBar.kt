@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -164,9 +165,15 @@ fun ProofBar(
           enabled = onSendNewProof != null,
           shape = AroundPillShape,
           modifier =
-              Modifier.fillMaxWidth().height(BUTTON_HEIGHT).testTag(C.Tag.SEND_NEW_PROOF_BUTTON),
+              Modifier.fillMaxWidth()
+                  .heightIn(min = BUTTON_HEIGHT)
+                  .testTag(C.Tag.SEND_NEW_PROOF_BUTTON),
       ) {
-        Text(stringResource(R.string.send_new_proof), style = AroundTextStyles.Button)
+        Text(
+            stringResource(R.string.send_new_proof),
+            style = AroundTextStyles.Button,
+            textAlign = TextAlign.Center,
+        )
       }
     }
     footer()
@@ -194,9 +201,14 @@ private fun SubmitProofButton(onSubmitProof: () -> Unit) {
   Button(
       onClick = onSubmitProof,
       shape = AroundPillShape,
-      modifier = Modifier.fillMaxWidth().height(BUTTON_HEIGHT).testTag(C.Tag.SUBMIT_PROOF_BUTTON),
+      modifier =
+          Modifier.fillMaxWidth().heightIn(min = BUTTON_HEIGHT).testTag(C.Tag.SUBMIT_PROOF_BUTTON),
   ) {
-    Text(stringResource(R.string.submit_proof), style = AroundTextStyles.Button)
+    Text(
+        stringResource(R.string.submit_proof),
+        style = AroundTextStyles.Button,
+        textAlign = TextAlign.Center,
+    )
   }
 }
 
@@ -251,7 +263,7 @@ private fun AcceptButton(
           } else {
             ButtonDefaults.buttonColors()
           },
-      modifier = modifier.fillMaxWidth().height(BUTTON_HEIGHT).testTag(tag),
+      modifier = modifier.fillMaxWidth().heightIn(min = BUTTON_HEIGHT).testTag(tag),
   ) {
     when (status) {
       AcceptStatus.ACCEPTED -> {
@@ -261,7 +273,11 @@ private fun AcceptButton(
             Modifier.size(CHECK_ICON_SIZE),
         )
         Spacer(Modifier.width(AroundSpacing.Small))
-        Text(stringResource(acceptedLabel), style = AroundTextStyles.Button)
+        Text(
+            stringResource(acceptedLabel),
+            style = AroundTextStyles.Button,
+            textAlign = TextAlign.Center,
+        )
       }
       AcceptStatus.SENDING -> {
         Icon(
@@ -270,12 +286,25 @@ private fun AcceptButton(
             Modifier.size(CHECK_ICON_SIZE),
         )
         Spacer(Modifier.width(AroundSpacing.Small))
-        Text(stringResource(R.string.waiting_to_send), style = AroundTextStyles.Button)
+        Text(
+            stringResource(R.string.waiting_to_send),
+            style = AroundTextStyles.Button,
+            textAlign = TextAlign.Center,
+        )
       }
       // Without a working button there is nothing to try again
       AcceptStatus.FAILED if enabled ->
-          Text(stringResource(R.string.try_again), style = AroundTextStyles.Button)
-      else -> Text(stringResource(R.string.accept_quest), style = AroundTextStyles.Button)
+          Text(
+              stringResource(R.string.try_again),
+              style = AroundTextStyles.Button,
+              textAlign = TextAlign.Center,
+          )
+      else ->
+          Text(
+              stringResource(R.string.accept_quest),
+              style = AroundTextStyles.Button,
+              textAlign = TextAlign.Center,
+          )
     }
   }
 }

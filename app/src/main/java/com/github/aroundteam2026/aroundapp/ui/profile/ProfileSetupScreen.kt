@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -51,6 +52,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -325,9 +327,12 @@ internal fun PictureRow(
                   containerColor = MaterialTheme.colorScheme.surface,
                   contentColor = AroundTheme.colors.accentText,
               ),
-          modifier = Modifier.height(PHOTO_BUTTON_HEIGHT).testTag(C.Tag.PICTURE_PICK),
+          modifier = Modifier.heightIn(min = PHOTO_BUTTON_HEIGHT).testTag(C.Tag.PICTURE_PICK),
       ) {
-        Text(stringResource(if (editing) labels.change else labels.add))
+        Text(
+            stringResource(if (editing) labels.change else labels.add),
+            textAlign = TextAlign.Center,
+        )
       }
       when {
         editing && hasPicture ->

@@ -4,7 +4,7 @@ package com.github.aroundteam2026.aroundapp.ui.map
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.github.aroundteam2026.aroundapp.ui.StatusBanner
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundColors
@@ -63,7 +64,7 @@ internal fun MapBanner(
   ) {
     Button(
         onAction,
-        Modifier.testTag(actionTag).height(BUTTON_HEIGHT),
+        Modifier.testTag(actionTag).heightIn(min = BUTTON_HEIGHT),
         enabled = actionEnabled,
         shape = AroundCorners.InsetField,
         colors =
@@ -73,7 +74,7 @@ internal fun MapBanner(
             ),
         contentPadding = PaddingValues(horizontal = AroundSpacing.InsetPadding),
     ) {
-      Text(action, style = AroundTextStyles.FieldLabel)
+      Text(action, style = AroundTextStyles.FieldLabel, textAlign = TextAlign.Center)
     }
   }
 }

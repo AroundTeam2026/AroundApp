@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -365,9 +366,15 @@ private fun NoQuests(onCreateQuest: () -> Unit) {
         onClick = onCreateQuest,
         shape = MaterialTheme.shapes.medium,
         modifier =
-            Modifier.fillMaxWidth().height(BUTTON_HEIGHT).testTag(C.Tag.VENUE_QUESTS_CREATE_FIRST),
+            Modifier.fillMaxWidth()
+                .heightIn(min = BUTTON_HEIGHT)
+                .testTag(C.Tag.VENUE_QUESTS_CREATE_FIRST),
     ) {
-      Text(stringResource(R.string.venue_quests_create_first), style = AroundTextStyles.Button)
+      Text(
+          stringResource(R.string.venue_quests_create_first),
+          style = AroundTextStyles.Button,
+          textAlign = TextAlign.Center,
+      )
     }
   }
 }
