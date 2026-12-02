@@ -1,8 +1,8 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.map
 
-import com.github.aroundteam2026.aroundapp.model.chat.DirectChatRepository
 import com.github.aroundteam2026.aroundapp.model.chat.FakeDirectChatRepository
+import com.github.aroundteam2026.aroundapp.model.chat.GatedDirectChats
 import com.github.aroundteam2026.aroundapp.model.chat.directChatId
 import com.github.aroundteam2026.aroundapp.model.common.GeoBounds
 import com.github.aroundteam2026.aroundapp.model.common.Location
@@ -55,7 +55,7 @@ class NearbyExplorersViewModelTest {
   private val users = FakeUserRepository()
   private val connectivity = FakeConnectivityRepository()
   private val fakeChats = FakeDirectChatRepository()
-  private val chats = WatchedChats(fakeChats)
+  private var chats = GatedDirectChats(fakeChats)
 
   private val viewModel by lazy {
     NearbyExplorersViewModel(
@@ -449,8 +449,8 @@ class NearbyExplorersViewModelTest {
   // A repository may report its cancelled call as a failed result instead of throwing
   @Test
   fun aStartCancelledAsAFailedResultIsNotAFailure() = test {
+    chats = GatedDirectChats(fakeChats, swallowCancellation = true)
     chats.gate = CompletableDeferred()
-    chats.swallowCancellation = true
     viewModel.startChat("lea")
     runCurrent()
 
@@ -496,32 +496,6 @@ class NearbyExplorersViewModelTest {
     runCurrent()
 
     assertEquals("lea", state.startChatFailedFor)
-  }
-
-  /**
-   * The shared [FakeDirectChatRepository], recording who [startChat] is asked for, and not
-   * answering before [gate] completes.
-   */
-  private class WatchedChats(private val chats: FakeDirectChatRepository) :
-      DirectChatRepository by chats {
-    val asked = mutableListOf<Pair<String, String>>()
-    var gate: CompletableDeferred<Unit>? = null
-
-    /** Whether a call cancelled while waiting returns the cancellation as a failed result. */
-    var swallowCancellation = false
-
-    override suspend fun startChat(myUid: String, otherUid: String): Result<String> {
-      asked += myUid to otherUid
-      if (swallowCancellation) {
-        runCatching { gate?.await() }
-            .onFailure {
-              return Result.failure(it)
-            }
-      } else {
-        gate?.await()
-      }
-      return chats.startChat(myUid, otherUid)
-    }
   }
 
   /**

@@ -2,6 +2,9 @@
 package com.github.aroundteam2026.aroundapp.ui.chat
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -55,6 +58,33 @@ class ChatDestinationTest {
     show(directChatId("me", "lena"))
 
     compose.onNodeWithTag(C.Tag.CHAT_SCREEN).assertIsDisplayed()
+  }
+
+  @Test
+  fun eachChatGetsItsOwnViewModel() {
+    var made = 0
+    val factory = viewModelFactory {
+      initializer {
+        made++
+        ChatViewModel(
+            directChatId("me", "lena"),
+            FakeAuthRepository("me"),
+            FakeDirectChatRepository(),
+            FakeUserRepository(),
+            FakeUserPictureRepository(),
+        )
+      }
+    }
+    var chatId by mutableStateOf("a")
+    compose.setContent {
+      AroundAppTheme { Chat(chatId, {}, {}, factory, Clock.systemDefaultZone()) }
+    }
+    compose.waitForIdle()
+
+    chatId = "b"
+    compose.waitForIdle()
+
+    assertEquals(2, made)
   }
 
   @Test

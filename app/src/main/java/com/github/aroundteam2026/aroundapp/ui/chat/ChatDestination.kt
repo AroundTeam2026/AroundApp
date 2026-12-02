@@ -31,7 +31,7 @@ fun NavGraphBuilder.chatDestination(
       arguments = listOf(navArgument(Routes.CHAT_ID) { type = NavType.StringType }),
   ) { entry ->
     // The route only matches a non-blank id, so the argument is always there
-    val chatId = entry.arguments!!.getString(Routes.CHAT_ID)!!
+    val chatId = requireNotNull(entry.arguments?.getString(Routes.CHAT_ID))
     screen(chatId) { navController.close(entry) }
   }
 }
@@ -56,8 +56,11 @@ fun NavController.navigateToChat(chatId: String) {
 /**
  * The chat [chatId].
  *
+ * Its ViewModel is kept per [chatId], so showing another chat never reuses this one.
+ *
  * @param onBack Closes the chat, on its back arrow or system back.
- * @param onExploreQuests Called when "Explore quests" is tapped, once the chat has closed.
+ * @param onExploreQuests Called when "Explore quests" is tapped, which opens the map in Quests
+ *   mode.
  * @param factory Builds the screen's ViewModel: [ChatViewModel.factory] in the app, fakes in tests.
  * @param clock Gives the time the messages' times are shown in.
  */
@@ -68,4 +71,4 @@ fun Chat(
     onExploreQuests: () -> Unit,
     factory: ViewModelProvider.Factory,
     clock: Clock,
-) = ChatScreen(viewModel(factory = factory), onBack, onExploreQuests, clock)
+) = ChatScreen(viewModel(key = chatId, factory = factory), onBack, onExploreQuests, clock)

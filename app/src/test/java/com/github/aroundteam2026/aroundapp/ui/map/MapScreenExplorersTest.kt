@@ -23,8 +23,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.github.aroundteam2026.aroundapp.model.chat.DirectChatRepository
 import com.github.aroundteam2026.aroundapp.model.chat.FakeDirectChatRepository
+import com.github.aroundteam2026.aroundapp.model.chat.GatedDirectChats
 import com.github.aroundteam2026.aroundapp.model.chat.directChatId
 import com.github.aroundteam2026.aroundapp.model.common.Location
 import com.github.aroundteam2026.aroundapp.model.connectivity.FakeConnectivityRepository
@@ -69,15 +69,7 @@ class MapScreenExplorersTest {
   private val users = FakeUserRepository()
   private val fakeChats = FakeDirectChatRepository()
 
-  /** While [gate] is set, the chat is not opened until it completes. */
-  private var gate: CompletableDeferred<Unit>? = null
-  private val chats =
-      object : DirectChatRepository by fakeChats {
-        override suspend fun startChat(myUid: String, otherUid: String): Result<String> {
-          gate?.await()
-          return fakeChats.startChat(myUid, otherUid)
-        }
-      }
+  private val chats = GatedDirectChats(fakeChats)
   private val explorersViewModel =
       NearbyExplorersViewModel(
           explorerUid = "me",
@@ -348,13 +340,13 @@ class MapScreenExplorersTest {
 
   @Test
   fun whileTheChatIsBeingStartedStartChatIsOffAndTheChatOpensOnce() {
-    gate = CompletableDeferred()
+    chats.gate = CompletableDeferred()
     showLenasSheet()
 
     tapStartChat()
     node(C.Tag.EXPLORER_PROFILE_START_CHAT).assertIsNotEnabled()
     assertEquals(emptyList<String>(), openedChats)
-    gate!!.complete(Unit)
+    chats.gate!!.complete(Unit)
     composeTestRule.waitForIdle()
 
     assertEquals(listOf(directChatId("me", "lena")), openedChats)
@@ -401,13 +393,13 @@ class MapScreenExplorersTest {
 
   @Test
   fun closingTheSheetWhileTheChatIsBeingStartedOpensNothing() {
-    gate = CompletableDeferred()
+    chats.gate = CompletableDeferred()
     showLenasSheet()
     tapStartChat()
 
     node(C.Tag.EXPLORER_PROFILE_CLOSE).performClick()
     composeTestRule.waitForIdle()
-    gate!!.complete(Unit)
+    chats.gate!!.complete(Unit)
     composeTestRule.waitForIdle()
 
     assertEquals(emptyList<String>(), openedChats)
@@ -417,13 +409,13 @@ class MapScreenExplorersTest {
   fun leavingExplorersModeWhileTheChatIsBeingStartedOpensNothing() {
     val mode = mutableStateOf(MapMode.EXPLORERS)
     hoistedMode = mode
-    gate = CompletableDeferred()
+    chats.gate = CompletableDeferred()
     showLenasSheet()
     tapStartChat()
 
     composeTestRule.runOnUiThread { mode.value = MapMode.QUESTS }
     composeTestRule.waitForIdle()
-    gate!!.complete(Unit)
+    chats.gate!!.complete(Unit)
     composeTestRule.waitForIdle()
 
     assertEquals(emptyList<String>(), openedChats)

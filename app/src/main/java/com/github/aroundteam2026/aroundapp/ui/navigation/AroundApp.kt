@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -240,7 +241,8 @@ private fun TabScreen(
 ) =
     when (tab) {
       Tab.MAP -> {
-        val pictures = UserPictureRepositoryProvider.repository(LocalContext.current)
+        val context = LocalContext.current
+        val pictures = remember(context) { UserPictureRepositoryProvider.repository(context) }
         MapScreen(
             onFocusQuest = navController::openVenueFromMap,
             onOpenQuest = navController::openVenue,
