@@ -3,7 +3,12 @@ package com.github.aroundteam2026.aroundapp.ui.map
 
 import android.content.res.Resources
 import androidx.annotation.RawRes
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalResources
 import com.github.aroundteam2026.aroundapp.R
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
+import com.google.android.gms.maps.model.MapStyleOptions
 import org.json.JSONArray
 
 /**
@@ -20,6 +25,16 @@ fun mapStyle(resources: Resources, darkTheme: Boolean): String {
     for (i in 0 until array.length()) style.put(array.getJSONObject(i))
   }
   return style.toString()
+}
+
+/** [mapStyle] for the current theme, read again when the theme or the configuration changes. */
+@Composable
+fun rememberMapStyle(): MapStyleOptions {
+  // Unlike the context's, these follow configuration changes
+  val resources = LocalResources.current
+  // The light style would glare in dark mode, which has its own
+  val darkTheme = AroundTheme.isDark
+  return remember(resources, darkTheme) { MapStyleOptions(mapStyle(resources, darkTheme)) }
 }
 
 private fun Resources.readJsonArray(@RawRes id: Int) =

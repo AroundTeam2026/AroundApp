@@ -38,7 +38,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -58,14 +57,12 @@ import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.map.FrameArea
 import com.github.aroundteam2026.aroundapp.ui.map.ReportVisibleArea
 import com.github.aroundteam2026.aroundapp.ui.map.RequestLocationPermission
-import com.github.aroundteam2026.aroundapp.ui.map.mapStyle
 import com.github.aroundteam2026.aroundapp.ui.map.rememberMapCamera
+import com.github.aroundteam2026.aroundapp.ui.map.rememberMapStyle
 import com.github.aroundteam2026.aroundapp.ui.map.toLatLng
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundCorners
-import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.LatLngBounds
-import com.google.android.gms.maps.model.MapStyleOptions
 import com.google.maps.android.compose.CameraPositionState
 import com.google.maps.android.compose.Circle
 import com.google.maps.android.compose.ComposeMapColorScheme
@@ -175,9 +172,7 @@ private fun AreaMap(
   val markerState = state.marker?.let { rememberDraggableMarker(it, onMarkerPlaced) }
   val color = MaterialTheme.colorScheme.primary
   // The same style as the Explorer's map, so the venue's map doesn't glare in dark mode
-  val resources = LocalResources.current
-  val darkTheme = AroundTheme.isDark
-  val style = remember(resources, darkTheme) { MapStyleOptions(mapStyle(resources, darkTheme)) }
+  val style = rememberMapStyle()
   BoxWithConstraints(Modifier.fillMaxSize()) {
     val width = constraints.maxWidth
     val height = constraints.maxHeight
