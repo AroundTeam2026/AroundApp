@@ -137,8 +137,8 @@ class ProofPhotos(
    * @return how many files were deleted.
    */
   suspend fun discardStale(
-      now: Long = System.currentTimeMillis(),
       keep: Set<File> = emptySet(),
+      now: Long = System.currentTimeMillis(),
   ): Int =
       withContext(io) {
         val kept = keep.mapTo(HashSet()) { it.absoluteFile }

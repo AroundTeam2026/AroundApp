@@ -274,6 +274,7 @@ class CompletionDestinationTest {
             FakeConnectivityRepository(),
             FakeProofUploadQueue(),
             discardPhoto = { true },
+            discardStalePhotos = { 0 },
         )
       }
     }

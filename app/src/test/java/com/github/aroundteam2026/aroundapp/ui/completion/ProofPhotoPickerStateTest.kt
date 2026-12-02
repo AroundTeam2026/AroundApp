@@ -5,11 +5,6 @@ import android.app.Application
 import android.net.Uri
 import androidx.compose.runtime.saveable.SaverScope
 import androidx.test.core.app.ApplicationProvider
-import com.github.aroundteam2026.aroundapp.model.reservation.FakeProofUploadQueue
-import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.EXPLORER_UID
-import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.OTHER_RESERVATION_ID
-import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.RESERVATION_ID
-import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.VENUE_ID
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -35,13 +30,6 @@ class ProofPhotoPickerStateTest {
   private val picked = mutableListOf<Uri>()
 
   private fun Uri.file() = File(path!!)
-
-  /** A copy in the proofs folder, last written before [ProofPhotos.discardStale] deletes it. */
-  private fun stalePhoto(name: String) =
-      File(File(app.filesDir, PROOFS_FOLDER).apply { mkdirs() }, name).apply {
-        writeText(PHOTO_CONTENT)
-        setLastModified(System.currentTimeMillis() - STALE_AGES * ProofPhotos.STALE_AFTER_MILLIS)
-      }
 
   @Test
   fun aPickedPhotoIsShrunkAndGivenToThePicker() {
@@ -150,36 +138,6 @@ class ProofPhotoPickerStateTest {
   }
 
   @Test
-  fun discardStaleKeepsTheCopiesStillQueuedAndDeletesOtherStalePhotos() {
-    val queue = FakeProofUploadQueue()
-    val queued = stalePhoto(QUEUED_PHOTO)
-    val failed = stalePhoto(FAILED_PHOTO)
-    val old = stalePhoto(OLD_PHOTO)
-    runBlocking {
-      queue.enqueue(RESERVATION_ID, VENUE_ID, EXPLORER_UID, queued)
-      queue.enqueue(OTHER_RESERVATION_ID, VENUE_ID, EXPLORER_UID, failed)
-      queue.fail(OTHER_RESERVATION_ID)
-
-      state.discardStale(queue::keptPhotos)
-    }
-
-    assertTrue(queued.exists())
-    assertTrue(failed.exists())
-    assertFalse(old.exists())
-  }
-
-  // Deleting a queued copy can't be undone, so a queue that can't say which are queued keeps all
-  @Test
-  fun discardStaleDeletesNothingWhenTheQueuedCopiesCantBeRead() {
-    val queue = FakeProofUploadQueue().apply { keptPhotosFailure = IllegalStateException() }
-    val old = stalePhoto(OLD_PHOTO)
-
-    runBlocking { state.discardStale(queue::keptPhotos) }
-
-    assertTrue(old.exists())
-  }
-
-  @Test
   fun retakingDeletesTheCopyAndClearErrorClearsTheError() {
     val copy = File(File(app.filesDir, "proofs").apply { mkdirs() }, "proof-old.jpg")
     copy.writeText("photo")
@@ -190,16 +148,5 @@ class ProofPhotoPickerStateTest {
 
     assertFalse(copy.exists())
     assertNull(state.error)
-  }
-
-  private companion object {
-    const val PROOFS_FOLDER = "proofs"
-    const val PHOTO_CONTENT = "photo"
-    const val QUEUED_PHOTO = "proof-queued.jpg"
-    const val FAILED_PHOTO = "proof-failed.jpg"
-    const val OLD_PHOTO = "proof-old.jpg"
-
-    /** How many [ProofPhotos.STALE_AFTER_MILLIS] ago a stale photo was last written. */
-    const val STALE_AGES = 2
   }
 }

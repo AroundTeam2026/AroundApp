@@ -111,6 +111,9 @@ class CompletionViewModelTest {
   private val discarded = mutableListOf<Uri>()
   private val queue = FakeProofUploadQueue()
 
+  /** The copies each stale-photo cleanup was told to keep. */
+  private val keptOnCleanup = mutableListOf<Set<File>>()
+
   /** The reservations whose proof the server hasn't confirmed yet. */
   private val unsent = MutableStateFlow(emptySet<String>())
 
@@ -127,6 +130,10 @@ class CompletionViewModelTest {
         connectivityRepository,
         queue,
         discardPhoto = { discarded.add(it) },
+        discardStalePhotos = {
+          keptOnCleanup += it
+          0
+        },
     )
   }
 
@@ -590,12 +597,23 @@ class CompletionViewModelTest {
   }
 
   @Test
-  fun keptPhotosAreTheQueuedCopies() = test {
-    open("photo")
+  fun openingDeletesTheStalePhotosButNotTheQueuedCopies() = test {
     val queued = File(QUEUED_PHOTO_PATH)
-    queue.enqueue(reservationId, VENUE_ID, EXPLORER, queued)
+    queue.enqueue(QUEUED_RESERVATION_ID, VENUE_ID, EXPLORER, queued)
 
-    assertEquals(setOf(queued), viewModel.keptPhotos().getOrThrow())
+    open("photo")
+
+    assertEquals(listOf(setOf(queued)), keptOnCleanup)
+  }
+
+  // A queued copy that is deleted can never be sent, so not knowing which are queued keeps all
+  @Test
+  fun openingDeletesNothingWhenTheQueuedCopiesCantBeRead() = test {
+    queue.keptPhotosFailure = IllegalStateException()
+
+    open("photo")
+
+    assertTrue(keptOnCleanup.isEmpty())
   }
 
   @Test
@@ -1326,6 +1344,7 @@ class CompletionViewModelTest {
     const val FRIEND = "friend"
     const val NOW = 1_800_000_000_000L
     const val QUEUED_PHOTO_PATH = "/proofs/proof-queued.jpg"
+    const val QUEUED_RESERVATION_ID = "queued-reservation"
     val VENUE_LOCATION = Location(46.5220, 6.6330)
     /** Where the quest "away" takes place, kilometres from its venue. */
     val AWAY = Location(46.5191, 6.5668)

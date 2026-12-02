@@ -103,7 +103,6 @@ fun CompletionScreen(
             state.photo,
             viewModel::pickPhoto,
             { viewModel.pickPhoto(null) },
-            viewModel::keptPhotos,
             enabled = state.isEditable,
             questTitle = state.questTitle,
         )

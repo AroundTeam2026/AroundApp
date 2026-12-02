@@ -68,6 +68,10 @@ import kotlinx.coroutines.launch
  * [proofPhotoRepository] first, and not again when only the submit failed. Once its proof is saved,
  * the app's copy of the photo is deleted with [discardPhoto], `ProofPhotos.discard` in the app.
  * Offline, a photo proof is queued in [proofUploadQueue] instead, which sends it once online.
+ *
+ * On opening, the photos an earlier visit left behind are deleted with [discardStalePhotos],
+ * `ProofPhotos.discardStale` in the app, except the copies [proofUploadQueue] still needs; if those
+ * can't be read, nothing is deleted, since a queued copy that is gone can't be sent (#615).
  */
 class CompletionViewModel(
     private val reservationId: String,
@@ -81,6 +85,7 @@ class CompletionViewModel(
     connectivityRepository: ConnectivityRepository,
     private val proofUploadQueue: ProofUploadQueue,
     private val discardPhoto: suspend (Uri) -> Boolean,
+    private val discardStalePhotos: suspend (keep: Set<File>) -> Int,
 ) : ViewModel() {
   private val mutableUiState = MutableStateFlow(CompletionUiState())
   /** What the completion screen shows now; the screen observes it. */
@@ -111,6 +116,14 @@ class CompletionViewModel(
         mutableUiState.update { it.copy(photoWaiting = reservationId in waiting) }
       }
     }
+    viewModelScope.launch {
+      proofUploadQueue
+          .keptPhotos()
+          .fold(
+              { discardStalePhotos(it) },
+              { Log.w(TAG, "Reading the queued proof photos failed; none are deleted", it) },
+          )
+    }
     listen()
   }
 
@@ -118,12 +131,6 @@ class CompletionViewModel(
   fun updateAnswer(answer: String) {
     mutableUiState.update { if (it.isEditable) it.copy(answer = answer) else it }
   }
-
-  /**
-   * The copies of the proofs in [proofUploadQueue], which the photo picker never deletes as left
-   * behind (#615), or the failure that kept them from being read.
-   */
-  suspend fun keptPhotos(): Result<Set<File>> = proofUploadQueue.keptPhotos()
 
   /** Called when the explorer takes or picks [photo]; ignored once the form is locked. */
   fun pickPhoto(photo: Uri?) {
@@ -425,6 +432,7 @@ class CompletionViewModel(
                 ConnectivityRepositoryProvider.repository(app),
                 ProofUploadQueueProvider.queue(app),
                 ProofPhotos(app)::discard,
+                ProofPhotos(app)::discardStale,
             )
           }
         }

@@ -13,7 +13,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.core.net.toUri
-import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
@@ -136,15 +135,6 @@ internal class ProofPhotoPickerState(
         onUnreadable()
         null
       }
-
-  /**
-   * Deletes the photos left behind, as app storage is never cleared for the app, but not the ones
-   * [keptPhotos] gives, such as copies queued to upload. If those can't be read, nothing is
-   * deleted, since a queued copy that is gone can never be sent (#615).
-   */
-  suspend fun discardStale(keptPhotos: suspend () -> Result<Set<File>>) {
-    keptPhotos().onSuccess { photos.discardStale(keep = it) }
-  }
 
   companion object {
     /**

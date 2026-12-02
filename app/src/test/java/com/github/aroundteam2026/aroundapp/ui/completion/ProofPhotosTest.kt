@@ -128,7 +128,7 @@ class ProofPhotosTest {
     old.setLastModified(now - ProofPhotos.STALE_AFTER_MILLIS - 1)
     recent.setLastModified(now - ProofPhotos.STALE_AFTER_MILLIS)
 
-    assertEquals(1, runBlocking { photos.discardStale(now) })
+    assertEquals(1, runBlocking { photos.discardStale(now = now) })
 
     assertFalse(old.exists())
     assertTrue(recent.exists())
@@ -137,13 +137,12 @@ class ProofPhotosTest {
   // A copy queued offline may wait longer than a week for a connection, and must still be sent
   @Test
   fun discardStaleKeepsAQueuedCopyHoweverOldAndDeletesOtherStalePhotos() {
-    val now = NOW_IN_STALE_AGES * ProofPhotos.STALE_AFTER_MILLIS
     val queued = File(folder, QUEUED_PHOTO).apply { writeText(PHOTO_CONTENT) }
     val old = File(folder, OLD_PHOTO).apply { writeText(PHOTO_CONTENT) }
-    queued.setLastModified(now - QUEUED_STALE_AGES * ProofPhotos.STALE_AFTER_MILLIS)
-    old.setLastModified(now - ProofPhotos.STALE_AFTER_MILLIS - 1)
+    queued.setLastModified(EPOCH_MILLIS)
+    old.setLastModified(EPOCH_MILLIS)
 
-    assertEquals(1, runBlocking { photos.discardStale(now, keep = setOf(queued)) })
+    assertEquals(1, runBlocking { photos.discardStale(keep = setOf(queued)) })
 
     assertTrue(queued.exists())
     assertFalse(old.exists())
@@ -241,11 +240,8 @@ class ProofPhotosTest {
     const val QUEUED_PHOTO = "proof-queued.jpg"
     const val OLD_PHOTO = "proof-old.jpg"
 
-    /** How many [ProofPhotos.STALE_AFTER_MILLIS] after the epoch "now" is in a test. */
-    const val NOW_IN_STALE_AGES = 100L
-
-    /** How many [ProofPhotos.STALE_AFTER_MILLIS] ago a queued copy was last written. */
-    const val QUEUED_STALE_AGES = 2
+    /** When a photo left long behind was last written, far more than a week before now. */
+    const val EPOCH_MILLIS = 0L
   }
 }
 
