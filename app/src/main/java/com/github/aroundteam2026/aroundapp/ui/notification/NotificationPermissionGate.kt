@@ -113,9 +113,11 @@ private fun defaultModel(store: NotificationPromptStore): NotificationPermission
 @Composable
 internal fun NotificationPermissionScreen(role: Role, onAllow: () -> Unit, onNotNow: () -> Unit) {
   val explorer = role == Role.EXPLORER
+  // Scrolls, so its buttons stay reachable in landscape or with a large font
   FullScreenColumn(
       top = AroundSpacing.ScreenTop,
       modifier = Modifier.testTag(C.Tag.NOTIFICATION_PROMPT),
+      scrolls = true,
   ) {
     IconTile(
         R.drawable.ic_notifications,
