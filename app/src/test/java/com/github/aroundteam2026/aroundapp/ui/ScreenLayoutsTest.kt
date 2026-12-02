@@ -3,6 +3,7 @@ package com.github.aroundteam2026.aroundapp.ui
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -28,7 +29,7 @@ class ScreenLayoutsTest {
   private fun itemLeft(alignment: Alignment.Horizontal?): Float {
     compose.setContent {
       AroundAppTheme {
-        Box(Modifier.size(WIDTH, HEIGHT)) {
+        Box(Modifier.requiredSize(WIDTH, HEIGHT)) {
           val padding = PaddingValues(horizontal = PADDING)
           if (alignment == null) {
             FullHeightScrollColumn(contentPadding = padding) { Item() }
