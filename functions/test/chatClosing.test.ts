@@ -8,6 +8,7 @@ import {
   notifyChatClosing,
   remindClosingChats,
   REMINDER_LEAD_MS,
+  REMINDER_REGION,
   REMINDER_SCHEDULE,
   REMINDERS,
 } from "../src/chatClosing";
@@ -104,6 +105,16 @@ describe("remindClosingChats", () => {
     expect(sent).toHaveBeenCalledTimes(2);
   });
 
+  it("reminds a chat once when two runs overlap", async () => {
+    const now = uniqueNow();
+    await chatClosingAt(new Date(now.getTime() + 50 * MINUTE_MS));
+
+    // The losing transaction reads the winner's record and sends nothing
+    await Promise.all([remindClosingChats(now), remindClosingChats(now)]);
+
+    expect(sent).toHaveBeenCalledTimes(2);
+  });
+
   it("reminds a reopened chat again, for its new closing time", async () => {
     const now = uniqueNow();
     const chatId = await chatClosingAt(new Date(now.getTime() + 50 * MINUTE_MS));
@@ -138,10 +149,11 @@ describe("remindClosingChats", () => {
 });
 
 describe("notifyChatClosing", () => {
-  it(`runs ${REMINDER_SCHEDULE}`, () => {
+  it(`runs ${REMINDER_SCHEDULE}, in ${REMINDER_REGION} with the other functions`, () => {
     expect(notifyChatClosing.__endpoint.scheduleTrigger).toMatchObject({
       schedule: REMINDER_SCHEDULE,
     });
+    expect(notifyChatClosing.__endpoint.region).toEqual([REMINDER_REGION]);
   });
 
   it("reminds the chats closing within the hour of the time it runs", async () => {

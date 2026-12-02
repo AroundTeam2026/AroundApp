@@ -11,13 +11,16 @@ export const REMINDER_LEAD_MS = 60 * 60 * 1000;
 /** How often [notifyChatClosing] looks for chats about to close. */
 export const REMINDER_SCHEDULE = "every 10 minutes";
 
-/** What the reminder says, under the other explorer's name. */
-export const CLOSING_REMINDER =
-  "Your chat closes in 1 hour. Pick a quest together before it does.";
+/**
+ * What the reminder says, under the other explorer's name. It says "soon" rather than "in 1 hour",
+ * since a run can find a chat later than that: the first run after a deploy, or a late one.
+ */
+export const CLOSING_REMINDER = "Your chat closes soon. Pick a quest together before it does.";
 
 /**
  * The admin-only record of the reminders sent, one per chat, under the chat's id: the `closesAt`
- * it was sent for. No rule matches it, so no phone can read or write it.
+ * it was sent for. No rule matches it, so no phone can read or write it, and a TTL policy on its
+ * `closesAt` deletes it along with the chat.
  */
 export const REMINDERS = "direct_chat_reminders";
 
@@ -75,7 +78,17 @@ async function remind(uid: string, otherUid: string, chatId: string): Promise<vo
   await sendToMembers("notifyChatClosing", [uid], reminder);
 }
 
+/**
+ * Where [notifyChatClosing] runs: with the other functions and the database. A Firestore-triggered
+ * function follows the database's region, but a scheduled one would default to us-central1, and
+ * moving a deployed function means deleting and deploying it again.
+ */
+export const REMINDER_REGION = "europe-west1";
+
 /** Runs [remindClosingChats] on [REMINDER_SCHEDULE], at the time Cloud Scheduler calls it. */
-export const notifyChatClosing = onSchedule(REMINDER_SCHEDULE, async () => {
-  await remindClosingChats(new Date());
-});
+export const notifyChatClosing = onSchedule(
+  { schedule: REMINDER_SCHEDULE, region: REMINDER_REGION },
+  async () => {
+    await remindClosingChats(new Date());
+  },
+);
