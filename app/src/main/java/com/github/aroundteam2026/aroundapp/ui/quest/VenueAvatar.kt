@@ -88,4 +88,3 @@ fun initialsOf(name: String): String {
   val initials = listOfNotNull(firstChars.firstOrNull(), firstChars.drop(1).lastOrNull())
   return if (initials.isEmpty()) "?" else initials.joinToString("").uppercase(Locale.ROOT)
 }
-
