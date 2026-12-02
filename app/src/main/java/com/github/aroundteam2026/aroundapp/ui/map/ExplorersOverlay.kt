@@ -30,12 +30,13 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
  *
  * @property viewModel Finds the explorers around the user.
  * @property pictures Where the explorers' pictures are downloaded from.
- * @property onStartChat Called with an explorer's uid when "Start chat" is tapped on their sheet.
+ * @property onChatStarted Called with the id of the chat once one was started from an explorer's
+ *   sheet, to open it.
  */
 class MapExplorers(
     val viewModel: NearbyExplorersViewModel,
     val pictures: UserPictureRepository,
-    val onStartChat: (uid: String) -> Unit,
+    val onChatStarted: (chatId: String) -> Unit,
 )
 
 /**
@@ -111,7 +112,17 @@ internal fun ExplorersOverlay(
     }
     state.explorers
         .firstOrNull { it.uid == selectedUid }
-        ?.let { ExplorerProfileSheet(it, pictures, state.offline, onStartChat, onDismiss) }
+        ?.let {
+          ExplorerProfileSheet(
+              it,
+              pictures,
+              state.offline,
+              onStartChat,
+              onDismiss,
+              starting = state.startingChat,
+              startFailed = state.startChatFailedFor == it.uid,
+          )
+        }
   }
 }
 

@@ -14,6 +14,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.rule.GrantPermissionRule
+import com.github.aroundteam2026.aroundapp.model.chat.FakeDirectChatRepository
+import com.github.aroundteam2026.aroundapp.model.chat.directChatId
 import com.github.aroundteam2026.aroundapp.model.common.Location
 import com.github.aroundteam2026.aroundapp.model.connectivity.FakeConnectivityRepository
 import com.github.aroundteam2026.aroundapp.model.location.LocationRepository
@@ -75,6 +77,7 @@ class ExplorerMarkersDeviceTest {
             presences,
             users,
             FakeConnectivityRepository(),
+            FakeDirectChatRepository(),
         )
   }
 
@@ -90,7 +93,7 @@ class ExplorerMarkersDeviceTest {
               MapExplorers(
                   explorersViewModel,
                   FakeUserPictureRepository(),
-                  onStartChat = { chats += it },
+                  onChatStarted = { chats += it },
               ),
           showOfflineBanner = false,
       )
@@ -103,7 +106,7 @@ class ExplorerMarkersDeviceTest {
   }
 
   @Test
-  fun tappingAnExplorersPinOpensTheirSheetAndStartChatGivesTheirUid() {
+  fun tappingAnExplorersPinOpensTheirSheetAndStartChatOpensTheirChat() {
     val point = composeTestRule.runOnUiThread {
       camera.projection!!.toScreenLocation(lena.toLatLng())
     }
@@ -121,7 +124,8 @@ class ExplorerMarkersDeviceTest {
     }
     composeTestRule.onNodeWithTag(C.Tag.EXPLORER_PROFILE_SHEET).assertIsDisplayed()
     composeTestRule.onNodeWithTag(C.Tag.EXPLORER_PROFILE_START_CHAT).performClick()
-    assertEquals(listOf("lena"), chats.toList())
+    composeTestRule.waitUntil(MAP_TIMEOUT_MILLIS) { chats.isNotEmpty() }
+    assertEquals(listOf(directChatId("me", "lena")), chats.toList())
   }
 
   @Test

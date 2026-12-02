@@ -4,6 +4,7 @@ package com.github.aroundteam2026.aroundapp.ui.navigation
 
 import android.os.Looper
 import androidx.activity.ComponentActivity
+import androidx.compose.material3.Text
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -16,6 +17,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.aroundteam2026.aroundapp.model.connectivity.FakeConnectivityRepository
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.OFFLINE_HINT_DELAY_MS
+import com.github.aroundteam2026.aroundapp.ui.chat.navigateToChat
 import com.github.aroundteam2026.aroundapp.ui.dashboard.venueDashboardFactoryOnFakes
 import com.github.aroundteam2026.aroundapp.ui.overview.OverviewOnFakes
 import com.github.aroundteam2026.aroundapp.ui.quest.list.venueQuestsFactoryOnFakes
@@ -93,6 +95,31 @@ class OfflineBannerShellTest {
 
     compose.onNodeWithTag(C.Tag.VENUE_PAGE_SCREEN).assertExists()
     banners().assertCountEquals(1)
+  }
+
+  // The chat draws the banner under its header, so the shell doesn't: this stand-in draws none, so
+  // none shows
+  @Test
+  fun explorerShellLeavesTheBannerToTheChatWhileOffline() {
+    lateinit var navController: NavHostController
+    compose.setContent {
+      navController = rememberNavController()
+      AroundApp(
+          explorerUid = "explorer",
+          onSignOut = {},
+          navController = navController,
+          chat = { _, _, _ -> Text("chat") },
+          overview = { onOpenQuest, onJoinParty -> OverviewOnFakes(onOpenQuest, onJoinParty) },
+          connectivityRepository = connectivity,
+      )
+    }
+    compose.runOnUiThread { navController.navigateToChat("chat-1") }
+    compose.waitForIdle()
+
+    goOffline()
+
+    compose.onNodeWithText("chat").assertExists()
+    banners().assertCountEquals(0)
   }
 
   // As in Figma, the quest's details show one card, which says cancelling needs a connection

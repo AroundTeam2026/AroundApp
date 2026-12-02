@@ -14,11 +14,13 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -29,6 +31,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntSize
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.resources.C
@@ -66,6 +69,9 @@ import com.google.maps.android.compose.MapUiSettings
  *   quests, their pins and the nearby quests are hidden, each explorer around has a pin that opens
  *   their profile sheet, and a note says when there are none. The mode survives rotation, and the
  *   quests come back as they were when switching back. Without it, the map only shows quests.
+ *   "Start chat" on a sheet starts the chat through its view model, closes the sheet and then calls
+ *   [MapExplorers.onChatStarted]; if it fails, the sheet stays open and says so.
+ * @param mode The mode the map is in, which the caller may also set. Survives rotation by default.
  * @param showOfflineBanner Overlays the shared offline banner at the top of the map; by default,
  *   while the shell says the device is offline.
  */
@@ -77,15 +83,15 @@ fun MapScreen(
     onOpenQuest: (venueId: String, questId: String) -> Unit,
     acceptViewModel: NearbyAcceptViewModel? = null,
     explorers: MapExplorers? = null,
+    mode: MutableState<MapMode> = rememberSaveable { mutableStateOf(MapMode.QUESTS) },
     showOfflineBanner: Boolean = LocalShowOfflineBanner.current,
 ) {
   val state by viewModel.uiState.collectAsState()
   // First, so the overlay's own Back, which lowers a pulled-up sheet, is registered after it and
   // asked first, even when the two enter the composition together
-  var mode by rememberSaveable { mutableStateOf(MapMode.QUESTS) }
   var pickedExplorer by rememberSaveable { mutableStateOf<String?>(null) }
   var explorersListOpen by rememberSaveable { mutableStateOf(false) }
-  val explorersMode = explorers != null && mode == MapMode.EXPLORERS
+  val explorersMode = explorers != null && mode.value == MapMode.EXPLORERS
   val explorersState = explorers?.viewModel?.uiState?.collectAsState()?.value
   val aroundExplorers = explorersState?.explorers.orEmpty()
   // One loader for the pins and the list, so each picture is downloaded once. Nothing is loaded in
@@ -99,6 +105,18 @@ fun MapScreen(
             )
           }
           .orEmpty()
+  if (explorers != null) {
+    val onChatStarted by rememberUpdatedState(explorers.onChatStarted)
+    // Leaving Explorers mode, however it happens, drops a chat still being started: it would open
+    // a chat the explorer has turned away from
+    LaunchedEffect(explorersMode) { if (!explorersMode) explorers.viewModel.clearChatStart() }
+    LaunchedEffect(explorers.viewModel) {
+      explorers.viewModel.chatStarted.collect {
+        pickedExplorer = null
+        onChatStarted(it)
+      }
+    }
+  }
   // The quests keep their state while hidden, so Back must not close them unseen
   BackHandler(enabled = state.showsNearby && !explorersMode, onBack = viewModel::onNearbyClose)
   BackHandler(enabled = explorersMode && explorersListOpen) { explorersListOpen = false }
@@ -118,6 +136,11 @@ fun MapScreen(
     explorers?.viewModel?.onLocationPermissionResult(granted)
   }
   RequestLocationPermission(onLocationResult)
+  // Rewards that expired while the phone slept are dropped as soon as the map is back
+  LifecycleResumeEffect(viewModel) {
+    viewModel.onResume()
+    onPauseOrDispose {}
+  }
   val turnOnLocation = rememberTurnOnLocation(onLocationResult)
   val mapStyle = rememberMapStyle()
   val markerColors = MarkerDefaults.colors()
@@ -201,8 +224,11 @@ fun MapScreen(
           explorersState ?: NearbyExplorersUiState(),
           pickedExplorer,
           explorers.pictures,
-          explorers.onStartChat,
-          onDismiss = { pickedExplorer = null },
+          explorers.viewModel::startChat,
+          onDismiss = {
+            pickedExplorer = null
+            explorers.viewModel.clearChatStart()
+          },
           listOpen = explorersListOpen,
           onListOpenChange = { explorersListOpen = it },
           onFiltersChange = explorers.viewModel::onFiltersChange,
@@ -243,7 +269,7 @@ fun MapScreen(
       if (state.loadFailed) VenuesErrorBanner(viewModel::onRetry, retrying = state.retrying)
       if (state.locationRefused) LocationBanner(turnOnLocation)
       if (explorers != null) {
-        MapModeSwitch(mode, onModeChange = { mode = it })
+        MapModeSwitch(mode.value, onModeChange = { mode.value = it })
       }
       SnackbarHost(snackbarHostState)
     }
