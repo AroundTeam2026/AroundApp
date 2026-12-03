@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
-<!-- The only folder the proof photos' FileProvider shares: see ProofPhotos -->
+<!-- The only folder the proof photos' FileProvider shares: see PhotoFiles -->
 <paths>
     <!-- App storage, not the cache, so the photo is still there when its proof is uploaded -->
     <files-path

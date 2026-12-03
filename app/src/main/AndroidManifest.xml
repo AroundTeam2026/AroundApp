@@ -39,7 +39,7 @@
         <uses-library
             android:name="org.apache.http.legacy"
             android:required="false" />
-        <!-- Lets the camera app write a proof photo into the app's cache; see ProofPhotos -->
+        <!-- Lets the camera app write a proof photo into the app's cache; see PhotoFiles -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.proofphotos"

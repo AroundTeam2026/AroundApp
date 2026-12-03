@@ -57,12 +57,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepository
+import com.github.aroundteam2026.aroundapp.model.photo.PhotoFiles
 import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
 import com.github.aroundteam2026.aroundapp.model.user.UserRepository
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.OfflineHint
 import com.github.aroundteam2026.aroundapp.ui.ProfilePhoto
-import com.github.aroundteam2026.aroundapp.ui.completion.ProofPhotos
 import com.github.aroundteam2026.aroundapp.ui.navigation.ProfileError
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundShapes
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
@@ -268,7 +268,7 @@ internal class PicturePicker(val preparing: Boolean, val failed: Boolean, val la
 @Composable
 internal fun rememberPicturePicker(current: Uri?, onPicked: (Uri) -> Unit): PicturePicker {
   val context = LocalContext.current.applicationContext
-  val photos = remember(context) { ProofPhotos(context, root = context.cacheDir) }
+  val photos = remember(context) { PhotoFiles(context, root = context.cacheDir) }
   val scope = rememberCoroutineScope()
   var preparing by remember { mutableStateOf(false) }
   var failed by remember { mutableStateOf(false) }
@@ -389,13 +389,13 @@ internal fun ProfileAvatar(
 ) {
   val context = LocalContext.current.applicationContext
   // Uploaded at once, so its copies stay in the cache, which the system clears
-  val photos = remember(context) { ProofPhotos(context, root = context.cacheDir) }
+  val photos = remember(context) { PhotoFiles(context, root = context.cacheDir) }
   val preview by
       produceState<ImageBitmap?>(null, pictureUrl, photo) {
         value =
             try {
               when {
-                photo != null -> photos.preview(photo)
+                photo != null -> photos.preview(photo).asImageBitmap()
                 pictureUrl != null ->
                     withContext(io) {
                       val bytes = pictures.download(pictureUrl).getOrThrow()

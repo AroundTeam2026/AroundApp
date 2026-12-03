@@ -19,6 +19,7 @@ import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityReposi
 import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.location.LocationRepository
 import com.github.aroundteam2026.aroundapp.model.location.LocationRepositoryProvider
+import com.github.aroundteam2026.aroundapp.model.photo.PhotoFiles
 import com.github.aroundteam2026.aroundapp.model.quest.ProofType
 import com.github.aroundteam2026.aroundapp.model.quest.Quest
 import com.github.aroundteam2026.aroundapp.model.quest.QuestRepository
@@ -66,11 +67,11 @@ import kotlinx.coroutines.launch
  * [CompletionFormStatus.FAILED] until [onRetry]; if listening to completions fails, it stays
  * usable, as the repository refuses to replace an approved one. A photo is uploaded through
  * [proofPhotoRepository] first, and not again when only the submit failed. Once its proof is saved,
- * the app's copy of the photo is deleted with [discardPhoto], `ProofPhotos.discard` in the app.
+ * the app's copy of the photo is deleted with [discardPhoto], `PhotoFiles.discard` in the app.
  * Offline, a photo proof is queued in [proofUploadQueue] instead, which sends it once online.
  *
  * On opening, the photos an earlier visit left behind are deleted with [discardStalePhotos],
- * `ProofPhotos.discardStale` in the app, except the copies [proofUploadQueue] still needs; if those
+ * `PhotoFiles.discardStale` in the app, except the copies [proofUploadQueue] still needs; if those
  * can't be read, nothing is deleted, since a queued copy that is gone can't be sent (#615).
  */
 class CompletionViewModel(
@@ -431,8 +432,8 @@ class CompletionViewModel(
                 ProofPhotoRepositoryProvider.repository(app),
                 ConnectivityRepositoryProvider.repository(app),
                 ProofUploadQueueProvider.queue(app),
-                ProofPhotos(app)::discard,
-                ProofPhotos(app)::discardStale,
+                PhotoFiles(app)::discard,
+                PhotoFiles(app)::discardStale,
             )
           }
         }

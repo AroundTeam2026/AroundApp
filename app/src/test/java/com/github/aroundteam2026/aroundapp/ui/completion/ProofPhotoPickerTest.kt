@@ -36,6 +36,8 @@ import androidx.core.app.ActivityOptionsCompat
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ApplicationProvider
 import com.github.aroundteam2026.aroundapp.R
+import com.github.aroundteam2026.aroundapp.model.photo.PhotoFiles
+import com.github.aroundteam2026.aroundapp.model.photo.testImage
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import java.io.File
@@ -64,12 +66,12 @@ class ProofPhotoPickerTest {
 
   private val app = ApplicationProvider.getApplicationContext<Application>()
   // Plain files instead of FileProvider, which can't find the cache under Windows paths
-  private val photos = proofPhotos()
+  private val photos = photoFiles()
   private val picked = mutableListOf<Uri>()
   private var retakes = 0
 
-  private fun proofPhotos(limitBytes: Int = Int.MAX_VALUE) =
-      ProofPhotos(app, Dispatchers.Unconfined, limitBytes, share = { Uri.fromFile(it) })
+  private fun photoFiles(limitBytes: Int = Int.MAX_VALUE) =
+      PhotoFiles(app, Dispatchers.Unconfined, limitBytes, share = { Uri.fromFile(it) })
 
   /**
    * Shows the picker with [photo]; each photo it hands over becomes the picked one. [context]
@@ -78,7 +80,7 @@ class ProofPhotoPickerTest {
   private fun show(
       results: FakeActivityResults,
       photo: Uri? = null,
-      photos: ProofPhotos = this.photos,
+      photos: PhotoFiles = this.photos,
       context: Context? = null,
   ): FakeActivityResults {
     compose.setContent {
@@ -93,7 +95,7 @@ class ProofPhotoPickerTest {
   private fun Picker(
       results: FakeActivityResults,
       photo: Uri?,
-      photos: ProofPhotos,
+      photos: PhotoFiles,
       context: Context = LocalContext.current,
   ) {
     var current by remember { mutableStateOf(photo) }
@@ -201,7 +203,7 @@ class ProofPhotoPickerTest {
   fun leavingWhileATakenPhotoIsShrunkStillDeletesTheOriginal() {
     allowCamera()
     val io = HeldDispatcher()
-    val held = ProofPhotos(app, io, share = { Uri.fromFile(it) })
+    val held = PhotoFiles(app, io, share = { Uri.fromFile(it) })
     val results = FakeActivityResults(camera = photo())
     var shown by mutableStateOf(true)
     compose.setContent { if (shown) Picker(results, photo = null, photos = held) }
@@ -331,7 +333,7 @@ class ProofPhotoPickerTest {
   @Test
   fun aPhotoThatFailsToCompressSaysSoAndPicksNothing() {
     val failing =
-        ProofPhotos(
+        PhotoFiles(
             app,
             Dispatchers.Unconfined,
             share = { Uri.fromFile(it) },
@@ -349,7 +351,7 @@ class ProofPhotoPickerTest {
   fun aPhotoStillTooBigOnceShrunkSaysSoAndPicksNothing() {
     show(
         FakeActivityResults(gallery = testImage(app, 80, 60)),
-        photos = proofPhotos(limitBytes = 1),
+        photos = photoFiles(limitBytes = 1),
     )
 
     tap(C.Tag.PROOF_PHOTO_GALLERY)
@@ -386,9 +388,9 @@ class ProofPhotoPickerTest {
     node(C.Tag.PROOF_PHOTO_TAKE).assertIsDisplayed()
   }
 
-  // The app passes no ProofPhotos, so the picker makes its own from the app's context
+  // The app passes no PhotoFiles, so the picker makes its own from the app's context
   @Test
-  fun withoutProofPhotosThePickerMakesItsOwn() {
+  fun withoutPhotoFilesThePickerMakesItsOwn() {
     compose.setContent {
       CompositionLocalProvider(LocalActivityResultRegistryOwner provides FakeActivityResults()) {
         AroundAppTheme { ProofPhotoPicker("Café Lumière", photo = null, {}, {}) }

@@ -5,6 +5,8 @@ import android.app.Application
 import android.net.Uri
 import androidx.compose.runtime.saveable.SaverScope
 import androidx.test.core.app.ApplicationProvider
+import com.github.aroundteam2026.aroundapp.model.photo.PhotoFiles
+import com.github.aroundteam2026.aroundapp.model.photo.testImage
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -25,7 +27,7 @@ class ProofPhotoPickerStateTest {
   private val app = ApplicationProvider.getApplicationContext<Application>()
   private val scope = CoroutineScope(Dispatchers.Unconfined)
   // Camera targets as plain files, so a test can write the "taken" photo into them
-  private val photos = ProofPhotos(app, Dispatchers.Unconfined, share = Uri::fromFile)
+  private val photos = PhotoFiles(app, Dispatchers.Unconfined, share = Uri::fromFile)
   private val state = ProofPhotoPickerState(photos, scope)
   private val picked = mutableListOf<Uri>()
 
@@ -56,7 +58,7 @@ class ProofPhotoPickerStateTest {
 
   @Test
   fun aPhotoStillTooBigSaysSo() {
-    val tiny = ProofPhotos(app, Dispatchers.Unconfined, limitBytes = 1)
+    val tiny = PhotoFiles(app, Dispatchers.Unconfined, limitBytes = 1)
     val tooBig = ProofPhotoPickerState(tiny, scope)
 
     tooBig.use(testImage(app, 80, 60)) { picked += it }
