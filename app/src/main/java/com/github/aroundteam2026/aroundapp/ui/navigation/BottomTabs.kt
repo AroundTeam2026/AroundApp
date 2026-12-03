@@ -181,6 +181,14 @@ internal fun <T : BottomTab> NavHostController.showTab(tab: T, tabs: List<T>, st
 }
 
 /**
+ * Shows the own screen of [tab], one of [tabs], as a tap on it in the bottom bar does: in [tab]
+ * itself, the screens opened from it are closed, such as "My chats" opened from the map (#853);
+ * from another tab, it switches to [tab] (see [navigateToTab]).
+ */
+internal fun <T : BottomTab> NavHostController.openTab(tab: T, tabs: List<T>, startTab: T) =
+    navigateToTab(tab, tabOfCurrentScreen(tabs, startTab))
+
+/**
  * The tab the shown screen belongs to: the tab itself, or the tab it was opened from. Below the
  * shown screen, the back stack holds the start tab and at most one other tab (see [navigateToTab]),
  * so that other tab, if any, is the one in use.

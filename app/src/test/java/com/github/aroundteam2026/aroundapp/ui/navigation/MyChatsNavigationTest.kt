@@ -35,6 +35,9 @@ class MyChatsNavigationTest {
   private lateinit var openChat: (String) -> Unit
   private lateinit var findExplorers: () -> Unit
 
+  /** What the chat stand-in was given to show the map in Quests mode. */
+  private lateinit var exploreQuests: () -> Unit
+
   /** The app with stand-ins for the tabs, "My chats" and the chat, on the Map tab. */
   private fun launchOnMap() {
     compose.setContent {
@@ -51,7 +54,10 @@ class MyChatsNavigationTest {
             findExplorers = onFindExplorers
             Text("my chats", Modifier.testTag(MY_CHATS_STUB))
           },
-          chat = { chatId, _, _ -> Text("chat:$chatId", Modifier.testTag(CHAT_STUB)) },
+          chat = { chatId, _, onExploreQuests ->
+            exploreQuests = onExploreQuests
+            Text("chat:$chatId", Modifier.testTag(CHAT_STUB))
+          },
       )
     }
     compose.onNodeWithTag(Tab.MAP.tabTag).performClick()
@@ -126,6 +132,23 @@ class MyChatsNavigationTest {
     compose.onNodeWithTag(MY_CHATS_STUB).assertDoesNotExist()
     compose.onNodeWithTag(Tab.MAP.screenTag).assertIsDisplayed()
     assertEquals(MapMode.EXPLORERS, mapMode.value)
+  }
+
+  // #853: closing the chat alone would show "My chats" again, which is part of the Map tab
+  @Test
+  fun exploreQuestsInAChatOpenedFromMyChatsShowsTheMapInQuestsMode() {
+    launchOnMap()
+    mapMode.value = MapMode.EXPLORERS
+    openMyChats()
+    onUiThread { openChat("a_b") }
+
+    onUiThread { exploreQuests() }
+
+    compose.onNodeWithTag(CHAT_STUB).assertDoesNotExist()
+    compose.onNodeWithTag(MY_CHATS_STUB).assertDoesNotExist()
+    compose.onNodeWithTag(Tab.MAP.screenTag).assertIsDisplayed()
+    compose.onNodeWithTag(Tab.MAP.tabTag).assertIsSelected()
+    assertEquals(MapMode.QUESTS, mapMode.value)
   }
 
   private companion object {
