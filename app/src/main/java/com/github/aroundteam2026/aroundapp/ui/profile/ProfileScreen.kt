@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -45,6 +47,8 @@ import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundShapes
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
+import com.github.aroundteam2026.aroundapp.ui.visibility.MeetExplorersCard
+import com.github.aroundteam2026.aroundapp.ui.visibility.VisibilityViewModel
 import java.text.SimpleDateFormat
 import java.util.Date
 
@@ -54,23 +58,26 @@ private val ROW_ICON_SIZE = 20.dp
 
 /**
  * The Profile tab. With a [model] and [pictures], the Explorer's profile: their picture, name and
- * join date, an action that opens the edit form, and sign-out. Without them, a sign-out-only
- * placeholder; the venue's Profile tab is `VenueProfileScreen`.
+ * join date, the "Meet explorers" card when given [visibility], an action that opens the edit form,
+ * and sign-out. Without them, a sign-out-only placeholder; the venue's Profile tab is
+ * `VenueProfileScreen`.
  *
  * @param onSignOut ends the current session.
  * @param model the Explorer's profile, shared with the setup gate so a save shows here at once.
  * @param pictures loads the saved picture and uploads a new one.
+ * @param visibility whether other explorers can see the explorer, for the "Meet explorers" card.
  */
 @Composable
 fun ProfileScreen(
     onSignOut: () -> Unit,
     model: ProfileSetupViewModel? = null,
     pictures: UserPictureRepository? = null,
+    visibility: VisibilityViewModel? = null,
 ) {
   if (model == null || pictures == null) {
     SignOutOnlyProfile(onSignOut)
   } else {
-    ExplorerProfile(onSignOut, model, pictures)
+    ExplorerProfile(onSignOut, model, pictures, visibility)
   }
 }
 
@@ -93,6 +100,7 @@ private fun ExplorerProfile(
     onSignOut: () -> Unit,
     model: ProfileSetupViewModel,
     pictures: UserPictureRepository,
+    visibility: VisibilityViewModel?,
 ) {
   val user by model.profile.collectAsStateWithLifecycle()
   val editing by model.editing.collectAsStateWithLifecycle()
@@ -101,6 +109,8 @@ private fun ExplorerProfile(
       Modifier.fillMaxSize()
           .background(MaterialTheme.colorScheme.background)
           .testTag(C.Tag.PROFILE_SCREEN)
+          // The "Meet explorers" card can push the last cards below a small screen
+          .verticalScroll(rememberScrollState())
           .padding(AroundSpacing.ScreenHorizontal),
       verticalArrangement = Arrangement.spacedBy(AroundSpacing.Large),
   ) {
@@ -128,6 +138,7 @@ private fun ExplorerProfile(
         }
       }
     }
+    visibility?.let { MeetExplorersCard(it) }
     ProfileCard(
         Modifier.testTag(C.Tag.PROFILE_EDIT_ACTION)
             .clickable(role = Role.Button, onClick = model::startEditing)

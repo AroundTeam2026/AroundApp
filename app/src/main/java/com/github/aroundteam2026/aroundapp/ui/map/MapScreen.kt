@@ -31,6 +31,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntSize
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.resources.C
@@ -90,7 +91,6 @@ fun MapScreen(
   // asked first, even when the two enter the composition together
   var pickedExplorer by rememberSaveable { mutableStateOf<String?>(null) }
   var explorersListOpen by rememberSaveable { mutableStateOf(false) }
-  var explorersDistance by rememberSaveable { mutableStateOf(DistanceFilter.ANY) }
   val explorersMode = explorers != null && mode.value == MapMode.EXPLORERS
   val explorersState = explorers?.viewModel?.uiState?.collectAsState()?.value
   val aroundExplorers = explorersState?.explorers.orEmpty()
@@ -136,6 +136,11 @@ fun MapScreen(
     explorers?.viewModel?.onLocationPermissionResult(granted)
   }
   RequestLocationPermission(onLocationResult)
+  // Rewards that expired while the phone slept are dropped as soon as the map is back
+  LifecycleResumeEffect(viewModel) {
+    viewModel.onResume()
+    onPauseOrDispose {}
+  }
   val turnOnLocation = rememberTurnOnLocation(onLocationResult)
   val mapStyle = rememberMapStyle()
   val markerColors = MarkerDefaults.colors()
@@ -226,8 +231,7 @@ fun MapScreen(
           },
           listOpen = explorersListOpen,
           onListOpenChange = { explorersListOpen = it },
-          distance = explorersDistance,
-          onDistanceChange = { explorersDistance = it },
+          onFiltersChange = explorers.viewModel::onFiltersChange,
           onPick = { pickedExplorer = it.uid },
           pulledUpTop = maxOf(PULLED_UP_TOP, with(density) { bannersHeight.toDp() }),
           explorerPictures = explorerPictures,

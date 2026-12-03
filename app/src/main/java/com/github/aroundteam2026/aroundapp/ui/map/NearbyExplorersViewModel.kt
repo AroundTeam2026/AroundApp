@@ -69,11 +69,12 @@ enum class ExplorersStatus {
  * What the map's Explorers mode shows, as its pins (E50.5 #731) and its list (E50.6 #732).
  *
  * @property status Where the search stands. Only [ExplorersStatus.LOADED] has [explorers].
- * @property explorers The explorers available within [NEARBY_RADIUS_METERS] of the user, nearest
- *   first, without the user themself.
+ * @property explorers The explorers available within [NEARBY_RADIUS_METERS] of the user who pass
+ *   [filters], nearest first, without the user themself.
  * @property offline Whether the device is offline. [explorers] are then the ones last heard of, who
  *   may have left or hidden since, so the screen says so, and starting a chat, which needs a
  *   connection, is disabled.
+ * @property filters The filters the user picked.
  * @property startingChat Whether a chat is being started, so "Start chat" can wait for it.
  * @property startChatFailedFor The uid of the explorer whose chat could not be started, until the
  *   user tries again or [NearbyExplorersViewModel.clearChatStart]; `null` if none failed.
@@ -82,6 +83,7 @@ data class NearbyExplorersUiState(
     val status: ExplorersStatus = ExplorersStatus.LOCATING,
     val explorers: List<NearbyExplorer> = emptyList(),
     val offline: Boolean = false,
+    val filters: ExplorerFilters = ExplorerFilters(),
     val startingChat: Boolean = false,
     val startChatFailedFor: String? = null,
 )
@@ -95,7 +97,8 @@ data class NearbyExplorersUiState(
  * documents are only deleted later.
  *
  * Offline, it keeps the explorers last heard of and says it is offline. Back online, a listing that
- * failed loads again without [onRetry], as the map's quests do.
+ * failed loads again without [onRetry], as the map's quests do. It lists only those who pass the
+ * [ExplorerFilters] picked, kept here to survive rotation.
  *
  * [startChat] opens a chat with an explorer through [chatRepository], one at a time, and announces
  * it on [chatStarted]. While it waits, [NearbyExplorersUiState.startingChat] is set; if it fails,
@@ -115,6 +118,7 @@ class NearbyExplorersViewModel(
   private val position = MutableStateFlow<Position>(Position.Locating)
   /** Each new value listens to the explorers again (see [onRetry]). */
   private val attempts = MutableStateFlow(0)
+  private val filters = MutableStateFlow(ExplorerFilters())
   private var lookup: Job? = null
   private var chatStart: Job? = null
   private val chat = MutableStateFlow(ChatStart())
@@ -145,12 +149,23 @@ class NearbyExplorersViewModel(
 
   /** What the Explorers mode shows now; the map observes it. */
   val uiState: StateFlow<NearbyExplorersUiState> =
-      combine(search, offline, chat) { found, isOffline, starting ->
+      combine(search, filters, offline, chat) { found, chosen, isOffline, starting ->
             found.copy(
                 offline = isOffline,
+                filters = chosen,
                 startingChat = starting.inFlight,
                 startChatFailedFor = starting.failedFor,
             )
+          }
+          .transformLatest { found ->
+            // Filters again when someone's time left gets too short for them
+            while (true) {
+              val now = clock()
+              val passing = found.explorers.filter { found.filters.matches(it, now) }
+              emit(found.copy(explorers = passing))
+              val next = found.filters.nextChange(found.explorers, now) ?: break
+              delay(next - now)
+            }
           }
           .stateIn(viewModelScope, SharingStarted.Eagerly, NearbyExplorersUiState())
 
@@ -175,6 +190,11 @@ class NearbyExplorersViewModel(
     } else if (position.value !is Position.Known && lookup?.isActive != true) {
       locate()
     }
+  }
+
+  /** Lists only the explorers who pass [chosen]. */
+  fun onFiltersChange(chosen: ExplorerFilters) {
+    filters.value = chosen
   }
 
   /**

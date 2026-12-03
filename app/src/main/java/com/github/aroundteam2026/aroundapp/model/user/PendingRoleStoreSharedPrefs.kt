@@ -2,8 +2,7 @@
 package com.github.aroundteam2026.aroundapp.model.user
 
 import android.content.Context
-import android.content.SharedPreferences
-import java.io.IOException
+import com.github.aroundteam2026.aroundapp.model.commitOrThrow
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -44,10 +43,6 @@ class PendingRoleStoreSharedPrefs(
       withContext(ioDispatcher) {
         prefs.edit().remove(KEY_ROLE).remove(KEY_UID).commitOrThrow("Couldn't clear the role")
       }
-
-  private fun SharedPreferences.Editor.commitOrThrow(message: String) {
-    if (!commit()) throw IOException(message)
-  }
 
   companion object {
     /** The preferences file; tests read it to check what reached the disk. */

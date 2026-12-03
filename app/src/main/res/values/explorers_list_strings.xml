@@ -12,7 +12,7 @@
     <string name="explorers_nobody_visible">Nobody is visible right now</string>
     <string name="explorers_empty_title">No explorers around you</string>
     <string name="explorers_empty_body">Explorers show up here when they choose to be visible. You can be visible too, from Profile.</string>
-    <string name="explorers_no_match">No explorers within this distance.</string>
+    <string name="explorers_no_match">No explorers match these filters.</string>
     <string name="explorers_loading">Looking for explorers…</string>
     <string name="explorers_no_location">Turn on your location to see who is around.</string>
     <string name="explorers_failed">Couldn\'t load the explorers. Try again in a moment.</string>
@@ -20,4 +20,12 @@
     <string name="explorers_open_profile">Open the explorer\'s profile</string>
     <string name="explorers_close">Close nearby explorers</string>
     <string name="explorers_filters">Filter nearby explorers</string>
+    <string name="explorers_filter_walk">Walk</string>
+    <string name="explorers_filter_free_for">Free for</string>
+    <string name="explorers_filter_5_min">5 min</string>
+    <string name="explorers_filter_10_min">10 min</string>
+    <string name="explorers_filter_20_min">20 min</string>
+    <string name="explorers_filter_30_min">30 min</string>
+    <string name="explorers_filter_1_h">1 h</string>
+    <string name="explorers_filter_2_h">2 h</string>
 </resources>
