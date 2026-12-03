@@ -63,8 +63,8 @@
         <item quantity="one">%1$d explorer joined, but this quest takes exactly %2$d</item>
         <item quantity="other">%1$d explorers joined, but this quest takes exactly %2$d</item>
     </plurals>
-    <!-- Under an approved row: explorers left its party, which now has %1$d of the %2$d its quest asks for -->
-    <string name="dashboard_party_short">Explorers left: expect %1$d instead of %2$d</string>
+    <!-- Under an approved row whose party is below its quest's size: %1$d explorers to expect, %2$d the quest asks for. No word follows a number, so it reads the same for any count -->
+    <string name="dashboard_party_short">Smaller party: expect %1$d, quest asks for %2$d</string>
     <!-- Approve is disabled: the venue deleted the quest -->
     <string name="dashboard_approve_quest_missing">This quest was deleted, so it can\'t be approved</string>
     <string name="dashboard_show_all">Show all %d</string>

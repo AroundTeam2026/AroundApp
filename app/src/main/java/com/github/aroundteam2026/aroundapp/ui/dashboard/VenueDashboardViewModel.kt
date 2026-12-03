@@ -334,7 +334,8 @@ internal fun approveBlockOf(quest: Quest?, joined: Int): ApproveBlock? =
 
 /**
  * The size [quest] asks for if an approved party of [joined] explorers is below it, or null.
- * Explorers only join a pending party, so an approved one only shrinks, as its members leave. Not
+ * Explorers only join a pending party, so an approved one only shrinks, as its members leave, but
+ * the venue can still raise the size, which locks only while a reservation is pending. Not
  * [meetsPartySize]: a party above a size the venue made exact after approving it isn't short. A
  * party not read, so of no member, or of a deleted [quest] gets null rather than "expect 0".
  */

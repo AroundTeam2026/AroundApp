@@ -703,6 +703,7 @@ class VenueDashboardViewModelTest {
             partySize = EXACT_SIZE,
         )
     watch()
+    assertEquals(2, state.upcoming.size)
     assertTrue(state.upcoming.all { it.shortOfSize == null })
 
     // Still at its size: no warning
@@ -737,6 +738,18 @@ class VenueDashboardViewModelTest {
     quests.updateQuest(quests.getQuest(questId)!!.copy(exactPartySize = true)).getOrThrow()
 
     assertNull(state.upcoming.single().shortOfSize)
+  }
+
+  @Test
+  fun anApprovedPartyBelowASizeRaisedAfterwardsIsShort() = test {
+    val questId = sizedQuest(AT_LEAST_SIZE)
+    reserve(questId = questId, ReservationStatus.APPROVED, partySize = AT_LEAST_SIZE)
+    watch()
+
+    val raised = AT_LEAST_SIZE + 1
+    quests.updateQuest(quests.getQuest(questId)!!.copy(minPartySize = raised)).getOrThrow()
+
+    assertEquals(raised, state.upcoming.single().shortOfSize)
   }
 
   @Test
