@@ -56,7 +56,6 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.github.aroundteam2026.aroundapp.R
-import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
 import com.github.aroundteam2026.aroundapp.model.venue.VenueLimits
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.profile.PictureLabels
@@ -84,18 +83,16 @@ internal constructor(
  * Entry point for the venue sign-up flow. The navigation owner supplies the existing ViewModel and
  * moves to location setup when [onContinueToLocation] receives the saved venue id. With no
  * [onBack], this is a root screen: hide the arrow and leave system Back to the activity.
- *
- * @param pictures shows the venue's saved picture.
  */
 @Composable
 fun VenueInitializationScreen(
     viewModel: VenueInitializationViewModel,
-    pictures: UserPictureRepository,
     onBack: (() -> Unit)?,
     onContinueToLocation: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
   val state by viewModel.uiState.collectAsState()
+  val savedPictureImage by viewModel.picture.collectAsState()
   val currentOnContinue by rememberUpdatedState(onContinueToLocation)
   LaunchedEffect(state.venueId) {
     state.venueId?.let {
@@ -113,9 +110,8 @@ fun VenueInitializationScreen(
         PictureRow(
             avatar = {
               ProfileAvatar(
-                  savedPicture,
+                  savedPictureImage.takeIf { savedPicture != null },
                   state.photo,
-                  pictures,
                   Modifier.testTag(C.Tag.PICTURE_AVATAR),
                   fallbackIcon = R.drawable.ic_storefront,
               )

@@ -99,22 +99,16 @@ fun MapScreen(
   val explorersMode = explorers != null && mode.value == MapMode.EXPLORERS
   val explorersState = explorers?.viewModel?.uiState?.collectAsState()?.value
   val aroundExplorers = explorersState?.explorers.orEmpty()
-  // One loader for the pins and the list, so each picture is downloaded once. Nothing is loaded in
-  // Quests mode, and what was loaded stays when switching back.
-  val explorerPictures =
-      explorers
-          ?.let {
-            rememberExplorerPictures(
-                if (explorersMode) aroundExplorers else emptyList(),
-                it.pictures,
-            )
-          }
-          .orEmpty()
+  // One set of pictures for the pins, the list and the profile sheet, loaded by the ViewModel
+  val explorerPictures = explorers?.viewModel?.pictures?.collectAsState()?.value.orEmpty()
   if (explorers != null) {
     val onChatStarted by rememberUpdatedState(explorers.onChatStarted)
     // Leaving Explorers mode, however it happens, drops a chat still being started: it would open
     // a chat the explorer has turned away from
-    LaunchedEffect(explorersMode) { if (!explorersMode) explorers.viewModel.clearChatStart() }
+    LaunchedEffect(explorersMode) {
+      explorers.viewModel.onExplorersShown(explorersMode)
+      if (!explorersMode) explorers.viewModel.clearChatStart()
+    }
     LaunchedEffect(explorers.viewModel) {
       explorers.viewModel.chatStarted.collect {
         pickedExplorer = null
@@ -228,7 +222,6 @@ fun MapScreen(
       ExplorersOverlay(
           explorersState ?: NearbyExplorersUiState(),
           pickedExplorer,
-          explorers.pictures,
           explorers.viewModel::startChat,
           onDismiss = {
             pickedExplorer = null

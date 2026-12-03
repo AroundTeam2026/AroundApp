@@ -25,7 +25,6 @@ import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.aroundteam2026.aroundapp.R
-import com.github.aroundteam2026.aroundapp.model.user.FakeUserPictureRepository
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.map.TestExplorers.LENA
 import com.github.aroundteam2026.aroundapp.ui.map.TestExplorers.TOM
@@ -57,7 +56,6 @@ class ExplorersOverlayTest {
         ExplorersOverlay(
             state,
             selectedUid,
-            FakeUserPictureRepository(),
             onStartChat = { chats += it },
             onDismiss = { dismissals++ },
             listOpen = listOpen,
@@ -93,9 +91,7 @@ class ExplorersOverlayTest {
   fun whileTheExplorersAreNotKnownItDoesNotSayThereAreNone() {
     var state by mutableStateOf(NearbyExplorersUiState())
     compose.setContent {
-      AroundAppTheme {
-        ExplorersOverlay(state, null, FakeUserPictureRepository(), onStartChat = {}, onDismiss = {})
-      }
+      AroundAppTheme { ExplorersOverlay(state, null, onStartChat = {}, onDismiss = {}) }
     }
 
     for (status in ExplorersStatus.entries - ExplorersStatus.LOADED) {

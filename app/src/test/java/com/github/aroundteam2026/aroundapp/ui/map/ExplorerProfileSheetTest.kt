@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.map
 
 import android.content.Context
@@ -27,8 +28,6 @@ import androidx.test.core.app.ApplicationProvider
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.chat.CHAT_DURATION
 import com.github.aroundteam2026.aroundapp.model.common.Location
-import com.github.aroundteam2026.aroundapp.model.user.FakeUserPictureRepository
-import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import java.time.ZoneOffset
@@ -51,17 +50,6 @@ class ExplorerProfileSheetTest {
   private var offline by mutableStateOf(false)
   private var starting by mutableStateOf(false)
   private var startFailed by mutableStateOf(false)
-  private val downloads = mutableListOf<String>()
-  private val fakePictures = FakeUserPictureRepository()
-
-  /** The fake, noting each picture asked for. */
-  private val pictures =
-      object : UserPictureRepository by fakePictures {
-        override suspend fun download(location: String): Result<ByteArray> {
-          downloads += location
-          return fakePictures.download(location)
-        }
-      }
 
   /** Shows the sheet for [explorer] until it is dismissed, as the map does. */
   private fun show(explorer: NearbyExplorer = LENA) {
@@ -71,7 +59,7 @@ class ExplorerProfileSheetTest {
         if (open) {
           ExplorerProfileSheet(
               explorer = explorer,
-              pictures = pictures,
+              picture = null,
               offline = offline,
               onStartChat = { chats += it },
               onDismiss = {
@@ -142,18 +130,10 @@ class ExplorerProfileSheetTest {
   }
 
   @Test
-  fun theExplorersPictureIsDownloaded() {
-    show()
-
-    assertEquals(listOf("gs://bucket/lena"), downloads)
-  }
-
-  @Test
-  fun anExplorerWithoutAPictureIsStillShownAndNoneIsDownloaded() {
+  fun anExplorerWithoutAPictureIsStillShown() {
     show(LENA.copy(pictureUrl = null))
 
     compose.onNodeWithText("Lena M.").assertIsDisplayed()
-    assertEquals(emptyList<String>(), downloads)
   }
 
   @Test

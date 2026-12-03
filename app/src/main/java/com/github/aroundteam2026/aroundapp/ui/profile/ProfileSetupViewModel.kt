@@ -3,6 +3,7 @@
 package com.github.aroundteam2026.aroundapp.ui.profile
 
 import android.net.Uri
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -15,6 +16,9 @@ import com.github.aroundteam2026.aroundapp.model.user.UserRepository
 import com.github.aroundteam2026.aroundapp.ui.PictureUpload
 import com.github.aroundteam2026.aroundapp.ui.observeOffline
 import com.github.aroundteam2026.aroundapp.ui.observeOnlineNow
+import com.github.aroundteam2026.aroundapp.ui.picture.PROFILE_AVATAR_EDGE_PX
+import com.github.aroundteam2026.aroundapp.ui.picture.ProfilePictures
+import com.github.aroundteam2026.aroundapp.ui.picture.decodeAvatar
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -54,7 +58,8 @@ enum class ProfileSetupError {
 /**
  * Saves the name and optional picture through repository interfaces, then observes the saved name.
  * Saving needs a connection, for the picture's upload and the profile's server write, so it waits
- * while [offline].
+ * while [offline]. The saved picture is downloaded through [pictures] and decoded by
+ * [decodePicture], for the profile and the edit form to show.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ProfileSetupViewModel(
@@ -62,6 +67,9 @@ class ProfileSetupViewModel(
     private val users: UserRepository,
     pictures: UserPictureRepository,
     connectivity: ConnectivityRepository,
+    decodePicture: suspend (ByteArray) -> ImageBitmap? = {
+      decodeAvatar(it, PROFILE_AVATAR_EDGE_PX)
+    },
 ) : ViewModel() {
   /** Whether the phone is offline, so saving is unavailable; brief disconnects are ignored. */
   val offline: StateFlow<Boolean> =
@@ -108,6 +116,13 @@ class ProfileSetupViewModel(
   /** The form's name, picture, saving flag and error. */
   val form: StateFlow<ProfileSetupFormState> = mutableForm
   private val upload = PictureUpload(pictures)
+  private val savedPictures = ProfilePictures(viewModelScope, pictures, decodePicture)
+
+  /** The saved picture, or null without one, while it downloads, or if its download failed. */
+  val picture: StateFlow<ImageBitmap?> =
+      savedPictures
+          .pictureAt(profile.map { it?.pictureUrl })
+          .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
   /** Edits the name and clears the error; ignored while saving. */
   fun setName(name: String) {
