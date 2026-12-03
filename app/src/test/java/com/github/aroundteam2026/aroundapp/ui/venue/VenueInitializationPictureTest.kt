@@ -210,6 +210,22 @@ class VenueInitializationPictureTest {
         assertNull(model.picture.value)
       }
 
+  @Test
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  fun typingTheNameDoesNotDownloadThePictureAgain() =
+      runTest(dispatcher) {
+        val location = pictures.upload(OWNER, PHOTO).getOrThrow()
+        seed(location)
+        pictures.failure = IllegalStateException("Offline")
+        val model = viewModel(editing = true, picture = ImageBitmap(1, 1))
+        advanceUntilIdle()
+
+        model.updateBusinessName("Café du Lac")
+        advanceUntilIdle()
+
+        assertEquals(listOf(location), pictures.downloads)
+      }
+
   private companion object {
     const val OWNER = "owner-1"
     const val SAVED = "gs://fake-bucket/venue-pictures/owner-1/saved"
