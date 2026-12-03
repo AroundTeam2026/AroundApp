@@ -390,7 +390,7 @@ class ProofPhotoPickerTest {
 
   // The app passes no PhotoFiles, so the picker makes its own from the app's context
   @Test
-  fun withoutProofPhotosThePickerMakesItsOwn() {
+  fun withoutPhotoFilesThePickerMakesItsOwn() {
     compose.setContent {
       CompositionLocalProvider(LocalActivityResultRegistryOwner provides FakeActivityResults()) {
         AroundAppTheme { ProofPhotoPicker("Café Lumière", photo = null, {}, {}) }

@@ -19,7 +19,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** A photo whose shrunk copy is still [PROOF_PHOTO_LIMIT_BYTES] or more, too big to upload. */
-class ProofPhotoTooBigException : IOException("The proof photo is still too big once shrunk")
+class PhotoTooBigException : IOException("The photo is still too big once shrunk")
 
 /**
  * Prepares photos on the phone, for proofs and profile pictures, in the app's private storage: a
@@ -39,7 +39,7 @@ class ProofPhotoTooBigException : IOException("The proof photo is still too big 
  * @param root Holds the photos' folder: app storage by default. The FileProvider only shares camera
  *   targets there, so another [root], such as the cache, is for screens that don't use the camera.
  * @param io Where photos are decoded and written, off the main thread.
- * @param limitBytes A copy of this many bytes or more fails with [ProofPhotoTooBigException].
+ * @param limitBytes A copy of this many bytes or more fails with [PhotoTooBigException].
  * @param share Turns a file of the photos' folder into the [Uri] the camera app writes to; the
  *   app's FileProvider unless a test needs a plain file.
  * @param compress Writes a bitmap as a JPEG and tells whether it could; [Bitmap.compress] unless a
@@ -73,7 +73,7 @@ class PhotoFiles(
    * @return the copy, a `file://` [Uri] in the app's storage. Its file name is unique per copy:
    *   `ProofUploadWorker` uses it as the proof's id (#766), so keep it unique, or a new proof would
    *   look like a retry of the last one and its venue would never be told.
-   * @throws ProofPhotoTooBigException if the copy is still too big to upload; nothing is written.
+   * @throws PhotoTooBigException if the copy is still too big to upload; nothing is written.
    * @throws IOException if [source] can't be read or isn't an image, or the copy can't be
    *   compressed; nothing is written.
    */
@@ -90,7 +90,7 @@ class PhotoFiles(
             }
         // A failed compression leaves the buffer empty or cut short, which must never be the proof
         if (!compressed) throw IOException("The proof photo couldn't be compressed")
-        if (jpeg.size() >= limitBytes) throw ProofPhotoTooBigException()
+        if (jpeg.size() >= limitBytes) throw PhotoTooBigException()
         val copy = File(folder, "proof-${UUID.randomUUID()}.jpg")
         copy.outputStream().use(jpeg::writeTo)
         Uri.fromFile(copy)

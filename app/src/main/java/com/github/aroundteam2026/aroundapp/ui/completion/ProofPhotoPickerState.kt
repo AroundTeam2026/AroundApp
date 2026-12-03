@@ -15,7 +15,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.net.toUri
 import com.github.aroundteam2026.aroundapp.model.photo.PhotoFiles
-import com.github.aroundteam2026.aroundapp.model.photo.ProofPhotoTooBigException
+import com.github.aroundteam2026.aroundapp.model.photo.PhotoTooBigException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
@@ -69,7 +69,7 @@ internal class ProofPhotoPickerState(
         onPhotoPicked(photos.shrink(source))
       } catch (cancelled: CancellationException) {
         throw cancelled
-      } catch (_: ProofPhotoTooBigException) {
+      } catch (_: PhotoTooBigException) {
         error = ProofPhotoError.TOO_BIG
       } catch (_: Exception) {
         error = ProofPhotoError.UNREADABLE

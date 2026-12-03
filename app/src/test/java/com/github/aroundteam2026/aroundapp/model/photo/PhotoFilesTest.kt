@@ -27,7 +27,7 @@ import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class ProofPhotosTest {
+class PhotoFilesTest {
   private val app = ApplicationProvider.getApplicationContext<Application>()
   private val photos = PhotoFiles(app, Dispatchers.Unconfined)
   private val folder = File(app.filesDir, "proofs").apply { mkdirs() }
@@ -78,9 +78,7 @@ class ProofPhotosTest {
     val tiny = PhotoFiles(app, Dispatchers.Unconfined, limitBytes = 1)
     val before = folder.listFiles().orEmpty().toSet()
 
-    assertThrows(ProofPhotoTooBigException::class.java) {
-      shrink(testImage(app, 80, 60), with = tiny)
-    }
+    assertThrows(PhotoTooBigException::class.java) { shrink(testImage(app, 80, 60), with = tiny) }
     assertEquals(before, folder.listFiles().orEmpty().toSet())
   }
 
@@ -253,12 +251,4 @@ private class RecordingDispatcher : CoroutineDispatcher() {
     dispatched = true
     block.run()
   }
-}
-
-/** A plain PNG of [width] by [height] pixels in the cache, as a photo picked from the gallery. */
-internal fun testImage(app: Application, width: Int, height: Int): Uri {
-  val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-  val file = File.createTempFile("picked", ".png", app.cacheDir)
-  file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-  return Uri.fromFile(file)
 }
