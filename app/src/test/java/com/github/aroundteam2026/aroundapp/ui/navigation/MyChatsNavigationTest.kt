@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.aroundteam2026.aroundapp.ui.chat.navigateToChat
 import com.github.aroundteam2026.aroundapp.ui.chat.navigateToMyChats
 import com.github.aroundteam2026.aroundapp.ui.map.MapMode
 import org.junit.Assert.assertEquals
@@ -148,6 +149,23 @@ class MyChatsNavigationTest {
     compose.onNodeWithTag(MY_CHATS_STUB).assertDoesNotExist()
     compose.onNodeWithTag(Tab.MAP.screenTag).assertIsDisplayed()
     compose.onNodeWithTag(Tab.MAP.tabTag).assertIsSelected()
+    assertEquals(MapMode.QUESTS, mapMode.value)
+  }
+
+  // Switching back to the map restores its screens, so "My chats" left open there is closed too
+  @Test
+  fun exploreQuestsFromAnotherTabClosesMyChatsLeftOpenOnTheMap() {
+    launchOnMap()
+    openMyChats()
+    compose.onNodeWithTag(Tab.PROFILE.tabTag).performClick()
+    compose.waitForIdle()
+    mapMode.value = MapMode.EXPLORERS
+    onUiThread { navController.navigateToChat("a_b") }
+
+    onUiThread { exploreQuests() }
+
+    compose.onNodeWithTag(MY_CHATS_STUB).assertDoesNotExist()
+    compose.onNodeWithTag(Tab.MAP.screenTag).assertIsDisplayed()
     assertEquals(MapMode.QUESTS, mapMode.value)
   }
 

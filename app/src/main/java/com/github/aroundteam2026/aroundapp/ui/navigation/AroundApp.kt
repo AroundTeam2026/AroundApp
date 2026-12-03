@@ -230,7 +230,7 @@ fun AroundApp(
         if (navController.currentDestination?.route == Routes.CHAT) {
           mapMode.value = MapMode.QUESTS
           close()
-          // The map itself, even under "My chats" when the chat was opened from there
+          // The map itself, from any tab, even with "My chats" open on it
           navController.openTab(Tab.MAP, Tab.entries, START_TAB)
         }
       }
