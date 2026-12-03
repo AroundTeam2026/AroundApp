@@ -1,6 +1,7 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.chat
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -53,6 +54,7 @@ import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.util.Date
+import kotlin.time.Duration
 
 /**
  * The chat with another explorer, as in the FF.1 frames (#720): who it is with and how long it
@@ -204,15 +206,22 @@ private fun timeLeftText(state: ChatUiState): Pair<String, Boolean>? =
     when {
       state.status != ChatStatus.LOADED -> null
       state.closed -> stringResource(R.string.chat_closed_short) to true
-      state.timeLeft.inWholeHours >= 1 ->
-          stringResource(R.string.chat_closes_in_hours, state.timeLeft.inWholeHours) to false
       else ->
-          // Never "0 min" while it is still open
-          stringResource(
+          timeLeftText(
+              state.timeLeft,
+              R.string.chat_closes_in_hours,
               R.string.chat_closes_in_minutes,
-              maxOf(1, state.timeLeft.inWholeMinutes),
           ) to false
     }
+
+/**
+ * An open chat's time [left]: in whole [hours] once there is at least one, else in [minutes], and
+ * never "0 min" while it is still open. The chat's header and "My chats" (#736) both count so.
+ */
+@Composable
+internal fun timeLeftText(left: Duration, @StringRes hours: Int, @StringRes minutes: Int): String =
+    if (left.inWholeHours >= 1) stringResource(hours, left.inWholeHours)
+    else stringResource(minutes, maxOf(1, left.inWholeMinutes))
 
 /**
  * The messages, oldest first, under the line saying until when the two can chat, with the day above

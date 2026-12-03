@@ -20,6 +20,12 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.chat.CHAT_DURATION
+import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.HOUR
+import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.LENA
+import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.LENA_NAME
+import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.ME
+import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.MINUTE
+import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.NOW
 import com.github.aroundteam2026.aroundapp.model.chat.FakeDirectChatRepository
 import com.github.aroundteam2026.aroundapp.model.user.FakeUserPictureRepository
 import com.github.aroundteam2026.aroundapp.model.user.FakeUserRepository
@@ -87,26 +93,30 @@ class MyChatsScreenTest {
 
   private fun text(text: String) = compose.onNodeWithText(text, useUnmergedTree = true)
 
+  private fun hoursLeft(hours: Int) = app.getString(R.string.my_chats_hours_left, hours)
+
+  private fun minutesLeft(minutes: Int) = app.getString(R.string.my_chats_minutes_left, minutes)
+
   @Test
   fun eachRowShowsTheOtherExplorerTheTimeLeftAndTheNewestMessageAndOpensItsChat() {
     show(
         loaded(
-            row("a", "Lena M.", 23 * HOUR, "Let's go. I'll accept it and send you the party code."),
+            row("a", LENA_NAME, 23 * HOUR, "Let's go. I'll accept it and send you the party code."),
             // No name, no message yet, in the last hour
             row("b", null, 45 * MINUTE, null),
             row("c", "Tom K.", 20_000L, "Party code: B3X9 2L"),
         )
     )
 
-    text("Lena M.").assertIsDisplayed()
-    inRow("a", C.Tag.MY_CHATS_TIME_LEFT).assertTextEquals("23 h left")
+    text(LENA_NAME).assertIsDisplayed()
+    inRow("a", C.Tag.MY_CHATS_TIME_LEFT).assertTextEquals(hoursLeft(23))
     inRow("a", C.Tag.MY_CHATS_PREVIEW)
         .assertTextEquals("Let's go. I'll accept it and send you the party code.")
     text(app.getString(R.string.dashboard_unknown_explorer)).assertIsDisplayed()
-    inRow("b", C.Tag.MY_CHATS_TIME_LEFT).assertTextEquals("45 min left")
+    inRow("b", C.Tag.MY_CHATS_TIME_LEFT).assertTextEquals(minutesLeft(45))
     inRow("b", C.Tag.MY_CHATS_PREVIEW).assertDoesNotExist()
     // Never "0 min left" while it is still open
-    inRow("c", C.Tag.MY_CHATS_TIME_LEFT).assertTextEquals("1 min left")
+    inRow("c", C.Tag.MY_CHATS_TIME_LEFT).assertTextEquals(minutesLeft(1))
     text(app.getString(R.string.my_chats_footer, CHAT_DURATION.inWholeHours)).assertIsDisplayed()
 
     compose.onNodeWithTag("${C.Tag.MY_CHATS_ROW}_c").performClick()
@@ -153,14 +163,14 @@ class MyChatsScreenTest {
     val chats = FakeDirectChatRepository { NOW }
     val users = FakeUserRepository()
     runBlocking {
-      val location = pictures.upload("lena", Uri.parse("content://photo")).getOrThrow()
-      users.createUser(User("lena", "Lena M.", Role.EXPLORER, 0L, location))
-      chats.startChat("me", "lena").getOrThrow()
+      val location = pictures.upload(LENA, Uri.parse("content://photo")).getOrThrow()
+      users.createUser(User(LENA, LENA_NAME, Role.EXPLORER, 0L, location))
+      chats.startChat(ME, LENA).getOrThrow()
       // And one without a picture, which the screen has nothing to download for
       users.createUser(User("tom", "Tom K.", Role.EXPLORER, 0L))
-      chats.startChat("me", "tom").getOrThrow()
+      chats.startChat(ME, "tom").getOrThrow()
     }
-    val viewModel = MyChatsViewModel("me", chats, users, flowOf(NOW))
+    val viewModel = MyChatsViewModel(ME, chats, users, flowOf(NOW))
     compose.setContent {
       AroundAppTheme { MyChatsScreen(viewModel, pictures, {}, { opened += it }, {}) }
     }
@@ -168,7 +178,7 @@ class MyChatsScreenTest {
     compose.waitUntil {
       compose.onAllNodesWithTag(C.Tag.CHAT_AVATAR_PICTURE, true).fetchSemanticsNodes().isNotEmpty()
     }
-    compose.onNodeWithText("Lena M.", useUnmergedTree = true).assertIsDisplayed()
+    compose.onNodeWithText(LENA_NAME, useUnmergedTree = true).assertIsDisplayed()
     compose.onNodeWithText("Tom K.", useUnmergedTree = true).assertIsDisplayed()
   }
 
@@ -179,18 +189,11 @@ class MyChatsScreenTest {
     try {
       if (FirebaseApp.getApps(app).isEmpty()) FirebaseApp.initializeApp(app)
       val viewModel =
-          MyChatsViewModel.factory("me")
-              .create(MyChatsViewModel::class.java, MutableCreationExtras())
+          MyChatsViewModel.factory(ME).create(MyChatsViewModel::class.java, MutableCreationExtras())
 
       assertEquals(MyChatsStatus.LOADING, viewModel.uiState.value.status)
     } finally {
       Dispatchers.resetMain()
     }
-  }
-
-  private companion object {
-    const val NOW = 1_800_000_000_000L
-    const val MINUTE = 60_000L
-    const val HOUR = 60 * MINUTE
   }
 }

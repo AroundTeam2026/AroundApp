@@ -2,12 +2,18 @@
 package com.github.aroundteam2026.aroundapp.ui.chat
 
 import com.github.aroundteam2026.aroundapp.model.chat.CHAT_DURATION
+import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.LENA
+import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.LENA_NAME
+import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.ME
+import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.NOW
+import com.github.aroundteam2026.aroundapp.model.chat.ChatMessage
 import com.github.aroundteam2026.aroundapp.model.chat.DirectChat
 import com.github.aroundteam2026.aroundapp.model.chat.DirectChatRepository
 import com.github.aroundteam2026.aroundapp.model.chat.FakeDirectChatRepository
 import com.github.aroundteam2026.aroundapp.model.user.FakeUserRepository
 import com.github.aroundteam2026.aroundapp.model.user.Role
 import com.github.aroundteam2026.aroundapp.model.user.User
+import com.github.aroundteam2026.aroundapp.model.user.UserRepository
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -35,8 +41,8 @@ class MyChatsViewModelTest {
   private val dispatcher = StandardTestDispatcher()
 
   /** The chats' clock, and the time the ViewModel is told it is. */
-  private var clock = START
-  private val now = MutableStateFlow(START)
+  private var clock = NOW
+  private val now = MutableStateFlow(NOW)
   private val chats = FakeDirectChatRepository { clock }
   private val users = FakeUserRepository()
 
@@ -47,8 +53,11 @@ class MyChatsViewModelTest {
   private fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
 
   /** A ViewModel on [repository], collected for the rest of the test as the screen does. */
-  private fun TestScope.watched(repository: DirectChatRepository = chats): MyChatsViewModel {
-    val viewModel = MyChatsViewModel(ME, repository, users, now)
+  private fun TestScope.watched(
+      repository: DirectChatRepository = chats,
+      profiles: UserRepository = users,
+  ): MyChatsViewModel {
+    val viewModel = MyChatsViewModel(ME, repository, profiles, now)
     backgroundScope.launch { viewModel.uiState.collect {} }
     return viewModel
   }
@@ -71,19 +80,19 @@ class MyChatsViewModelTest {
     val viewModel = watched()
     assertEquals(MyChatsStatus.LOADING, viewModel.uiState.value.status)
     runCurrent()
-    assertEquals(MyChatsUiState(MyChatsStatus.LOADED, emptyList(), START), viewModel.uiState.value)
+    assertEquals(MyChatsUiState(MyChatsStatus.LOADED, emptyList(), NOW), viewModel.uiState.value)
 
     profile(SAM, "Sam", PICTURE)
-    profile(LEA, "Léa")
-    val older = chatWith(SAM, at = START)
-    val newer = chatWith(LEA, at = START + 10_000)
+    profile(LENA, LENA_NAME)
+    val older = chatWith(SAM, at = NOW)
+    val newer = chatWith(LENA, at = NOW + 10_000)
     runCurrent()
 
     val day = CHAT_DURATION.inWholeMilliseconds
     assertEquals(
         listOf(
-            MyChatRow(newer, LEA, "Léa", null, START + 10_000 + day),
-            MyChatRow(older, SAM, "Sam", PICTURE, START + day),
+            MyChatRow(newer, LENA, LENA_NAME, null, NOW + 10_000 + day),
+            MyChatRow(older, SAM, "Sam", PICTURE, NOW + day),
         ),
         viewModel.rows,
     )
@@ -93,20 +102,20 @@ class MyChatsViewModelTest {
   @Test
   fun theListFollowsChatsProfilesMessagesAndTime() = test {
     profile(SAM, "Sam")
-    val closing = chatWith(SAM, at = START)
+    val closing = chatWith(SAM, at = NOW)
     val viewModel = watched()
     runCurrent()
 
     users.updateProfile(SAM, "Samuel", null)
-    val staying = chatWith(LEA, at = START + 60_000)
-    chats.send(staying, LEA, "Want to find the fox?").getOrThrow()
+    val staying = chatWith(LENA, at = NOW + 60_000)
+    chats.send(staying, LENA, "Want to find the fox?").getOrThrow()
     chats.send(staying, ME, "Let's go").getOrThrow()
     runCurrent()
     assertEquals(listOf(staying, closing), viewModel.rows.map { it.chatId })
     assertEquals(listOf("Let's go", null), viewModel.rows.map { it.lastMessage })
     assertEquals("Samuel", viewModel.rows.last().otherName)
 
-    now.value = START + CHAT_DURATION.inWholeMilliseconds
+    now.value = NOW + CHAT_DURATION.inWholeMilliseconds
     runCurrent()
     assertEquals(listOf(staying), viewModel.rows.map { it.chatId })
     assertEquals(now.value, viewModel.uiState.value.now)
@@ -114,9 +123,9 @@ class MyChatsViewModelTest {
 
   @Test
   fun anExplorerWithoutAProfileOrWithABlankNameHasNoName() = test {
-    profile(LEA, "  ")
+    profile(LENA, "  ")
     chatWith(SAM)
-    chatWith(LEA, at = START + 1_000)
+    chatWith(LENA, at = NOW + 1_000)
     val viewModel = watched()
     runCurrent()
 
@@ -143,12 +152,20 @@ class MyChatsViewModelTest {
     assertEquals(listOf(SAM), viewModel.rows.map { it.otherUid })
   }
 
-  // #581's bug: coming back to the screen must not flash the spinner over the list it had
+  // #581's bug: coming back to the screen must not flash the spinner over the list it had, even
+  // after a retry, which must not count again then
   @Test
-  fun comingBackToTheScreenKeepsTheListWhileListeningAgain() = test {
+  fun comingBackToTheScreenEvenAfterARetryKeepsTheListWhileListeningAgain() = test {
     chatWith(SAM)
-    val viewModel = MyChatsViewModel(ME, chats, users, now)
-    backgroundScope.launch { viewModel.uiState.collect {} }.also { runCurrent() }.cancel()
+    val breaking = Breaking(chats)
+    val viewModel = MyChatsViewModel(ME, breaking, users, now)
+    val first = backgroundScope.launch { viewModel.uiState.collect {} }
+    runCurrent()
+    breaking.broken = false
+    viewModel.retry()
+    runCurrent()
+    assertEquals(MyChatsStatus.LOADED, viewModel.uiState.value.status)
+    first.cancel()
     advanceTimeBy(10_000)
 
     val seen = mutableListOf<MyChatsStatus>()
@@ -159,25 +176,52 @@ class MyChatsViewModelTest {
     assertEquals(listOf(SAM), viewModel.rows.map { it.otherUid })
   }
 
+  // The rules refuse the messages of a chat the TTL just deleted: that row alone goes without
+  @Test
+  fun aRowWhoseProfileOrMessagesFailStillShowsWithTheOthers() = test {
+    profile(SAM, "Sam")
+    profile(LENA, LENA_NAME)
+    val failing = chatWith(SAM, at = NOW)
+    val fine = chatWith(LENA, at = NOW + 1_000)
+    chats.send(fine, LENA, "Hi!").getOrThrow()
+    val viewModel = watched(Breaking(chats, false, setOf(failing)), BrokenProfiles(SAM))
+    runCurrent()
+
+    assertEquals(MyChatsStatus.LOADED, viewModel.uiState.value.status)
+    assertEquals(
+        listOf(Triple(fine, LENA_NAME, "Hi!"), Triple(failing, null, null)),
+        viewModel.rows.map { Triple(it.chatId, it.otherName, it.lastMessage) },
+    )
+  }
+
   @Test
   fun theDefaultClockGivesTheTimeAgainEveryMinute() = test {
-    var time = START
+    var time = NOW
     val ticks = mutableListOf<Long>()
     backgroundScope.launch { MyChatsViewModel.everyMinute { time }.collect { ticks += it } }
     runCurrent()
 
-    time = START + 1
+    time = NOW + 1
     advanceTimeBy(60_000)
     runCurrent()
 
-    assertEquals(listOf(START, START + 1), ticks)
+    assertEquals(listOf(NOW, NOW + 1), ticks)
   }
 
-  /** [delegate], whose open chats fail while [broken] and never answer while [hold]. */
-  private class Breaking(private val delegate: DirectChatRepository) :
-      DirectChatRepository by delegate {
-    var broken = true
+  /**
+   * [delegate], whose open chats fail while [broken] and never answer while [hold], and the
+   * messages of [brokenMessages] always fail.
+   */
+  private class Breaking(
+      private val delegate: DirectChatRepository,
+      var broken: Boolean = true,
+      private val brokenMessages: Set<String> = emptySet(),
+  ) : DirectChatRepository by delegate {
     var hold = false
+
+    override fun observeMessages(chatId: String): Flow<List<ChatMessage>> =
+        if (chatId in brokenMessages) flow { throw IOException("Refused") }
+        else delegate.observeMessages(chatId)
 
     override fun observeOpenChatsOf(uid: String): Flow<List<DirectChat>> =
         when {
@@ -187,11 +231,14 @@ class MyChatsViewModelTest {
         }
   }
 
+  /** The test's profiles, whose profile of [broken] can't be read. */
+  private inner class BrokenProfiles(private val broken: String) : UserRepository by users {
+    override fun observeUser(uid: String): Flow<User?> =
+        if (uid == broken) flow { throw IOException("Refused") } else users.observeUser(uid)
+  }
+
   private companion object {
-    const val ME = "me"
     const val SAM = "sam"
-    const val LEA = "lea"
     const val PICTURE = "https://example.com/sam.jpg"
-    const val START = 1_800_000_000_000L
   }
 }

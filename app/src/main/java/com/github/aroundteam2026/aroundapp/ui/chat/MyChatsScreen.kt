@@ -56,13 +56,8 @@ import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * "My chats" (#736), as the FF.1 frames (#720) draw it: the explorer's open chats in one card,
- * newest first, each with the other explorer's picture, name, newest message and time left. Tapping
- * one opens it. Without an open chat, it suggests finding explorers on the map.
- *
- * @param pictures Where the other explorers' pictures are downloaded from.
- * @param onBack Closes the screen, on its back button.
- * @param onOpenChat Opens the chat with the given id.
- * @param onFindExplorers Shows the explorers on the map, from the empty state.
+ * newest first, each with the other explorer's picture (from [pictures]), name, newest message and
+ * time left. Without an open chat, it suggests finding explorers on the map.
  */
 @Composable
 fun MyChatsScreen(
@@ -80,10 +75,7 @@ fun MyChatsScreen(
   MyChatsContent(state, loaded, onBack, onOpenChat, onFindExplorers, viewModel::retry)
 }
 
-/**
- * The stateless "My chats": what [state] says, with the pictures [loaded] so far, by their
- * location.
- */
+/** The stateless "My chats": what [state] says, with the pictures [loaded] so far, by location. */
 @Composable
 internal fun MyChatsContent(
     state: MyChatsUiState,
@@ -209,7 +201,11 @@ private fun ChatRow(
             overflow = TextOverflow.Ellipsis,
         )
         Text(
-            timeLeftText(row.closesAt, now),
+            timeLeftText(
+                (row.closesAt - now).coerceAtLeast(0).milliseconds,
+                R.string.my_chats_hours_left,
+                R.string.my_chats_minutes_left,
+            ),
             Modifier.padding(start = AroundSpacing.Small).testTag(C.Tag.MY_CHATS_TIME_LEFT),
             color = AroundTheme.colors.sage,
             style = AroundTextStyles.Badge,
@@ -226,17 +222,6 @@ private fun ChatRow(
         )
       }
     }
-  }
-}
-
-/** "23 h left", or in minutes in the last hour, never "0 min left" while it is still open. */
-@Composable
-private fun timeLeftText(closesAt: Long, now: Long): String {
-  val left = (closesAt - now).coerceAtLeast(0).milliseconds
-  return if (left.inWholeHours >= 1) {
-    stringResource(R.string.my_chats_hours_left, left.inWholeHours)
-  } else {
-    stringResource(R.string.my_chats_minutes_left, maxOf(1, left.inWholeMinutes))
   }
 }
 
