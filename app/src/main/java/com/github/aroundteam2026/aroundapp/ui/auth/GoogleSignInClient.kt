@@ -1,12 +1,10 @@
 // Co-authored-by: OpenAI Codex <noreply@openai.com>
-// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> (KDoc reformatting)
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.auth
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.util.Log
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.credentials.ClearCredentialStateRequest
@@ -18,12 +16,9 @@ import androidx.credentials.exceptions.GetCredentialException
 import androidx.credentials.exceptions.GetCredentialProviderConfigurationException
 import androidx.credentials.exceptions.GetCredentialUnsupportedException
 import androidx.credentials.exceptions.NoCredentialException
-import com.github.aroundteam2026.aroundapp.model.auth.AuthRepository
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException
-import kotlin.coroutines.cancellation.CancellationException
-import kotlinx.coroutines.flow.collectLatest
 
 /** Android credential acquisition belongs to the UI layer, independently testable from auth. */
 fun interface GoogleSignInClient {
@@ -84,33 +79,6 @@ internal fun webClientId(context: Context): String? {
 }
 
 /** Clears Google's active credential session on sign-out; Firebase remains the session source. */
-@Composable
-internal fun GoogleCredentialSessionEffect(
-    repository: AuthRepository,
-    clearSession: (suspend () -> Unit)? = null,
-) {
-  val context = LocalContext.current.applicationContext
-  val clear =
-      remember(context, clearSession) {
-        clearSession
-            ?: {
-              CredentialManager.create(context).clearCredentialState(ClearCredentialStateRequest())
-            }
-      }
-  LaunchedEffect(repository, clear) {
-    var previousUid: String? = null
-    repository.currentUserId.collectLatest { uid ->
-      val signedOut = previousUid != null && uid == null
-      previousUid = uid
-      if (signedOut) {
-        try {
-          clear()
-        } catch (e: CancellationException) {
-          throw e
-        } catch (e: Exception) {
-          Log.w("GoogleCredentialSession", "Credential session cleanup failed", e)
-        }
-      }
-    }
-  }
+internal suspend fun clearGoogleCredential(context: Context) {
+  CredentialManager.create(context).clearCredentialState(ClearCredentialStateRequest())
 }
