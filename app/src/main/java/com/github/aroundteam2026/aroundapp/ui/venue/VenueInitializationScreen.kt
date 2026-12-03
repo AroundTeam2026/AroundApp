@@ -10,7 +10,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -60,6 +59,7 @@ import com.github.aroundteam2026.aroundapp.ui.profile.PicturePicker
 import com.github.aroundteam2026.aroundapp.ui.profile.PictureRow
 import com.github.aroundteam2026.aroundapp.ui.profile.ProfileAvatar
 import com.github.aroundteam2026.aroundapp.ui.profile.rememberPicturePicker
+import com.github.aroundteam2026.aroundapp.ui.screenPadding
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundButton
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundCorners
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundShapes
@@ -159,13 +159,7 @@ fun VenueInitializationContent(
           .safeDrawingPadding()
           .imePadding()
           .testTag(C.Tag.VENUE_INITIALIZATION_SCREEN),
-      contentPadding =
-          PaddingValues(
-              start = AroundSpacing.ScreenHorizontal,
-              end = AroundSpacing.ScreenHorizontal,
-              top = AroundSpacing.ScreenTop,
-              bottom = AroundSpacing.ScreenBottom,
-          ),
+      contentPadding = screenPadding(top = AroundSpacing.ScreenTop),
       horizontalAlignment = Alignment.Start,
   ) {
     Row(

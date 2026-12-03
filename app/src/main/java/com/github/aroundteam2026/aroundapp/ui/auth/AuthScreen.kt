@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -66,6 +65,7 @@ import com.github.aroundteam2026.aroundapp.model.auth.AuthInputValidation
 import com.github.aroundteam2026.aroundapp.model.user.Role
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.FullHeightScrollColumn
+import com.github.aroundteam2026.aroundapp.ui.screenPadding
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundButton
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundButtonHeight
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundCorners
@@ -79,13 +79,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 /** The padding of the account-type choice and the auth form, inside their scrolling column. */
-private val AuthStepPadding =
-    PaddingValues(
-        start = AroundSpacing.ScreenHorizontal,
-        end = AroundSpacing.ScreenHorizontal,
-        top = AroundSpacing.HeroTop,
-        bottom = AroundSpacing.ScreenBottom,
-    )
+private val AuthStepPadding = screenPadding(top = AroundSpacing.HeroTop)
 private val BackButtonSize = 44.dp
 private val BackIconSize = 22.dp
 private val GoogleIconSize = 22.dp

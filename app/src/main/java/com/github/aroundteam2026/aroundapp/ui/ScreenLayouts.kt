@@ -40,13 +40,7 @@ fun FullScreenColumn(
     content: @Composable ColumnScope.() -> Unit,
 ) {
   Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-    val padding =
-        PaddingValues(
-            start = AroundSpacing.ScreenHorizontal,
-            end = AroundSpacing.ScreenHorizontal,
-            top = top,
-            bottom = AroundSpacing.ScreenBottom,
-        )
+    val padding = screenPadding(top)
     if (scrolls) {
       FullHeightScrollColumn(
           Modifier.safeDrawingPadding(),
@@ -63,6 +57,18 @@ fun FullScreenColumn(
     }
   }
 }
+
+/**
+ * A full-screen step's padding: the screen's side and bottom margins, and [top], which differs per
+ * screen.
+ */
+fun screenPadding(top: Dp) =
+    PaddingValues(
+        start = AroundSpacing.ScreenHorizontal,
+        end = AroundSpacing.ScreenHorizontal,
+        top = top,
+        bottom = AroundSpacing.ScreenBottom,
+    )
 
 /**
  * A column at least as tall as the space it's given, so its content can be centred or spread with
