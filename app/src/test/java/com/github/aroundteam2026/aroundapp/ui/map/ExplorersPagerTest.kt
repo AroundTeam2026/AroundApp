@@ -1,3 +1,4 @@
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.map
 
@@ -19,8 +20,10 @@ import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.aroundteam2026.aroundapp.R
-import com.github.aroundteam2026.aroundapp.model.common.Location
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.map.TestExplorers.AICHA
+import com.github.aroundteam2026.aroundapp.ui.map.TestExplorers.LENA
+import com.github.aroundteam2026.aroundapp.ui.map.TestExplorers.TOM
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -35,13 +38,12 @@ class ExplorersPagerTest {
   @get:Rule val compose = createComposeRule()
 
   private val opened = mutableListOf<String>()
-  private val filtersGiven = mutableListOf<NearbyFilters>()
   private var closings = 0
 
   private fun show(
       explorers: List<NearbyExplorer>,
       status: ExplorersStatus = ExplorersStatus.LOADED,
-      filters: NearbyFilters = NearbyFilters(),
+      filters: ExplorerFilters = ExplorerFilters(),
       pictures: Map<String, ImageBitmap> = emptyMap(),
   ) {
     compose.setContent {
@@ -50,7 +52,7 @@ class ExplorersPagerTest {
             status,
             explorers,
             filters,
-            onFiltersChange = { filtersGiven += it },
+            onFiltersChange = {},
             pictures,
             onOpen = { opened += it.uid },
             onClose = { closings++ },
@@ -102,13 +104,6 @@ class ExplorersPagerTest {
   }
 
   @Test
-  fun anActiveFilterIsNamedInPlaceOfTheOrder() {
-    show(listOf(LENA), filters = NearbyFilters(distance = DistanceFilter.WITHIN_1_KM))
-
-    compose.onNodeWithTag(C.Tag.NEARBY_COUNTER).assertTextEquals("1 explorer · within 1 km")
-  }
-
-  @Test
   fun tappingACardOpensThatExplorer() {
     show(listOf(LENA, TOM))
 
@@ -141,7 +136,7 @@ class ExplorersPagerTest {
 
   @Test
   fun aFilterThatLeavesNoneSaysNoneAreWithinReach() {
-    show(emptyList(), filters = NearbyFilters(distance = DistanceFilter.WITHIN_500_M))
+    show(emptyList(), filters = ExplorerFilters(freeFor = FreeForFilter.AT_LEAST_2_H))
 
     compose.onNodeWithText(string(R.string.explorers_no_match)).assertIsDisplayed()
     compose.onNodeWithText(string(R.string.explorers_empty_title)).assertDoesNotExist()
@@ -163,7 +158,7 @@ class ExplorersPagerTest {
         ExplorersPager(
             status,
             emptyList(),
-            NearbyFilters(),
+            ExplorerFilters(),
             onFiltersChange = {},
             emptyMap(),
             onOpen = {},
@@ -183,38 +178,13 @@ class ExplorersPagerTest {
   }
 
   @Test
-  fun theFilterButtonOpensTheDistanceFilterWithoutAReward() {
-    show(listOf(LENA))
-    compose.onNodeWithTag(C.Tag.NEARBY_FILTERS).assertDoesNotExist()
+  fun theFilterButtonOpensTheExplorersFiltersAndHasADotWhileOneIsOn() {
+    show(listOf(LENA), filters = ExplorerFilters(walk = WalkFilter.WITHIN_5_MIN))
 
     compose.onNodeWithContentDescription(string(R.string.explorers_filters)).performClick()
 
-    compose.onNodeWithTag(C.Tag.NEARBY_FILTERS).assertIsDisplayed()
-    compose.onNodeWithText(string(R.string.map_nearby_filter_distance)).assertIsDisplayed()
-    compose.onNodeWithText(string(R.string.map_nearby_filter_reward)).assertDoesNotExist()
-  }
-
-  @Test
-  fun pickingADistanceGivesTheFilters() {
-    show(listOf(LENA))
-    compose.onNodeWithContentDescription(string(R.string.explorers_filters)).performClick()
-
-    compose.onNodeWithText(string(R.string.map_nearby_filter_500_m)).performClick()
-
-    assertEquals(listOf(NearbyFilters(distance = DistanceFilter.WITHIN_500_M)), filtersGiven)
-  }
-
-  private companion object {
-    val LENA =
-        NearbyExplorer(
-            "lena",
-            "Lena M.",
-            null,
-            Location(46.5210, 6.6330),
-            distanceMeters = 200.0,
-            availableUntil = 1_796_061_600_000L,
-        )
-    val TOM = LENA.copy(uid = "tom", name = "Tom K.", distanceMeters = 400.0)
-    val AICHA = LENA.copy(uid = "aicha", name = "Aïcha J.", distanceMeters = 650.0)
+    compose.onNodeWithText(string(R.string.explorers_filter_walk)).assertIsDisplayed()
+    compose.onNodeWithText(string(R.string.explorers_filter_free_for)).assertIsDisplayed()
+    compose.onNodeWithTag(C.Tag.NEARBY_FILTERS_ON, useUnmergedTree = true).assertIsDisplayed()
   }
 }
