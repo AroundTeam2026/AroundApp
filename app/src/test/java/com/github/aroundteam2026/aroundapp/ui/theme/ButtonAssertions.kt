@@ -17,31 +17,21 @@ import org.junit.Assert.assertTrue
 /**
  * Checks that the button tagged [tag] grew past its [minHeight] to fit its [label] at a large font,
  * instead of keeping a fixed height and cutting the label off, and that each line of a wrapped
- * label is centred.
- *
- * @param wraps whether [label] needs more than one line here (a narrow screen with a large font);
- *   false for a label kept on one line, which must then only not be cut off at the top or bottom.
+ * label is centred. The test sets a narrow screen and a large font, so that [label] wraps.
  */
 fun ComposeTestRule.assertButtonFitsAndCentresItsLabel(
     tag: String,
     label: String,
     minHeight: Dp = AroundButtonHeight,
-    wraps: Boolean = true,
 ) {
   val layout = labelLayout(tag, label)
-  if (wraps) {
-    assertTrue("\"$label\" should wrap on this screen", layout.lineCount > 1)
-    assertFalse("\"$label\" is cut off", layout.hasVisualOverflow)
-  } else {
-    assertFalse("\"$label\" is cut off", layout.didOverflowHeight)
-  }
-  // A single line is centred by the button itself; a wrapped one needs the label's own alignment
-  if (layout.lineCount > 1) {
-    for (line in 0 until layout.lineCount) {
-      val left = layout.getLineLeft(line)
-      val right = layout.size.width - layout.getLineRight(line)
-      assertEquals("line ${line + 1} of \"$label\" isn't centred", left, right, 1f)
-    }
+  assertTrue("\"$label\" should wrap on this screen", layout.lineCount > 1)
+  assertFalse("\"$label\" is cut off", layout.hasVisualOverflow)
+  // The button centres the label's box, but only the label's own alignment centres its lines
+  for (line in 0 until layout.lineCount) {
+    val left = layout.getLineLeft(line)
+    val right = layout.size.width - layout.getLineRight(line)
+    assertEquals("line ${line + 1} of \"$label\" isn't centred", left, right, 1f)
   }
   val height = onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.height
   assertTrue("$tag should be taller than $minHeight", height > with(density) { minHeight.toPx() })
