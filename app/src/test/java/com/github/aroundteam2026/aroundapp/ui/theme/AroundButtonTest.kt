@@ -6,13 +6,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -29,11 +29,16 @@ class AroundButtonTest {
   private var clicks = 0
 
   /** The button labelled [label], in a column [width] wide. */
-  private fun show(label: String, width: Dp = 360.dp) {
+  private fun show(label: String, width: Dp = 360.dp, enabled: Boolean = true) {
     compose.setContent {
       AroundAppTheme {
         Box(Modifier.width(width)) {
-          AroundButton(label, onClick = { clicks++ }, modifier = Modifier.testTag(BUTTON))
+          AroundButton(
+              label,
+              onClick = { clicks++ },
+              modifier = Modifier.testTag(BUTTON),
+              enabled = enabled,
+          )
         }
       }
     }
@@ -49,11 +54,20 @@ class AroundButtonTest {
   }
 
   @Test
-  fun aLabelOnSeveralLinesMakesItTaller_insteadOfBeingCutOff() {
-    show("Turn on notifications for the quests around you", width = 120.dp)
+  fun aLabelOnSeveralLinesMakesItTaller_andIsCentred() {
+    val label = "Turn on notifications for the quests around you"
+    show(label, width = 120.dp)
 
-    val height = compose.onNodeWithTag(BUTTON).fetchSemanticsNode().boundsInRoot.height
-    assertTrue(height > with(compose.density) { AroundButtonHeight.toPx() })
+    compose.assertButtonFitsAndCentresItsLabel(BUTTON, label)
+  }
+
+  @Test
+  fun aDisabledButtonIgnoresTaps() {
+    show("Saving…", enabled = false)
+
+    compose.onNodeWithTag(BUTTON).assertIsNotEnabled().performClick()
+
+    assertEquals(0, clicks)
   }
 
   private companion object {

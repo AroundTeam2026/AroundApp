@@ -32,6 +32,7 @@ import com.github.aroundteam2026.aroundapp.model.venue.VenueRepository
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.SaveState
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
+import com.github.aroundteam2026.aroundapp.ui.theme.assertButtonFitsAndCentresItsLabel
 import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
@@ -40,6 +41,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w413dp-h917dp-mdpi")
@@ -79,6 +81,16 @@ class CreateQuestBarTest {
   }
 
   private fun submitButton() = compose.onNodeWithTag(C.Tag.CREATE_QUEST_SUBMIT)
+
+  @Test
+  // "Create quest" needs a second line only on a very narrow screen; native graphics measure it
+  @Config(qualifiers = "en-w240dp-h917dp-mdpi", fontScale = 2f)
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  fun onAVeryNarrowScreenWithALargeFontTheButtonFitsAndCentresItsWrappedLabel() {
+    show()
+
+    compose.assertButtonFitsAndCentresItsLabel(C.Tag.CREATE_QUEST_SUBMIT, "Create quest")
+  }
 
   @Test
   fun theButtonIsEnabledOnlyOnceTheFormCanBeSaved() {

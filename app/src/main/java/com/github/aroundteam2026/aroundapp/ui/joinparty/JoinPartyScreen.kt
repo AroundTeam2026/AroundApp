@@ -48,11 +48,13 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.overview.OverviewQuestRow
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundButtonHeight
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 import com.github.aroundteam2026.aroundapp.ui.theme.DISABLED_ALPHA
@@ -292,7 +294,7 @@ private fun SubmitButton(state: JoinPartyUiState, onSubmit: () -> Unit) {
       shape = MaterialTheme.shapes.medium,
       modifier =
           Modifier.fillMaxWidth()
-              .heightIn(min = SUBMIT_MIN_HEIGHT)
+              .heightIn(min = AroundButtonHeight)
               .testTag(C.Tag.JOIN_PARTY_SUBMIT),
   ) {
     if (joining) {
@@ -320,13 +322,13 @@ private fun SubmitButton(state: JoinPartyUiState, onSubmit: () -> Unit) {
             }
         ),
         style = AroundTextStyles.Button,
+        textAlign = TextAlign.Center,
     )
   }
 }
 
 private val CONTROL_SIZE = 44.dp
 private val FIELD_MIN_HEIGHT = 52.dp
-private val SUBMIT_MIN_HEIGHT = 54.dp
 private val PROGRESS_SIZE = 20.dp
 private val SENDING_ICON_SIZE = 20.dp
 private val PROGRESS_STROKE = 2.dp

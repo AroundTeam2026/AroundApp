@@ -28,6 +28,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.dp
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.connectivity.FakeConnectivityRepository
 import com.github.aroundteam2026.aroundapp.model.user.FakeUserPictureRepository
@@ -39,6 +40,7 @@ import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.completion.FakeActivityResults
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import com.github.aroundteam2026.aroundapp.ui.theme.DarkColorScheme
+import com.github.aroundteam2026.aroundapp.ui.theme.assertButtonFitsAndCentresItsLabel
 import java.io.File
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
@@ -280,6 +282,20 @@ class ProfileSetupScreenTest {
     assertEquals("Ada", saved?.displayName)
     assertTrue(saved?.pictureUrl.orEmpty().contains("user-pictures/explorer/"))
     compose.onNodeWithTag(C.Tag.APP).assertIsDisplayed()
+  }
+
+  @Test
+  @Config(qualifiers = "en-w320dp-h917dp-mdpi", fontScale = 2f)
+  fun onANarrowPhoneWithALargeFontTheAddPhotoButtonFitsAndCentresItsWrappedLabel() {
+    newExplorer()
+    showSetup()
+
+    // The button's Figma height
+    compose.assertButtonFitsAndCentresItsLabel(
+        C.Tag.PICTURE_PICK,
+        compose.activity.getString(R.string.profile_setup_add_photo),
+        minHeight = 44.dp,
+    )
   }
 
   @Test

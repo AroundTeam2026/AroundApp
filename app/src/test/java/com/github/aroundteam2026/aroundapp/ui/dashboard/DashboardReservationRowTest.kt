@@ -13,10 +13,12 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
+import com.github.aroundteam2026.aroundapp.ui.theme.assertButtonFitsAndCentresItsLabel
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDateTime
@@ -73,6 +75,20 @@ class DashboardReservationRowTest {
       compose.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().size
 
   private fun members(vararg names: String) = names.map { DashboardMember(it) }
+
+  @Test
+  @Config(qualifiers = "en-w320dp-h917dp-mdpi", fontScale = 2f)
+  fun onANarrowPhoneWithALargeFontTheApproveButtonFitsAndCentresItsWrappedLabel() {
+    show(pending())
+
+    // Half the row: with a 2x font "Approve" needs two lines, where a fixed 44 dp (Figma) cut it
+    // off
+    compose.assertButtonFitsAndCentresItsLabel(
+        C.Tag.DASHBOARD_ROW_APPROVE,
+        string(R.string.dashboard_approve),
+        minHeight = 44.dp,
+    )
+  }
 
   @Test
   fun aPendingRowShowsItsQuestPartyAndButtons() {

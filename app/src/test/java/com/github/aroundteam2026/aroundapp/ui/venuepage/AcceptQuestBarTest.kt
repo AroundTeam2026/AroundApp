@@ -17,18 +17,21 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.quest.ProofType
 import com.github.aroundteam2026.aroundapp.model.reservation.CompletionStatus
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
+import com.github.aroundteam2026.aroundapp.ui.theme.assertButtonFitsAndCentresItsLabel
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /** [AcceptQuestBar]: what each way accepting can stand shows, and what its button does. */
 @RunWith(RobolectricTestRunner::class)
@@ -58,6 +61,57 @@ class AcceptQuestBarTest {
     show(LOADED)
 
     compose.onNodeWithTag(C.Tag.ACCEPT_QUEST_BAR).assertDoesNotExist()
+  }
+
+  @Test
+  @Config(qualifiers = "en-w320dp-h917dp-mdpi", fontScale = 2f)
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  fun onANarrowPhoneWithALargeFontTheAcceptButtonFitsAndCentresItsWrappedLabel() {
+    // Its longest label, after its icon
+    show(LOADED.copy(selectedQuestId = "a", acceptedParties = mapOf("a" to 1)))
+
+    // The button's Figma height
+    compose.assertButtonFitsAndCentresItsLabel(
+        C.Tag.ACCEPT_QUEST_BUTTON,
+        text(R.string.accept_quest_accepted),
+        minHeight = 52.dp,
+    )
+  }
+
+  @Test
+  // "Submit proof" needs a second line only on a very narrow screen
+  @Config(qualifiers = "en-w240dp-h917dp-mdpi", fontScale = 2f)
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  fun onAVeryNarrowScreenWithALargeFontTheSubmitProofButtonFitsAndCentresItsWrappedLabel() {
+    compose.setContent {
+      AroundAppTheme {
+        AcceptQuestBar(LOADED.copy(selectedQuestId = "a"), onAccept = {}, onSubmitProof = {})
+      }
+    }
+
+    // The button's Figma height
+    compose.assertButtonFitsAndCentresItsLabel(
+        C.Tag.SUBMIT_PROOF_BUTTON,
+        text(R.string.submit_proof),
+        minHeight = 52.dp,
+    )
+  }
+
+  @Test
+  // "Send new proof" needs a second line only on a very narrow screen
+  @Config(qualifiers = "en-w240dp-h917dp-mdpi", fontScale = 2f)
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  fun onAVeryNarrowScreenWithALargeFontTheSendNewProofButtonFitsAndCentresItsWrappedLabel() {
+    compose.setContent {
+      AroundAppTheme { ProofBar(CompletionStatus.REJECTED, onSendNewProof = {}) }
+    }
+
+    // The button's Figma height
+    compose.assertButtonFitsAndCentresItsLabel(
+        C.Tag.SEND_NEW_PROOF_BUTTON,
+        text(R.string.send_new_proof),
+        minHeight = 52.dp,
+    )
   }
 
   @Test

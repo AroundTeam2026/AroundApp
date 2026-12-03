@@ -18,7 +18,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundButtonHeight
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
@@ -40,7 +42,7 @@ internal fun RowScope.SecondaryButton(
   OutlinedButton(
       onClick = onClick,
       enabled = enabled,
-      modifier = Modifier.weight(1f).heightIn(min = BUTTON_MIN_HEIGHT).testTag(tag),
+      modifier = Modifier.weight(1f).heightIn(min = AroundButtonHeight).testTag(tag),
       shape = MaterialTheme.shapes.medium,
       border = BorderStroke(BUTTON_BORDER_WIDTH, if (enabled) primary else primary.disabled()),
       colors =
@@ -49,7 +51,7 @@ internal fun RowScope.SecondaryButton(
               disabledContentColor = accent.disabled(),
           ),
   ) {
-    Text(text, style = AroundTextStyles.Button)
+    Text(text, style = AroundTextStyles.Button, textAlign = TextAlign.Center)
   }
 }
 
@@ -68,7 +70,7 @@ internal fun RowScope.PrimaryButton(
   Button(
       onClick = onClick,
       enabled = enabled,
-      modifier = Modifier.weight(1f).heightIn(min = BUTTON_MIN_HEIGHT).testTag(tag),
+      modifier = Modifier.weight(1f).heightIn(min = AroundButtonHeight).testTag(tag),
       shape = MaterialTheme.shapes.medium,
       colors =
           ButtonDefaults.buttonColors(
@@ -84,13 +86,12 @@ internal fun RowScope.PrimaryButton(
       )
       Spacer(Modifier.width(AroundSpacing.Small))
     }
-    Text(text, style = AroundTextStyles.Button)
+    Text(text, style = AroundTextStyles.Button, textAlign = TextAlign.Center)
   }
 }
 
 private fun Color.disabled() = copy(alpha = DISABLED_ALPHA)
 
-private val BUTTON_MIN_HEIGHT = 54.dp
 private val BUTTON_BORDER_WIDTH = 1.5.dp
 private val PROGRESS_SIZE = 20.dp
 private val PROGRESS_STROKE = 2.dp

@@ -59,6 +59,7 @@ import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
@@ -120,7 +121,7 @@ fun NearbyButton(
 ) {
   Button(
       onClick,
-      modifier.testTag(tag).height(BUTTON_HEIGHT),
+      modifier.testTag(tag).heightIn(min = BUTTON_HEIGHT),
       shape = AroundPillShape,
       elevation = ButtonDefaults.buttonElevation(defaultElevation = BUTTON_ELEVATION),
       contentPadding = PaddingValues(start = BUTTON_START_PADDING, end = BUTTON_END_PADDING),
@@ -134,6 +135,7 @@ fun NearbyButton(
         stringResource(text),
         Modifier.padding(start = AroundSpacing.Small),
         style = AroundTextStyles.Subtitle,
+        textAlign = TextAlign.Center,
     )
   }
 }

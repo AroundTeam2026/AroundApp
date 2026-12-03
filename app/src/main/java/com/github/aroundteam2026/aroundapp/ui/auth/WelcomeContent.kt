@@ -110,7 +110,11 @@ internal fun AuthSignInButton(
           ),
       modifier = modifier.fillMaxWidth().heightIn(min = AroundButtonHeight),
   ) {
-    Text(stringResource(R.string.auth_sign_in), style = AroundTextStyles.Button)
+    Text(
+        stringResource(R.string.auth_sign_in),
+        style = AroundTextStyles.Button,
+        textAlign = TextAlign.Center,
+    )
   }
 }
 

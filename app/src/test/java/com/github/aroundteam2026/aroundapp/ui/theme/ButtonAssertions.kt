@@ -1,0 +1,47 @@
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+package com.github.aroundteam2026.aroundapp.ui.theme
+
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.ComposeTestRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Dp
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+
+/**
+ * Checks that the button tagged [tag] grew past its [minHeight] to fit its [label] at a large font,
+ * instead of keeping a fixed height and cutting the label off, and that each line of a wrapped
+ * label is centred. The test sets a narrow screen and a large font, so that [label] wraps.
+ */
+fun ComposeTestRule.assertButtonFitsAndCentresItsLabel(
+    tag: String,
+    label: String,
+    minHeight: Dp = AroundButtonHeight,
+) {
+  val layout = labelLayout(tag, label)
+  assertTrue("\"$label\" should wrap on this screen", layout.lineCount > 1)
+  assertFalse("\"$label\" is cut off", layout.hasVisualOverflow)
+  // The button centres the label's box, but only the label's own alignment centres its lines
+  for (line in 0 until layout.lineCount) {
+    val left = layout.getLineLeft(line)
+    val right = layout.size.width - layout.getLineRight(line)
+    assertEquals("line ${line + 1} of \"$label\" isn't centred", left, right, 1f)
+  }
+  val height = onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.height
+  assertTrue("$tag should be taller than $minHeight", height > with(density) { minHeight.toPx() })
+}
+
+/** The text layout of [label] inside the button tagged [tag], read from the label's own node. */
+private fun ComposeTestRule.labelLayout(tag: String, label: String): TextLayoutResult {
+  val layouts = mutableListOf<TextLayoutResult>()
+  // The unmerged tree: on the merged one the label's node would be the button itself
+  onNode(hasText(label) and hasAnyAncestor(hasTestTag(tag)), useUnmergedTree = true)
+      .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+  return layouts.single()
+}

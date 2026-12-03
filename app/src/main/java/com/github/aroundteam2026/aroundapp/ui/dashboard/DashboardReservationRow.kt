@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -37,6 +38,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -436,7 +438,7 @@ private fun RowScope.RowButton(
 ) {
   Button(
       onClick = onClick,
-      modifier = Modifier.weight(1f).height(BUTTON_HEIGHT).testTag(tag),
+      modifier = Modifier.weight(1f).heightIn(min = BUTTON_HEIGHT).testTag(tag),
       enabled = enabled,
       shape = AroundPillShape,
       colors =
@@ -453,7 +455,7 @@ private fun RowScope.RowButton(
         stringResource(label),
         Modifier.padding(start = BUTTON_ICON_GAP),
         style = AroundTextStyles.Subtitle,
-        maxLines = 1,
+        textAlign = TextAlign.Center,
     )
   }
 }
