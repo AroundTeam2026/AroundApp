@@ -1,13 +1,11 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
-package com.github.aroundteam2026.aroundapp.ui.completion
+package com.github.aroundteam2026.aroundapp.model.photo
 
 import android.content.ContentResolver
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.net.Uri
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.content.FileProvider
 import com.github.aroundteam2026.aroundapp.model.reservation.PROOF_PHOTO_LIMIT_BYTES
 import java.io.ByteArrayOutputStream
@@ -21,11 +19,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** A photo whose shrunk copy is still [PROOF_PHOTO_LIMIT_BYTES] or more, too big to upload. */
-class ProofPhotoTooBigException : IOException("The proof photo is still too big once shrunk")
+class PhotoTooBigException : IOException("The photo is still too big once shrunk")
 
 /**
- * Prepares proof photos on the phone, in the app's private storage: a file the camera app writes a
- * new photo into, a smaller JPEG copy of a taken or picked photo, and a preview to show it.
+ * Prepares photos on the phone, for proofs and profile pictures, in the app's private storage: a
+ * file the camera app writes a new photo into, a smaller JPEG copy of a taken or picked photo, and
+ * a preview to show it.
  *
  * Unlike the cache, which the system may clear at any time, app storage keeps the copy readable
  * until its proof is uploaded: while its screen is open for now, and as groundwork for uploading it
@@ -40,13 +39,13 @@ class ProofPhotoTooBigException : IOException("The proof photo is still too big 
  * @param root Holds the photos' folder: app storage by default. The FileProvider only shares camera
  *   targets there, so another [root], such as the cache, is for screens that don't use the camera.
  * @param io Where photos are decoded and written, off the main thread.
- * @param limitBytes A copy of this many bytes or more fails with [ProofPhotoTooBigException].
+ * @param limitBytes A copy of this many bytes or more fails with [PhotoTooBigException].
  * @param share Turns a file of the photos' folder into the [Uri] the camera app writes to; the
  *   app's FileProvider unless a test needs a plain file.
  * @param compress Writes a bitmap as a JPEG and tells whether it could; [Bitmap.compress] unless a
  *   test needs it to fail.
  */
-class ProofPhotos(
+class PhotoFiles(
     private val context: Context,
     private val io: CoroutineDispatcher = Dispatchers.IO,
     private val limitBytes: Int = PROOF_PHOTO_LIMIT_BYTES,
@@ -71,8 +70,10 @@ class ProofPhotos(
    * Writes a JPEG copy of [source] whose longer side is at most [MAX_EDGE] pixels, turned upright
    * if the photo says it was taken on its side. A smaller photo keeps its size.
    *
-   * @return the copy, a `file://` [Uri] in the app's storage.
-   * @throws ProofPhotoTooBigException if the copy is still too big to upload; nothing is written.
+   * @return the copy, a `file://` [Uri] in the app's storage. Its file name is unique per copy:
+   *   `ProofUploadWorker` uses it as the proof's id (#766), so keep it unique, or a new proof would
+   *   look like a retry of the last one and its venue would never be told.
+   * @throws PhotoTooBigException if the copy is still too big to upload; nothing is written.
    * @throws IOException if [source] can't be read or isn't an image, or the copy can't be
    *   compressed; nothing is written.
    */
@@ -89,19 +90,19 @@ class ProofPhotos(
             }
         // A failed compression leaves the buffer empty or cut short, which must never be the proof
         if (!compressed) throw IOException("The proof photo couldn't be compressed")
-        if (jpeg.size() >= limitBytes) throw ProofPhotoTooBigException()
+        if (jpeg.size() >= limitBytes) throw PhotoTooBigException()
         val copy = File(folder, "proof-${UUID.randomUUID()}.jpg")
         copy.outputStream().use(jpeg::writeTo)
         Uri.fromFile(copy)
       }
 
   /**
-   * [photo], at most [PREVIEW_EDGE] pixels on its longer side, to show on screen.
+   * [photo], at most [PREVIEW_EDGE] pixels on its longer side, to show on screen. A plain [Bitmap],
+   * so this class needs no UI library: screens turn it into an `ImageBitmap`.
    *
    * @throws IOException if [photo] can't be read or isn't an image.
    */
-  suspend fun preview(photo: Uri): ImageBitmap =
-      withContext(io) { decode(photo, PREVIEW_EDGE).asImageBitmap() }
+  suspend fun preview(photo: Uri): Bitmap = withContext(io) { decode(photo, PREVIEW_EDGE) }
 
   /**
    * Deletes [photo] if it is one of this folder's files: a camera target or a shrunk copy. Anything

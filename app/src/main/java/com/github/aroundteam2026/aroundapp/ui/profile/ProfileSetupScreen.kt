@@ -44,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -55,12 +56,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepository
+import com.github.aroundteam2026.aroundapp.model.photo.PhotoFiles
 import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
 import com.github.aroundteam2026.aroundapp.model.user.UserRepository
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.OfflineHint
 import com.github.aroundteam2026.aroundapp.ui.ProfilePhoto
-import com.github.aroundteam2026.aroundapp.ui.completion.ProofPhotos
 import com.github.aroundteam2026.aroundapp.ui.navigation.ProfileError
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundShapes
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
@@ -262,7 +263,7 @@ internal class PicturePicker(val preparing: Boolean, val failed: Boolean, val la
 @Composable
 internal fun rememberPicturePicker(current: Uri?, onPicked: (Uri) -> Unit): PicturePicker {
   val context = LocalContext.current.applicationContext
-  val photos = remember(context) { ProofPhotos(context, root = context.cacheDir) }
+  val photos = remember(context) { PhotoFiles(context, root = context.cacheDir) }
   val scope = rememberCoroutineScope()
   var preparing by remember { mutableStateOf(false) }
   var failed by remember { mutableStateOf(false) }
@@ -379,12 +380,12 @@ internal fun ProfileAvatar(
 ) {
   val context = LocalContext.current.applicationContext
   // Uploaded at once, so its copies stay in the cache, which the system clears
-  val photos = remember(context) { ProofPhotos(context, root = context.cacheDir) }
+  val photos = remember(context) { PhotoFiles(context, root = context.cacheDir) }
   val picked by
       produceState<ImageBitmap?>(null, photo) {
         value =
             try {
-              photo?.let { photos.preview(it) }
+              photo?.let { photos.preview(it).asImageBitmap() }
             } catch (cancelled: CancellationException) {
               throw cancelled
             } catch (_: Exception) {
