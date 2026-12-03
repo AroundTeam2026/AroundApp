@@ -93,7 +93,7 @@ class HistoryTest {
       )
     }
     compose.onNodeWithTag(Tab.PROFILE.tabTag).performClick()
-    compose.waitUntil(5_000) { profile.destination.value == ProfileSetupDestination.HOME }
+    compose.waitUntil(TIMEOUT_MS) { profile.destination.value == ProfileSetupDestination.HOME }
   }
 
   private fun openHistory() {
@@ -244,7 +244,7 @@ class HistoryTest {
   fun withoutAnActionTheProfileHasNoHistoryRow() {
     val profile = profile()
     compose.setContent { ProfileScreen({}, profile, PICTURES) }
-    compose.waitUntil(5_000) { profile.destination.value == ProfileSetupDestination.HOME }
+    compose.waitUntil(TIMEOUT_MS) { profile.destination.value == ProfileSetupDestination.HOME }
 
     compose.onNodeWithTag(C.Tag.PROFILE_HISTORY).assertDoesNotExist()
   }
@@ -255,6 +255,7 @@ class HistoryTest {
 
   private companion object {
     const val EXPLORER = "explorer"
+    const val TIMEOUT_MS = 5_000L
     val PICTURES = FakeUserPictureRepository()
     val UTC: ZoneOffset = ZoneOffset.UTC
     val CLOCK: Clock = Clock.fixed(Instant.ofEpochMilli(TEST_SLOT), UTC)

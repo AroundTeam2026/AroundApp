@@ -89,7 +89,7 @@ fun HistoryContent(
       ) {
         Icon(
             painterResource(R.drawable.ic_chevron_left),
-            stringResource(R.string.profile_edit_back),
+            stringResource(R.string.history_back),
         )
       }
       Spacer(Modifier.size(AroundSpacing.HeadingGap))

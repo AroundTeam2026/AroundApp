@@ -392,13 +392,15 @@ private fun Slot(slotStart: Long, clock: Clock) {
   }
 }
 
-/** The day [row] was completed, e.g. "Jan 15, 2027", in [clock]'s zone; null unless known. */
+/**
+ * The day [row] was completed, e.g. "Jan 15, 2027", in [clock]'s zone; null unless known. The
+ * format is kept while the locale and zone hold, as [rememberSlotFormats] does for slots.
+ */
 @Composable
 private fun completedOn(row: OverviewRow, clock: Clock): String? {
   val locale = currentLocale()
-  return row.completedAt?.let {
-    slotFormat(COMPLETED_SKELETON, locale, clock.zone).format(Date(it))
-  }
+  val format = remember(locale, clock.zone) { slotFormat(COMPLETED_SKELETON, locale, clock.zone) }
+  return row.completedAt?.let { format.format(Date(it)) }
 }
 
 /** The [SlotFormats] for the phone's locale and clock setting, in [zone], kept while they hold. */

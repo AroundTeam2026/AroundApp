@@ -154,9 +154,9 @@ fun OverviewContent(
         onCancel,
         onSendNewProof,
         onRetryProof,
-        R.string.overview_empty_title,
-        R.string.overview_empty_body,
-        R.string.overview_failed,
+        emptyTitle = R.string.overview_empty_title,
+        emptyBody = R.string.overview_empty_body,
+        failed = R.string.overview_failed,
     )
   }
 }
