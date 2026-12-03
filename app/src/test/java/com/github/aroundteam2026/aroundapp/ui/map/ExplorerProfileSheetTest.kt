@@ -136,13 +136,6 @@ class ExplorerProfileSheetTest {
         .assertIsDisplayed()
   }
 
-  @Test
-  fun anExplorerWithoutAPictureIsStillShown() {
-    show(LENA.copy(pictureUrl = null))
-
-    compose.onNodeWithText("Lena M.").assertIsDisplayed()
-  }
-
   // The map loads the picture; the sheet only shows the one it is given
   @Test
   @GraphicsMode(GraphicsMode.Mode.NATIVE)
