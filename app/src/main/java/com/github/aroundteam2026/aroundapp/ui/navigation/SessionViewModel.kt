@@ -96,7 +96,7 @@ class SessionViewModel(
     /** Creates the routing ViewModel using only the repository interface. */
     fun factory(
         repository: AuthRepository,
-        clearCredential: suspend () -> Unit = {},
+        clearCredential: suspend () -> Unit,
     ): ViewModelProvider.Factory = viewModelFactory {
       initializer { SessionViewModel(repository, clearCredential) }
     }
