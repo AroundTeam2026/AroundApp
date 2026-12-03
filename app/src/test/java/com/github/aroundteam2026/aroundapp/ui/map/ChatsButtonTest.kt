@@ -7,6 +7,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import org.junit.Assert.assertEquals
@@ -34,7 +35,13 @@ class ChatsButtonTest {
     badge().assertExists()
     compose
         .onNodeWithTag(C.Tag.MAP_CHATS_BUTTON)
-        .assertContentDescriptionEquals("My chats, 2 open chats")
+        .assertContentDescriptionEquals(
+            compose.activity.resources.getQuantityString(
+                R.plurals.my_chats_button_description,
+                2,
+                2,
+            )
+        )
   }
 
   @Test
@@ -42,7 +49,9 @@ class ChatsButtonTest {
     show(0)
 
     badge().assertDoesNotExist()
-    compose.onNodeWithTag(C.Tag.MAP_CHATS_BUTTON).assertContentDescriptionEquals("My chats")
+    compose
+        .onNodeWithTag(C.Tag.MAP_CHATS_BUTTON)
+        .assertContentDescriptionEquals(compose.activity.getString(R.string.my_chats_title))
   }
 
   @Test

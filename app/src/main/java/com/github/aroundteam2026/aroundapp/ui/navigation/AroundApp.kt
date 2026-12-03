@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -288,22 +289,18 @@ private fun TabScreen(
       Tab.MAP -> {
         val context = LocalContext.current
         val pictures = remember(context) { UserPictureRepositoryProvider.repository(context) }
+        val nearby =
+            viewModel<NearbyExplorersViewModel>(
+                factory = NearbyExplorersViewModel.factory(explorerUid)
+            )
+        val openChats by nearby.openChatCount.collectAsStateWithLifecycle()
         MapScreen(
             onFocusQuest = navController::openVenueFromMap,
             onOpenQuest = navController::openVenue,
             acceptViewModel = viewModel(factory = NearbyAcceptViewModel.factory(explorerUid)),
             explorers =
-                MapExplorers(
-                    viewModel(factory = NearbyExplorersViewModel.factory(explorerUid)),
-                    pictures,
-                    onChatStarted = navController::navigateToChat,
-                ),
-            chats =
-                viewModel<MyChatsViewModel>(factory = MyChatsViewModel.factory(explorerUid))
-                    .uiState
-                    .collectAsStateWithLifecycle()
-                    .value
-                    .let { MapChats(it.rows.size, navController::navigateToMyChats) },
+                MapExplorers(nearby, pictures, onChatStarted = navController::navigateToChat),
+            chats = MapChats(openChats, navController::navigateToMyChats),
             mode = mapMode,
         )
       }

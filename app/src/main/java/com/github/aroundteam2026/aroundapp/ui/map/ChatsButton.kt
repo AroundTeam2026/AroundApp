@@ -45,11 +45,13 @@ internal fun ChatsButton(chats: MapChats) {
   val colors = MaterialTheme.colorScheme
   val label =
       if (chats.openCount > 0) {
-        stringResource(R.string.my_chats_open) +
-            ", " +
-            pluralStringResource(R.plurals.my_chats_open_count, chats.openCount, chats.openCount)
+        pluralStringResource(
+            R.plurals.my_chats_button_description,
+            chats.openCount,
+            chats.openCount,
+        )
       } else {
-        stringResource(R.string.my_chats_open)
+        stringResource(R.string.my_chats_title)
       }
   Box {
     Surface(
