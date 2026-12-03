@@ -39,11 +39,9 @@ import com.github.aroundteam2026.aroundapp.ui.map.MapScreen
 import com.github.aroundteam2026.aroundapp.ui.map.MapViewModel
 import com.github.aroundteam2026.aroundapp.ui.overview.OverviewContent
 import com.github.aroundteam2026.aroundapp.ui.overview.OverviewOnFakes
-import com.github.aroundteam2026.aroundapp.ui.overview.OverviewRow
-import com.github.aroundteam2026.aroundapp.ui.overview.OverviewRowStatus
 import com.github.aroundteam2026.aroundapp.ui.overview.OverviewStatus
 import com.github.aroundteam2026.aroundapp.ui.overview.OverviewUiState
-import com.github.aroundteam2026.aroundapp.ui.quest.VenueAvatar
+import com.github.aroundteam2026.aroundapp.ui.overview.testOverviewRow
 import com.github.aroundteam2026.aroundapp.ui.venuepage.VenuePageOnFakes
 import com.github.aroundteam2026.aroundapp.ui.venuepage.navigateToVenuePage
 import org.junit.Assert.assertEquals
@@ -669,19 +667,7 @@ private const val CHAT_STUB = "chat_stub"
 
 /** An accepted quest at the venue `venue-1`. */
 private fun overviewRow() =
-    OverviewRow(
-        reservationId = RESERVATION_ID,
-        questId = "fox",
-        venueId = "venue-1",
-        questTitle = "Find the hidden fox",
-        reward = null,
-        venueName = "Café Lumen",
-        address = null,
-        avatar = VenueAvatar.Initials("CL"),
-        slotStart = 0L,
-        partySize = 1,
-        status = OverviewRowStatus.WAITING,
-    )
+    testOverviewRow(venueId = "venue-1", reward = null, address = null, slotStart = 0L)
 
 /** Counts its taps; the count outlives leaving the tab only if navigation saved its state. */
 @Composable

@@ -62,6 +62,9 @@ object Routes {
   /** The screen where an explorer types a party code to join the party it leads to. */
   const val JOIN_PARTY = "join_party"
 
+  /** The explorer's completed quests, opened from their Profile (#739). */
+  const val HISTORY = "quest_history"
+
   /** The venue's home, with its tabs ([VenueHome]). */
   const val VENUE_HOME = "venue_home"
 
@@ -88,7 +91,7 @@ object Routes {
   const val REVIEW_PROOF = "$REVIEW_PROOF_PREFIX/{$COMPLETION_ID}"
 
   /** Routes of the explorer's screens, registered in [AroundApp]. */
-  val EXPLORER = listOf(VENUE_PAGE, COMPLETE_QUEST, JOIN_PARTY, CHAT)
+  val EXPLORER = listOf(VENUE_PAGE, COMPLETE_QUEST, JOIN_PARTY, HISTORY, CHAT)
 
   /** Routes of the venue's screens, for the venue's own NavHost. */
   val VENUE = listOf(VENUE_HOME, CREATE_QUEST, EDIT_QUEST, DASHBOARD, REVIEW_PROOF)

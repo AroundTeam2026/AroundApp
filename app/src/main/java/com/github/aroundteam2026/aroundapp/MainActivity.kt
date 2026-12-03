@@ -97,7 +97,7 @@ class MainActivity : ComponentActivity() {
                       AroundApp(
                           explorerUid = uid,
                           onSignOut = signOut,
-                          profileScreen = {
+                          profileScreen = { openHistory ->
                             val visibility: VisibilityViewModel =
                                 viewModel(
                                     key = uid,
@@ -109,7 +109,7 @@ class MainActivity : ComponentActivity() {
                                             connectivity,
                                         ),
                                 )
-                            ProfileScreen(signOut, setup, pictures, visibility = visibility)
+                            ProfileScreen(signOut, setup, pictures, visibility, openHistory)
                           },
                       )
                     }

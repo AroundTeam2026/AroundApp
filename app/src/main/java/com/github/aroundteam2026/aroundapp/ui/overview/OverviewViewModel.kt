@@ -360,6 +360,10 @@ internal fun overviewRows(
                   queued.failed[reservation.id].takeIf {
                     status == OverviewRowStatus.PROOF_NOT_SENT
                   },
+              completedAt =
+                  proofs[reservation.id]?.submittedAt.takeIf {
+                    status == OverviewRowStatus.COMPLETED
+                  },
           )
     }
   }
