@@ -151,10 +151,15 @@ Completions written before #466 under `{reservationId}_{explorerUid}` were only 
 | `status` | `PENDING`, `APPROVED` or `REJECTED` | |
 | `rejectReason` | string? | Required when `status` is `REJECTED`, not blank and at most 300 characters; must be absent otherwise. Enforced in `Completion` and by the rules. |
 | `submittedAt` | timestamp | When the latest proof reached the server: the server's time, which the rules require (`request.time`), written as `FieldValue.serverTimestamp()` (#755). Every new proof, a replacement included, gets a new one, which the venue's notification relies on. |
+| `proofId` | string | Submission identity (at most 128 characters). New proofs get a fresh id; upload retries keep it. Optional for older app versions. |
 
 Exactly one of `photoUrl` and `textAnswer` is present, and it isn't blank (enforced by `Proof`). Which one must match the quest's `proofType`, which the rules check.
 
 Read and written through `CompletionRepository`: `CompletionRepositoryFirestore` in the app, `FakeCompletionRepository` in unit tests.
+
+### `proof_notifications/{reservationId}/submissions/{identity}`
+
+Server-only notification receipts (`claimedAt`: timestamp), denied to app clients. The identity is a SHA-256 hash of the proof id (event id for legacy writes). A transaction claims each submission before sending its venue notification. Reported send failures remove the receipt. Firestore and FCM cannot commit atomically: a process crash after claiming can lose an alert, and an ambiguous FCM failure can still duplicate delivery. This is not an exactly-once delivery guarantee. Receipts are retained to recognise delayed retries.
 
 ### `direct_chats/{chatId}`
 
