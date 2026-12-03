@@ -1,4 +1,5 @@
 // Co-authored-by: OpenAI Codex <noreply@openai.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.navigation
 
 import androidx.lifecycle.ViewModel
@@ -75,6 +76,55 @@ class SessionViewModelTest {
         advanceUntilIdle()
         repo.signOut()
         advanceUntilIdle()
+        assertEquals(SessionState.SignedOut, vm.uiState.value)
+      }
+
+  @Test
+  fun signOutClearsCredentialOnce() =
+      runTest(dispatcher) {
+        val repo = FakeAuthRepository("existing")
+        var clears = 0
+        SessionViewModel(repo) { clears++ }
+        advanceUntilIdle()
+        assertEquals(0, clears)
+        repo.signOut()
+        advanceUntilIdle()
+        assertEquals(1, clears)
+        repo.signOut()
+        advanceUntilIdle()
+        assertEquals(1, clears)
+      }
+
+  @Test
+  fun startingSignedOutAndSigningInDoNotClearCredential() =
+      runTest(dispatcher) {
+        val repo = FakeAuthRepository()
+        var clears = 0
+        SessionViewModel(repo) { clears++ }
+        advanceUntilIdle()
+        repo.signInWithGoogle("token")
+        advanceUntilIdle()
+        assertEquals(0, clears)
+      }
+
+  @Test
+  fun failedClearDoesNotStopLaterSignOutsFromClearing() =
+      runTest(dispatcher) {
+        val repo = FakeAuthRepository("restored")
+        var clears = 0
+        val vm =
+            SessionViewModel(repo) {
+              clears++
+              error("unavailable")
+            }
+        advanceUntilIdle()
+        repo.signOut()
+        advanceUntilIdle()
+        repo.signInWithGoogle("next")
+        advanceUntilIdle()
+        repo.signOut()
+        advanceUntilIdle()
+        assertEquals(2, clears)
         assertEquals(SessionState.SignedOut, vm.uiState.value)
       }
 
