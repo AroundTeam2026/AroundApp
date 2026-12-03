@@ -19,6 +19,7 @@ import com.github.aroundteam2026.aroundapp.model.notification.NotificationPrompt
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationRegistrationProvider
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationTokenRegistrarProvider
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationTokenRepositoryProvider
+import com.github.aroundteam2026.aroundapp.model.onboarding.OnboardingStoreSharedPrefs
 import com.github.aroundteam2026.aroundapp.model.presence.PresenceRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.quest.RefusedQuestWritesProvider
 import com.github.aroundteam2026.aroundapp.model.reservation.ProofUploadQueueProvider
@@ -34,6 +35,7 @@ import com.github.aroundteam2026.aroundapp.ui.navigation.OpenedRoute
 import com.github.aroundteam2026.aroundapp.ui.navigation.RoleNavigation
 import com.github.aroundteam2026.aroundapp.ui.navigation.VenueEntry
 import com.github.aroundteam2026.aroundapp.ui.notification.NotificationPermissionGate
+import com.github.aroundteam2026.aroundapp.ui.onboarding.OnboardingGate
 import com.github.aroundteam2026.aroundapp.ui.profile.ExplorerProfileSetupGate
 import com.github.aroundteam2026.aroundapp.ui.profile.ProfileScreen
 import com.github.aroundteam2026.aroundapp.ui.profile.ProfileViewModel
@@ -73,6 +75,7 @@ class MainActivity : ComponentActivity() {
       }
       val connectivity = remember { ConnectivityRepositoryProvider.repository(applicationContext) }
       val notificationPrompt = remember { NotificationPromptStoreSharedPrefs(applicationContext) }
+      val onboarding = remember { OnboardingStoreSharedPrefs(applicationContext) }
       CompositionLocalProvider(LocalOpenedRoute provides openedRoute) {
         AroundAppTheme {
           RoleNavigation(
@@ -85,12 +88,15 @@ class MainActivity : ComponentActivity() {
                   profile.signOut(hidePresence = true)
                 }
                 ExplorerProfileSetupGate(uid, users, pictures, connectivity, signOut) { setup ->
-                  NotificationPermissionGate(Role.EXPLORER, notificationPrompt) {
-                    AroundApp(
-                        explorerUid = uid,
-                        onSignOut = signOut,
-                        profileScreen = { ProfileScreen(signOut, setup, pictures) },
-                    )
+                  // The first-run pages come before the notification explanation, never with it
+                  OnboardingGate(uid, onboarding) {
+                    NotificationPermissionGate(Role.EXPLORER, notificationPrompt) {
+                      AroundApp(
+                          explorerUid = uid,
+                          onSignOut = signOut,
+                          profileScreen = { ProfileScreen(signOut, setup, pictures) },
+                      )
+                    }
                   }
                 }
               },
