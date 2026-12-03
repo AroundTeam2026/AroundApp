@@ -49,7 +49,9 @@ class NearbyExplorersPicturesTest {
         userRepository = users,
         connectivityRepository = FakeConnectivityRepository(),
         chatRepository = FakeDirectChatRepository(),
-        clock = { START },
+        // Moves with the scheduler, so Lena's time runs out and the ViewModel's refresh loop ends
+        // when runTest drains the scheduler; a fixed clock waits for that forever
+        clock = { START + dispatcher.scheduler.currentTime },
         pictureRepository = pictures,
         decodePicture = { picture },
     )
