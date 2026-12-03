@@ -18,6 +18,7 @@ import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.auth.AuthRepository
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationRegistrationProvider
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationTokenRepositoryProvider
+import com.github.aroundteam2026.aroundapp.model.presence.PresenceRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
 import com.github.aroundteam2026.aroundapp.model.venue.VenueRepository
 import com.github.aroundteam2026.aroundapp.resources.C
@@ -68,6 +69,7 @@ fun VenueEntry(
             proofUploadQueue = null,
             NotificationTokenRepositoryProvider.repository,
             NotificationRegistrationProvider.registration,
+            PresenceRepositoryProvider.repository,
         ),
 ) {
   when (val state = viewModel.uiState.collectAsStateWithLifecycle().value) {

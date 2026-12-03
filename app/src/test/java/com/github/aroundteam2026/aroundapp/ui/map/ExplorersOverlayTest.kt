@@ -215,6 +215,33 @@ class ExplorersOverlayTest {
   }
 
   @Test
+  fun aFailedStartIsShownOnTheSheetOfTheExplorerItFailedFor() {
+    show(
+        loaded(LENA, TOM).copy(startChatFailedFor = "tom"),
+        selectedUid = "tom",
+    )
+
+    compose.onNodeWithTag(C.Tag.EXPLORER_PROFILE_START_FAILED).assertIsDisplayed()
+  }
+
+  @Test
+  fun aFailedStartForSomeoneElseIsNotShownOnThisSheet() {
+    show(
+        loaded(LENA, TOM).copy(startChatFailedFor = "lena"),
+        selectedUid = "tom",
+    )
+
+    compose.onNodeWithTag(C.Tag.EXPLORER_PROFILE_START_FAILED).assertDoesNotExist()
+  }
+
+  @Test
+  fun whileAChatIsBeingStartedStartChatIsOff() {
+    show(loaded(LENA).copy(startingChat = true), selectedUid = "lena")
+
+    compose.onNodeWithTag(C.Tag.EXPLORER_PROFILE_START_CHAT).assertIsNotEnabled()
+  }
+
+  @Test
   fun offlineStartChatIsOff() {
     show(loaded(LENA, offline = true), selectedUid = "lena")
 

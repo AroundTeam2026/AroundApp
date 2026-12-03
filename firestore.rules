@@ -335,7 +335,9 @@ service cloud.firestore {
     }
 
     // A completion as the explorer submits it: pending and without a reject reason. Its proof is
-    // checked by isProofOfType.
+    // checked by isProofOfType. Its submittedAt is the server's time of this write (#755), so every
+    // new proof, a replacement included, has a new one, which the venue's notification relies on
+    // (notifyVenueProof, #671); the app writes it as FieldValue.serverTimestamp().
     function isValidCompletion(data) {
       return data.keys().hasAll(['reservationId', 'venueId', 'explorerUid', 'status',
               'submittedAt'])
@@ -345,7 +347,7 @@ service cloud.firestore {
           && data.venueId is string
           && data.explorerUid is string
           && data.status == 'PENDING'
-          && data.submittedAt is timestamp;
+          && data.submittedAt == request.time;
     }
 
     // [data] holds one proof, not blank, of the proof type [type].

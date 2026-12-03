@@ -20,6 +20,7 @@ import com.github.aroundteam2026.aroundapp.model.notification.NotificationRegist
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationTokenRegistrarProvider
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationTokenRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.onboarding.OnboardingStoreSharedPrefs
+import com.github.aroundteam2026.aroundapp.model.presence.PresenceRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.quest.RefusedQuestWritesProvider
 import com.github.aroundteam2026.aroundapp.model.reservation.ProofUploadQueueProvider
 import com.github.aroundteam2026.aroundapp.model.reservation.RefusedWritesProvider
@@ -63,6 +64,7 @@ class MainActivity : ComponentActivity() {
                       proofUploadQueue,
                       NotificationTokenRepositoryProvider.repository,
                       NotificationRegistrationProvider.registration,
+                      PresenceRepositoryProvider.repository,
                   )
           )
       val pendingRole = remember { PendingRoleStoreSharedPrefs(applicationContext) }
@@ -83,7 +85,7 @@ class MainActivity : ComponentActivity() {
               explorerScreen = { uid ->
                 val signOut = {
                   RefusedWritesProvider.forget(applicationContext, uid)
-                  profile.signOut()
+                  profile.signOut(hidePresence = true)
                 }
                 ExplorerProfileSetupGate(uid, users, pictures, connectivity, signOut) { setup ->
                   // The first-run pages come before the notification explanation, never with it
