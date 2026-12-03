@@ -79,7 +79,7 @@ The diagram is split into one image per part. Their source is [`around-architect
 
 The app connects to the `around-67942` Firebase project and needs a `google-services.json` file in `app/`. Download it from the [Firebase console](https://console.firebase.google.com/) for the `around-67942` project (Project settings → Your apps → Android app) and place it at `app/google-services.json`.
 
-The project has three TTL policies (Firebase console → Firestore → Time-to-live). Two delete closed direct chats: one on the `direct_chats` collection's `closesAt`, and one on the `direct_messages` collection group's `closesAt`, since a TTL policy never deletes a chat's subcollection. The third, on the `explorer_presence` collection's `availableUntil`, deletes an explorer's location once they stop being visible. To set one up, choose "Create policy" on that page, enter the collection group and the timestamp field, and save; Firestore can take up to a day to delete a document after its time.
+The project has four TTL policies (Firebase console → Firestore → Time-to-live). Two delete closed direct chats: one on the `direct_chats` collection's `closesAt`, and one on the `direct_messages` collection group's `closesAt`, since a TTL policy never deletes a chat's subcollection. The third, on the `direct_chat_reminders` collection's `closesAt`, deletes the record of a chat's closing reminder along with the chat, so it doesn't keep a list of who chatted. The console can only create it once the collection has a document, so it waits for the first reminder, or is made with `gcloud firestore fields ttls update closesAt --collection-group=direct_chat_reminders --enable-ttl`. The fourth, on the `explorer_presence` collection's `availableUntil`, deletes an explorer's location once they stop being visible. To set one up, choose "Create policy" on that page, enter the collection group and the timestamp field, and save; Firestore can take up to a day to delete a document after its time.
 
 ### Google Maps API key
 
@@ -131,7 +131,7 @@ The tests reach the emulators at `127.0.0.1` on the device, not `10.0.2.2`: Andr
 
 ### Cloud Functions
 
-`functions/` holds the Cloud Functions, in TypeScript, that send the notifications: each one runs when a reservation, a proof or a chat message changes and calls `sendToUser` (`functions/src/notify.ts`). They need Node 22.
+`functions/` holds the Cloud Functions, in TypeScript, that send the notifications: each one runs when a reservation, a proof or a chat message changes, or on a schedule, and calls `sendToUser` (`functions/src/notify.ts`). They need Node 22.
 
 | Function | Runs when | Tells |
 |---|---|---|
@@ -141,6 +141,7 @@ The tests reach the emulators at `127.0.0.1` on the device, not `10.0.2.2`: Andr
 | `notifyReservationAnswered` | the venue approves or declines a reservation | every joined member |
 | `notifyProofAnswered` | the venue approves or rejects a proof | every joined member |
 | `notifyChatMessage` | a message is sent in a chat between explorers | the other explorer, on the "Messages" channel |
+| `notifyChatClosing` | every 10 minutes, for each chat closing within the hour | both explorers, once per opening of the chat, on the "Messages" channel |
 
 From `functions/`:
 
@@ -166,7 +167,7 @@ firebase deploy --only functions --project around-67942
 
 - **Who:** a team member with the Owner or Editor role on the `around-67942` Firebase project.
 - **When:** right after a PR that changes `functions/` is merged, from an up-to-date `main`. Announce it in the team channel, then check the Functions page and its logs in the Firebase console.
-- **First deploy:** the CLI asks how many days to keep the built container images; 1 is enough and avoids Artifact Registry storage costs. The first deploy of Firestore-triggered functions can fail once while Google sets up Eventarc's permissions: retry after a few minutes.
+- **First deploy:** the CLI asks how many days to keep the built container images; 1 is enough and avoids Artifact Registry storage costs. The first deploy of Firestore-triggered functions can fail once while Google sets up Eventarc's permissions: retry after a few minutes. `notifyChatClosing` runs on Cloud Scheduler, so its first deploy may also ask to enable the Cloud Scheduler API: answer yes.
 
 ### Security rules
 

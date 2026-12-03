@@ -80,7 +80,7 @@ class HistoryTest {
           onSignOut = {},
           navController = navController,
           overview = { onOpenQuest, onJoinParty -> OverviewOnFakes(onOpenQuest, onJoinParty) },
-          profileScreen = { ProfileScreen({}, profile, PICTURES, it) },
+          profileScreen = { ProfileScreen({}, profile, PICTURES, onOpenHistory = it) },
           history = { close ->
             HistoryContent(
                 OverviewUiState(OverviewStatus.LOADED, rows),

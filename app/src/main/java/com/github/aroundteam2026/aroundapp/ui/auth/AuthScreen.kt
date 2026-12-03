@@ -67,6 +67,7 @@ import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.auth.AuthInputValidation
 import com.github.aroundteam2026.aroundapp.model.user.Role
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundButtonHeight
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundCorners
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundPillShape
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
@@ -77,7 +78,6 @@ import com.github.aroundteam2026.aroundapp.ui.theme.aroundFieldColors
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-internal val AuthButtonHeight = 54.dp
 private val BackButtonSize = 44.dp
 private val BackIconSize = 22.dp
 private val GoogleIconSize = 22.dp
@@ -531,7 +531,7 @@ private fun AuthSubmitButton(
       onClick = { submitAuthForm(viewModel, mode) },
       enabled = !state.isLoading,
       shape = MaterialTheme.shapes.medium,
-      modifier = Modifier.fillMaxWidth().height(AuthButtonHeight).testTag(C.Tag.AUTH_SUBMIT),
+      modifier = Modifier.fillMaxWidth().height(AroundButtonHeight).testTag(C.Tag.AUTH_SUBMIT),
   ) {
     Text(stringResource(authSubmitLabel(mode)), style = AroundTextStyles.Button)
   }
@@ -734,7 +734,7 @@ private fun GoogleSignInButton(enabled: Boolean, onClick: () -> Unit) {
   OutlinedButton(
       onClick = onClick,
       enabled = enabled,
-      modifier = Modifier.fillMaxWidth().height(AuthButtonHeight).testTag(C.Tag.AUTH_GOOGLE),
+      modifier = Modifier.fillMaxWidth().height(AroundButtonHeight).testTag(C.Tag.AUTH_GOOGLE),
       shape = MaterialTheme.shapes.medium,
       border = BorderStroke(OutlineWidth, colors.outline),
       colors =

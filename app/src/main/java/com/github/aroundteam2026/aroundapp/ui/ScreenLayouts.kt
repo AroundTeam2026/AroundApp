@@ -1,0 +1,78 @@
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+package com.github.aroundteam2026.aroundapp.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
+
+/**
+ * A full-screen step on the theme's background, such as the notification explanation or the
+ * first-run pages: a column inside the screen's safe area, with the screen's side and bottom
+ * margins.
+ *
+ * @param top the space above the content, which differs per screen.
+ */
+@Composable
+fun FullScreenColumn(
+    top: Dp,
+    modifier: Modifier = Modifier,
+    horizontalAlignment: Alignment.Horizontal = Alignment.Start,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+  Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+    Column(
+        Modifier.safeDrawingPadding()
+            .padding(
+                start = AroundSpacing.ScreenHorizontal,
+                end = AroundSpacing.ScreenHorizontal,
+                top = top,
+                bottom = AroundSpacing.ScreenBottom,
+            ),
+        horizontalAlignment = horizontalAlignment,
+        content = content,
+    )
+  }
+}
+
+/**
+ * A centred column at least as tall as the space it's given, so its content can be centred or
+ * spread with weights, that scrolls when the content is taller, as in landscape or with a large
+ * font.
+ *
+ * @param contentPadding the space around the content, inside the scrolling area.
+ */
+@Composable
+fun FullHeightScrollColumn(
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(),
+    verticalArrangement: Arrangement.Vertical = Arrangement.Top,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+  BoxWithConstraints(modifier) {
+    Column(
+        Modifier.fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .heightIn(min = maxHeight)
+            .padding(contentPadding),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = verticalArrangement,
+        content = content,
+    )
+  }
+}

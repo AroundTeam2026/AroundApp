@@ -514,6 +514,9 @@ class NearbyQuestPagerTest {
             context.getString(R.string.map_nearby_discounts),
         )
     node(C.Tag.NEARBY_COUNTER).assertTextEquals(nearbyHeader(context, 2, summary))
+    composeTestRule
+        .onNodeWithTag(C.Tag.NEARBY_FILTERS_ON, useUnmergedTree = true)
+        .assertIsDisplayed()
   }
 
   @Test

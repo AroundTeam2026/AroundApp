@@ -2,12 +2,10 @@
 package com.github.aroundteam2026.aroundapp.model.notification
 
 import android.content.Context
-import android.content.SharedPreferences
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import io.mockk.every
-import io.mockk.mockk
-import java.io.File
+import com.github.aroundteam2026.aroundapp.model.failingPrefsContext
+import com.github.aroundteam2026.aroundapp.model.prefsFile
 import java.io.IOException
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -23,8 +21,7 @@ class NotificationPromptStoreSharedPrefsTest {
   private val context = ApplicationProvider.getApplicationContext<Context>()
 
   /** The preferences file itself: what the next launch reads. */
-  private val file =
-      File(context.dataDir, "shared_prefs/${NotificationPromptStoreSharedPrefs.PREFS_NAME}.xml")
+  private val file = prefsFile(context, NotificationPromptStoreSharedPrefs.PREFS_NAME)
 
   private fun TestScope.store() =
       NotificationPromptStoreSharedPrefs(context, StandardTestDispatcher(testScheduler))
@@ -41,14 +38,7 @@ class NotificationPromptStoreSharedPrefsTest {
 
   @Test(expected = IOException::class)
   fun aFailedWriteIsReported() = runTest {
-    val editor = mockk<SharedPreferences.Editor>()
-    every { editor.putBoolean(any(), any()) } returns editor
-    every { editor.commit() } returns false
-    val failing = mockk<Context>()
-    every { failing.getSharedPreferences(any(), any()) } returns
-        mockk { every { edit() } returns editor }
-
-    NotificationPromptStoreSharedPrefs(failing, StandardTestDispatcher(testScheduler))
+    NotificationPromptStoreSharedPrefs(failingPrefsContext(), StandardTestDispatcher(testScheduler))
         .markAnswered()
   }
 }
