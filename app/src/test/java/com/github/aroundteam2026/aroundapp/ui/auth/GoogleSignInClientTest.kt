@@ -1,4 +1,5 @@
 // Co-authored-by: OpenAI Codex <noreply@openai.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.auth
 
 import android.content.Context
@@ -106,6 +107,13 @@ class GoogleSignInClientTest {
     coEvery { manager.getCredential(any(), any<GetCredentialRequest>()) } throws
         GetCredentialUnknownException()
     assertEquals(GoogleCredentialResult.Failed, client().requestToken())
+  }
+
+  @Test
+  fun clearingTheGoogleCredentialClearsTheManagersState() = runBlocking {
+    coEvery { manager.clearCredentialState(any()) } returns Unit
+    clearGoogleCredential(context, manager)
+    coVerify(exactly = 1) { manager.clearCredentialState(any()) }
   }
 
   @Test(expected = CancellationException::class)
