@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
@@ -104,10 +105,12 @@ fun MapScreen(
   if (explorers != null) {
     val onChatStarted by rememberUpdatedState(explorers.onChatStarted)
     // Leaving Explorers mode, however it happens, drops a chat still being started: it would open
-    // a chat the explorer has turned away from
-    LaunchedEffect(explorersMode) {
+    // a chat the explorer has turned away from. Leaving the map hides them too, so a ViewModel
+    // that outlives it downloads no pictures off-screen
+    DisposableEffect(explorersMode) {
       explorers.viewModel.onExplorersShown(explorersMode)
       if (!explorersMode) explorers.viewModel.clearChatStart()
+      onDispose { explorers.viewModel.onExplorersShown(false) }
     }
     LaunchedEffect(explorers.viewModel) {
       explorers.viewModel.chatStarted.collect {

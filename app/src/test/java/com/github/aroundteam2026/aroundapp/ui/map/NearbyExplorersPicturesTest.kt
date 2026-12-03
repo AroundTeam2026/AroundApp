@@ -111,6 +111,35 @@ class NearbyExplorersPicturesTest {
         assertEquals(emptyMap<String, ImageBitmap>(), viewModel.pictures.value)
       }
 
+  @Test
+  fun anExplorerWithoutAPictureDownloadsNothing() =
+      runTest(dispatcher) {
+        users.createUser(User("lena", "Lena M.", Role.EXPLORER, createdAt = 0L))
+        presences.show("lena", here, availableUntil = START + HOUR).getOrThrow()
+        viewModel.onLocationPermissionResult(true)
+        viewModel.onExplorersShown(true)
+        runCurrent()
+
+        assertEquals(listOf("lena"), viewModel.uiState.value.explorers.map { it.uid })
+        assertEquals(emptyList<String>(), pictures.downloads)
+        assertEquals(emptyMap<String, ImageBitmap>(), viewModel.pictures.value)
+      }
+
+  @Test
+  fun onceExplorersAreHiddenANewExplorersPictureIsNotDownloaded() =
+      runTest(dispatcher) {
+        viewModel.onLocationPermissionResult(true)
+        viewModel.onExplorersShown(true)
+        runCurrent()
+        viewModel.onExplorersShown(false)
+        runCurrent()
+
+        lenaWithAPicture()
+
+        assertEquals(listOf("lena"), viewModel.uiState.value.explorers.map { it.uid })
+        assertEquals(emptyList<String>(), pictures.downloads)
+      }
+
   private companion object {
     /** When each test starts, in epoch milliseconds. */
     const val START = 1_764_250_000_000L
