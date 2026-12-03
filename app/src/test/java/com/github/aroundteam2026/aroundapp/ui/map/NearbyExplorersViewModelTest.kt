@@ -207,6 +207,39 @@ class NearbyExplorersViewModelTest {
   }
 
   @Test
+  fun filtersLeaveOutTheExplorersTooFarToWalkUntilReset() = test {
+    explorer("lea")
+    explorer("noe")
+    visible("lea", 300.0) // a 4 min walk
+    visible("noe", 900.0) // a 12 min walk
+    located()
+
+    viewModel.onFiltersChange(ExplorerFilters(walk = WalkFilter.WITHIN_10_MIN))
+    runCurrent()
+    assertEquals(listOf("lea"), state.explorers.map { it.uid })
+
+    viewModel.onFiltersChange(ExplorerFilters())
+    runCurrent()
+    assertEquals(listOf("lea", "noe"), state.explorers.map { it.uid })
+  }
+
+  @Test
+  fun anExplorerLeavesOnceTheirTimeLeftIsShorterThanTheFilter() = test {
+    explorer("lea")
+    visible("lea", 100.0, minutes = 90)
+    located()
+    viewModel.onFiltersChange(ExplorerFilters(freeFor = FreeForFilter.AT_LEAST_1_H))
+
+    advanceTimeBy(30 * minute)
+    runCurrent()
+    assertEquals(listOf("lea"), state.explorers.map { it.uid })
+
+    advanceTimeBy(1)
+    runCurrent()
+    assertEquals(emptyList<NearbyExplorer>(), state.explorers)
+  }
+
+  @Test
   fun aFailureSaysSoAndRetryListensAgain() = test {
     explorer("lea")
     visible("lea", 300.0)

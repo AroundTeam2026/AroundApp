@@ -77,6 +77,7 @@
     <string name="map_nearby_within_3_km">within 3 km</string>
     <string name="map_nearby_discounts">discounts</string>
     <string name="map_nearby_other_rewards">other rewards</string>
+    <string name="map_nearby_filter_reset">Reset filters</string>
     <string name="map_location_off">Location is off</string>
     <string name="map_location_off_fallback">Showing quests around Lausanne.</string>
     <string name="map_location_turn_on">Turn on</string>

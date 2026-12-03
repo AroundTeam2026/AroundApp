@@ -1,9 +1,11 @@
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.map
 
 import android.Manifest.permission.ACCESS_COARSE_LOCATION
 import android.Manifest.permission.ACCESS_FINE_LOCATION
 import android.app.Application
+import android.content.Context
 import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivityResultRegistryOwner
@@ -19,10 +21,13 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.chat.FakeDirectChatRepository
 import com.github.aroundteam2026.aroundapp.model.chat.GatedDirectChats
 import com.github.aroundteam2026.aroundapp.model.chat.directChatId
@@ -518,6 +523,32 @@ class MapScreenExplorersTest {
 
     node(C.Tag.EXPLORERS_SHEET_EMPTY).assertIsDisplayed()
   }
+
+  // Lena has an hour left: asking for two leaves her out of the view model's explorers, which both
+  // the pins and the list draw, and the filters survive rotation
+  @Test
+  fun theExplorersFiltersNarrowThePinsAndTheListAndSurviveRotation() {
+    showLena()
+    shadowOf(ApplicationProvider.getApplicationContext<Application>())
+        .grantPermissions(ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION)
+    val restoration = StateRestorationTester(composeTestRule)
+    restoration.setContent { MapWithExplorers(withExplorers = true) }
+    openExplorersList()
+    composeTestRule.waitUntil(WAIT_MILLIS) {
+      composeTestRule.onAllNodes(hasTestTag(C.Tag.EXPLORER_CARD)).fetchSemanticsNodes().isNotEmpty()
+    }
+    composeTestRule.onNodeWithContentDescription(string(R.string.explorers_filters)).performClick()
+    composeTestRule.onNodeWithText(string(R.string.explorers_filter_2_h)).performClick()
+
+    restoration.emulateSavedInstanceStateRestore()
+    composeTestRule.waitForIdle()
+
+    assertEquals(emptyList<NearbyExplorer>(), explorersViewModel.uiState.value.explorers)
+    node(C.Tag.EXPLORER_CARD).assertDoesNotExist()
+    node(C.Tag.NEARBY_FILTERS_ON).assertIsDisplayed()
+  }
+
+  private fun string(id: Int) = ApplicationProvider.getApplicationContext<Context>().getString(id)
 
   @Test
   fun withNoExplorerAroundExplorersModeSaysSo() {
