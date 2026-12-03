@@ -4,6 +4,7 @@
 package com.github.aroundteam2026.aroundapp.ui.overview
 
 import android.content.res.Configuration
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -145,16 +146,48 @@ fun OverviewContent(
           )
       )
     }
+    OverviewBody(
+        state,
+        onOpenQuest,
+        onRetry,
+        clock,
+        onCancel,
+        onSendNewProof,
+        onRetryProof,
+        emptyTitle = R.string.overview_empty_title,
+        emptyBody = R.string.overview_empty_body,
+        failed = R.string.overview_failed,
+    )
+  }
+}
+
+/**
+ * What [state] says can be shown below a title: a progress indicator, [failed] with "Try again",
+ * the empty state saying [emptyTitle] and [emptyBody], or a card per row. Shared by the overview
+ * and the quest history (#739), which shows the completed rows only, so has nothing to cancel or
+ * send again.
+ */
+@Composable
+internal fun OverviewBody(
+    state: OverviewUiState,
+    onOpenQuest: (venueId: String, questId: String) -> Unit,
+    onRetry: () -> Unit,
+    clock: Clock,
+    onCancel: (reservationId: String) -> Unit,
+    onSendNewProof: (reservationId: String, venueName: String) -> Unit,
+    onRetryProof: (reservationId: String) -> Unit,
+    @StringRes emptyTitle: Int,
+    @StringRes emptyBody: Int,
+    @StringRes failed: Int,
+) =
     when (state.status) {
       OverviewStatus.LOADING ->
           Centered { CircularProgressIndicator(Modifier.testTag(C.Tag.OVERVIEW_LOADING)) }
-      OverviewStatus.FAILED -> Centered { Failed(onRetry) }
+      OverviewStatus.FAILED -> Centered { Failed(onRetry, failed) }
       OverviewStatus.LOADED ->
-          if (state.rows.isEmpty()) Centered { Empty() }
+          if (state.rows.isEmpty()) Centered { Empty(emptyTitle, emptyBody) }
           else Rows(state, onOpenQuest, onCancel, onSendNewProof, onRetryProof, clock)
     }
-  }
-}
 
 /** "My quests", and how many there are once there are some, with the Join a party button. */
 @Composable
@@ -275,9 +308,11 @@ private fun Rows(
   }
 }
 
-/** The quest flag on the tertiary colour, then why the list is empty, as in the Figma. */
+/**
+ * The quest flag on the tertiary colour, then [title] and why the list is empty, as in the Figma.
+ */
 @Composable
-private fun Empty() {
+private fun Empty(@StringRes title: Int, @StringRes body: Int) {
   val colors = MaterialTheme.colorScheme
   Column(
       Modifier.testTag(C.Tag.OVERVIEW_EMPTY),
@@ -296,25 +331,25 @@ private fun Empty() {
       )
     }
     Text(
-        stringResource(R.string.overview_empty_title),
+        stringResource(title),
         Modifier.padding(top = AroundSpacing.ExtraSmall),
         color = colors.onBackground,
         style = AroundTextStyles.SheetTitle,
         textAlign = TextAlign.Center,
     )
-    Message(R.string.overview_empty_body)
+    Message(body)
   }
 }
 
-/** Why the overview couldn't load, and a button to try again. */
+/** Why the list couldn't load, [message], and a button to try again. */
 @Composable
-private fun Failed(onRetry: () -> Unit) {
+private fun Failed(onRetry: () -> Unit, @StringRes message: Int) {
   Column(
       Modifier.testTag(C.Tag.OVERVIEW_FAILED),
       horizontalAlignment = Alignment.CenterHorizontally,
       verticalArrangement = Arrangement.spacedBy(AroundSpacing.Large),
   ) {
-    Message(R.string.overview_failed)
+    Message(message)
     Button(onRetry, Modifier.testTag(C.Tag.OVERVIEW_RETRY)) {
       Text(stringResource(R.string.try_again), style = AroundTextStyles.Button)
     }

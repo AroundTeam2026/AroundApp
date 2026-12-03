@@ -132,10 +132,11 @@ class CompletionScreenFlowTest {
                         venueId: String,
                         explorerUid: String,
                         proof: Proof,
+                        proofId: String,
                     ) =
-                        completions.submit(reservationId, venueId, explorerUid, proof).map {
-                          if (queued) WriteConfirmation.QUEUED else it
-                        }
+                        completions
+                            .submit(reservationId, venueId, explorerUid, proof, proofId)
+                            .map { if (queued) WriteConfirmation.QUEUED else it }
                   }
                   .withUnsent(unsent),
               photos,

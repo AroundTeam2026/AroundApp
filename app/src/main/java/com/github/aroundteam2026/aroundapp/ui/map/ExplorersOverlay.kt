@@ -41,12 +41,12 @@ class MapExplorers(
 
 /**
  * What the Explorers mode shows over the map: the "Nearby explorers" pill, which opens the nearby
- * sheet with the explorers of [state] within [distance]; a note over the pill when [state] has
- * found no explorer around; and the profile sheet of the explorer picked by [selectedUid], as long
- * as they are still around. [onDismiss] is called when the profile sheet is closed.
+ * sheet with the explorers of [state]; a note over the pill when [state] has none, because nobody
+ * is around or passes its filters; and the profile sheet of the explorer picked by [selectedUid],
+ * as long as they are still listed. [onDismiss] is called when the profile sheet is closed.
  *
  * @param listOpen Whether the nearby sheet is open; [onListOpenChange] opens and closes it.
- * @param distance How far an explorer may be to be listed; [onDistanceChange] changes it.
+ * @param onFiltersChange Called with the filters the user picks in the sheet.
  * @param onPick Called with the explorer whose card is tapped.
  * @param pulledUpTop How far under the top the pulled-up sheet stops.
  */
@@ -60,8 +60,7 @@ internal fun ExplorersOverlay(
     modifier: Modifier = Modifier,
     listOpen: Boolean = false,
     onListOpenChange: (Boolean) -> Unit = {},
-    distance: DistanceFilter = DistanceFilter.ANY,
-    onDistanceChange: (DistanceFilter) -> Unit = {},
+    onFiltersChange: (ExplorerFilters) -> Unit = {},
     onPick: (NearbyExplorer) -> Unit = {},
     pulledUpTop: Dp = PULLED_UP_TOP,
     explorerPictures: Map<String, ImageBitmap> = emptyMap(),
@@ -71,9 +70,9 @@ internal fun ExplorersOverlay(
       NearbySheet(onClose = { onListOpenChange(false) }, pulledUpTop) { listExtraHeight ->
         ExplorersPager(
             state.status,
-            state.explorers.within(distance),
-            NearbyFilters(distance = distance),
-            onFiltersChange = { onDistanceChange(it.distance) },
+            state.explorers,
+            state.filters,
+            onFiltersChange,
             explorerPictures,
             onOpen = onPick,
             onClose = { onListOpenChange(false) },
@@ -94,7 +93,10 @@ internal fun ExplorersOverlay(
               shadowElevation = NOTE_ELEVATION,
           ) {
             Text(
-                stringResource(R.string.explorers_none_nearby),
+                stringResource(
+                    if (state.filters.isActive) R.string.explorers_none_match
+                    else R.string.explorers_none_nearby
+                ),
                 Modifier.padding(horizontal = AroundSpacing.Large, vertical = AroundSpacing.Medium),
                 style = AroundTextStyles.BodyMedium,
             )

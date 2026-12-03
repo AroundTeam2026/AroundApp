@@ -1,6 +1,7 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.chat
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -53,6 +54,7 @@ import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.util.Date
+import kotlin.time.Duration
 
 /**
  * The chat with another explorer, as in the FF.1 frames (#720): who it is with and how long it
@@ -133,8 +135,23 @@ internal fun ChatContent(
       when {
         state.status == ChatStatus.LOADING ->
             CircularProgressIndicator(Modifier.testTag(C.Tag.CHAT_LOADING))
-        state.status == ChatStatus.FAILED -> Failed(actions.onRetry)
-        state.messages.isEmpty() && !state.closed -> Empty(state, clock, formats)
+        state.status == ChatStatus.FAILED ->
+            ChatLoadFailed(
+                stringResource(R.string.chat_load_failed),
+                C.Tag.CHAT_FAILED,
+                C.Tag.CHAT_RETRY,
+                actions.onRetry,
+            )
+        state.messages.isEmpty() && !state.closed ->
+            ChatEmptyState(
+                state.otherName?.let { stringResource(R.string.chat_empty_title, it) }
+                    ?: stringResource(R.string.chat_empty_title_no_name),
+                state.closesAt?.let {
+                  stringResource(R.string.chat_empty_body, untilText(it, clock, formats))
+                },
+                C.Tag.CHAT_EMPTY,
+                below = null,
+            )
         else -> Messages(state, clock, formats)
       }
     }
@@ -189,15 +206,22 @@ private fun timeLeftText(state: ChatUiState): Pair<String, Boolean>? =
     when {
       state.status != ChatStatus.LOADED -> null
       state.closed -> stringResource(R.string.chat_closed_short) to true
-      state.timeLeft.inWholeHours >= 1 ->
-          stringResource(R.string.chat_closes_in_hours, state.timeLeft.inWholeHours) to false
       else ->
-          // Never "0 min" while it is still open
-          stringResource(
+          timeLeftText(
+              state.timeLeft,
+              R.string.chat_closes_in_hours,
               R.string.chat_closes_in_minutes,
-              maxOf(1, state.timeLeft.inWholeMinutes),
           ) to false
     }
+
+/**
+ * An open chat's time [left]: in whole [hours] once there is at least one, else in [minutes], and
+ * never "0 min" while it is still open. The chat's header and "My chats" (#736) both count so.
+ */
+@Composable
+internal fun timeLeftText(left: Duration, @StringRes hours: Int, @StringRes minutes: Int): String =
+    if (left.inWholeHours >= 1) stringResource(hours, left.inWholeHours)
+    else stringResource(minutes, maxOf(1, left.inWholeMinutes))
 
 /**
  * The messages, oldest first, under the line saying until when the two can chat, with the day above
@@ -293,12 +317,20 @@ private fun DayChip(day: LocalDate, sentAt: Long, clock: Clock, formats: SlotFor
   }
 }
 
-/** "Say hi to Lena", and until when the two can chat, before the first message. */
+/**
+ * A chat screen with nothing to list (#720): the chat icon on a round tile, [title], [body] if any,
+ * then [below]. "Say hi to Lena" in a chat; "No open chats" in "My chats" (#736).
+ */
 @Composable
-private fun Empty(state: ChatUiState, clock: Clock, formats: SlotFormats) {
+internal fun ChatEmptyState(
+    title: String,
+    body: String?,
+    tag: String,
+    below: (@Composable () -> Unit)?,
+) {
   val colors = MaterialTheme.colorScheme
   Column(
-      Modifier.padding(horizontal = AroundSpacing.ScreenHorizontal).testTag(C.Tag.CHAT_EMPTY),
+      Modifier.padding(horizontal = AroundSpacing.ScreenHorizontal).testTag(tag),
       horizontalAlignment = Alignment.CenterHorizontally,
       verticalArrangement = Arrangement.spacedBy(AroundSpacing.Medium),
   ) {
@@ -314,38 +346,38 @@ private fun Empty(state: ChatUiState, clock: Clock, formats: SlotFormats) {
       )
     }
     Text(
-        state.otherName?.let { stringResource(R.string.chat_empty_title, it) }
-            ?: stringResource(R.string.chat_empty_title_no_name),
+        title,
         color = colors.onBackground,
         style = AroundTextStyles.OverlayTitle,
         textAlign = TextAlign.Center,
     )
-    state.closesAt?.let {
+    body?.let {
       Text(
-          stringResource(R.string.chat_empty_body, untilText(it, clock, formats)),
+          it,
           color = colors.onSurfaceVariant,
           style = AroundTextStyles.BodyMedium,
           textAlign = TextAlign.Center,
       )
     }
+    below?.invoke()
   }
 }
 
-/** Why the chat couldn't be read, and a button to try again. */
+/** Why a chat screen couldn't load: [message], and "Try again". Shared with "My chats" (#736). */
 @Composable
-private fun Failed(onRetry: () -> Unit) {
+internal fun ChatLoadFailed(message: String, tag: String, retryTag: String, onRetry: () -> Unit) {
   Column(
-      Modifier.padding(horizontal = AroundSpacing.ScreenHorizontal).testTag(C.Tag.CHAT_FAILED),
+      Modifier.padding(horizontal = AroundSpacing.ScreenHorizontal).testTag(tag),
       horizontalAlignment = Alignment.CenterHorizontally,
       verticalArrangement = Arrangement.spacedBy(AroundSpacing.Large),
   ) {
     Text(
-        stringResource(R.string.chat_load_failed),
+        message,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         style = AroundTextStyles.Body,
         textAlign = TextAlign.Center,
     )
-    Button(onRetry, Modifier.testTag(C.Tag.CHAT_RETRY)) {
+    Button(onRetry, Modifier.testTag(retryTag)) {
       Text(stringResource(R.string.try_again), style = AroundTextStyles.Button)
     }
   }

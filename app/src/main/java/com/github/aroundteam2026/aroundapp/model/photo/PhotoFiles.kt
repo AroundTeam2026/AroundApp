@@ -70,7 +70,9 @@ class PhotoFiles(
    * Writes a JPEG copy of [source] whose longer side is at most [MAX_EDGE] pixels, turned upright
    * if the photo says it was taken on its side. A smaller photo keeps its size.
    *
-   * @return the copy, a `file://` [Uri] in the app's storage.
+   * @return the copy, a `file://` [Uri] in the app's storage. Its file name is unique per copy:
+   *   `ProofUploadWorker` uses it as the proof's id (#766), so keep it unique, or a new proof would
+   *   look like a retry of the last one and its venue would never be told.
    * @throws ProofPhotoTooBigException if the copy is still too big to upload; nothing is written.
    * @throws IOException if [source] can't be read or isn't an image, or the copy can't be
    *   compressed; nothing is written.

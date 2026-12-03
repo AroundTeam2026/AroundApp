@@ -1,6 +1,9 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.map
 
+import com.github.aroundteam2026.aroundapp.model.chat.CHAT_DURATION
+import com.github.aroundteam2026.aroundapp.model.chat.DirectChat
+import com.github.aroundteam2026.aroundapp.model.chat.DirectChatRepository
 import com.github.aroundteam2026.aroundapp.model.chat.FakeDirectChatRepository
 import com.github.aroundteam2026.aroundapp.model.chat.GatedDirectChats
 import com.github.aroundteam2026.aroundapp.model.chat.directChatId
@@ -55,7 +58,7 @@ class NearbyExplorersViewModelTest {
   private val presences = WatchedPresences(FakePresenceRepository(now = { START }))
   private val users = FakeUserRepository()
   private val connectivity = FakeConnectivityRepository()
-  private val fakeChats = FakeDirectChatRepository()
+  private val fakeChats = FakeDirectChatRepository { START + dispatcher.scheduler.currentTime }
   private var chats = GatedDirectChats(fakeChats)
 
   private val viewModel by lazy {
@@ -100,6 +103,47 @@ class NearbyExplorersViewModelTest {
     connectivity.online.value = false
     advanceTimeBy(OFFLINE_HINT_DELAY_MS)
     runCurrent()
+  }
+
+  // #736: the map's chat button counts the chat documents, and a chat drops when it closes
+  @Test
+  fun openChatCount_countsMyOpenChatsAndDropsEachWhenItCloses() = test {
+    backgroundScope.launch { viewModel.openChatCount.collect {} }
+    runCurrent()
+    assertEquals(0, viewModel.openChatCount.value)
+    fakeChats.startChat("me", "sam").getOrThrow()
+    advanceTimeBy(minute)
+    fakeChats.startChat("me", "lena").getOrThrow()
+    // Someone else's chat isn't mine to count
+    fakeChats.startChat("tom", "ana").getOrThrow()
+    runCurrent()
+    assertEquals(2, viewModel.openChatCount.value)
+
+    advanceTimeBy(CHAT_DURATION.inWholeMilliseconds - minute)
+    runCurrent()
+    assertEquals(1, viewModel.openChatCount.value)
+    advanceTimeBy(minute)
+    runCurrent()
+    assertEquals(0, viewModel.openChatCount.value)
+  }
+
+  @Test
+  fun openChatCount_isZeroWhenTheChatsCantBeRead() = test {
+    fakeChats.startChat("me", "sam").getOrThrow()
+    val broken =
+        NearbyExplorersViewModel(
+            "me",
+            location,
+            presences,
+            users,
+            connectivity,
+            BrokenChats(fakeChats),
+            clock = { START + dispatcher.scheduler.currentTime },
+        )
+    backgroundScope.launch { broken.openChatCount.collect {} }
+    runCurrent()
+
+    assertEquals(0, broken.openChatCount.value)
   }
 
   @Test
@@ -204,6 +248,39 @@ class NearbyExplorersViewModelTest {
     runCurrent()
 
     assertEquals(NearbyExplorersUiState(ExplorersStatus.LOADED), state)
+  }
+
+  @Test
+  fun filtersLeaveOutTheExplorersTooFarToWalkUntilReset() = test {
+    explorer("lea")
+    explorer("noe")
+    visible("lea", 300.0) // a 4 min walk
+    visible("noe", 900.0) // a 12 min walk
+    located()
+
+    viewModel.onFiltersChange(ExplorerFilters(walk = WalkFilter.WITHIN_10_MIN))
+    runCurrent()
+    assertEquals(listOf("lea"), state.explorers.map { it.uid })
+
+    viewModel.onFiltersChange(ExplorerFilters())
+    runCurrent()
+    assertEquals(listOf("lea", "noe"), state.explorers.map { it.uid })
+  }
+
+  @Test
+  fun anExplorerLeavesOnceTheirTimeLeftIsShorterThanTheFilter() = test {
+    explorer("lea")
+    visible("lea", 100.0, minutes = 90)
+    located()
+    viewModel.onFiltersChange(ExplorerFilters(freeFor = FreeForFilter.AT_LEAST_1_H))
+
+    advanceTimeBy(30 * minute)
+    runCurrent()
+    assertEquals(listOf("lea"), state.explorers.map { it.uid })
+
+    advanceTimeBy(1)
+    runCurrent()
+    assertEquals(emptyList<NearbyExplorer>(), state.explorers)
   }
 
   @Test
@@ -530,6 +607,13 @@ class NearbyExplorersViewModelTest {
         gate?.await()
         emitAll(presences.observeNearby(bounds, now))
       }
+    }
+  }
+
+  /** [delegate], whose open chats can't be read. */
+  private class BrokenChats(delegate: DirectChatRepository) : DirectChatRepository by delegate {
+    override fun observeOpenChatsOf(uid: String): Flow<List<DirectChat>> = flow {
+      throw IOException("Offline, and nothing cached")
     }
   }
 

@@ -65,6 +65,7 @@ class CompletionRepositoryFirestore(
       venueId: String,
       explorerUid: String,
       proof: Proof,
+      proofId: String,
   ): Result<WriteConfirmation> =
       try {
         val document = completions.document(completionId(reservationId))
@@ -78,6 +79,7 @@ class CompletionRepositoryFirestore(
                     VENUE_ID to venueId,
                     EXPLORER_UID to explorerUid,
                     proof.toField(),
+                    PROOF_ID to proofId,
                     STATUS to CompletionStatus.PENDING.name,
                     // The server's time, which the rules require (#755): a phone can't reuse an
                     // old one to replace a proof without the venue being notified
@@ -276,5 +278,6 @@ class CompletionRepositoryFirestore(
     const val STATUS = "status"
     const val REJECT_REASON = "rejectReason"
     const val SUBMITTED_AT = "submittedAt"
+    const val PROOF_ID = "proofId"
   }
 }

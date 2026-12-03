@@ -46,7 +46,7 @@ import org.robolectric.RobolectricTestRunner
 class VisibilityViewModelTest {
   private val dispatcher = StandardTestDispatcher()
   private val presence = WatchedPresences(FakePresenceRepository())
-  private val locations = FakeLocationRepository(HERE)
+  private val locations = FakeLocationRepository(VISIBILITY_TEST_LOCATION)
   private val connectivity = FakeConnectivityRepository()
 
   /** How long the phone slept: the clock moved on that much more, but no `delay` noticed. */
@@ -62,7 +62,7 @@ class VisibilityViewModelTest {
   /** The card's ViewModel at [at] (15:00 by default) and on the virtual clock, on screen. */
   private fun TestScope.model(at: Long = AFTERNOON) =
       VisibilityViewModel(
-              UID,
+              VISIBILITY_TEST_UID,
               presence,
               locations,
               connectivity,
@@ -110,7 +110,9 @@ class VisibilityViewModelTest {
         }
 
         assertEquals(
-            listOf(30 * MINUTE, HOUR, 3 * HOUR).map { Shown(UID, HERE, AFTERNOON + it) },
+            listOf(30 * MINUTE, HOUR, 3 * HOUR).map {
+              Shown(VISIBILITY_TEST_UID, VISIBILITY_TEST_LOCATION, AFTERNOON + it)
+            },
             presence.shown,
         )
         assertEquals(AFTERNOON + 3 * HOUR, model.state.value.visibleUntil)
@@ -191,7 +193,10 @@ class VisibilityViewModelTest {
         model.extend()
         runCurrent()
 
-        assertEquals(listOf(Shown(UID, MOVED, AFTERNOON + HOUR + 30 * MINUTE)), presence.shown)
+        assertEquals(
+            listOf(Shown(VISIBILITY_TEST_UID, MOVED, AFTERNOON + HOUR + 30 * MINUTE)),
+            presence.shown,
+        )
         assertEquals(AFTERNOON + HOUR + 30 * MINUTE, model.state.value.visibleUntil)
       }
 
@@ -222,7 +227,7 @@ class VisibilityViewModelTest {
         model.hide()
         runCurrent()
 
-        assertEquals(listOf(UID), presence.hidden)
+        assertEquals(listOf(VISIBILITY_TEST_UID), presence.hidden)
         assertNull(model.state.value.visibleUntil)
         assertFalse(model.state.value.canExtend)
       }
@@ -355,7 +360,7 @@ class VisibilityViewModelTest {
         model.retry()
         runCurrent()
 
-        assertEquals(listOf(UID, UID), presence.hidden)
+        assertEquals(listOf(VISIBILITY_TEST_UID, VISIBILITY_TEST_UID), presence.hidden)
         assertNull(model.state.value.error)
         assertNull(model.state.value.visibleUntil)
       }
@@ -399,7 +404,8 @@ class VisibilityViewModelTest {
 
   @Test
   fun theFactoryBuildsTheViewModel() {
-    val factory = VisibilityViewModel.factory(UID, presence, locations, connectivity)
+    val factory =
+        VisibilityViewModel.factory(VISIBILITY_TEST_UID, presence, locations, connectivity)
 
     val model = factory.create(VisibilityViewModel::class.java, CreationExtras.Empty)
 
@@ -407,7 +413,8 @@ class VisibilityViewModelTest {
   }
 
   /** Makes the explorer visible until [until], as if they had chosen it earlier. */
-  private suspend fun visibleUntil(until: Long) = presence.fake.show(UID, HERE, until).getOrThrow()
+  private suspend fun visibleUntil(until: Long) =
+      presence.fake.show(VISIBILITY_TEST_UID, VISIBILITY_TEST_LOCATION, until).getOrThrow()
 
   private data class Shown(val uid: String, val location: Location, val until: Long)
 
@@ -439,11 +446,9 @@ class VisibilityViewModelTest {
   }
 
   private companion object {
-    const val UID = "explorer"
     const val MINUTE = 60_000L
     const val HOUR = 60 * MINUTE
     const val LIMIT = MAX_PRESENCE_HOURS * HOUR
-    val HERE = Location(46.5191, 6.5668)
     val MOVED = Location(46.5210, 6.5700)
     val ZONE: ZoneId = ZoneId.of("Europe/Zurich")
 

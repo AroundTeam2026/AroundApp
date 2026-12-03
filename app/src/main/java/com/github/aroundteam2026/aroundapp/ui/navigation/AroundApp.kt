@@ -9,12 +9,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
@@ -25,8 +27,12 @@ import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepositoryProvi
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.chat.Chat
 import com.github.aroundteam2026.aroundapp.ui.chat.ChatViewModel
+import com.github.aroundteam2026.aroundapp.ui.chat.MyChatsScreen
+import com.github.aroundteam2026.aroundapp.ui.chat.MyChatsViewModel
 import com.github.aroundteam2026.aroundapp.ui.chat.chatDestination
+import com.github.aroundteam2026.aroundapp.ui.chat.myChatsDestination
 import com.github.aroundteam2026.aroundapp.ui.chat.navigateToChat
+import com.github.aroundteam2026.aroundapp.ui.chat.navigateToMyChats
 import com.github.aroundteam2026.aroundapp.ui.completion.Completion
 import com.github.aroundteam2026.aroundapp.ui.completion.CompletionViewModel
 import com.github.aroundteam2026.aroundapp.ui.completion.completionDestination
@@ -35,12 +41,17 @@ import com.github.aroundteam2026.aroundapp.ui.joinparty.JoinParty
 import com.github.aroundteam2026.aroundapp.ui.joinparty.JoinPartyViewModel
 import com.github.aroundteam2026.aroundapp.ui.joinparty.joinPartyDestination
 import com.github.aroundteam2026.aroundapp.ui.joinparty.navigateToJoinParty
+import com.github.aroundteam2026.aroundapp.ui.map.MapChats
 import com.github.aroundteam2026.aroundapp.ui.map.MapExplorers
 import com.github.aroundteam2026.aroundapp.ui.map.MapMode
 import com.github.aroundteam2026.aroundapp.ui.map.MapScreen
 import com.github.aroundteam2026.aroundapp.ui.map.NearbyAcceptViewModel
 import com.github.aroundteam2026.aroundapp.ui.map.NearbyExplorersViewModel
+import com.github.aroundteam2026.aroundapp.ui.overview.HistoryScreen
 import com.github.aroundteam2026.aroundapp.ui.overview.OverviewScreen
+import com.github.aroundteam2026.aroundapp.ui.overview.OverviewViewModel
+import com.github.aroundteam2026.aroundapp.ui.overview.historyDestination
+import com.github.aroundteam2026.aroundapp.ui.overview.navigateToHistory
 import com.github.aroundteam2026.aroundapp.ui.profile.ProfileScreen
 import com.github.aroundteam2026.aroundapp.ui.venuepage.VenuePage
 import com.github.aroundteam2026.aroundapp.ui.venuepage.navigateToVenuePage
@@ -99,6 +110,9 @@ private val INLINE_BANNER_TABS = setOf(Tab.QUESTS, Tab.MAP)
  * @param completion draws the screen where the explorer completes a reservation's quest, given the
  *   reservation's id, the venue's name and what closes it; tests pass their own so it doesn't read
  *   Firestore.
+ * @param history draws the quest history, given what closes it; tests pass their own so it doesn't
+ *   read Firestore.
+ * @param profileScreen draws the Profile tab, given what opens the quest history.
  * @param connectivityRepository tells the shell when the device is offline; tests pass a fake.
  */
 @Composable
@@ -132,6 +146,23 @@ fun AroundApp(
         { reservationId, venueName, close ->
           Completion(venueName, close, CompletionViewModel.factory(reservationId, explorerUid))
         },
+    myChats:
+        @Composable
+        (
+            close: () -> Unit,
+            onOpenChat: (chatId: String) -> Unit,
+            onFindExplorers: () -> Unit,
+        ) -> Unit =
+        { close, onOpenChat, onFindExplorers ->
+          val context = LocalContext.current
+          MyChatsScreen(
+              viewModel(factory = MyChatsViewModel.factory(explorerUid)),
+              remember(context) { UserPictureRepositoryProvider.repository(context) },
+              close,
+              onOpenChat,
+              onFindExplorers,
+          )
+        },
     joinParty: @Composable (close: () -> Unit) -> Unit = { close ->
       JoinParty(close, JoinPartyViewModel.factory(explorerUid))
     },
@@ -144,7 +175,14 @@ fun AroundApp(
         { onOpenQuest, onJoinParty ->
           OverviewScreen(explorerUid, onOpenQuest, onJoinParty, navController::navigateToCompletion)
         },
-    profileScreen: @Composable () -> Unit = { ProfileScreen(onSignOut) },
+    history: @Composable (close: () -> Unit) -> Unit = { close ->
+      HistoryScreen(
+          viewModel(factory = OverviewViewModel.factory(explorerUid)),
+          close,
+          navController::openVenue,
+      )
+    },
+    profileScreen: @Composable (onOpenHistory: () -> Unit) -> Unit = { ProfileScreen(onSignOut) },
     mapMode: MutableState<MapMode> = rememberSaveable { mutableStateOf(MapMode.QUESTS) },
     screen: @Composable (Tab) -> Unit = {
       TabScreen(it, navController, explorerUid, mapMode, overview, profileScreen)
@@ -178,6 +216,14 @@ fun AroundApp(
     )
     completionDestination(navController, screen = completion)
     joinPartyDestination(navController, screen = joinParty)
+    historyDestination(navController, screen = history)
+    // Opened from the map, whose tab stays selected; "Find explorers" shows them there
+    myChatsDestination(navController) { close ->
+      myChats(close, navController::navigateToChat) {
+        mapMode.value = MapMode.EXPLORERS
+        close()
+      }
+    }
     chatDestination(navController) { chatId, close ->
       chat(chatId, close) {
         // Once, whatever the number of taps: the chat's own close does nothing the second time
@@ -223,7 +269,7 @@ internal fun NavHostController.openVenue(
  * @param mapMode the mode of the map.
  * @param overview draws the Quests tab's overview, given what opens a quest's details and the Join
  *   a party screen.
- * @param profileScreen draws the Profile tab.
+ * @param profileScreen draws the Profile tab, given what opens the quest history.
  */
 @Composable
 private fun TabScreen(
@@ -237,22 +283,24 @@ private fun TabScreen(
             onOpenQuest: (venueId: String, questId: String) -> Unit,
             onJoinParty: () -> Unit,
         ) -> Unit,
-    profileScreen: @Composable () -> Unit,
+    profileScreen: @Composable (onOpenHistory: () -> Unit) -> Unit,
 ) =
     when (tab) {
       Tab.MAP -> {
         val context = LocalContext.current
         val pictures = remember(context) { UserPictureRepositoryProvider.repository(context) }
+        val nearby =
+            viewModel<NearbyExplorersViewModel>(
+                factory = NearbyExplorersViewModel.factory(explorerUid)
+            )
+        val openChats by nearby.openChatCount.collectAsStateWithLifecycle()
         MapScreen(
             onFocusQuest = navController::openVenueFromMap,
             onOpenQuest = navController::openVenue,
             acceptViewModel = viewModel(factory = NearbyAcceptViewModel.factory(explorerUid)),
             explorers =
-                MapExplorers(
-                    viewModel(factory = NearbyExplorersViewModel.factory(explorerUid)),
-                    pictures,
-                    onChatStarted = navController::navigateToChat,
-                ),
+                MapExplorers(nearby, pictures, onChatStarted = navController::navigateToChat),
+            chats = MapChats(openChats, navController::navigateToMyChats),
             mode = mapMode,
         )
       }
@@ -261,5 +309,5 @@ private fun TabScreen(
           Box(Modifier.fillMaxSize().testTag(tab.screenTag)) {
             overview(navController::openVenue, navController::navigateToJoinParty)
           }
-      Tab.PROFILE -> profileScreen()
+      Tab.PROFILE -> profileScreen(navController::navigateToHistory)
     }

@@ -2,12 +2,10 @@
 package com.github.aroundteam2026.aroundapp.model.user
 
 import android.content.Context
-import android.content.SharedPreferences
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import io.mockk.every
-import io.mockk.mockk
-import java.io.File
+import com.github.aroundteam2026.aroundapp.model.failingPrefsContext
+import com.github.aroundteam2026.aroundapp.model.prefsFile
 import java.io.IOException
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -25,23 +23,14 @@ class PendingRoleStoreSharedPrefsTest {
   private val context = ApplicationProvider.getApplicationContext<Context>()
 
   /** The preferences file itself: what a new process reads after this one dies. */
-  private val file =
-      File(context.dataDir, "shared_prefs/${PendingRoleStoreSharedPrefs.PREFS_NAME}.xml")
+  private val file = prefsFile(context, PendingRoleStoreSharedPrefs.PREFS_NAME)
 
   private fun TestScope.store() =
       PendingRoleStoreSharedPrefs(context, StandardTestDispatcher(testScheduler))
 
   /** A store whose every write fails, the way `commit()` reports a full disk. */
-  private fun TestScope.failingStore(): PendingRoleStoreSharedPrefs {
-    val editor = mockk<SharedPreferences.Editor>()
-    every { editor.putString(any(), any()) } returns editor
-    every { editor.remove(any()) } returns editor
-    every { editor.commit() } returns false
-    val failing = mockk<Context>()
-    every { failing.getSharedPreferences(any(), any()) } returns
-        mockk { every { edit() } returns editor }
-    return PendingRoleStoreSharedPrefs(failing, StandardTestDispatcher(testScheduler))
-  }
+  private fun TestScope.failingStore() =
+      PendingRoleStoreSharedPrefs(failingPrefsContext(), StandardTestDispatcher(testScheduler))
 
   @Test
   fun save_isOnDiskWhenItReturns_andLoadReturnsIt() = runTest {

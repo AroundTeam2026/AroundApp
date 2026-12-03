@@ -1,3 +1,4 @@
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.chat
 
@@ -37,7 +38,7 @@ fun NavGraphBuilder.chatDestination(
 }
 
 /** Pops [entry], unless it isn't the screen on top any more because it was closed already. */
-private fun NavController.close(entry: NavBackStackEntry) {
+internal fun NavController.close(entry: NavBackStackEntry) {
   if (currentBackStackEntry?.id == entry.id) popBackStack()
 }
 

@@ -32,6 +32,7 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -143,6 +144,30 @@ class CompletionRepositoryFirestoreTest {
     assertEquals("PENDING", stored["status"])
     assertFalse(stored.contains("photoUrl"))
     assertFalse(stored.contains("rejectReason"))
+  }
+
+  @Test
+  fun submit_storesTheProofIdItIsGiven() = withTimeoutBlocking {
+    val reservationId = approvedReservation()
+
+    explorerRepository
+        .submit(reservationId, venueId, explorerUid, TEXT_PROOF, "kept-upload")
+        .getOrThrow()
+
+    assertEquals("kept-upload", stored(completionId(reservationId))["proofId"])
+  }
+
+  @Test
+  fun submit_withoutAProofId_givesEachProofANewOne() = withTimeoutBlocking {
+    val reservationId = approvedReservation()
+
+    submit(reservationId)
+    val first = stored(completionId(reservationId))["proofId"]
+    submit(reservationId)
+    val second = stored(completionId(reservationId))["proofId"]
+
+    assertTrue("$first is not a filled id", first is String && first.isNotBlank())
+    assertNotEquals(first, second)
   }
 
   /** Bug: submit returns before the server has the completion, so a success proves nothing. */

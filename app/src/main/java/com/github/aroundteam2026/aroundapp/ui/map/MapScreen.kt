@@ -7,9 +7,12 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -31,6 +34,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.aroundteam2026.aroundapp.R
@@ -83,6 +87,7 @@ fun MapScreen(
     onOpenQuest: (venueId: String, questId: String) -> Unit,
     acceptViewModel: NearbyAcceptViewModel? = null,
     explorers: MapExplorers? = null,
+    chats: MapChats? = null,
     mode: MutableState<MapMode> = rememberSaveable { mutableStateOf(MapMode.QUESTS) },
     showOfflineBanner: Boolean = LocalShowOfflineBanner.current,
 ) {
@@ -91,7 +96,6 @@ fun MapScreen(
   // asked first, even when the two enter the composition together
   var pickedExplorer by rememberSaveable { mutableStateOf<String?>(null) }
   var explorersListOpen by rememberSaveable { mutableStateOf(false) }
-  var explorersDistance by rememberSaveable { mutableStateOf(DistanceFilter.ANY) }
   val explorersMode = explorers != null && mode.value == MapMode.EXPLORERS
   val explorersState = explorers?.viewModel?.uiState?.collectAsState()?.value
   val aroundExplorers = explorersState?.explorers.orEmpty()
@@ -232,8 +236,7 @@ fun MapScreen(
           },
           listOpen = explorersListOpen,
           onListOpenChange = { explorersListOpen = it },
-          distance = explorersDistance,
-          onDistanceChange = { explorersDistance = it },
+          onFiltersChange = explorers.viewModel::onFiltersChange,
           onPick = { pickedExplorer = it.uid },
           pulledUpTop = maxOf(PULLED_UP_TOP, with(density) { bannersHeight.toDp() }),
           explorerPictures = explorerPictures,
@@ -270,9 +273,7 @@ fun MapScreen(
       if (showOfflineBanner) OfflineBanner()
       if (state.loadFailed) VenuesErrorBanner(viewModel::onRetry, retrying = state.retrying)
       if (state.locationRefused) LocationBanner(turnOnLocation)
-      if (explorers != null) {
-        MapModeSwitch(mode.value, onModeChange = { mode.value = it })
-      }
+      TopControls(mode.takeIf { explorers != null }, chats, state.showsUserLocation)
       SnackbarHost(snackbarHostState)
     }
   }
@@ -285,3 +286,22 @@ fun MapScreen(
  */
 internal fun mapUiSettings(showsUserLocation: Boolean) =
     MapUiSettings(myLocationButtonEnabled = showsUserLocation, zoomControlsEnabled = false)
+
+/** Room for Google's my-location button, as wide as it is, and the gap the frames leave. */
+private val LOCATE_ROOM = 48.dp
+
+/**
+ * The row under the banners: the Quests / Explorers switch when [mode] is given, and the chat
+ * button of [chats] at the end (#736), left of Google's my-location button while it [locates].
+ */
+@Composable
+private fun TopControls(mode: MutableState<MapMode>?, chats: MapChats?, locates: Boolean) {
+  if (mode == null && chats == null) return
+  Row(verticalAlignment = Alignment.CenterVertically) {
+    mode?.let { MapModeSwitch(it.value, onModeChange = { picked -> it.value = picked }) }
+    Spacer(Modifier.weight(1f))
+    chats?.let { ChatsButton(it) }
+    // Google draws its my-location button in the top end corner, which the FF.1 frames call Locate
+    if (locates) Spacer(Modifier.width(LOCATE_ROOM))
+  }
+}

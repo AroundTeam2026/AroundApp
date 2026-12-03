@@ -1,3 +1,4 @@
+// Co-authored-by: OpenAI Codex <noreply@openai.com>
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.worker
 
@@ -103,6 +104,9 @@ class ProofUploadWorker(
       return failure(ERROR_BAD_INPUT)
     }
 
+    // The kept copy's unique file name (see KEY_PHOTO); retries keep that copy, so its id too
+    val proofId = photo.lastPathSegment ?: return failure(ERROR_BAD_INPUT)
+
     val needed =
         isStillNeeded(reservationId, explorerUid).getOrElse {
           // Reservations are never deleted, so a missing or unreadable one stays so on every run
@@ -119,11 +123,20 @@ class ProofUploadWorker(
           return retryOrStop(it, ERROR_UPLOAD)
         }
     val confirmation =
-        completions.submit(reservationId, venueId, explorerUid, Proof.Photo(location)).getOrElse {
-          // CompletionRepository.submit's way of saying the venue already approved the completion
-          if (it is IllegalStateException) return failure(ERROR_ALREADY_APPROVED)
-          return retryOrStop(it, ERROR_SUBMIT)
-        }
+        completions
+            .submit(
+                reservationId,
+                venueId,
+                explorerUid,
+                Proof.Photo(location),
+                proofId = proofId,
+            )
+            .getOrElse {
+              // CompletionRepository.submit's way of saying the venue already approved the
+              // completion
+              if (it is IllegalStateException) return failure(ERROR_ALREADY_APPROVED)
+              return retryOrStop(it, ERROR_SUBMIT)
+            }
     val sent = Result.success(workDataOf(KEY_LOCATION to location))
     return when (confirmation) {
       WriteConfirmation.CONFIRMED -> {
@@ -189,7 +202,10 @@ class ProofUploadWorker(
     /** Input: uid of the party member sending the proof. */
     const val KEY_EXPLORER_UID = "explorer_uid"
 
-    /** Input: the kept copy, as the `file://` [Uri] [PhotoFiles.shrink] returns, as a string. */
+    /**
+     * Input: the kept copy, as the `file://` [Uri] [PhotoFiles.shrink] returns, as a string. Its
+     * last path segment is the proof's id (#766), so it must be unique per proof.
+     */
     const val KEY_PHOTO = "photo"
 
     /** Output of a success: the photo's `gs://` location, as [Proof.Photo] stores it. */

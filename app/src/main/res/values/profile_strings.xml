@@ -4,4 +4,11 @@
     <!-- The Profile row that opens Android's notification settings (#643, Figma #631) -->
     <string name="profile_notifications_title">Notifications</string>
     <string name="profile_notifications_subtitle">Choose which ones Around sends</string>
+    <!-- The quest history, opened from the explorer's Profile (#739) -->
+    <string name="history_title">My history</string>
+    <string name="history_back">Back to profile</string>
+    <string name="profile_history_subtitle">The quests you completed</string>
+    <string name="history_empty_title">No completed quests yet</string>
+    <string name="history_failed">Couldn\'t load your quest history. Check your connection and try again.</string>
+    <string name="history_empty_body">A quest shows here once its venue approves your party\'s proof.</string>
 </resources>

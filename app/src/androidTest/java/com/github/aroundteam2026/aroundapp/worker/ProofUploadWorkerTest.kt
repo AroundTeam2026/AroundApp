@@ -1,3 +1,4 @@
+// Co-authored-by: OpenAI Codex <noreply@openai.com>
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.worker
 
@@ -61,6 +62,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -85,6 +87,7 @@ class ProofUploadWorkerTest {
 
   /** The copies the worker deleted; written on the worker's thread. */
   private val discarded = CopyOnWriteArrayList<Uri>()
+  private val submittedProofIds = CopyOnWriteArrayList<String>()
 
   /** Builds every worker on the fakes, as the app's factory would on the real repositories. */
   private val factory =
@@ -227,7 +230,31 @@ class ProofUploadWorkerTest {
     queued = true
 
     assertEquals(ListenableWorker.Result.retry(), worker().doWork())
+    assertEquals(ListenableWorker.Result.retry(), worker(attempt = 1).doWork())
     assertTrue(discarded.isEmpty())
+  }
+
+  // #766: the venue is told once per proof, so every retry of an upload sends the same id
+  @Test
+  fun retries_keepTheProofId_andAReplacementGetsANewOne() = runBlocking {
+    queued = true
+    val replacement =
+        Data.Builder()
+            .putAll(input())
+            .putString(KEY_PHOTO, "file:///proofs/replacement.jpg")
+            .build()
+
+    worker().doWork()
+    // WorkManager's automatic retry
+    worker(attempt = 1).doWork()
+    // A manual retry: a fresh work request for the same copy, from attempt zero
+    worker().doWork()
+    worker(input = replacement).doWork()
+
+    val (first, automatic, manual, replaced) = submittedProofIds
+    assertEquals(first, automatic)
+    assertEquals(first, manual)
+    assertNotEquals(first, replaced)
   }
 
   // Firestore keeps the write and sends it later; the copy is left for discardStale
@@ -329,6 +356,16 @@ class ProofUploadWorkerTest {
     assertTrue(photos.uploads.isEmpty())
   }
 
+  // The proof id is the kept copy's file name (#766): a photo naming no file has none to keep
+  @Test
+  fun aPhotoWithoutAFileName_stopsWithoutUploadingOrDiscarding() = runBlocking {
+    val input = Data.Builder().putAll(input()).putString(KEY_PHOTO, "file:///").build()
+
+    assertEquals(failure(ERROR_BAD_INPUT), worker(input = input).doWork())
+    assertTrue(photos.uploads.isEmpty())
+    assertTrue(discarded.isEmpty())
+  }
+
   // ---- helpers ----
 
   private fun request(): OneTimeWorkRequest =
@@ -374,10 +411,13 @@ class ProofUploadWorkerTest {
             venueId: String,
             explorerUid: String,
             proof: Proof,
-        ) =
-            completions.submit(reservationId, venueId, explorerUid, proof).map {
-              if (queued) WriteConfirmation.QUEUED else it
-            }
+            proofId: String,
+        ): kotlin.Result<WriteConfirmation> {
+          submittedProofIds += proofId
+          return completions.submit(reservationId, venueId, explorerUid, proof, proofId).map {
+            if (queued) WriteConfirmation.QUEUED else it
+          }
+        }
       }
 
   private suspend fun submitted(): List<Completion> =

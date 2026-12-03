@@ -14,11 +14,14 @@ import androidx.compose.runtime.remember
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.aroundteam2026.aroundapp.model.auth.AuthRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepositoryProvider
+import com.github.aroundteam2026.aroundapp.model.location.LocationRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationPoster
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationPromptStoreSharedPrefs
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationRegistrationProvider
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationTokenRegistrarProvider
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationTokenRepositoryProvider
+import com.github.aroundteam2026.aroundapp.model.onboarding.OnboardingStoreSharedPrefs
+import com.github.aroundteam2026.aroundapp.model.presence.PresenceRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.quest.RefusedQuestWritesProvider
 import com.github.aroundteam2026.aroundapp.model.reservation.ProofUploadQueueProvider
 import com.github.aroundteam2026.aroundapp.model.reservation.RefusedWritesProvider
@@ -33,10 +36,12 @@ import com.github.aroundteam2026.aroundapp.ui.navigation.OpenedRoute
 import com.github.aroundteam2026.aroundapp.ui.navigation.RoleNavigation
 import com.github.aroundteam2026.aroundapp.ui.navigation.VenueEntry
 import com.github.aroundteam2026.aroundapp.ui.notification.NotificationPermissionGate
+import com.github.aroundteam2026.aroundapp.ui.onboarding.OnboardingGate
 import com.github.aroundteam2026.aroundapp.ui.profile.ExplorerProfileSetupGate
 import com.github.aroundteam2026.aroundapp.ui.profile.ProfileScreen
 import com.github.aroundteam2026.aroundapp.ui.profile.ProfileViewModel
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
+import com.github.aroundteam2026.aroundapp.ui.visibility.VisibilityViewModel
 
 /** Entry activity: shows the explorer or venue app depending on the signed-in role. */
 class MainActivity : ComponentActivity() {
@@ -61,6 +66,7 @@ class MainActivity : ComponentActivity() {
                       proofUploadQueue,
                       NotificationTokenRepositoryProvider.repository,
                       NotificationRegistrationProvider.registration,
+                      PresenceRepositoryProvider.repository,
                   )
           )
       val pendingRole = remember { PendingRoleStoreSharedPrefs(applicationContext) }
@@ -70,7 +76,9 @@ class MainActivity : ComponentActivity() {
         UserPictureRepositoryProvider.venueRepository(applicationContext)
       }
       val connectivity = remember { ConnectivityRepositoryProvider.repository(applicationContext) }
+      val locations = remember { LocationRepositoryProvider.repository(applicationContext) }
       val notificationPrompt = remember { NotificationPromptStoreSharedPrefs(applicationContext) }
+      val onboarding = remember { OnboardingStoreSharedPrefs(applicationContext) }
       CompositionLocalProvider(LocalOpenedRoute provides openedRoute) {
         AroundAppTheme {
           RoleNavigation(
@@ -80,15 +88,31 @@ class MainActivity : ComponentActivity() {
               explorerScreen = { uid ->
                 val signOut = {
                   RefusedWritesProvider.forget(applicationContext, uid)
-                  profile.signOut()
+                  profile.signOut(hidePresence = true)
                 }
                 ExplorerProfileSetupGate(uid, users, pictures, connectivity, signOut) { setup ->
-                  NotificationPermissionGate(Role.EXPLORER, notificationPrompt) {
-                    AroundApp(
-                        explorerUid = uid,
-                        onSignOut = signOut,
-                        profileScreen = { ProfileScreen(signOut, setup, pictures) },
-                    )
+                  // The first-run pages come before the notification explanation, never with it
+                  OnboardingGate(uid, onboarding) {
+                    NotificationPermissionGate(Role.EXPLORER, notificationPrompt) {
+                      AroundApp(
+                          explorerUid = uid,
+                          onSignOut = signOut,
+                          profileScreen = { openHistory ->
+                            val visibility: VisibilityViewModel =
+                                viewModel(
+                                    key = uid,
+                                    factory =
+                                        VisibilityViewModel.factory(
+                                            uid,
+                                            PresenceRepositoryProvider.repository,
+                                            locations,
+                                            connectivity,
+                                        ),
+                                )
+                            ProfileScreen(signOut, setup, pictures, visibility, openHistory)
+                          },
+                      )
+                    }
                   }
                 }
               },

@@ -11,6 +11,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.github.aroundteam2026.aroundapp.model.chat.DirectChatRepository
 import com.github.aroundteam2026.aroundapp.model.chat.DirectChatRepositoryProvider
+import com.github.aroundteam2026.aroundapp.model.chat.isOpenAt
 import com.github.aroundteam2026.aroundapp.model.common.Location
 import com.github.aroundteam2026.aroundapp.model.common.boundsWithin
 import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepository
@@ -39,7 +40,9 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
@@ -69,11 +72,12 @@ enum class ExplorersStatus {
  * What the map's Explorers mode shows, as its pins (E50.5 #731) and its list (E50.6 #732).
  *
  * @property status Where the search stands. Only [ExplorersStatus.LOADED] has [explorers].
- * @property explorers The explorers available within [NEARBY_RADIUS_METERS] of the user, nearest
- *   first, without the user themself.
+ * @property explorers The explorers available within [NEARBY_RADIUS_METERS] of the user who pass
+ *   [filters], nearest first, without the user themself.
  * @property offline Whether the device is offline. [explorers] are then the ones last heard of, who
  *   may have left or hidden since, so the screen says so, and starting a chat, which needs a
  *   connection, is disabled.
+ * @property filters The filters the user picked.
  * @property startingChat Whether a chat is being started, so "Start chat" can wait for it.
  * @property startChatFailedFor The uid of the explorer whose chat could not be started, until the
  *   user tries again or [NearbyExplorersViewModel.clearChatStart]; `null` if none failed.
@@ -82,6 +86,7 @@ data class NearbyExplorersUiState(
     val status: ExplorersStatus = ExplorersStatus.LOCATING,
     val explorers: List<NearbyExplorer> = emptyList(),
     val offline: Boolean = false,
+    val filters: ExplorerFilters = ExplorerFilters(),
     val startingChat: Boolean = false,
     val startChatFailedFor: String? = null,
 )
@@ -95,7 +100,8 @@ data class NearbyExplorersUiState(
  * documents are only deleted later.
  *
  * Offline, it keeps the explorers last heard of and says it is offline. Back online, a listing that
- * failed loads again without [onRetry], as the map's quests do.
+ * failed loads again without [onRetry], as the map's quests do. It lists only those who pass the
+ * [ExplorerFilters] picked, kept here to survive rotation.
  *
  * [startChat] opens a chat with an explorer through [chatRepository], one at a time, and announces
  * it on [chatStarted]. While it waits, [NearbyExplorersUiState.startingChat] is set; if it fails,
@@ -115,6 +121,7 @@ class NearbyExplorersViewModel(
   private val position = MutableStateFlow<Position>(Position.Locating)
   /** Each new value listens to the explorers again (see [onRetry]). */
   private val attempts = MutableStateFlow(0)
+  private val filters = MutableStateFlow(ExplorerFilters())
   private var lookup: Job? = null
   private var chatStart: Job? = null
   private val chat = MutableStateFlow(ChatStart())
@@ -143,14 +150,49 @@ class NearbyExplorersViewModel(
           }
           .stateIn(viewModelScope, SharingStarted.Eagerly, NearbyExplorersUiState())
 
+  /**
+   * How many chats the explorer has open, for the map's chat button (#736). Reads the chat
+   * documents only, not their messages, and counts again when the next one closes.
+   */
+  val openChatCount: StateFlow<Int> =
+  // Asked for only once the button listens, so building the ViewModel queries nothing
+  flow {
+    emitAll(chatRepository.observeOpenChatsOf(explorerUid))
+  }
+      .transformLatest { found ->
+        val chats = found.filter { explorerUid in it.memberUids }
+        while (true) {
+          val now = clock()
+          emit(chats.count { it.isOpenAt(now) })
+          val next = chats.map { it.closesAt }.filter { it > now }.minOrNull() ?: break
+          delay(next - now)
+        }
+      }
+      .catch {
+        Log.w(TAG, "Counting the open chats failed", it)
+        emit(0)
+      }
+      .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), 0)
+
   /** What the Explorers mode shows now; the map observes it. */
   val uiState: StateFlow<NearbyExplorersUiState> =
-      combine(search, offline, chat) { found, isOffline, starting ->
+      combine(search, filters, offline, chat) { found, chosen, isOffline, starting ->
             found.copy(
                 offline = isOffline,
+                filters = chosen,
                 startingChat = starting.inFlight,
                 startChatFailedFor = starting.failedFor,
             )
+          }
+          .transformLatest { found ->
+            // Filters again when someone's time left gets too short for them
+            while (true) {
+              val now = clock()
+              val passing = found.explorers.filter { found.filters.matches(it, now) }
+              emit(found.copy(explorers = passing))
+              val next = found.filters.nextChange(found.explorers, now) ?: break
+              delay(next - now)
+            }
           }
           .stateIn(viewModelScope, SharingStarted.Eagerly, NearbyExplorersUiState())
 
@@ -175,6 +217,11 @@ class NearbyExplorersViewModel(
     } else if (position.value !is Position.Known && lookup?.isActive != true) {
       locate()
     }
+  }
+
+  /** Lists only the explorers who pass [chosen]. */
+  fun onFiltersChange(chosen: ExplorerFilters) {
+    filters.value = chosen
   }
 
   /**
@@ -263,6 +310,7 @@ class NearbyExplorersViewModel(
 
   companion object {
     private const val TAG = "NearbyExplorersVM"
+    private const val STOP_TIMEOUT_MS = 5_000L
 
     /** Builds the ViewModel of the explorer [explorerUid] on the app's repositories. */
     fun factory(explorerUid: String): ViewModelProvider.Factory = viewModelFactory {
