@@ -1,3 +1,4 @@
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.navigation
 
@@ -14,6 +15,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.work.testing.WorkManagerTestInitHelper
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.chat.navigateToChat
+import com.github.aroundteam2026.aroundapp.ui.chat.navigateToMyChats
 import com.github.aroundteam2026.aroundapp.ui.overview.OverviewOnFakes
 import com.github.aroundteam2026.aroundapp.ui.overview.navigateToHistory
 import com.google.firebase.FirebaseApp
@@ -92,5 +94,15 @@ class AroundAppDefaultsTest {
     composeTestRule.waitForIdle()
 
     composeTestRule.onNodeWithTag(C.Tag.HISTORY_SCREEN).assertIsDisplayed()
+  }
+
+  @Test
+  fun theMyChatsRouteShowsTheRealMyChatsScreen() {
+    launch()
+
+    composeTestRule.runOnUiThread { navController.navigateToMyChats() }
+    composeTestRule.waitForIdle()
+
+    composeTestRule.onNodeWithTag(C.Tag.MY_CHATS_SCREEN).assertIsDisplayed()
   }
 }

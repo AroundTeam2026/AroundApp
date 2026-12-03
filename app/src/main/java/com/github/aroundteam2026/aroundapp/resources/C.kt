@@ -471,6 +471,8 @@ object C {
     const val MY_CHATS_LOADING = "my_chats_loading"
     const val MY_CHATS_FAILED = "my_chats_failed"
     const val MY_CHATS_RETRY = "my_chats_retry"
+    const val MAP_CHATS_BUTTON = "map_chats_button"
+    const val MAP_CHATS_BADGE = "map_chats_badge"
     const val CHAT_MESSAGES = "chat_messages"
     const val CHAT_WINDOW = "chat_window"
     const val CHAT_DAY = "chat_day"

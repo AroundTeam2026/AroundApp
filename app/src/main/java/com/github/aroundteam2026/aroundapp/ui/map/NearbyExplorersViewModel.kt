@@ -11,6 +11,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.github.aroundteam2026.aroundapp.model.chat.DirectChatRepository
 import com.github.aroundteam2026.aroundapp.model.chat.DirectChatRepositoryProvider
+import com.github.aroundteam2026.aroundapp.model.chat.isOpenAt
 import com.github.aroundteam2026.aroundapp.model.common.Location
 import com.github.aroundteam2026.aroundapp.model.common.boundsWithin
 import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepository
@@ -39,7 +40,9 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
@@ -146,6 +149,30 @@ class NearbyExplorersViewModel(
             }
           }
           .stateIn(viewModelScope, SharingStarted.Eagerly, NearbyExplorersUiState())
+
+  /**
+   * How many chats the explorer has open, for the map's chat button (#736). Reads the chat
+   * documents only, not their messages, and counts again when the next one closes.
+   */
+  val openChatCount: StateFlow<Int> =
+  // Asked for only once the button listens, so building the ViewModel queries nothing
+  flow {
+    emitAll(chatRepository.observeOpenChatsOf(explorerUid))
+  }
+      .transformLatest { found ->
+        val chats = found.filter { explorerUid in it.memberUids }
+        while (true) {
+          val now = clock()
+          emit(chats.count { it.isOpenAt(now) })
+          val next = chats.map { it.closesAt }.filter { it > now }.minOrNull() ?: break
+          delay(next - now)
+        }
+      }
+      .catch {
+        Log.w(TAG, "Counting the open chats failed", it)
+        emit(0)
+      }
+      .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), 0)
 
   /** What the Explorers mode shows now; the map observes it. */
   val uiState: StateFlow<NearbyExplorersUiState> =
@@ -283,6 +310,7 @@ class NearbyExplorersViewModel(
 
   companion object {
     private const val TAG = "NearbyExplorersVM"
+    private const val STOP_TIMEOUT_MS = 5_000L
 
     /** Builds the ViewModel of the explorer [explorerUid] on the app's repositories. */
     fun factory(explorerUid: String): ViewModelProvider.Factory = viewModelFactory {

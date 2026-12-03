@@ -16,4 +16,10 @@
     <string name="my_chats_load_failed">Your chats couldn\'t be loaded.</string>
     <!-- What tapping a row does, read by screen readers; %1$s is the other explorer's name -->
     <string name="my_chats_open_chat">Open the chat with %1$s</string>
+    <!-- The map's chat button with open chats, for screen readers: %1$d is how many. Without
+         one, the button reads my_chats_title. -->
+    <plurals name="my_chats_button_description">
+        <item quantity="one">My chats, %1$d open chat</item>
+        <item quantity="other">My chats, %1$d open chats</item>
+    </plurals>
 </resources>
