@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModelStore
 import com.github.aroundteam2026.aroundapp.model.auth.FakeAuthRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -126,6 +127,30 @@ class SessionViewModelTest {
         advanceUntilIdle()
         assertEquals(2, clears)
         assertEquals(SessionState.SignedOut, vm.uiState.value)
+      }
+
+  @Test
+  fun clearingSessionViewModelCancelsAPendingCredentialClear() =
+      runTest(dispatcher) {
+        val repo = FakeAuthRepository("existing")
+        var cancelled = false
+        val rootStore = ViewModelStore()
+        rootStore.put(
+            "session",
+            SessionViewModel(repo) {
+              try {
+                awaitCancellation()
+              } finally {
+                cancelled = true
+              }
+            },
+        )
+        advanceUntilIdle()
+        repo.signOut()
+        advanceUntilIdle()
+        rootStore.clear()
+        advanceUntilIdle()
+        assertTrue(cancelled)
       }
 
   @Test

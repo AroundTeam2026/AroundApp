@@ -79,6 +79,9 @@ internal fun webClientId(context: Context): String? {
 }
 
 /** Clears Google's active credential session on sign-out; Firebase remains the session source. */
-internal suspend fun clearGoogleCredential(context: Context) {
-  CredentialManager.create(context).clearCredentialState(ClearCredentialStateRequest())
+internal suspend fun clearGoogleCredential(
+    context: Context,
+    manager: CredentialManager = CredentialManager.create(context),
+) {
+  manager.clearCredentialState(ClearCredentialStateRequest())
 }
