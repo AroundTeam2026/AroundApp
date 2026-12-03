@@ -117,7 +117,7 @@ internal fun ProfileForm(
   val form by model.form.collectAsStateWithLifecycle()
   val profile by model.profile.collectAsStateWithLifecycle()
   val offline by model.offline.collectAsStateWithLifecycle()
-  val picture by model.picture.collectAsStateWithLifecycle()
+  val savedPictureBitmap by model.picture.collectAsStateWithLifecycle()
   val picker = rememberPicturePicker(form.photo, model::setPhoto)
 
   Column(
@@ -133,18 +133,18 @@ internal fun ProfileForm(
   ) {
     FormHeader(editing, backEnabled = !form.saving, onBack)
     Spacer(Modifier.height(AroundSpacing.SetupGap))
-    val savedPicture = profile?.pictureUrl?.takeIf { editing && !form.removePhoto }
+    val savedPictureUrl = profile?.pictureUrl?.takeIf { editing && !form.removePhoto }
     PictureRow(
         avatar = {
           ProfileAvatar(
-              picture.takeIf { savedPicture != null },
+              savedPictureBitmap.takeIf { savedPictureUrl != null },
               form.photo,
               Modifier.testTag(C.Tag.PICTURE_AVATAR),
           )
         },
         labels = PHOTO_LABELS,
         editing = editing,
-        hasPicture = form.photo != null || savedPicture != null,
+        hasPicture = form.photo != null || savedPictureUrl != null,
         saving = form.saving,
         picker = picker,
         onRemove = model::removePhoto,

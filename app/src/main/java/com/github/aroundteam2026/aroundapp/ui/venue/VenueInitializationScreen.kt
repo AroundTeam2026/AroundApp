@@ -92,7 +92,7 @@ fun VenueInitializationScreen(
     modifier: Modifier = Modifier,
 ) {
   val state by viewModel.uiState.collectAsState()
-  val savedPictureImage by viewModel.picture.collectAsState()
+  val savedPictureBitmap by viewModel.picture.collectAsState()
   val currentOnContinue by rememberUpdatedState(onContinueToLocation)
   LaunchedEffect(state.venueId) {
     state.venueId?.let {
@@ -104,13 +104,13 @@ fun VenueInitializationScreen(
     BackHandler { if (!state.isSaving) onBack() }
   }
   val picker = rememberPicturePicker(state.photo, viewModel::setPhoto)
-  val savedPicture = state.savedPicture.takeIf { !state.removePhoto }
+  val savedPictureUrl = state.savedPicture.takeIf { !state.removePhoto }
   val picture =
       VenueFormPicture(picker) {
         PictureRow(
             avatar = {
               ProfileAvatar(
-                  savedPictureImage.takeIf { savedPicture != null },
+                  savedPictureBitmap.takeIf { savedPictureUrl != null },
                   state.photo,
                   Modifier.testTag(C.Tag.PICTURE_AVATAR),
                   fallbackIcon = R.drawable.ic_storefront,
@@ -118,7 +118,7 @@ fun VenueInitializationScreen(
             },
             labels = VENUE_PICTURE_LABELS,
             editing = state.editing,
-            hasPicture = state.photo != null || savedPicture != null,
+            hasPicture = state.photo != null || savedPictureUrl != null,
             saving = !state.canContinue,
             picker = picker,
             onRemove = viewModel::removePhoto,

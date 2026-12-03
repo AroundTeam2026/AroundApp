@@ -17,11 +17,9 @@ import com.github.aroundteam2026.aroundapp.ui.picture.ProfilePictures
 import com.github.aroundteam2026.aroundapp.ui.picture.decodeAvatar
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** Why the business name could not be saved. */
@@ -85,10 +83,7 @@ class VenueInitializationViewModel(
   private val savedPictures = ProfilePictures(viewModelScope, pictures, decodePicture)
 
   /** The saved picture, or null without one, while it downloads, or if its download failed. */
-  val picture: StateFlow<ImageBitmap?> =
-      savedPictures
-          .pictureAt(uiState.map { it.savedPicture })
-          .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+  val picture: StateFlow<ImageBitmap?> = savedPictures.pictureAt(uiState.map { it.savedPicture })
 
   init {
     viewModelScope.launch {

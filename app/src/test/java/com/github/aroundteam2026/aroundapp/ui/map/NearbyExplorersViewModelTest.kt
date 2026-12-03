@@ -15,6 +15,7 @@ import com.github.aroundteam2026.aroundapp.model.location.FakeLocationRepository
 import com.github.aroundteam2026.aroundapp.model.presence.ExplorerPresence
 import com.github.aroundteam2026.aroundapp.model.presence.FakePresenceRepository
 import com.github.aroundteam2026.aroundapp.model.presence.PresenceRepository
+import com.github.aroundteam2026.aroundapp.model.user.FakeUserPictureRepository
 import com.github.aroundteam2026.aroundapp.model.user.FakeUserRepository
 import com.github.aroundteam2026.aroundapp.model.user.Role
 import com.github.aroundteam2026.aroundapp.model.user.User
@@ -69,6 +70,7 @@ class NearbyExplorersViewModelTest {
         userRepository = users,
         connectivityRepository = connectivity,
         chatRepository = chats,
+        pictureRepository = FakeUserPictureRepository(),
         clock = { START + dispatcher.scheduler.currentTime },
     )
   }
@@ -138,6 +140,7 @@ class NearbyExplorersViewModelTest {
             users,
             connectivity,
             BrokenChats(fakeChats),
+            FakeUserPictureRepository(),
             clock = { START + dispatcher.scheduler.currentTime },
         )
     backgroundScope.launch { broken.openChatCount.collect {} }

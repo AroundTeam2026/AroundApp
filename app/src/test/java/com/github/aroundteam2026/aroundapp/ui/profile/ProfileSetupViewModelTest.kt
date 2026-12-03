@@ -401,11 +401,9 @@ class ProfileSetupViewModelTest {
         assertEquals("Draft", model.form.value.name)
       }
 
-  /** The ViewModel, decoding every downloaded picture as [picture], noting what it decodes. */
-  private fun withPicture(picture: ImageBitmap, decoded: MutableList<ByteArray> = mutableListOf()) =
-      ProfileSetupViewModel(uid, users, pictures, connectivity) { bytes ->
-        picture.also { decoded += bytes }
-      }
+  /** The ViewModel, decoding every downloaded picture as [picture]. */
+  private fun withPicture(picture: ImageBitmap) =
+      ProfileSetupViewModel(uid, users, pictures, connectivity) { picture }
 
   @Test
   @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -425,13 +423,12 @@ class ProfileSetupViewModelTest {
   fun withoutASavedPictureNoneIsDownloadedOrShown() =
       runTest(dispatcher) {
         create("Ada")
-        val decoded = mutableListOf<ByteArray>()
 
-        val model = withPicture(ImageBitmap(1, 1), decoded)
+        val model = withPicture(ImageBitmap(1, 1))
         advanceUntilIdle()
 
         assertNull(model.picture.value)
-        assertEquals(0, decoded.size)
+        assertEquals(emptyList<String>(), pictures.downloads)
       }
 
   @Test
@@ -445,6 +442,26 @@ class ProfileSetupViewModelTest {
         advanceUntilIdle()
 
         assertNull(model.picture.value)
+      }
+
+  // A download mostly fails for want of a network, so coming back online tries it again
+  @Test
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  fun aFailedDownloadIsTriedAgainOnceBackOnline() =
+      runTest(dispatcher) {
+        create("Ada", pictures.upload(uid, Uri.parse("content://photos/ada")).getOrThrow())
+        pictures.failure = IllegalStateException("Offline")
+        val picture = ImageBitmap(1, 1)
+        val model = withPicture(picture)
+        advanceUntilIdle()
+        connectivity.online.value = false
+        advanceUntilIdle()
+
+        pictures.failure = null
+        connectivity.online.value = true
+        advanceUntilIdle()
+
+        assertSame(picture, model.picture.value)
       }
 
   // The ViewModel follows the profile: a picture saved from the edit form shows at once

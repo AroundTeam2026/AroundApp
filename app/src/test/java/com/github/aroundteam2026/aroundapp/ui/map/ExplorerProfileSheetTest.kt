@@ -3,10 +3,15 @@
 package com.github.aroundteam2026.aroundapp.ui.map
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Color
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -14,6 +19,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasTestTag
@@ -37,6 +43,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /** Tests the sheet that shows an explorer from the map: who they are, and how to start a chat. */
 @RunWith(RobolectricTestRunner::class)
@@ -134,6 +141,31 @@ class ExplorerProfileSheetTest {
     show(LENA.copy(pictureUrl = null))
 
     compose.onNodeWithText("Lena M.").assertIsDisplayed()
+  }
+
+  // The map loads the picture; the sheet only shows the one it is given
+  @Test
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  fun theGivenPictureIsShown() {
+    val red = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.RED) }
+    compose.setContent {
+      AroundAppTheme {
+        ExplorerProfileContent(
+            LENA,
+            red.asImageBitmap(),
+            offline = false,
+            onStartChat = {},
+            onDismiss = {},
+            zone = ZoneOffset.UTC,
+            starting = false,
+            startFailed = false,
+        )
+      }
+    }
+
+    val image = compose.onNodeWithTag(C.Tag.EXPLORER_PROFILE_PICTURE).captureToImage()
+    val centre = image.toPixelMap()[image.width / 2, image.height / 2].toArgb()
+    assertEquals(Color.RED, centre)
   }
 
   @Test

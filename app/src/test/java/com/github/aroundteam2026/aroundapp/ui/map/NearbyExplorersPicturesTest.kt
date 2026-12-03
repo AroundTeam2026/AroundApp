@@ -12,7 +12,6 @@ import com.github.aroundteam2026.aroundapp.model.user.FakeUserPictureRepository
 import com.github.aroundteam2026.aroundapp.model.user.FakeUserRepository
 import com.github.aroundteam2026.aroundapp.model.user.Role
 import com.github.aroundteam2026.aroundapp.model.user.User
-import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -39,18 +38,8 @@ class NearbyExplorersPicturesTest {
   private val here = Location(46.5210, 6.6330)
   private val presences = FakePresenceRepository(now = { START })
   private val users = FakeUserRepository()
-  private val fakePictures = FakeUserPictureRepository()
-  private val downloads = mutableListOf<String>()
+  private val pictures = FakeUserPictureRepository()
   private val picture = ImageBitmap(1, 1)
-
-  /** The fake, noting each picture asked for. */
-  private val pictures =
-      object : UserPictureRepository by fakePictures {
-        override suspend fun download(location: String): Result<ByteArray> {
-          downloads += location
-          return fakePictures.download(location)
-        }
-      }
 
   private val viewModel by lazy {
     NearbyExplorersViewModel(
@@ -72,7 +61,7 @@ class NearbyExplorersPicturesTest {
 
   /** Lena shows herself near the user with an uploaded picture; where it is stored. */
   private suspend fun TestScope.lenaWithAPicture(): String {
-    val location = fakePictures.upload("lena", Uri.parse("content://photos/lena")).getOrThrow()
+    val location = pictures.upload("lena", Uri.parse("content://photos/lena")).getOrThrow()
     users.createUser(User("lena", "Lena M.", Role.EXPLORER, createdAt = 0L, location))
     presences.show("lena", here, availableUntil = START + HOUR).getOrThrow()
     viewModel.onLocationPermissionResult(true)
@@ -88,7 +77,7 @@ class NearbyExplorersPicturesTest {
         viewModel.onExplorersShown(false)
         runCurrent()
 
-        assertEquals(emptyList<String>(), downloads)
+        assertEquals(emptyList<String>(), pictures.downloads)
         assertEquals(emptyMap<String, ImageBitmap>(), viewModel.pictures.value)
       }
 
@@ -103,7 +92,7 @@ class NearbyExplorersPicturesTest {
         viewModel.onExplorersShown(true)
         runCurrent()
 
-        assertEquals(listOf(location), downloads)
+        assertEquals(listOf(location), pictures.downloads)
         assertSame(picture, viewModel.pictures.value[location])
       }
 
@@ -111,12 +100,12 @@ class NearbyExplorersPicturesTest {
   fun aFailedDownloadLeavesNoPicture() =
       runTest(dispatcher) {
         val location = lenaWithAPicture()
-        fakePictures.failure = IllegalStateException("Offline")
+        pictures.failure = IllegalStateException("Offline")
 
         viewModel.onExplorersShown(true)
         runCurrent()
 
-        assertEquals(listOf(location), downloads)
+        assertEquals(listOf(location), pictures.downloads)
         assertEquals(emptyMap<String, ImageBitmap>(), viewModel.pictures.value)
       }
 

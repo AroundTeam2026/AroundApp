@@ -7,11 +7,12 @@ import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -73,18 +74,15 @@ internal class ProfilePictures(
   }
 
   /**
-   * The picture at each location [locations] gives, loaded as it comes: null without a location,
-   * until its picture arrives, or if its download failed. Collect it in [scope], as [load] needs.
+   * The picture at each location [locations] gives: null without a location, until its picture
+   * arrives, or if its download failed. Each emission loads its location, so a failed download is
+   * tried again the next time [locations] emits, e.g. when the phone is back online.
    */
-  fun pictureAt(locations: Flow<String?>): Flow<ImageBitmap?> =
-      combine(
-          locations.distinctUntilChanged().onEach { location ->
-            location?.let { load(listOf(it)) }
-          },
-          pictures,
-      ) { location, loaded ->
-        location?.let(loaded::get)
-      }
+  fun pictureAt(locations: Flow<String?>): StateFlow<ImageBitmap?> {
+    val loading = locations.onEach { location -> location?.let { load(listOf(it)) } }
+    return combine(loading, pictures) { location, loaded -> location?.let(loaded::get) }
+        .stateIn(scope, SharingStarted.Eagerly, null)
+  }
 
   private companion object {
     const val TAG = "ProfilePictures"

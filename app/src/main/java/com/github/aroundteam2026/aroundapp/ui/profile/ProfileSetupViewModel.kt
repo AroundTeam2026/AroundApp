@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -118,11 +119,12 @@ class ProfileSetupViewModel(
   private val upload = PictureUpload(pictures)
   private val savedPictures = ProfilePictures(viewModelScope, pictures, decodePicture)
 
-  /** The saved picture, or null without one, while it downloads, or if its download failed. */
+  /**
+   * The saved picture, or null without one, while it downloads, or if its download failed. A failed
+   * download is tried again once the phone is back online.
+   */
   val picture: StateFlow<ImageBitmap?> =
-      savedPictures
-          .pictureAt(profile.map { it?.pictureUrl })
-          .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+      savedPictures.pictureAt(combine(profile, offline) { user, _ -> user?.pictureUrl })
 
   /** Edits the name and clears the error; ignored while saving. */
   fun setName(name: String) {

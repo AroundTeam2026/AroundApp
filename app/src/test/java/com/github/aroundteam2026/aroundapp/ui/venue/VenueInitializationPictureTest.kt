@@ -60,15 +60,13 @@ class VenueInitializationPictureTest {
     Dispatchers.resetMain()
   }
 
-  private val decoded = mutableListOf<ByteArray>()
-
   private fun TestScope.viewModel(editing: Boolean = false, picture: ImageBitmap? = null) =
       VenueInitializationViewModel(
               FakeAuthRepository(OWNER),
               repository,
               pictures,
               editing = editing,
-              decodePicture = { bytes -> picture.also { decoded += bytes } },
+              decodePicture = { picture },
           )
           .also { runCurrent() }
 
@@ -196,7 +194,7 @@ class VenueInitializationPictureTest {
         advanceUntilIdle()
 
         assertNull(model.picture.value)
-        assertEquals(0, decoded.size)
+        assertEquals(emptyList<String>(), pictures.downloads)
       }
 
   @Test

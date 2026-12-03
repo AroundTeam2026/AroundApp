@@ -126,8 +126,8 @@ class NearbyExplorersViewModel(
     private val userRepository: UserRepository,
     connectivityRepository: ConnectivityRepository,
     private val chatRepository: DirectChatRepository,
+    pictureRepository: UserPictureRepository,
     private val clock: () -> Long = System::currentTimeMillis,
-    pictureRepository: UserPictureRepository? = null,
     decodePicture: suspend (ByteArray) -> ImageBitmap? = {
       decodeAvatar(it, EXPLORER_PICTURE_EDGE_PX)
     },
@@ -351,7 +351,7 @@ class NearbyExplorersViewModel(
             UserRepositoryProvider.repository,
             ConnectivityRepositoryProvider.repository(app()),
             DirectChatRepositoryProvider.repository,
-            pictureRepository = UserPictureRepositoryProvider.repository(app()),
+            UserPictureRepositoryProvider.repository(app()),
         )
       }
     }

@@ -128,7 +128,11 @@ internal fun ExplorerProfileContent(
           onClick = onDismiss,
       )
     }
-    ProfileAvatar(picture, null, Modifier.size(PICTURE_SIZE))
+    ProfileAvatar(
+        picture,
+        null,
+        Modifier.size(PICTURE_SIZE).testTag(C.Tag.EXPLORER_PROFILE_PICTURE),
+    )
     Text(explorer.name, style = AroundTextStyles.SheetTitle, color = colors.onSurface)
     val freeUntil = freeUntilText(explorer.availableUntil, zone)
     Row(horizontalArrangement = Arrangement.spacedBy(AroundSpacing.SegmentGap)) {
