@@ -23,6 +23,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.auth.FakeAuthRepository
 import com.github.aroundteam2026.aroundapp.model.chat.CHAT_DURATION
+import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.LENA
+import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.LENA_NAME
+import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.ME
+import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.NOW
 import com.github.aroundteam2026.aroundapp.model.chat.FakeDirectChatRepository
 import com.github.aroundteam2026.aroundapp.model.user.FakeUserPictureRepository
 import com.github.aroundteam2026.aroundapp.model.user.FakeUserRepository
@@ -101,14 +105,14 @@ class ChatScreenTest {
   fun anOpenChat_showsWhoItIsWithHowLongItLastsAndTheMessages() {
     show(OPEN)
 
-    compose.onNodeWithText("Lena M.").assertIsDisplayed()
+    compose.onNodeWithText(LENA_NAME).assertIsDisplayed()
     compose
         .onNodeWithTag(C.Tag.CHAT_TIME_LEFT)
         .assertTextIs(string(R.string.chat_closes_in_hours, 23))
     val until = string(R.string.chat_until_tomorrow, timeOf(OPEN.closesAt!!))
     compose
         .onNodeWithTag(C.Tag.CHAT_WINDOW)
-        .assertTextIs(string(R.string.chat_window, "Lena M.", 24, until))
+        .assertTextIs(string(R.string.chat_window, LENA_NAME, 24, until))
     compose.onNodeWithText("Hi! I saw you're free too.").assertIsDisplayed()
     compose.onNodeWithText("Want to do a quest?").assertIsDisplayed()
     compose.onNodeWithText(timeOf(OPEN.messages.first().sentAt)).assertIsDisplayed()
@@ -167,7 +171,7 @@ class ChatScreenTest {
 
     val until =
         string(R.string.chat_until_date, formats.day.format(Date(closesAt)), timeOf(closesAt))
-    compose.onNodeWithText(string(R.string.chat_window, "Lena M.", 24, until)).assertIsDisplayed()
+    compose.onNodeWithText(string(R.string.chat_window, LENA_NAME, 24, until)).assertIsDisplayed()
   }
 
   @Test
@@ -176,7 +180,7 @@ class ChatScreenTest {
     show(OPEN.copy(closesAt = closesAt))
 
     val until = string(R.string.chat_until_today, timeOf(closesAt))
-    compose.onNodeWithText(string(R.string.chat_window, "Lena M.", 24, until)).assertIsDisplayed()
+    compose.onNodeWithText(string(R.string.chat_window, LENA_NAME, 24, until)).assertIsDisplayed()
   }
 
   @Test
@@ -195,10 +199,21 @@ class ChatScreenTest {
     show(OPEN.copy(messages = emptyList()))
 
     compose.onNodeWithTag(C.Tag.CHAT_EMPTY).assertIsDisplayed()
-    compose.onNodeWithText(string(R.string.chat_empty_title, "Lena M.")).assertIsDisplayed()
+    compose.onNodeWithText(string(R.string.chat_empty_title, LENA_NAME)).assertIsDisplayed()
     val until = string(R.string.chat_until_tomorrow, timeOf(OPEN.closesAt!!))
     compose.onNodeWithText(string(R.string.chat_empty_body, until)).assertIsDisplayed()
     compose.onNodeWithTag(C.Tag.CHAT_MESSAGES).assertDoesNotExist()
+  }
+
+  // Before its closing time is read, the empty chat says hi without saying until when
+  @Test
+  fun anEmptyChatWithoutItsClosingTime_saysHiWithoutTheTime() {
+    show(OPEN.copy(messages = emptyList(), closesAt = null))
+
+    compose.onNodeWithText(string(R.string.chat_empty_title, LENA_NAME)).assertIsDisplayed()
+    // The body's words after its time, whatever its copy and language
+    val afterTheTime = string(R.string.chat_empty_body, "\u0000").substringAfter("\u0000")
+    compose.onNodeWithText(afterTheTime, substring = true).assertDoesNotExist()
   }
 
   @Test
@@ -320,7 +335,7 @@ class ChatScreenTest {
     val chats = FakeDirectChatRepository { NOW }
     val users = FakeUserRepository()
     val chatId = runBlocking {
-      users.createUser(User(LENA, "Lena M.", Role.EXPLORER, 0L)).getOrThrow()
+      users.createUser(User(LENA, LENA_NAME, Role.EXPLORER, 0L)).getOrThrow()
       chats.startChat(ME, LENA).getOrThrow()
     }
     val viewModel =
@@ -338,7 +353,7 @@ class ChatScreenTest {
       }
     }
 
-    compose.onNodeWithText(string(R.string.chat_empty_title, "Lena M.")).assertIsDisplayed()
+    compose.onNodeWithText(string(R.string.chat_empty_title, LENA_NAME)).assertIsDisplayed()
     compose.onNodeWithTag(C.Tag.CHAT_INPUT).performTextInput("Hi Lena")
     compose.onNodeWithTag(C.Tag.CHAT_SEND).performClick()
 
@@ -355,14 +370,10 @@ class ChatScreenTest {
   }
 
   private companion object {
-    const val ME = "me"
-    const val LENA = "lena"
 
     /** Longer than a short snackbar stays. */
     const val SNACKBAR_SHORT_MS = 5_000L
 
-    /** Noon, 1 December 2026, in UTC. */
-    val NOW: Long = Instant.parse("2026-12-01T12:00:00Z").toEpochMilli()
     val CLOCK: Clock = Clock.fixed(Instant.ofEpochMilli(NOW), ZoneOffset.UTC)
 
     fun message(
@@ -382,7 +393,7 @@ class ChatScreenTest {
                     message("a", NOW - 20 * 60_000L, text = "Hi! I saw you're free too."),
                     message("b", NOW - 10 * 60_000L, mine = true, text = "Want to do a quest?"),
                 ),
-            otherName = "Lena M.",
+            otherName = LENA_NAME,
             timeLeft = CHAT_DURATION - 30.minutes,
             closesAt = NOW + (CHAT_DURATION - 30.minutes).inWholeMilliseconds,
         )
