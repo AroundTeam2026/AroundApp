@@ -16,7 +16,7 @@ val Quest.partyCapacity: Int
  * [Quest.minPartySize]. The venue can approve a reservation only then, as the rules enforce.
  *
  * A member may still leave an approved party, which can take it below this size: the reservation
- * stays approved. Warning the venue when that happens, so it can cancel, is left to its dashboard.
+ * stays approved, and the venue's dashboard says how many explorers to expect instead.
  */
 fun Quest.meetsPartySize(joined: Int): Boolean =
     if (exactPartySize) joined == minPartySize else joined >= minPartySize

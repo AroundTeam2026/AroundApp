@@ -308,6 +308,8 @@ object C {
     const val DASHBOARD_ROW_DECLINE = "dashboard_row_decline"
     const val DASHBOARD_ROW_APPROVE = "dashboard_row_approve"
     const val DASHBOARD_ROW_APPROVE_BLOCKED = "dashboard_row_approve_blocked"
+    /** Under an approved row whose party is now below its quest's size. */
+    const val DASHBOARD_ROW_PARTY_SHORT = "dashboard_row_party_short"
     const val DASHBOARD_PROOFS = "dashboard_proofs"
     /** Followed by `_` and the completion's id, e.g. `dashboard_proof_row_r1_explorer`. */
     const val DASHBOARD_PROOF_ROW = "dashboard_proof_row"
