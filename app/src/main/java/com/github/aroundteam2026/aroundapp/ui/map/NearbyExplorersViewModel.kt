@@ -2,6 +2,7 @@
 package com.github.aroundteam2026.aroundapp.ui.map
 
 import android.util.Log
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
@@ -20,11 +21,16 @@ import com.github.aroundteam2026.aroundapp.model.location.LocationRepository
 import com.github.aroundteam2026.aroundapp.model.location.LocationRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.presence.PresenceRepository
 import com.github.aroundteam2026.aroundapp.model.presence.PresenceRepositoryProvider
+import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
+import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.user.UserRepository
 import com.github.aroundteam2026.aroundapp.model.user.UserRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.user.observeProfiles
 import com.github.aroundteam2026.aroundapp.ui.map.MapViewModel.Companion.NEARBY_RADIUS_METERS
 import com.github.aroundteam2026.aroundapp.ui.observeOffline
+import com.github.aroundteam2026.aroundapp.ui.picture.EXPLORER_PICTURE_EDGE_PX
+import com.github.aroundteam2026.aroundapp.ui.picture.ProfilePictures
+import com.github.aroundteam2026.aroundapp.ui.picture.decodeAvatar
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -107,6 +113,10 @@ data class NearbyExplorersUiState(
  * it on [chatStarted]. While it waits, [NearbyExplorersUiState.startingChat] is set; if it fails,
  * [NearbyExplorersUiState.startChatFailedFor] says for whom, until the next try or
  * [clearChatStart].
+ *
+ * While the Explorers mode is shown (see [onExplorersShown]), it downloads the listed explorers'
+ * pictures through [pictureRepository], each once, and decodes them by [decodePicture] into
+ * [pictures], which their pins, cards and profile sheet share.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class NearbyExplorersViewModel(
@@ -116,7 +126,11 @@ class NearbyExplorersViewModel(
     private val userRepository: UserRepository,
     connectivityRepository: ConnectivityRepository,
     private val chatRepository: DirectChatRepository,
+    pictureRepository: UserPictureRepository,
     private val clock: () -> Long = System::currentTimeMillis,
+    decodePicture: suspend (ByteArray) -> ImageBitmap? = {
+      decodeAvatar(it, EXPLORER_PICTURE_EDGE_PX)
+    },
 ) : ViewModel() {
   private val position = MutableStateFlow<Position>(Position.Locating)
   /** Each new value listens to the explorers again (see [onRetry]). */
@@ -126,6 +140,11 @@ class NearbyExplorersViewModel(
   private var chatStart: Job? = null
   private val chat = MutableStateFlow(ChatStart())
   private val startedChats = MutableSharedFlow<String>(extraBufferCapacity = 1)
+  private val shown = MutableStateFlow(false)
+  private val loader = ProfilePictures(viewModelScope, pictureRepository, decodePicture)
+
+  /** The explorers' pictures downloaded so far, by url. What was loaded stays when hidden. */
+  val pictures: StateFlow<Map<String, ImageBitmap>> = loader.pictures
 
   /**
    * The ids of the chats [startChat] opens, each announced once, to whoever listens when it opens.
@@ -204,6 +223,16 @@ class NearbyExplorersViewModel(
         if (!isOffline && search.value.status == ExplorersStatus.FAILED) attempts.update { it + 1 }
       }
     }
+    // Only the explorers on screen need their pictures: nothing is downloaded in Quests mode
+    viewModelScope.launch {
+      combine(uiState, shown) { state, isShown -> if (isShown) state.explorers else emptyList() }
+          .collect { explorers -> loader.load(explorers.mapNotNull { it.pictureUrl }) }
+    }
+  }
+
+  /** Called with whether the Explorers mode is shown, so the explorers' pictures load only then. */
+  fun onExplorersShown(isShown: Boolean) {
+    shown.value = isShown
   }
 
   /**
@@ -322,6 +351,7 @@ class NearbyExplorersViewModel(
             UserRepositoryProvider.repository,
             ConnectivityRepositoryProvider.repository(app()),
             DirectChatRepositoryProvider.repository,
+            UserPictureRepositoryProvider.repository(app()),
         )
       }
     }

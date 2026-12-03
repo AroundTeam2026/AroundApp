@@ -1,4 +1,5 @@
 // Co-authored-by: OpenAI Codex <noreply@openai.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.model.user
 
 import android.net.Uri
@@ -9,6 +10,9 @@ class FakeUserPictureRepository(private val read: (Uri) -> ByteArray = { ByteArr
   private val pictures = mutableMapOf<String, ByteArray>()
   private var nextId = 1
   var failure: Throwable? = null
+
+  /** The location of each picture asked for, in order, failed downloads included. */
+  val downloads = mutableListOf<String>()
 
   override suspend fun upload(uid: String, photo: Uri): Result<String> {
     if (uid.isBlank() || '/' in uid) {
@@ -23,6 +27,7 @@ class FakeUserPictureRepository(private val read: (Uri) -> ByteArray = { ByteArr
   }
 
   override suspend fun download(location: String): Result<ByteArray> {
+    downloads += location
     failure?.let {
       return Result.failure(it)
     }

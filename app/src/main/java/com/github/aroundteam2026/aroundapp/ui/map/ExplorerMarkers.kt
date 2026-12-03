@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.map
 
 import android.graphics.Point
@@ -13,12 +14,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,10 +30,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.github.aroundteam2026.aroundapp.R
-import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.map.marker.PointerShape
-import com.github.aroundteam2026.aroundapp.ui.picture.ProfilePictures
 import com.github.aroundteam2026.aroundapp.ui.quest.initialsOf
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundColors
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
@@ -48,8 +43,8 @@ import com.google.maps.android.compose.rememberUpdatedMarkerState
 /**
  * Marks each of [explorers] on the map with a pin showing their picture, or their initials until it
  * arrives or when they have none. [pictures] are the explorers' pictures by url, as
- * [rememberExplorerPictures] loads them. [onMarkerClick] is called with the explorer whose pin is
- * tapped.
+ * [NearbyExplorersViewModel.pictures] holds them. [onMarkerClick] is called with the explorer whose
+ * pin is tapped.
  *
  * Like [QuestMarkers], each pin is drawn as an image, redrawn only when what it shows changes.
  */
@@ -139,18 +134,6 @@ internal fun ExplorerAvatar(
       Text(initialsOf(explorer.name), color = AroundColors.Paper, style = initialsStyle)
     }
   }
-}
-
-/** The pictures of [explorers], by url, downloaded through [pictures] as they come into view. */
-@Composable
-internal fun rememberExplorerPictures(
-    explorers: List<NearbyExplorer>,
-    pictures: UserPictureRepository,
-): Map<String, ImageBitmap> {
-  val scope = rememberCoroutineScope()
-  val loader = remember(pictures) { ProfilePictures(scope, pictures) }
-  LaunchedEffect(explorers) { loader.load(explorers.mapNotNull { it.pictureUrl }) }
-  return loader.pictures.collectAsState().value
 }
 
 /** The picture of [explorer] among the [loaded] ones, by url: null while it isn't here yet. */

@@ -28,3 +28,12 @@ internal suspend fun decodeAvatar(
 
 /** The longest side an avatar is decoded at: its 32 dp even on the densest screens. */
 private const val AVATAR_EDGE_PX = 128
+
+/** The longest side a profile avatar's picture is decoded at: its 64 dp on the densest screens. */
+internal const val PROFILE_AVATAR_EDGE_PX = 256
+
+/**
+ * The longest side an explorer's picture is decoded at on the map: the 96 dp of their profile sheet
+ * on the densest screens, so the one picture also serves their pin and their card.
+ */
+internal const val EXPLORER_PICTURE_EDGE_PX = 384

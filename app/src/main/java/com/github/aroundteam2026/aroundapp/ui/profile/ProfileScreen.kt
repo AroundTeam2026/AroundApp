@@ -44,7 +44,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.aroundteam2026.aroundapp.R
-import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundShapes
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
@@ -59,14 +58,13 @@ private val CARD_PADDING = 18.dp
 private val ROW_ICON_SIZE = 20.dp
 
 /**
- * The Profile tab. With a [model] and [pictures], the Explorer's profile: their picture, name and
- * join date, the "Meet explorers" card when given [visibility], an action that opens the edit form,
- * one that opens their quest history when [onOpenHistory] is given, and sign-out. Without them, a
- * sign-out-only placeholder; the venue's Profile tab is `VenueProfileScreen`.
+ * The Profile tab. With a [model], the Explorer's profile: their picture, name and join date, the
+ * "Meet explorers" card when given [visibility], an action that opens the edit form, one that opens
+ * their quest history when [onOpenHistory] is given, and sign-out. Without it, a sign-out-only
+ * placeholder; the venue's Profile tab is `VenueProfileScreen`.
  *
  * @param onSignOut ends the current session.
  * @param model the Explorer's profile, shared with the setup gate so a save shows here at once.
- * @param pictures loads the saved picture and uploads a new one.
  * @param visibility whether other explorers can see the explorer, for the "Meet explorers" card.
  * @param onOpenHistory opens the explorer's completed quests (#739); null hides the row.
  */
@@ -74,14 +72,13 @@ private val ROW_ICON_SIZE = 20.dp
 fun ProfileScreen(
     onSignOut: () -> Unit,
     model: ProfileSetupViewModel? = null,
-    pictures: UserPictureRepository? = null,
     visibility: VisibilityViewModel? = null,
     onOpenHistory: (() -> Unit)? = null,
 ) {
-  if (model == null || pictures == null) {
+  if (model == null) {
     SignOutOnlyProfile(onSignOut)
   } else {
-    ExplorerProfile(onSignOut, model, pictures, visibility, onOpenHistory)
+    ExplorerProfile(onSignOut, model, visibility, onOpenHistory)
   }
 }
 
@@ -103,12 +100,12 @@ private fun SignOutOnlyProfile(onSignOut: () -> Unit) {
 private fun ExplorerProfile(
     onSignOut: () -> Unit,
     model: ProfileSetupViewModel,
-    pictures: UserPictureRepository,
     visibility: VisibilityViewModel?,
     onOpenHistory: (() -> Unit)?,
 ) {
   val user by model.profile.collectAsStateWithLifecycle()
   val editing by model.editing.collectAsStateWithLifecycle()
+  val picture by model.picture.collectAsStateWithLifecycle()
   val locale = LocalConfiguration.current.locales[0]
   Column(
       Modifier.fillMaxSize()
@@ -125,7 +122,7 @@ private fun ExplorerProfile(
         color = MaterialTheme.colorScheme.onBackground,
     )
     ProfileCard {
-      ProfileAvatar(user?.pictureUrl, null, pictures)
+      ProfileAvatar(picture, null)
       Column {
         Text(user?.displayName.orEmpty(), style = MaterialTheme.typography.titleLarge)
         // The month and year in the order and form this locale writes them
@@ -169,7 +166,7 @@ private fun ExplorerProfile(
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
       Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        ProfileForm(model, pictures, editing = true, onBack = model::cancelEditing)
+        ProfileForm(model, editing = true, onBack = model::cancelEditing)
       }
     }
   }

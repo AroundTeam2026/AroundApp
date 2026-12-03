@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.map
 
 import android.text.format.DateFormat
@@ -23,6 +24,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -35,7 +37,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.chat.CHAT_DURATION
-import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.OfflineHint
 import com.github.aroundteam2026.aroundapp.ui.profile.ProfileAvatar
@@ -56,7 +57,7 @@ import java.time.format.DateTimeFormatter
  * when [startFailed], so the explorer knows to try again. Dragging the sheet down, tapping outside
  * it and its close button all call [onDismiss].
  *
- * @param pictures Where the explorer's picture is downloaded from.
+ * @param picture The explorer's picture, as the map loaded it, or null without one or until then.
  * @param offline Whether the device is offline.
  * @param onStartChat Called with the explorer's uid.
  * @param zone The time zone "free until" is shown in.
@@ -67,7 +68,7 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun ExplorerProfileSheet(
     explorer: NearbyExplorer,
-    pictures: UserPictureRepository,
+    picture: ImageBitmap?,
     offline: Boolean,
     onStartChat: (uid: String) -> Unit,
     onDismiss: () -> Unit,
@@ -86,7 +87,7 @@ fun ExplorerProfileSheet(
   ) {
     ExplorerProfileContent(
         explorer,
-        pictures,
+        picture,
         offline,
         onStartChat,
         onDismiss,
@@ -101,7 +102,7 @@ fun ExplorerProfileSheet(
 @Composable
 internal fun ExplorerProfileContent(
     explorer: NearbyExplorer,
-    pictures: UserPictureRepository,
+    picture: ImageBitmap?,
     offline: Boolean,
     onStartChat: (uid: String) -> Unit,
     onDismiss: () -> Unit,
@@ -127,7 +128,11 @@ internal fun ExplorerProfileContent(
           onClick = onDismiss,
       )
     }
-    ProfileAvatar(explorer.pictureUrl, null, pictures, Modifier.size(PICTURE_SIZE))
+    ProfileAvatar(
+        picture,
+        null,
+        Modifier.size(PICTURE_SIZE).testTag(C.Tag.EXPLORER_PROFILE_PICTURE),
+    )
     Text(explorer.name, style = AroundTextStyles.SheetTitle, color = colors.onSurface)
     val freeUntil = freeUntilText(explorer.availableUntil, zone)
     Row(horizontalArrangement = Arrangement.spacedBy(AroundSpacing.SegmentGap)) {

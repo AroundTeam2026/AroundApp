@@ -3,6 +3,7 @@
 package com.github.aroundteam2026.aroundapp.ui.venue
 
 import android.net.Uri
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.github.aroundteam2026.aroundapp.model.auth.AuthRepository
@@ -11,9 +12,15 @@ import com.github.aroundteam2026.aroundapp.model.venue.Venue
 import com.github.aroundteam2026.aroundapp.model.venue.VenueLimits
 import com.github.aroundteam2026.aroundapp.model.venue.VenueRepository
 import com.github.aroundteam2026.aroundapp.ui.PictureUpload
+import com.github.aroundteam2026.aroundapp.ui.picture.PROFILE_AVATAR_EDGE_PX
+import com.github.aroundteam2026.aroundapp.ui.picture.ProfilePictures
+import com.github.aroundteam2026.aroundapp.ui.picture.decodeAvatar
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /** Why the business name could not be saved. */
@@ -54,7 +61,8 @@ data class VenueInitializationUiState(
  * [VenueRepository.setName] before moving on to the location.
  *
  * Either way, the venue can pick a picture, uploaded through [pictures] on save, or remove its own;
- * the picture is then saved with [VenueRepository.setPicture], once the venue exists.
+ * the picture is then saved with [VenueRepository.setPicture], once the venue exists. The saved
+ * picture is downloaded through [pictures] and decoded by [decodePicture], for the form to show.
  */
 class VenueInitializationViewModel(
     private val authRepository: AuthRepository,
@@ -62,6 +70,9 @@ class VenueInitializationViewModel(
     pictures: UserPictureRepository,
     private val currentTimeMillis: () -> Long = System::currentTimeMillis,
     editing: Boolean = false,
+    decodePicture: suspend (ByteArray) -> ImageBitmap? = {
+      decodeAvatar(it, PROFILE_AVATAR_EDGE_PX)
+    },
 ) : ViewModel() {
   private val mutableUiState =
       MutableStateFlow(VenueInitializationUiState(isLoading = true, editing = editing))
@@ -70,6 +81,11 @@ class VenueInitializationViewModel(
   private var loadedName: String? = null
   private val upload = PictureUpload(pictures)
   val uiState = mutableUiState.asStateFlow()
+  private val savedPictures = ProfilePictures(viewModelScope, pictures, decodePicture)
+
+  /** The saved picture, or null without one, while it downloads, or if its download failed. */
+  val picture: StateFlow<ImageBitmap?> =
+      savedPictures.pictureAt(uiState.map { it.savedPicture }.distinctUntilChanged())
 
   init {
     viewModelScope.launch {

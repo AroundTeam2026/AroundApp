@@ -219,6 +219,7 @@ object C {
     // Explorer profile sheet
     const val EXPLORER_PROFILE_SHEET = "explorer_profile_sheet"
     const val EXPLORER_PROFILE_CLOSE = "explorer_profile_close"
+    const val EXPLORER_PROFILE_PICTURE = "explorer_profile_picture"
     const val EXPLORER_PROFILE_WALK_TIME = "explorer_profile_walk_time"
     const val EXPLORER_PROFILE_FREE_UNTIL = "explorer_profile_free_until"
     const val EXPLORER_PROFILE_START_CHAT = "explorer_profile_start_chat"

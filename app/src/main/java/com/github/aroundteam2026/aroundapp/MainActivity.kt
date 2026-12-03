@@ -109,7 +109,7 @@ class MainActivity : ComponentActivity() {
                                             connectivity,
                                         ),
                                 )
-                            ProfileScreen(signOut, setup, pictures, visibility, openHistory)
+                            ProfileScreen(signOut, setup, visibility, openHistory)
                           },
                       )
                     }

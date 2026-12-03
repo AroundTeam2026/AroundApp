@@ -75,25 +75,27 @@ class MapScreenExplorersTest {
   private val fakeChats = FakeDirectChatRepository()
 
   private val chats = GatedDirectChats(fakeChats)
-  private val explorersViewModel =
-      NearbyExplorersViewModel(
-          explorerUid = "me",
-          locationRepository = FakeLocationRepository(here),
-          presenceRepository = presences,
-          userRepository = users,
-          connectivityRepository = FakeConnectivityRepository(),
-          chatRepository = chats,
-      )
+  private val pictureRepository = FakeUserPictureRepository { byteArrayOf(1, 2, 3) }
+
+  /** Where the explorers' pictures come from; set before the map is first shown. */
+  private var pictures: UserPictureRepository = FakeUserPictureRepository()
+  private val explorersViewModel by lazy {
+    NearbyExplorersViewModel(
+        explorerUid = "me",
+        locationRepository = FakeLocationRepository(here),
+        presenceRepository = presences,
+        userRepository = users,
+        connectivityRepository = FakeConnectivityRepository(),
+        chatRepository = chats,
+        pictureRepository = pictures,
+    )
+  }
   private val openedChats = mutableListOf<String>()
   private var hoistedMode: MutableState<MapMode>? = null
-  private val pictureRepository = FakeUserPictureRepository { byteArrayOf(1, 2, 3) }
   private var chatsButton: MapChats? = null
-  private var explorers =
-      MapExplorers(
-          explorersViewModel,
-          FakeUserPictureRepository(),
-          onChatStarted = { openedChats += it },
-      )
+  private val explorers by lazy {
+    MapExplorers(explorersViewModel, onChatStarted = { openedChats += it })
+  }
 
   /** The map, with the location permission granted, with or without the explorers' switch. */
   @Composable
@@ -473,8 +475,8 @@ class MapScreenExplorersTest {
     assertEquals(MapMode.QUESTS, mode.value)
   }
 
-  // The pins and the list share one loader: a picture is downloaded once, however often the list
-  // is opened, since the pager used to make its own each time it opened
+  // The pins, the list and the sheet share the ViewModel's pictures: a picture is downloaded once,
+  // however often the list is opened
   @Test
   fun anExplorersPictureIsDownloadedOnceHoweverOftenTheListIsOpened() {
     val downloads = seedAnExplorerWithAPicture()
@@ -509,26 +511,20 @@ class MapScreenExplorersTest {
 
   /** Lena shows herself with a picture that can't be downloaded; the locations asked for. */
   private fun seedAnExplorerWithAPicture(): List<String> {
-    val downloads = mutableListOf<String>()
-    val counting =
-        object : UserPictureRepository by FakeUserPictureRepository() {
-          override suspend fun download(location: String): Result<ByteArray> {
-            downloads += location
-            return Result.failure(IllegalStateException("offline"))
-          }
-        }
-    explorers = MapExplorers(explorersViewModel, counting, onChatStarted = {})
+    // Nothing was uploaded there, so the fake fails to download it
+    val empty = FakeUserPictureRepository()
+    pictures = empty
     showLena(PICTURE)
-    return downloads
+    return empty.downloads
   }
 
-  // What the screen loaded for the pins is what the list's cards show, from the moment it opens
+  // What the ViewModel loaded for the pins is what the list's cards show, from the moment it opens
   @Test
   fun theListShowsThePicturesTheScreenLoaded() {
     val uploaded = runBlocking {
       pictureRepository.upload("lena", Uri.parse("content://p")).getOrThrow()
     }
-    explorers = MapExplorers(explorersViewModel, pictureRepository, onChatStarted = {})
+    pictures = pictureRepository
     showLena(uploaded)
     show()
 

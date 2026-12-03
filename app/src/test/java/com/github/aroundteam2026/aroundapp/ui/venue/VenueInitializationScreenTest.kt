@@ -80,7 +80,6 @@ class VenueInitializationScreenTest {
         AroundAppTheme(darkTheme = darkTheme) {
           VenueInitializationScreen(
               viewModel,
-              pictures,
               onBack = { backCalls++ },
               onContinueToLocation = { navigatedIds.add(it) },
           )

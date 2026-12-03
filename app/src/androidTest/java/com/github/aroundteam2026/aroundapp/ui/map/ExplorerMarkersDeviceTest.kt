@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.map
 
 import android.Manifest.permission.ACCESS_COARSE_LOCATION
@@ -78,6 +79,7 @@ class ExplorerMarkersDeviceTest {
             users,
             FakeConnectivityRepository(),
             FakeDirectChatRepository(),
+            FakeUserPictureRepository(),
         )
   }
 
@@ -89,12 +91,7 @@ class ExplorerMarkersDeviceTest {
           camera,
           onFocusQuest = { _, _ -> },
           onOpenQuest = { _, _ -> },
-          explorers =
-              MapExplorers(
-                  explorersViewModel,
-                  FakeUserPictureRepository(),
-                  onChatStarted = { chats += it },
-              ),
+          explorers = MapExplorers(explorersViewModel, onChatStarted = { chats += it }),
           showOfflineBanner = false,
       )
     }

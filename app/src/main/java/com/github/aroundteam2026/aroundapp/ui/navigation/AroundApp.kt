@@ -288,8 +288,6 @@ private fun TabScreen(
 ) =
     when (tab) {
       Tab.MAP -> {
-        val context = LocalContext.current
-        val pictures = remember(context) { UserPictureRepositoryProvider.repository(context) }
         val nearby =
             viewModel<NearbyExplorersViewModel>(
                 factory = NearbyExplorersViewModel.factory(explorerUid)
@@ -299,8 +297,7 @@ private fun TabScreen(
             onFocusQuest = navController::openVenueFromMap,
             onOpenQuest = navController::openVenue,
             acceptViewModel = viewModel(factory = NearbyAcceptViewModel.factory(explorerUid)),
-            explorers =
-                MapExplorers(nearby, pictures, onChatStarted = navController::navigateToChat),
+            explorers = MapExplorers(nearby, onChatStarted = navController::navigateToChat),
             chats = MapChats(openChats, navController::navigateToMyChats),
             mode = mapMode,
         )

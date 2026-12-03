@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.map
 
 import androidx.compose.foundation.layout.Arrangement
@@ -42,7 +43,8 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
  * @param explorers The explorers to list, already ordered and passing [filters].
  * @param filters The filters [explorers] already passed.
  * @param onFiltersChange Called with the filters the user picks.
- * @param pictures The explorers' pictures by url, as [rememberExplorerPictures] loads them.
+ * @param pictures The explorers' pictures by url, as [NearbyExplorersViewModel.pictures] holds
+ *   them.
  * @param onOpen Called with a card's explorer when the user taps the card.
  * @param onClose Called when the user taps the close button.
  * @param listExtraHeight How much taller than [LIST_MAX_HEIGHT] the list may grow, e.g. while the

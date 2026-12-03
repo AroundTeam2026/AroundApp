@@ -366,7 +366,7 @@ class MeetExplorersCardTest {
             FakeLocationRepository(VISIBILITY_TEST_LOCATION),
             connectivity,
         )
-    compose.setContent { AroundAppTheme { ProfileScreen({}, setup, pictures, visibility) } }
+    compose.setContent { AroundAppTheme { ProfileScreen({}, setup, visibility) } }
     compose.waitUntil(WAIT_MS) { setup.destination.value == ProfileSetupDestination.HOME }
     compose.waitUntil(WAIT_MS) {
       compose.onAllNodesWithTag(C.Tag.VISIBILITY_CUSTOM).fetchSemanticsNodes().isNotEmpty()

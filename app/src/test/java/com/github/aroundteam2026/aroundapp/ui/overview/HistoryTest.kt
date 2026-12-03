@@ -80,7 +80,7 @@ class HistoryTest {
           onSignOut = {},
           navController = navController,
           overview = { onOpenQuest, onJoinParty -> OverviewOnFakes(onOpenQuest, onJoinParty) },
-          profileScreen = { ProfileScreen({}, profile, PICTURES, onOpenHistory = it) },
+          profileScreen = { ProfileScreen({}, profile, onOpenHistory = it) },
           history = { close ->
             HistoryContent(
                 OverviewUiState(OverviewStatus.LOADED, rows),
@@ -243,7 +243,7 @@ class HistoryTest {
   @Test
   fun withoutAnActionTheProfileHasNoHistoryRow() {
     val profile = profile()
-    compose.setContent { ProfileScreen({}, profile, PICTURES) }
+    compose.setContent { ProfileScreen({}, profile) }
     compose.waitUntil(TIMEOUT_MS) { profile.destination.value == ProfileSetupDestination.HOME }
 
     compose.onNodeWithTag(C.Tag.PROFILE_HISTORY).assertDoesNotExist()

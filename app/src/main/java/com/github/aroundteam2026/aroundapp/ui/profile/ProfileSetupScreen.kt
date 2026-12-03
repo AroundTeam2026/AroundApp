@@ -2,7 +2,6 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.profile
 
-import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -70,10 +69,7 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
 import com.github.aroundteam2026.aroundapp.ui.theme.aroundFieldColors
 import kotlin.coroutines.cancellation.CancellationException
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
  * Holds Explorer home until the signed-in account has a saved display name.
@@ -104,7 +100,7 @@ fun ExplorerProfileSetupGate(
         ) {
           CircularProgressIndicator()
         }
-    ProfileSetupDestination.SETUP -> ProfileForm(model, pictures)
+    ProfileSetupDestination.SETUP -> ProfileForm(model)
     ProfileSetupDestination.HOME -> home(model)
     // The same message, retry and sign-out as a failed role read: a missing profile can't be fixed
     // by retrying, so signing out must stay possible
@@ -116,13 +112,13 @@ fun ExplorerProfileSetupGate(
 @Composable
 internal fun ProfileForm(
     model: ProfileSetupViewModel,
-    pictures: UserPictureRepository,
     editing: Boolean = false,
     onBack: () -> Unit = {},
 ) {
   val form by model.form.collectAsStateWithLifecycle()
   val profile by model.profile.collectAsStateWithLifecycle()
   val offline by model.offline.collectAsStateWithLifecycle()
+  val savedPictureBitmap by model.picture.collectAsStateWithLifecycle()
   val picker = rememberPicturePicker(form.photo, model::setPhoto)
 
   Column(
@@ -138,19 +134,18 @@ internal fun ProfileForm(
   ) {
     FormHeader(editing, backEnabled = !form.saving, onBack)
     Spacer(Modifier.height(AroundSpacing.SetupGap))
-    val savedPicture = profile?.pictureUrl?.takeIf { editing && !form.removePhoto }
+    val savedPictureUrl = profile?.pictureUrl?.takeIf { editing && !form.removePhoto }
     PictureRow(
         avatar = {
           ProfileAvatar(
-              savedPicture,
+              savedPictureBitmap.takeIf { savedPictureUrl != null },
               form.photo,
-              pictures,
               Modifier.testTag(C.Tag.PICTURE_AVATAR),
           )
         },
         labels = PHOTO_LABELS,
         editing = editing,
-        hasPicture = form.photo != null || savedPicture != null,
+        hasPicture = form.photo != null || savedPictureUrl != null,
         saving = form.saving,
         picker = picker,
         onRemove = model::removePhoto,
@@ -373,42 +368,31 @@ internal fun continueLabelOf(saving: Boolean, editing: Boolean): Int =
     }
 
 /**
- * Shows a selected local picture or the saved Storage picture, with the same fallback in both
- * forms: [fallbackIcon] on the primary container.
- *
- * @param io Where the saved picture is downloaded and decoded, off the main thread.
+ * Shows [photo], a picture just picked, or else [picture], the saved one its ViewModel loaded, with
+ * the same fallback for both: [fallbackIcon] on the primary container.
  */
 @Composable
 internal fun ProfileAvatar(
-    pictureUrl: String?,
+    picture: ImageBitmap?,
     photo: Uri?,
-    pictures: UserPictureRepository,
     modifier: Modifier = Modifier,
     @DrawableRes fallbackIcon: Int = R.drawable.ic_profile,
-    io: CoroutineDispatcher = Dispatchers.IO,
 ) {
   val context = LocalContext.current.applicationContext
   // Uploaded at once, so its copies stay in the cache, which the system clears
   val photos = remember(context) { PhotoFiles(context, root = context.cacheDir) }
-  val preview by
-      produceState<ImageBitmap?>(null, pictureUrl, photo) {
+  val picked by
+      produceState<ImageBitmap?>(null, photo) {
         value =
             try {
-              when {
-                photo != null -> photos.preview(photo).asImageBitmap()
-                pictureUrl != null ->
-                    withContext(io) {
-                      val bytes = pictures.download(pictureUrl).getOrThrow()
-                      BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
-                    }
-                else -> null
-              }
+              photo?.let { photos.preview(it).asImageBitmap() }
             } catch (cancelled: CancellationException) {
               throw cancelled
             } catch (_: Exception) {
               null
             }
       }
+  val preview = if (photo != null) picked else picture
   Box(
       modifier
           .size(AVATAR_SIZE)
@@ -416,9 +400,8 @@ internal fun ProfileAvatar(
           .background(MaterialTheme.colorScheme.primaryContainer),
       contentAlignment = Alignment.Center,
   ) {
-    val picture = preview
-    if (picture != null) {
-      ProfilePhoto(picture, Modifier.fillMaxSize())
+    if (preview != null) {
+      ProfilePhoto(preview, Modifier.fillMaxSize())
     } else {
       Image(
           painterResource(fallbackIcon),

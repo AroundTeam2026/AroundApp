@@ -84,7 +84,7 @@ class ProfileEditScreenTest {
       users.createUser(User("explorer", "Ada", Role.EXPLORER, createdAt, pictureUrl)).getOrThrow()
     }
     val model = ProfileSetupViewModel("explorer", repository, pictures, connectivity)
-    compose.setContent { AroundAppTheme { ProfileScreen({}, model, pictures) } }
+    compose.setContent { AroundAppTheme { ProfileScreen({}, model) } }
     compose.waitUntil(5_000) { model.destination.value == ProfileSetupDestination.HOME }
     return model
   }

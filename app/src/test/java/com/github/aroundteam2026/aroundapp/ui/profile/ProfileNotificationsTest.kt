@@ -81,7 +81,7 @@ class ProfileNotificationsTest {
     val pictures = FakeUserPictureRepository()
     runBlocking { users.createUser(User("explorer", "Ada", Role.EXPLORER, 1L)).getOrThrow() }
     val model = ProfileSetupViewModel("explorer", users, pictures, FakeConnectivityRepository())
-    compose.setContent { AroundAppTheme { ProfileScreen({}, model, pictures) } }
+    compose.setContent { AroundAppTheme { ProfileScreen({}, model) } }
     compose.waitUntil(5_000) { model.destination.value == ProfileSetupDestination.HOME }
 
     assertRowAboveSignOut()

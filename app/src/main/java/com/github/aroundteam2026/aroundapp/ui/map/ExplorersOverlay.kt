@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.map
 
 import androidx.compose.foundation.layout.Arrangement
@@ -20,7 +21,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.github.aroundteam2026.aroundapp.R
-import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
@@ -28,14 +28,12 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 /**
  * What the map needs for its Explorers mode; without it, the map has no Quests / Explorers switch.
  *
- * @property viewModel Finds the explorers around the user.
- * @property pictures Where the explorers' pictures are downloaded from.
+ * @property viewModel Finds the explorers around the user and loads their pictures.
  * @property onChatStarted Called with the id of the chat once one was started from an explorer's
  *   sheet, to open it.
  */
 class MapExplorers(
     val viewModel: NearbyExplorersViewModel,
-    val pictures: UserPictureRepository,
     val onChatStarted: (chatId: String) -> Unit,
 )
 
@@ -54,7 +52,6 @@ class MapExplorers(
 internal fun ExplorersOverlay(
     state: NearbyExplorersUiState,
     selectedUid: String?,
-    pictures: UserPictureRepository,
     onStartChat: (uid: String) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
@@ -115,7 +112,7 @@ internal fun ExplorersOverlay(
         ?.let {
           ExplorerProfileSheet(
               it,
-              pictures,
+              pictureOf(it, explorerPictures),
               state.offline,
               onStartChat,
               onDismiss,
