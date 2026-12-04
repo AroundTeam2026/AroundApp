@@ -6,11 +6,11 @@
 
 Going out with friends tends to default to the same few places, while newcomers to a city; such as an international student who wants to explore but lacks local knowledge or an established social circle, have an even harder time discovering somewhere new and finding people to go with. Review apps reinforce existing rankings, making it difficult for newcomers to discover places beyond the most established venues. Discovery is also a coordination problem: trying an unfamiliar place often depends on having company, so people without an available group miss out, while those who find it difficult to approach strangers have no easy way to form one. Small venues face the mirror problem: blanket discounts are costly, and impersonal social-media posts are easy to ignore, assuming they reach nearby locals or newcomers at all. "Around" turns local discovery into a game. Venues (restaurants, cafes， bars) publish short, location-verified quests (i.e.: going with a party of at least six, posting a picture of a dish in the apps menu, finding a small photo of a character hidden in the venue) tied to their premises, each offering a reward (coupon, discount, free desert, etc.) only they can grant. Users discover quests on a live map, team up with like-minded companions when they do not want to explore alone, and climb city and friend leaderboards as they explore. The core insight is that giving discovery a shared activity, social structure, and tangible reward can lower the barrier to trying unfamiliar places while helping small venues reach people who are actively looking for somewhere new.
 
-Leaderboards, friends, posts and chats are planned but not built yet.
+Leaderboards, friends, posts and party chats are planned but not built yet.
 
 ## Split-app model
 
-The app uses Firebase for its cloud-based functionality. Firebase Authentication manages user accounts and sign-in. Cloud Firestore stores and synchronizes shared application data across users and devices: users, venues, quests, reservations, parties (`party_user`, `party_codes`), quest completions and direct chats (`direct_chats`), as described in [`docs/firestore-schema.md`](docs/firestore-schema.md). Cloud Storage holds the proof photos and profile pictures.
+The app uses Firebase for its cloud-based functionality. Firebase Authentication manages user accounts and sign-in. Cloud Firestore stores and synchronizes shared application data across users and devices: users, venues, quests, reservations, parties (`party_user`, `party_codes`), quest completions, direct chats (`direct_chats`) and the explorers who chose to be visible (`explorer_presence`), as described in [`docs/firestore-schema.md`](docs/firestore-schema.md). Cloud Storage holds the proof photos and profile pictures.
 ## Multi-user support
 
 The app supports multiple users through authenticated accounts, with each user signing up and logging in to their own account either through Google Sign-In or by creating an account directly in the app. Two account types are available: Explorers, who manage their profile, reserve quests, create or join parties with a code, and submit photo proofs, and Venues, which are business accounts used to create quests and accept or reject the proofs submitted for them. Each account has access only to the functionality and data associated with its role, and users can update their account information and manage their activity within the app.
@@ -39,6 +39,28 @@ These still work offline, and are sent once the phone is back online:
 - Explorers can send a photo proof: it's queued, and a background upload sends it once online, even if the app was closed in the meantime. The proof screen says "Your photo will be sent once you're back online." Sending another photo replaces the queued one.
 
 If the venue approved the party's proof in the meantime, a late proof is dropped; after a rejection, it becomes the party's new proof.
+
+## Friendship Finder
+
+Explorers who'd rather not explore alone can find other explorers nearby and chat with them to pick a quest together.
+
+**Being visible.** Nobody shows up until they opt in, from the "Meet explorers" card on their Profile: for 30 min, 1 h, 3 h, All day (until midnight, offered until 23:00), or until a time they pick with Custom (today, or tomorrow if it has passed). An end is never more than 24 h ahead. While visible, the card says until when, with "+30 min" (when the new end stays within 24 h) and "Hide me". Visibility ends on its own, and signing out hides the explorer. Showing, adding time and hiding need a connection and the precise location.
+
+**Privacy.** Only explorers see each other: venues never see anyone, and the rules refuse them. An explorer can look around without being visible. The position is rounded to 4 decimals (`PRESENCE_LOCATION_DECIMALS`), about 10 m, before it is stored, so the exact GPS position never is. A TTL policy deletes a presence once it ends (see [Firebase configuration](#firebase-configuration)); until then, the app leaves ended ones out itself.
+
+**Finding explorers.** The Quests / Explorers switch at the top of the map shows the visible explorers within 5 km as pins, with their picture or initials. The "Nearby explorers" sheet lists them nearest first, each with the walk to them and until when they're free, and filters them by walk (5, 10 or 20 min) and by how long they're still free (at least 30 min, 1 h or 2 h). Tapping a pin or a card opens the explorer's profile sheet, with "Start chat".
+
+**Chatting.** "Start chat" opens a direct chat between the two explorers, open for 24 h. After that it's read-only, and starting it again reopens it empty. Each new message notifies the other explorer, and both are reminded about an hour before it closes. "Explore quests" in the chat opens the map on Quests. The chat button on the map, whose badge counts the open chats, opens "My chats".
+
+**Where it lives.** In `app/src/main/java/com/github/aroundteam2026/aroundapp/`:
+
+- `model/presence`: `ExplorerPresence` and `PresenceRepository`
+- `model/chat`: `DirectChat` and `DirectChatRepository`
+- `ui/visibility`: the "Meet explorers" card and `VisibilityViewModel`
+- `ui/map`: the Explorers mode: `NearbyExplorersViewModel`, the pins, list, filters, profile sheet and chat button
+- `ui/chat`: the chat screen and "My chats"
+
+The notifications are `notifyChatMessage` (`functions/src/chatMessage.ts`) and `notifyChatClosing` (`functions/src/chatClosing.ts`), listed under [Cloud Functions](#cloud-functions). The data is in the schema doc: [`explorer_presence`](docs/firestore-schema.md#explorer_presenceuid) and [`direct_chats`](docs/firestore-schema.md#direct_chatschatid).
 
 ## Architecture
 
