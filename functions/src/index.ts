@@ -12,3 +12,4 @@ export { notifyReservationAnswered } from "./reservationAnswered";
 export { notifyProofAnswered } from "./proofAnswered";
 export { notifyChatMessage } from "./chatMessage";
 export { notifyChatClosing } from "./chatClosing";
+export { notifyReservationChatMessage } from "./reservationChat";

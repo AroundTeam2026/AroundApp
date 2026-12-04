@@ -100,6 +100,10 @@ export async function textOf(path: string, field: string): Promise<string | unde
  * What every notification function sends: the text shown, and where a tap leads. A notification
  * is about a reservation, or for a chat message about a chat: the app shows the newest one per
  * reservation or chat.
+ *
+ * A reservation's chat (#870) is identified by its reservation, so its message carries the
+ * reservation id twice: as `chatId`, which the app reads to show it on the Messages channel, and as
+ * `reservationId`, which tells it apart from an explorers' chat (#737), whose message has none.
  */
 export interface NotificationMessage {
   title: string;
@@ -110,7 +114,7 @@ export interface NotificationMessage {
         route: Exclude<NotificationRoute, "chat">;
         reservationId: string;
       }
-    | { kind: "message"; route: "chat"; chatId: string };
+    | { kind: "message"; route: "chat"; chatId: string; reservationId?: string };
 }
 
 /**
