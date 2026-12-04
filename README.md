@@ -164,6 +164,7 @@ The tests reach the emulators at `127.0.0.1` on the device, not `10.0.2.2`: Andr
 | `notifyProofAnswered` | the venue approves or rejects a proof | every joined member |
 | `notifyChatMessage` | a message is sent in a chat between explorers | the other explorer, on the "Messages" channel |
 | `notifyChatClosing` | every 10 minutes, for each chat closing within the hour | both explorers, once per opening of the chat, on the "Messages" channel |
+| `notifyReservationChatMessage` | a message is sent in a reservation's chat between its party and the venue | every other joined member and the venue, on the "Messages" channel |
 
 From `functions/`:
 
