@@ -109,7 +109,13 @@ private fun defaultModel(store: NotificationPromptStore): NotificationPermission
   )
 }
 
-/** The explanation from the light and dark Sprint 7 frames (#631). */
+/**
+ * The explanation shown before Android's dialog, as in the Figma frames of #631.
+ *
+ * @param role picks the texts and the kinds of notifications listed.
+ * @param onAllow called by "Turn on notifications".
+ * @param onNotNow called by "Not now".
+ */
 @Composable
 internal fun NotificationPermissionScreen(role: Role, onAllow: () -> Unit, onNotNow: () -> Unit) {
   val explorer = role == Role.EXPLORER
@@ -234,6 +240,7 @@ private val KIND_ICON = 20.dp
 private val CARD_ELEVATION = 6.dp
 private val OUTLINE_WIDTH = 1.5.dp
 
+/** The explorer's explanation in light and dark mode. */
 @Preview(name = "Explorer · Light", widthDp = 413, heightDp = 917)
 @Preview(
     name = "Explorer · Dark",
@@ -246,6 +253,7 @@ internal fun NotificationPermissionExplorerPreview() {
   AroundAppTheme { NotificationPermissionScreen(Role.EXPLORER, onAllow = {}, onNotNow = {}) }
 }
 
+/** The venue's explanation in light and dark mode. */
 @Preview(name = "Venue · Light", widthDp = 413, heightDp = 917)
 @Preview(
     name = "Venue · Dark",

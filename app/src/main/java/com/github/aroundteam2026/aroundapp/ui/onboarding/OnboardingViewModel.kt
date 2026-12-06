@@ -32,6 +32,7 @@ class OnboardingViewModel(private val store: OnboardingStore, private val uid: S
     ViewModel() {
 
   private val _state = MutableStateFlow(OnboardingStatus.CHECKING)
+  /** Where the pages stand now; the gate observes it. */
   val state: StateFlow<OnboardingStatus> = _state.asStateFlow()
 
   init {

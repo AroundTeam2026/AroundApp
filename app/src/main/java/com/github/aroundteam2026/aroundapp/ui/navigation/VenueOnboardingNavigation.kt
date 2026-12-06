@@ -15,16 +15,24 @@ import com.github.aroundteam2026.aroundapp.model.venue.VenueRepository
 import com.github.aroundteam2026.aroundapp.ui.venue.VenueInitializationScreen
 import com.github.aroundteam2026.aroundapp.ui.venue.VenueInitializationViewModel
 
-/** Destinations shared by the auth router and venue setup screens. */
+/**
+ * Routes of the venue's two setup steps, its business details and then its area: once for the setup
+ * after sign-up, and once for editing them later.
+ */
 object VenueOnboardingRoutes {
+  /** The first step of setup: the business details. */
   const val INITIALIZATION = "venue_initialization"
+
+  /** The second step: the area of one venue. Build the route with [location]. */
   const val LOCATION = "venue_location/{venueId}"
 
   /** The route to the location step of the venue [venueId], encoded so any id fits. */
   fun location(venueId: String): String = "venue_location/${android.net.Uri.encode(venueId)}"
 
-  /** The same two steps, opened from "Edit details" on the venue's Profile tab. */
+  /** The business details again, opened from "Edit details" on the venue's Profile tab. */
   const val EDIT = "venue_edit"
+
+  /** The area again, opened from [EDIT]. */
   const val EDIT_LOCATION = "venue_edit_location/{venueId}"
 }
 
@@ -33,20 +41,29 @@ fun NavHostController.navigateToVenueEdit() {
   navigate(VenueOnboardingRoutes.EDIT) { launchSingleTop = true }
 }
 
-/** Called by the auth screen after a successful Venue sign-up. */
+/**
+ * Opens the first step of the venue's setup. Only tests call it: in the app, [VenueEntryNavigation]
+ * starts its graph on that step.
+ */
 fun NavHostController.navigateToVenueInitialization() {
   navigate(VenueOnboardingRoutes.INITIALIZATION) { launchSingleTop = true }
 }
 
 /**
- * Adds venue setup to its owner's NavHost. The location screen is supplied by its owner;
- * [locationScreen] receives the saved owner's uid and a callback to return to initialization.
+ * Registers the two steps of the venue's setup, its business details and then its area, in the
+ * venue's NavHost.
  *
- * Initialization is scoped to its back-stack entry, so its name and saved venue survive Back from
- * location. Returning to it does not immediately navigate forward again. Pass null for
- * [initializationOnBack] when initialization is the graph root, so system Back leaves the flow.
- * With [editing], the same steps edit an existing venue from its profile, on their own routes.
- * [pictures] stores the venue's picture.
+ * The details' ViewModel belongs to their back-stack entry, so what was typed and the saved venue
+ * are still there when the user comes back from the area, and coming back doesn't open the area
+ * again.
+ *
+ * @param pictures stores the venue's picture.
+ * @param initializationOnBack what Back does on the details: returns to the screen before by
+ *   default, but signs out during setup, which has none. Null hides the arrow and leaves Back to
+ *   the system.
+ * @param editing registers the steps on their own routes, to edit an existing venue from its
+ *   profile.
+ * @param locationScreen draws the area step, given the venue's id and what returns to the details.
  */
 fun NavGraphBuilder.venueOnboardingDestinations(
     navController: NavHostController,

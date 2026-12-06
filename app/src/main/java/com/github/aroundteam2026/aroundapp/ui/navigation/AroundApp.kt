@@ -66,6 +66,7 @@ enum class Tab(
     override val tabTag: String,
     override val screenTag: String,
 ) : BottomTab {
+  /** The explorer's quests, where the app opens. */
   QUESTS(
       "quests",
       R.string.tab_quests,
@@ -73,7 +74,11 @@ enum class Tab(
       C.Tag.QUESTS_TAB,
       C.Tag.QUESTS_SCREEN,
   ),
+
+  /** The quests and explorers around. */
   MAP("map", R.string.tab_map, R.drawable.ic_map, C.Tag.MAP_TAB, C.Tag.MAP_SCREEN),
+
+  /** The explorer's profile, with their visibility, quest history and sign-out. */
   PROFILE(
       "profile",
       R.string.tab_profile,
@@ -104,7 +109,10 @@ private val INLINE_BANNER_TABS = setOf(Tab.QUESTS, Tab.MAP)
  *   doesn't read Firestore.
  * @param chat draws a direct chat, given its id, what closes it, and what the chat's "Explore
  *   quests" button calls; tests pass their own so the chat doesn't read Firestore.
- * @param mapMode the mode of the map, which "Explore quests" sets back to Quests.
+ * @param myChats draws the explorer's open chats, given what closes it, what opens a chat and what
+ *   its "Find explorers" button calls; tests pass their own so it doesn't read Firestore.
+ * @param mapMode the mode of the map: "Explore quests" in a chat sets it to Quests, and "Find
+ *   explorers" in "My chats" to Explorers.
  * @param joinParty draws the screen where the explorer joins a party by its code, given what closes
  *   it; tests pass their own so it doesn't read Firestore.
  * @param completion draws the screen where the explorer completes a reservation's quest, given the

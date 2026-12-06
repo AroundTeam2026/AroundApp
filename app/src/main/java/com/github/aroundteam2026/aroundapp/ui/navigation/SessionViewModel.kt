@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** Authentication determines access to the main graph; role routing is added separately. */
+/** Whether someone is signed in. Their role is found separately, see [RoleSessionState]. */
 sealed interface SessionState {
   /** The saved session is still being restored. */
   data object Checking : SessionState
@@ -31,8 +31,10 @@ sealed interface SessionState {
 }
 
 /**
- * Restores and observes the provider's session without maintaining a separate login flag.
+ * Follows the sign-in provider's session, which is the only record of who is signed in, and keeps
+ * the ViewModels of the signed-in user.
  *
+ * @param repository the session source.
  * @param clearCredential clears the sign-in provider's credential once a signed-in user signs out;
  *   a failure is logged and does not stop later sign-outs from clearing it.
  */
@@ -43,7 +45,8 @@ class SessionViewModel(
   private val signedInStores = mutableMapOf<String, ViewModelStoreOwner>()
 
   /**
-   * Retained through configuration changes; owns signed-in flow ViewModels.
+   * The owner of [userId]'s ViewModels, created the first time and kept through configuration
+   * changes.
    *
    * This owner supplies only a ViewModelStore. Callers above the NavHost must provide any required
    * factory and saved-state creation extras.
@@ -55,7 +58,10 @@ class SessionViewModel(
         }
       }
 
-  /** Called after a settled session is composed, so disposed flows lose their ViewModels. */
+  /**
+   * Clears the ViewModels of everyone but [userId], or of everyone when it's null. Called once the
+   * new session is composed, so no screen still shown loses its ViewModel.
+   */
   internal fun retainSignedInStore(userId: String?) {
     val oldUsers = signedInStores.keys.filter { it != userId }
     oldUsers.forEach { signedInStores.remove(it)?.viewModelStore?.clear() }
@@ -65,6 +71,7 @@ class SessionViewModel(
     retainSignedInStore(null)
   }
 
+  /** The session now; [SessionState.Checking] until the provider has restored it. */
   val uiState: StateFlow<SessionState> =
       repository.currentUserId
           .map { uid -> if (uid == null) SessionState.SignedOut else SessionState.SignedIn(uid) }
@@ -93,7 +100,7 @@ class SessionViewModel(
   companion object {
     private const val TAG = "SessionViewModel"
 
-    /** Creates the routing ViewModel using only the repository interface. */
+    /** Builds the ViewModel on [repository], with what clears the provider's credential. */
     fun factory(
         repository: AuthRepository,
         clearCredential: suspend () -> Unit,

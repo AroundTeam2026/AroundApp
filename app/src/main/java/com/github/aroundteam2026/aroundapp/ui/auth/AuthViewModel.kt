@@ -89,6 +89,9 @@ data class AuthUiState(
  * Input is checked locally first, so obviously invalid forms never reach the repository. While a
  * request runs, further submits are ignored. Success clears the form state; the repository's
  * `currentUserId` updates, and navigation reacts to that.
+ *
+ * @param registration records the role chosen at sign-up before the account exists, so it isn't
+ *   lost if the app stops in between. Null for a form that only authenticates.
  */
 class AuthViewModel(
     private val repository: AuthRepository,
@@ -98,7 +101,7 @@ class AuthViewModel(
   private var awaitingGoogleCredential = false
   private var googleRegistrationRole: Role? = null
 
-  /** Registration paths need [registration]; auth-only callers keep the existing form. */
+  /** Whether a chosen role can be saved, so the explorer's form also links to the venue's. */
   val supportsRegistration: Boolean = registration != null
 
   private val _uiState = MutableStateFlow(AuthUiState())
@@ -158,6 +161,7 @@ class AuthViewModel(
    * Reserves the form while the UI opens the Google chooser.
    *
    * @param role the selected signup role, or null for ordinary sign-in.
+   * @return whether to open the chooser; false while another request is running.
    */
   fun beginGoogleSignIn(role: Role? = null): Boolean {
     if (_uiState.value.isLoading) return false

@@ -28,6 +28,7 @@ enum class VenueTab(
     override val tabTag: String,
     override val screenTag: String,
 ) : BottomTab {
+  /** The venue's reservations and the proofs to review. */
   DASHBOARD(
       "venue_home_dashboard",
       R.string.dashboard_title,
@@ -35,6 +36,8 @@ enum class VenueTab(
       C.Tag.VENUE_DASHBOARD_TAB,
       C.Tag.VENUE_DASHBOARD_SCREEN,
   ),
+
+  /** The venue's quests, to create and edit. */
   QUESTS(
       "venue_home_quests",
       R.string.tab_quests,
@@ -42,6 +45,8 @@ enum class VenueTab(
       C.Tag.VENUE_QUESTS_TAB,
       C.Tag.VENUE_QUESTS_SCREEN,
   ),
+
+  /** The venue's details and its sign-out. */
   PROFILE(
       "venue_home_profile",
       R.string.tab_profile,

@@ -21,19 +21,18 @@ import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.auth.RegistrationFlow
 
 /**
- * Resolves stored roles inside the session gate. Registration shares one ProfileSetup with the
- * router; profile persistence and each role's home are supplied by their owners.
+ * The app's root: the auth flow while signed out, then the home of the signed-in user's role.
  *
- * MainActivity supplies the persistent user repository and each role's destination. Tests may
- * supply independent slots; never supply a fake in MainActivity.
+ * [SessionNavigation] decides whether someone is signed in, and [RoleRoutingViewModel] which role
+ * they have. Registration and the router share one [ProfileSetup], so the role chosen at sign-up is
+ * the one the router saves. MainActivity supplies the repositories and each role's home.
  *
  * @param authRepository the session source, shared with the session gate and registration.
  * @param userRepository reads and saves the profile whose role selects the destination.
  * @param pendingRoleStore keeps a registration choice until its profile is saved.
- * @param explorerScreen the Explorer home, given the signed-in uid; empty until its owner supplies
- *   it.
- * @param venueScreen the Venue entry, given the signed-in uid, e.g. [VenueEntry]; empty until its
- *   owner supplies it.
+ * @param explorerScreen the Explorer home, given the signed-in uid; empty unless given.
+ * @param venueScreen the Venue entry, given the signed-in uid, e.g. [VenueEntry]; empty unless
+ *   given.
  */
 @Composable
 fun RoleNavigation(
@@ -88,7 +87,10 @@ fun RoleNavigation(
   )
 }
 
-/** A failed profile read is distinct from an absent profile; retry keeps the auth session. */
+/**
+ * Shown when the profile couldn't be read, rather than role selection: the user may already have a
+ * role. Trying again keeps them signed in.
+ */
 @Composable
 internal fun ProfileError(onRetry: () -> Unit, onSignOut: () -> Unit) {
   RetryOrSignOut(

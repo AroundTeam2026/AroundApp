@@ -4,13 +4,12 @@ package com.github.aroundteam2026.aroundapp.ui.navigation
 import android.net.Uri
 
 /**
- * Routes of the screens added in Sprint 2, kept in one place so that every screen navigates with
- * the same names.
+ * Routes of the explorer's and the venue's screens, kept in one place so that every screen
+ * navigates with the same names. The tabs' own routes are in [Tab] and [VenueTab], and those of the
+ * venue's setup in [VenueOnboardingRoutes].
  *
- * Each route starts as a "Coming soon" stub that the screen's task replaces, keeping the route.
  * Explorer routes are registered in [AroundApp]'s NavHost. Venue routes belong to the venue's own
- * NavHost, so an explorer can't reach them; [venueDestinations] registers them there, while the
- * dashboard is still a tab of [VenueHome].
+ * NavHost, where [venueDestinations] registers them, so an explorer can't reach them.
  */
 object Routes {
   /** Argument of [VENUE_PAGE]: the venue's id, equal to its owner's uid. */
@@ -82,7 +81,10 @@ object Routes {
    */
   const val EDIT_QUEST = "$EDIT_QUEST_PREFIX/{$QUEST_ID}"
 
-  /** The venue's dashboard. */
+  /**
+   * A "Coming soon" stub from before the dashboard was built. The dashboard is now a tab of
+   * [VenueHome], [VenueTab.DASHBOARD], and the app never opens this route.
+   */
   const val DASHBOARD = "venue_dashboard"
 
   /** Argument of [REVIEW_PROOF]: the id of the completion whose proof the venue reviews. */
@@ -96,7 +98,7 @@ object Routes {
   /** Routes of the explorer's screens, registered in [AroundApp]. */
   val EXPLORER = listOf(VENUE_PAGE, COMPLETE_QUEST, JOIN_PARTY, HISTORY, CHAT, MY_CHATS)
 
-  /** Routes of the venue's screens, for the venue's own NavHost. */
+  /** Routes of the venue's screens, registered in [venueDestinations] except for [DASHBOARD]. */
   val VENUE = listOf(VENUE_HOME, CREATE_QUEST, EDIT_QUEST, DASHBOARD, REVIEW_PROOF)
 
   /** Every route above. */

@@ -93,10 +93,19 @@ private const val DIVIDER_ALPHA = 0.2f
 
 /** Where a signed-out user is in the auth entry. */
 internal enum class AuthStep {
+  /** The wordmark and the two ways in. */
   WELCOME,
+
+  /** The form for an existing account. */
   SIGN_IN,
+
+  /** The choice between an explorer and a business account. */
   ACCOUNT_TYPE,
+
+  /** The form creating an explorer's account. */
   CREATE_ACCOUNT,
+
+  /** The form creating a venue's account. */
   VENUE_ACCOUNT,
 }
 
@@ -360,11 +369,11 @@ private fun AccountTypeCard(
 }
 
 /**
- * The Sign in, Create account or Create venue account form, or the role choices alone during role
- * completion.
+ * The Sign in, Create account or Create venue account form.
  *
  * @param mode selects the credentials, role and actions shown by the form.
- * @param onBack returns to the step that opened this form; not offered during role completion.
+ * @param onBack returns to the step that opened this form.
+ * @param onVenue opens the venue's form, from the explorer's.
  */
 @Composable
 private fun AuthForm(
@@ -570,6 +579,11 @@ private fun AuthGoogleAction(
   )
 }
 
+/**
+ * Opens Google's account chooser, unless a request is already running, and hands its result to
+ * [viewModel]. If the screen goes away while the chooser is open, the form is released. Once the
+ * chooser has answered, releasing it does nothing.
+ */
 private fun startGoogleSignIn(
     viewModel: AuthViewModel,
     mode: AuthFormMode,

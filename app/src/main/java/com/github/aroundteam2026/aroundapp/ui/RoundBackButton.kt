@@ -17,8 +17,8 @@ import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundPillShape
 
 /**
- * The round back button of the venue page and the chat: a chevron in an outlined circle, read out
- * as "Back". Tapping it calls [onBack].
+ * The round back button of the venue page, the chat and "My chats": a chevron in an outlined
+ * circle, read out as "Back". Tapping it calls [onBack].
  */
 @Composable
 internal fun RoundBackButton(onBack: () -> Unit, modifier: Modifier) {

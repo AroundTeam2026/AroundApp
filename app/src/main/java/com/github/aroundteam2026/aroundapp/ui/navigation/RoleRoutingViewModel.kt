@@ -26,7 +26,7 @@ import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.flow.update
 
-/** Access is resolved from the authenticated account and its saved profile role. */
+/** Who is signed in and with which role, which decides the home [RoleNavigation] shows. */
 sealed interface RoleSessionState {
   /** The session and role are still being resolved. */
   data object Checking : RoleSessionState
@@ -34,15 +34,19 @@ sealed interface RoleSessionState {
   /** No user is signed in. */
   data object SignedOut : RoleSessionState
 
-  /** A missing profile or unset role requires role selection. */
+  /** [userId] is signed in. Without a [role], as without a profile, they have to pick one. */
   data class SignedIn(val userId: String, val role: Role? = null) : RoleSessionState
 
-  /** A failed profile read must never be treated as a missing role. */
+  /** [userId]'s profile couldn't be read, which must never be taken for a missing role. */
   data class ProfileUnavailable(val userId: String) : RoleSessionState
 }
 
 /**
- * Observes the provider's session and cancels the previous profile subscription on account change.
+ * Finds the role of the signed-in user, and starts over when the account changes.
+ *
+ * For each account it first calls [ProfileSetup.finish], which saves a role chosen at registration,
+ * then reads the profile until it has a role. It stops there: a role never changes once saved, and
+ * a later read failure must not replace the home already shown.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class RoleRoutingViewModel(
@@ -51,6 +55,7 @@ class RoleRoutingViewModel(
     profileSetup: ProfileSetup,
 ) : ViewModel() {
   private val retry = MutableStateFlow(0L)
+  /** The session and role now; [RoleNavigation] observes it. */
   val uiState: StateFlow<RoleSessionState> =
       // Each retry re-emits the uid, so transformLatest restarts profile resolution.
       combine(authRepository.currentUserId, retry) { uid, _ -> uid }
@@ -90,7 +95,7 @@ class RoleRoutingViewModel(
   companion object {
     private const val TAG = "RoleRoutingViewModel"
 
-    /** Creates the routing ViewModel using repository interfaces. */
+    /** Builds the ViewModel on its repositories and the [profileSetup] registration also uses. */
     fun factory(
         authRepository: AuthRepository,
         userRepository: UserRepository,

@@ -1,5 +1,6 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 // Co-authored-by: OpenAI Codex <noreply@openai.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.theme
 
 import androidx.compose.runtime.Composable
@@ -8,7 +9,17 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
-/** Figma roles without a direct Material equivalent. */
+/**
+ * Figma roles without a direct Material equivalent.
+ *
+ * @property accentText text and icons in the brand colour: purple in light mode, cream in dark
+ *   mode, where purple would be hard to read.
+ * @property panel the background of sections and inset areas, set apart from the screen's.
+ * @property lavender the light purple of icon tiles.
+ * @property sage the teal of icon tiles and highlighted text, lighter in dark mode.
+ * @property babyBlue the light teal of icon tiles.
+ * @property mapLabel the labels drawn on a map.
+ */
 @Immutable
 data class AroundThemeColors(
     val accentText: Color,
@@ -19,6 +30,7 @@ data class AroundThemeColors(
     val mapLabel: Color,
 )
 
+/** The extra roles in light mode. */
 internal val LightThemeColors =
     AroundThemeColors(
         accentText = AroundColors.Purple,
@@ -29,6 +41,7 @@ internal val LightThemeColors =
         mapLabel = AroundColors.MapLabel,
     )
 
+/** The extra roles in dark mode. */
 internal val DarkThemeColors =
     AroundThemeColors(
         accentText = AroundColors.Cream,
@@ -39,12 +52,15 @@ internal val DarkThemeColors =
         mapLabel = AroundColors.DarkMapLabel,
     )
 
+/** The extra roles [AroundAppTheme] set; read them through [AroundTheme.colors]. */
 internal val LocalAroundThemeColors = staticCompositionLocalOf { LightThemeColors }
 
+/** Whether [AroundAppTheme] is dark; read it through [AroundTheme.isDark]. */
 internal val LocalAroundDarkTheme = staticCompositionLocalOf { false }
 
-/** Theme-aware design colors for the asset-import tasks that follow DS0. */
+/** What the theme in use adds to `MaterialTheme`, read the same way. */
 object AroundTheme {
+  /** Figma's extra colour roles, light or dark with the theme. */
   val colors: AroundThemeColors
     @Composable @ReadOnlyComposable get() = LocalAroundThemeColors.current
 
