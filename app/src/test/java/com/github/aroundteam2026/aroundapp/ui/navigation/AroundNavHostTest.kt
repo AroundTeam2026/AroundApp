@@ -37,14 +37,15 @@ class AroundNavHostTest {
     }
   }
 
-  // The library's default fades the screens over 700 ms, leaving the first one shown meanwhile
+  // The library's default fades the screens over 700 ms, leaving the first one shown meanwhile.
+  // Without it, the first one still lasts the few frames Compose takes to swap screens.
   @Test
   fun navigatingReplacesTheScreenAtOnce() {
     launch()
     composeTestRule.mainClock.autoAdvance = false
 
     composeTestRule.runOnUiThread { navController.navigate(SECOND) }
-    composeTestRule.mainClock.advanceTimeByFrame()
+    composeTestRule.mainClock.advanceTimeBy(SWAP_MILLIS)
 
     composeTestRule.onNodeWithTag(FIRST).assertDoesNotExist()
     composeTestRule.onNodeWithTag(SECOND).assertExists()
@@ -73,5 +74,8 @@ class AroundNavHostTest {
     const val HOST = "host"
     const val FIRST = "first"
     const val SECOND = "second"
+
+    /** Long enough for Compose to swap screens, far shorter than the default 700 ms fade. */
+    const val SWAP_MILLIS = 100L
   }
 }
