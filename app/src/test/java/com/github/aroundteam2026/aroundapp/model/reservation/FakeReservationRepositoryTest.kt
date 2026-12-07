@@ -333,7 +333,7 @@ class FakeReservationRepositoryTest {
       }
 
   @Test
-  fun updateStatus_allowedTransition_changesOnlyTheStatus() =
+  fun updateStatus_approving_changesOnlyTheStatusAndApprovalTime() =
       runBlocking<Unit> {
         val id = repository.createReservation(reservation(), "u1").getOrThrow()
         val before = repository.observeForVenue("v1").first().single()
@@ -341,7 +341,10 @@ class FakeReservationRepositoryTest {
         repository.updateStatus(id, ReservationStatus.APPROVED).getOrThrow()
 
         val after = repository.observeForVenue("v1").first().single()
-        assertEquals(before.copy(status = ReservationStatus.APPROVED), after)
+        assertEquals(
+            before.copy(status = ReservationStatus.APPROVED, approvedAt = FIXED_NOW),
+            after,
+        )
       }
 
   @Test
@@ -352,10 +355,9 @@ class FakeReservationRepositoryTest {
         repository.updateStatus(id, ReservationStatus.APPROVED).getOrThrow()
         repository.updateStatus(id, ReservationStatus.CANCELLED).getOrThrow()
 
-        assertEquals(
-            ReservationStatus.CANCELLED,
-            repository.observeForVenue("v1").first().single().status,
-        )
+        val cancelled = repository.observeForVenue("v1").first().single()
+        assertEquals(ReservationStatus.CANCELLED, cancelled.status)
+        assertEquals(FIXED_NOW, cancelled.approvedAt)
       }
 
   @Test

@@ -286,8 +286,9 @@ class ReservationRepositoryFirestore(
 
   /**
    * Reads the reservation and changes its status in one transaction, so the transition is checked
-   * against the status that is actually stored. Only `status` is written, which is all the rules
-   * let anyone change. Needs a connection: a transaction fails while the device is offline.
+   * against the status that is actually stored. Only `status` is written, and on approval
+   * `approvedAt` with the server's time, which is all the rules let anyone change. Needs a
+   * connection: a transaction fails while the device is offline.
    *
    * Fails with [NoSuchElementException] if the reservation is missing or malformed, with
    * [IllegalStateException] if [canTransition] forbids the change, and with the Firestore exception
@@ -308,7 +309,7 @@ class ReservationRepositoryFirestore(
                     !canTransition(current.status, status) ->
                         IllegalStateException("${current.status} cannot become $status")
                     else -> {
-                      transaction.update(document, STATUS, status.name)
+                      transaction.update(document, statusChange(status))
                       null
                     }
                   }
@@ -320,6 +321,12 @@ class ReservationRepositoryFirestore(
       } catch (e: Exception) {
         Result.failure(e)
       }
+
+  /** The fields that move a reservation to [status]: approving also stores when. */
+  private fun statusChange(status: ReservationStatus): Map<String, Any> = buildMap {
+    put(STATUS, status.name)
+    if (status == ReservationStatus.APPROVED) put(APPROVED_AT, FieldValue.serverTimestamp())
+  }
 
   /**
    * Turns Firestore's callback-style listener into a Kotlin Flow of the documents mapped by [read],
@@ -393,6 +400,8 @@ class ReservationRepositoryFirestore(
           explorerName = getString(EXPLORER_NAME) ?: "",
           // Reservations made before party codes have none
           partyCode = getString(PARTY_CODE),
+          // Absent until approved, and on reservations approved before it was stored
+          approvedAt = getTimestamp(APPROVED_AT)?.toDate()?.time,
           pendingWrite = metadata.hasPendingWrites(),
       )
     } catch (e: Exception) {
@@ -426,5 +435,6 @@ class ReservationRepositoryFirestore(
     const val CREATED_AT = "createdAt"
     const val EXPLORER_NAME = "explorerName"
     const val PARTY_CODE = "partyCode"
+    const val APPROVED_AT = "approvedAt"
   }
 }

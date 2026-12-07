@@ -17,6 +17,9 @@ package com.github.aroundteam2026.aroundapp.model.reservation
  *   read. It does not follow later renames. Empty for reservations made before it was stored.
  * @property partyCode The code its creator shares so friends can join the party, assigned by the
  *   repository on creation and never changed. Null for reservations made before party codes.
+ * @property approvedAt When the venue approved it, in epoch milliseconds, set by the repository on
+ *   approval and kept if it is cancelled later. Null until then, and for reservations approved
+ *   before it was stored.
  * @property pendingWrite Whether this device wrote the reservation and the server hasn't confirmed
  *   it yet, as when it was accepted offline: Firestore sends it once the device is back online.
  *   Only the explorer's per-reservation listeners keep it up to date; it is false elsewhere.
@@ -30,6 +33,7 @@ data class Reservation(
     val createdAt: Long,
     val explorerName: String = "",
     val partyCode: String? = null,
+    val approvedAt: Long? = null,
     val pendingWrite: Boolean = false,
 )
 

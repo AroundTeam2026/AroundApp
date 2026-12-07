@@ -17,10 +17,10 @@ interface ReservationRepository {
    * Stores a new pending reservation with a party code no other reservation has, and makes
    * [creatorUid] the first [PartyMemberStatus.JOINED] member of its party, in one atomic write.
    *
-   * The repository sets `id`, `createdAt`, `status` and `partyCode`; their values in [reservation]
-   * are ignored. A code that is already taken is replaced by a new one, at most
-   * [MAX_PARTY_CODE_ATTEMPTS] codes in all; after that, creating fails with an
-   * [IllegalStateException].
+   * The repository sets `id`, `createdAt`, `status` and `partyCode`, and a new reservation has no
+   * `approvedAt`; their values in [reservation] are ignored. A code that is already taken is
+   * replaced by a new one, at most [MAX_PARTY_CODE_ATTEMPTS] codes in all; after that, creating
+   * fails with an [IllegalStateException].
    *
    * Waits a bounded time for the backend. A refusal by the security rules in that time, e.g. for an
    * inactive quest, is returned as a failure. Without an answer, e.g. while offline, the write
@@ -84,7 +84,8 @@ interface ReservationRepository {
   fun observeForExplorer(uid: String): Flow<List<Reservation>>
 
   /**
-   * Moves a reservation to [status], changing nothing else.
+   * Moves a reservation to [status]. Approving it also sets its [Reservation.approvedAt]; nothing
+   * else changes.
    *
    * The security rules let the venue that owns the reservation make any change while it is pending,
    * and the explorer who created it only cancel it (E21), until the party sends its proof. The

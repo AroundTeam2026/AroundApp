@@ -647,11 +647,41 @@ class FirestoreRulesTest {
     val rejected = pendingReservationOf(explorer, venue)
 
     signInAs(venue)
-    assertDenied(approved.update(mapOf("status" to "APPROVED", "slotStart" to "changed")))
-    assertSucceeds(approved.update("status", "APPROVED"))
+    assertDenied(approved.update(approvedNow() + ("slotStart" to "changed")))
+    assertSucceeds(approved.update(approvedNow()))
     assertSucceeds(rejected.update("status", "REJECTED"))
     signInAs(explorer)
     assertDenied(rejected.update("status", "CANCELLED"), "a member cancelling a rejected one")
+  }
+
+  /** The reservation's chat closes 24 hours after approvedAt, so nobody picks or moves it. */
+  @Test
+  fun approvingSetsApprovedAtToTheServersTimeAndNothingElseDoes() {
+    val venue = newUser(Role.VENUE)
+    val explorer = newUser(Role.EXPLORER)
+    val approved = pendingReservationOf(explorer, venue)
+    val rejected = pendingReservationOf(explorer, venue)
+    val serverTime = mapOf("approvedAt" to FieldValue.serverTimestamp())
+
+    signInAs(venue)
+    assertDenied(approved.update("status", "APPROVED"), "approving without approvedAt")
+    assertDenied(
+        approved.update(approvedNow() + ("approvedAt" to timeIn(1.hours))),
+        "approving with another time",
+    )
+    assertDenied(approved.update(serverTime), "approvedAt without approving")
+    assertDenied(
+        rejected.update(serverTime + ("status" to "REJECTED")),
+        "approvedAt on a rejection",
+    )
+    assertSucceeds(approved.update(approvedNow()))
+    assertDenied(approved.update(approvedNow()), "approving again to move approvedAt")
+    signInAs(explorer)
+    assertDenied(
+        approved.update(serverTime + ("status" to "CANCELLED")),
+        "moving approvedAt while cancelling",
+    )
+    assertSucceeds(approved.update("status", "CANCELLED"))
   }
 
   // #475: cancelling after the proof would hide it from the explorer's Quests tab, the bug of #426
@@ -665,7 +695,7 @@ class FirestoreRulesTest {
     signInAs(venue)
     assertDenied(approved.update("status", "CANCELLED"), "the venue cancelling an approved one")
     assertSucceeds(pending.update("status", "CANCELLED"))
-    assertDenied(pending.update("status", "APPROVED"), "a cancelled one reopened")
+    assertDenied(pending.update(approvedNow()), "a cancelled one reopened")
   }
 
   @Test
@@ -676,10 +706,10 @@ class FirestoreRulesTest {
     val friend = newUser(Role.EXPLORER)
 
     signInAs(venue)
-    assertDenied(reservation.update("status", "APPROVED"), "a party below the quest's size")
+    assertDenied(reservation.update(approvedNow()), "a party below the quest's size")
     joinAll(reservation, friend)
     signInAs(venue)
-    assertSucceeds(reservation.update("status", "APPROVED"))
+    assertSucceeds(reservation.update(approvedNow()))
   }
 
   @Test
@@ -690,10 +720,10 @@ class FirestoreRulesTest {
     val friend = newUser(Role.EXPLORER)
 
     signInAs(venue)
-    assertDenied(reservation.update("status", "APPROVED"), "a party below the exact size")
+    assertDenied(reservation.update(approvedNow()), "a party below the exact size")
     joinAll(reservation, friend)
     signInAs(venue)
-    assertSucceeds(reservation.update("status", "APPROVED"))
+    assertSucceeds(reservation.update(approvedNow()))
   }
 
   /** The venue can always say no, and the creator can always cancel, whatever the party's size. */
@@ -745,7 +775,7 @@ class FirestoreRulesTest {
     signInAs(late)
     assertDenied(join(reservation.id, late), "an explorer joining a party at the cap")
     signInAs(venue)
-    assertDenied(reservation.update("status", "APPROVED"), "a party below the exact size")
+    assertDenied(reservation.update(approvedNow()), "a party below the exact size")
   }
 
   /** An at-least size above the cap is never reached either, since the party stops at the cap. */
@@ -760,7 +790,7 @@ class FirestoreRulesTest {
     signInAs(late)
     assertDenied(join(reservation.id, late), "an explorer joining a party at the cap")
     signInAs(venue)
-    assertDenied(reservation.update("status", "APPROVED"), "a party below the quest's size")
+    assertDenied(reservation.update(approvedNow()), "a party below the quest's size")
   }
 
   /** Quests written before exactPartySize are read as at least, as the rules promise. */
@@ -771,10 +801,10 @@ class FirestoreRulesTest {
     val reservation = pendingReservationOf(explorer, venue, minPartySize = 2, exactPartySize = null)
 
     signInAs(venue)
-    assertDenied(reservation.update("status", "APPROVED"), "a party below the quest's size")
+    assertDenied(reservation.update(approvedNow()), "a party below the quest's size")
     joinAll(reservation, newUser(Role.EXPLORER), newUser(Role.EXPLORER))
     signInAs(venue)
-    assertSucceeds(reservation.update("status", "APPROVED"))
+    assertSucceeds(reservation.update(approvedNow()))
   }
 
   @Test
@@ -784,7 +814,7 @@ class FirestoreRulesTest {
     val pending = pendingReservationOf(explorer, venue)
     val approved = pendingReservationOf(explorer, venue)
     signInAs(venue)
-    assertSucceeds(approved.update("status", "APPROVED"))
+    assertSucceeds(approved.update(approvedNow()))
     val outsider = newUser(Role.EXPLORER)
     val friend = newUser(Role.EXPLORER)
     assertSucceeds(join(pending.id, friend))
@@ -794,7 +824,7 @@ class FirestoreRulesTest {
     signInAs(outsider)
     assertDenied(pending.update("status", "CANCELLED"), "an outsider cancelling")
     signInAs(explorer)
-    assertDenied(pending.update("status", "APPROVED"), "the explorer approving")
+    assertDenied(pending.update(approvedNow()), "the explorer approving")
     assertDenied(pending.update("status", "REJECTED"), "the explorer rejecting")
     assertDenied(
         pending.update(mapOf("status" to "CANCELLED", "slotStart" to Timestamp.now())),
@@ -815,7 +845,7 @@ class FirestoreRulesTest {
     joinAll(pending, friend)
     joinAll(approved, friend)
     signInAs(venue)
-    assertSucceeds(approved.update("status", "APPROVED"))
+    assertSucceeds(approved.update(approvedNow()))
 
     signInAs(friend)
     assertDenied(pending.update("status", "CANCELLED"), "a joined member cancelling a pending one")
@@ -860,7 +890,7 @@ class FirestoreRulesTest {
     val pending = pendingReservationOf(explorer, venue)
     val approved = pendingReservationOf(explorer, venue)
     signInAs(venue)
-    assertSucceeds(approved.update("status", "APPROVED"))
+    assertSucceeds(approved.update(approvedNow()))
     val friend = newUser(Role.EXPLORER)
 
     assertDenied(
@@ -1043,7 +1073,7 @@ class FirestoreRulesTest {
     val friend = newUser(Role.EXPLORER)
     for (reservation in listOf(approved, rejected, cancelled)) joinAll(reservation, friend)
     signInAs(venue)
-    assertSucceeds(approved.update("status", "APPROVED"))
+    assertSucceeds(approved.update(approvedNow()))
     assertSucceeds(rejected.update("status", "REJECTED"))
     signInAs(explorer)
     assertSucceeds(cancelled.update("status", "CANCELLED"))
@@ -1062,7 +1092,7 @@ class FirestoreRulesTest {
     val friend = newUser(Role.EXPLORER)
     joinAll(reservation, friend)
     signInAs(venue)
-    assertSucceeds(reservation.update("status", "APPROVED"))
+    assertSucceeds(reservation.update(approvedNow()))
     signInAs(friend)
     assertSucceeds(completionOf(reservation).set(completion(reservation.id, friend, venue)))
 
@@ -1078,7 +1108,7 @@ class FirestoreRulesTest {
     val sender = newUser(Role.EXPLORER)
     joinAll(reservation, friend, sender)
     signInAs(venue)
-    assertSucceeds(reservation.update("status", "APPROVED"))
+    assertSucceeds(reservation.update(approvedNow()))
     signInAs(sender)
     assertSucceeds(completionOf(reservation).set(completion(reservation.id, sender, venue)))
 
@@ -1345,7 +1375,7 @@ class FirestoreRulesTest {
     signInAs(withdrawn)
     assertSucceeds(join(reservation.id, withdrawn))
     signInAs(venue)
-    assertSucceeds(reservation.update("status", "APPROVED"))
+    assertSucceeds(reservation.update(approvedNow()))
     signInAs(withdrawn)
     assertSucceeds(withdraw(reservation.id, withdrawn))
 
@@ -1531,7 +1561,7 @@ class FirestoreRulesTest {
     val reservation = pendingReservationOf(explorer, venue, proofType = "TEXT")
     joinAll(reservation, friend)
     signInAs(venue)
-    assertSucceeds(reservation.update("status", "APPROVED"))
+    assertSucceeds(reservation.update(approvedNow()))
     signInAs(explorer)
     assertSucceeds(completionOf(reservation).set(completion(reservation.id, explorer, venue)))
 
@@ -1680,7 +1710,7 @@ class FirestoreRulesTest {
     signInAs(withdrawn)
     assertSucceeds(join(reservation.id, withdrawn))
     signInAs(venue)
-    assertSucceeds(reservation.update("status", "APPROVED"))
+    assertSucceeds(reservation.update(approvedNow()))
     signInAs(withdrawn)
     assertSucceeds(withdraw(reservation.id, withdrawn))
     signInAs(creator)
@@ -2144,10 +2174,14 @@ class FirestoreRulesTest {
   ): DocumentReference {
     val reservation = pendingReservationOf(explorer, venue, proofType)
     signInAs(venue)
-    assertSucceeds(reservation.update("status", "APPROVED"))
+    assertSucceeds(reservation.update(approvedNow()))
     signInAs(explorer)
     return reservation
   }
+
+  /** The venue's approval of a reservation, at the server's time. */
+  private fun approvedNow() =
+      mapOf("status" to "APPROVED", "approvedAt" to FieldValue.serverTimestamp())
 
   private fun completions() = db.collection("completions")
 
