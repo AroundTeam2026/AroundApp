@@ -48,6 +48,20 @@ interface PartyRepository {
    *   scope.
    */
   fun observeMembers(reservationId: String): Flow<List<PartyMember>>
+
+  /**
+   * Observes [uid]'s own membership in the party of [reservationId], as this device sees it, with
+   * its [PartyMember.pendingWrite]. Emits on collection, then whenever it changes, including when
+   * the server confirms a write.
+   *
+   * A join made offline shows at once with a pending write. When the server gets it, the pending
+   * write goes away if it accepts the join; if it refuses, the membership goes back to what the
+   * server has: none, which emits null, or a withdrawn one.
+   *
+   * @return the membership, or null while [uid] has none.
+   * @throws Exception from the flow if the backend stops the listener, e.g. after sign-out.
+   */
+  fun observeMembership(reservationId: String, uid: String): Flow<PartyMember?>
 }
 
 /**

@@ -12,6 +12,9 @@ import com.github.aroundteam2026.aroundapp.model.reservation.Reservation
  * @property status Whether the explorer is still in the party; see [canTransition].
  * @property joinedAt When the explorer joined, in epoch milliseconds.
  * @property updatedAt When the status last changed, in epoch milliseconds; [joinedAt] until then.
+ * @property pendingWrite Whether this device wrote the membership and the server hasn't confirmed
+ *   it yet, e.g. a join made offline. Only [PartyRepository.observeMembership] tells; other reads
+ *   leave it false.
  */
 data class PartyMember(
     val reservationId: String,
@@ -19,6 +22,7 @@ data class PartyMember(
     val status: PartyMemberStatus,
     val joinedAt: Long,
     val updatedAt: Long,
+    val pendingWrite: Boolean = false,
 )
 
 /** The most explorers a party holds at once: more can't join it while it has that many. */

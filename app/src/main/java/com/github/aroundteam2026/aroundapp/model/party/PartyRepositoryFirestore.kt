@@ -7,11 +7,13 @@ import com.github.aroundteam2026.aroundapp.model.WriteConfirmation
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.MetadataChanges
 import java.util.Date
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -142,6 +144,35 @@ class PartyRepositoryFirestore(
             }
     awaitClose { registration.remove() }
   }
+
+  /**
+   * Queries the membership by its owner rather than reading its document: the rules can't evaluate
+   * the read of a missing membership and refuse it, which a refused join leaves missing. The rules
+   * allow this query, since every membership it can match is [uid]'s. Metadata-only events that
+   * leave the membership equal are dropped.
+   */
+  override fun observeMembership(reservationId: String, uid: String): Flow<PartyMember?> =
+      callbackFlow {
+        val registration =
+            members
+                .whereEqualTo(PartyUserFirestore.UID, uid)
+                .whereEqualTo(PartyUserFirestore.RESERVATION_ID, reservationId)
+                .addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
+                  if (error != null) {
+                    close(error)
+                  } else if (snapshot != null) {
+                    val document = snapshot.documents.firstOrNull()
+                    trySend(
+                        document?.let { doc ->
+                          PartyUserFirestore.toPartyMember(doc)
+                              ?.copy(pendingWrite = doc.metadata.hasPendingWrites())
+                        }
+                    )
+                  }
+                }
+        awaitClose { registration.remove() }
+      }
+      .distinctUntilChanged()
 
   private companion object {
     const val TAG = "PartyRepositoryFirestore"

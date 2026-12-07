@@ -20,8 +20,9 @@ import kotlinx.coroutines.flow.update
  * `FakeReservationRepository`s sharing one instance would hand out the same ids and mix their
  * creators up. Only when given [statusOf] and [hasSentProof] does it also refuse a withdrawal from
  * a reservation that is neither pending nor approved, or by a member who sent their proof.
- * [observeMembers] emits again only when its own result changes. Not thread-safe; use one instance
- * per test.
+ * [observeMembers] and [observeMembership] emit again only when their own result changes. While
+ * [queueJoins], a join waits for [answerQueuedJoins], as one made offline waits for the server. Not
+ * thread-safe; use one instance per test.
  *
  * @param capacityOf The [partyCapacity] of the quest of a reservation, given its id. By default
  *   every party holds [MAX_PARTY_SIZE], as for a quest whose size isn't exact.
@@ -46,6 +47,12 @@ class FakePartyRepository(
    */
   var forcedFailure: Throwable? = null
 
+  /**
+   * While true, [join] writes the membership with a pending write and returns
+   * [WriteConfirmation.QUEUED], as Firestore does while offline, until [answerQueuedJoins].
+   */
+  var queueJoins = false
+
   /** All memberships, keyed by [partyMemberId]. */
   private val members = MutableStateFlow<Map<String, PartyMember>>(emptyMap())
 
@@ -62,19 +69,39 @@ class FakePartyRepository(
           IllegalStateException("$uid already has a membership in $reservationId")
       )
     }
+    // A queued join hasn't reached the server, so it doesn't take a place yet
     val joined =
         members.value.values.count {
-          it.reservationId == reservationId && it.status == PartyMemberStatus.JOINED
+          it.reservationId == reservationId &&
+              it.status == PartyMemberStatus.JOINED &&
+              !it.pendingWrite
         }
     if (joined >= capacityOf(reservationId)) {
       return Result.failure(IllegalStateException("The party of $reservationId is full"))
     }
     creators.putIfAbsent(reservationId, uid)
     val time = now()
-    members.update {
-      it + (id to PartyMember(reservationId, uid, PartyMemberStatus.JOINED, time, time))
+    val member = PartyMember(reservationId, uid, PartyMemberStatus.JOINED, time, time, queueJoins)
+    members.update { it + (id to member) }
+    return Result.success(if (queueJoins) WriteConfirmation.QUEUED else WriteConfirmation.CONFIRMED)
+  }
+
+  /**
+   * Answers every queued join as the server would once the device is back online: keeps them,
+   * without their pending write, if [accept], else removes them, as Firestore rolls back a refused
+   * write. It doesn't check why the server would refuse: the test sets the party up for that.
+   */
+  fun answerQueuedJoins(accept: Boolean) {
+    members.update { all ->
+      all.mapNotNull { (id, member) ->
+            when {
+              !member.pendingWrite -> id to member
+              accept -> id to member.copy(pendingWrite = false)
+              else -> null
+            }
+          }
+          .toMap()
     }
-    return Result.success(WriteConfirmation.CONFIRMED)
   }
 
   override suspend fun withdraw(reservationId: String, uid: String): Result<Unit> {
@@ -115,4 +142,7 @@ class FakePartyRepository(
       members
           .map { all -> all.values.filter { it.reservationId == reservationId } }
           .distinctUntilChanged()
+
+  override fun observeMembership(reservationId: String, uid: String): Flow<PartyMember?> =
+      members.map { it[partyMemberId(reservationId, uid)] }.distinctUntilChanged()
 }

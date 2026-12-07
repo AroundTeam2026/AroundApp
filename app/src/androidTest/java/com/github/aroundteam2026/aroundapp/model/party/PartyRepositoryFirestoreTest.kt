@@ -224,6 +224,54 @@ class PartyRepositoryFirestoreTest {
   }
 
   /**
+   * Bug: observeMembership doesn't tell a join the server hasn't answered from one it accepted, so
+   * the Join a party screen shows a queued join as joined, or never as joined (#909).
+   */
+  @Test
+  fun observeMembership_ofAQueuedJoin_isPendingUntilTheServerAcceptsIt() = withTimeoutBlocking {
+    val repository =
+        PartyRepositoryFirestore(friendDb, confirmTimeoutMs = SHORT_TIMEOUT_MS) { JOINED_AT }
+    friendDb.disableNetwork().await()
+    try {
+      repository.join(reservationId, friendUid).getOrThrow()
+      assertEquals(true, friend.observeMembership(reservationId, friendUid).first()?.pendingWrite)
+    } finally {
+      friendDb.enableNetwork().await()
+    }
+
+    val accepted =
+        friend.observeMembership(reservationId, friendUid).first { it?.pendingWrite == false }
+    assertEquals(
+        PartyMember(reservationId, friendUid, PartyMemberStatus.JOINED, JOINED_AT, JOINED_AT),
+        accepted,
+    )
+  }
+
+  /**
+   * Bug: a queued join the server refuses, here as the venue approved the party meanwhile, still
+   * shows as a membership, or the listener fails since the rules can't read a missing membership,
+   * so the Join a party screen never tells the explorer (#909).
+   */
+  @Test
+  fun observeMembership_ofAQueuedJoinTheServerRefuses_becomesNull() = withTimeoutBlocking {
+    val repository =
+        PartyRepositoryFirestore(friendDb, confirmTimeoutMs = SHORT_TIMEOUT_MS) { JOINED_AT }
+    friendDb.disableNetwork().await()
+    try {
+      repository.join(reservationId, friendUid).getOrThrow()
+      // Written here, so null later can only come from the server's refusal
+      assertEquals(true, friend.observeMembership(reservationId, friendUid).first()?.pendingWrite)
+      ReservationRepositoryFirestore(venueDb)
+          .updateStatus(reservationId, ReservationStatus.APPROVED)
+          .getOrThrow()
+    } finally {
+      friendDb.enableNetwork().await()
+    }
+
+    assertEquals(null, friend.observeMembership(reservationId, friendUid).first { it == null })
+  }
+
+  /**
    * Bug: withdrawing deletes the membership, so the party's history is lost, does not record when
    * it happened, or can happen twice.
    */
