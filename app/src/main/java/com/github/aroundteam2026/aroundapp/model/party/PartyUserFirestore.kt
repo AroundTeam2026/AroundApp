@@ -8,14 +8,12 @@ import com.google.firebase.Timestamp
 import com.google.firebase.firestore.DocumentSnapshot
 
 /**
- * How memberships are stored in the Firestore `party_user` collection. Shared by
- * [PartyRepositoryFirestore] and the reservation repository, which creates the creator's membership
- * in the same batch as the reservation, so both write and read the same document.
+ * How memberships are stored in the Firestore `party_user` collection, shared with the reservation
+ * repository, which writes the creator's membership in the reservation's batch.
  *
- * Each reservation also stores its number of [PartyMemberStatus.JOINED] members in [JOINED_COUNT],
- * since the rules can't count documents: every write that adds or withdraws a membership moves it
- * in the same batch or transaction, and the rules cap it at the [partyCapacity] of the
- * reservation's quest.
+ * Each reservation keeps its [PartyMemberStatus.JOINED] count in [JOINED_COUNT], since the rules
+ * can't count documents: every join or withdrawal moves it in the same write, and the rules cap it
+ * at the quest's [partyCapacity].
  */
 internal object PartyUserFirestore {
   /** The collection of memberships, each under its [partyMemberId]. */

@@ -23,17 +23,16 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
 
 /**
- * [DirectChatRepository] backed by the Firestore `direct_chats` collection, with each chat's
- * messages in its `direct_messages` subcollection, as `docs/firestore-schema.md` describes.
+ * [DirectChatRepository] backed by the Firestore `direct_chats` collection, each chat's messages in
+ * its `direct_messages` subcollection (see `docs/firestore-schema.md`).
  *
- * Every query filters on a single field and sorts in the app, so none needs a composite index: a
- * TTL policy on `closesAt` deletes closed chats and their messages, which keeps the results small.
- * Documents that can't be mapped are logged and skipped. The flows end with the Firestore exception
- * if the backend stops their listener, e.g. when the rules refuse it.
+ * Queries filter on one field and sort in the app, so they need no composite index; TTL policies on
+ * `closesAt` delete closed chats and messages, keeping results small. Malformed documents are
+ * logged and skipped. Flows fail with the Firestore exception if the backend stops their listener.
  *
  * @param db Firestore client to read from and write to.
  * @param confirmTimeoutMs How long [send] waits for the server, in milliseconds, before it returns
- *   [WriteConfirmation.QUEUED] with the message still queued.
+ *   [WriteConfirmation.QUEUED].
  * @param now Clock for `closesAt` and for telling whether a chat is open, in epoch milliseconds.
  */
 class DirectChatRepositoryFirestore(
@@ -94,13 +93,12 @@ class DirectChatRepositoryFirestore(
           .distinctUntilChanged()
 
   /**
-   * Reads the chat, from the device's cache when offline, to check it and copy its `closesAt` into
-   * the message, then writes the message with the server's time as `sentAt`. The copy lets
-   * [observeMessages] leave out the messages of an earlier opening, and lets the TTL policy delete
-   * the message with its chat, since one on the chat never reaches its subcollection. Fails with
-   * [IllegalArgumentException] for an invalid text or a sender who isn't a member,
-   * [NoSuchElementException] for a missing chat and [IllegalStateException] for a closed one,
-   * before any write.
+   * Reads the chat (from cache when offline) and copies its `closesAt` into the message, so
+   * [observeMessages] skips earlier openings' messages and a TTL policy deletes the message, as the
+   * chat's own never reaches its subcollection.
+   *
+   * Fails before any write with [IllegalArgumentException] for an invalid text or a non-member,
+   * [NoSuchElementException] for a missing chat and [IllegalStateException] for a closed one.
    */
   override suspend fun send(
       chatId: String,

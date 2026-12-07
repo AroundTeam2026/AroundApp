@@ -22,18 +22,13 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * [ProofPhotoRepository] backed by Cloud Storage, under `proofs/{reservationId}/{photoId}` as
- * `storage.rules` and the Cloud Storage section of `docs/firestore-schema.md` describe.
+ * [ProofPhotoRepository] backed by Cloud Storage, under `proofs/{reservationId}/{random UUID}` as
+ * `storage.rules` and `docs/firestore-schema.md` describe. Storage's failures are its
+ * [StorageException], e.g. `ERROR_NOT_AUTHORIZED` when refused, but a missing photo is a
+ * [NoSuchElementException]. `UserPictureRepositoryStorage` reuses it for profile pictures, which
+ * have the same limits, with their [folder] and the owner's id in place of the reservation's.
  *
- * Each photo gets a random UUID as its id, and its location is the `gs://` form of its reference.
- * Storage's own failures are returned as its [StorageException], e.g. `ERROR_NOT_AUTHORIZED` when
- * the rules refuse, except a missing photo, which [download] returns as a [NoSuchElementException].
- * It keeps only the application context, so it may outlive the screen that built it.
- *
- * `UserPictureRepositoryStorage` reuses it for profile pictures, which have the same size and type
- * limits: it passes their [folder], and the user's or venue's id in place of the reservation's.
- *
- * @param context Any context; its application's `ContentResolver` reads the photos.
+ * @param context Any context; only its application's `ContentResolver` is kept, to read photos.
  * @param storage Cloud Storage client to upload to and download from.
  * @param transferTimeoutMs How long [upload] and [download] wait for Storage, in milliseconds,
  *   before they fail with a [TimeoutException].
@@ -49,11 +44,7 @@ class ProofPhotoRepositoryStorage(
 ) : ProofPhotoRepository {
   private val contentResolver = context.applicationContext.contentResolver
 
-  /**
-   * Reads [photo], at most up to the size limit, then uploads it with a bounded wait. On a timeout
-   * or when the caller is cancelled, the upload is cancelled too, so it never finishes after the
-   * caller gave up on it.
-   */
+  /** Cancels the upload if it times out or the caller is cancelled, so it never finishes later. */
   override suspend fun upload(reservationId: String, photo: Uri): Result<String> =
       try {
         require(reservationId.isNotBlank() && '/' !in reservationId) {
@@ -83,8 +74,8 @@ class ProofPhotoRepositoryStorage(
       }
 
   /**
-   * Downloads the photo with a bounded wait; Storage rejects one over the size limit. Unlike an
-   * upload, the download isn't cancelled on a timeout: `getBytes` gives a task that can't be.
+   * Storage rejects a photo over the size limit. Unlike an upload, a timed-out download isn't
+   * cancelled: `getBytes` gives a task that can't be.
    */
   override suspend fun download(location: String): Result<ByteArray> =
       try {
@@ -111,8 +102,7 @@ class ProofPhotoRepositoryStorage(
 
   /**
    * The bytes of [photo], or a [FileNotFoundException] if the app may no longer read it. Stops at
-   * [PROOF_PHOTO_LIMIT_BYTES], so a photo that large or larger is refused without being loaded
-   * whole.
+   * [PROOF_PHOTO_LIMIT_BYTES], so a too-large photo is refused without being loaded whole.
    */
   private suspend fun read(photo: Uri): ByteArray =
       withContext(ioDispatcher) {

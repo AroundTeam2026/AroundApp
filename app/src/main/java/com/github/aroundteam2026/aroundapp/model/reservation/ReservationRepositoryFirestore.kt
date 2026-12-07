@@ -38,23 +38,15 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * [ReservationRepository] backed by the Firestore `reservations` collection, with each party in the
- * `party_user` collection and each party code in the `party_codes` collection. Each user's party
- * code lookups are counted in `party_code_lookups`, which the rules limit.
- *
- * Documents that cannot be mapped back to a [Reservation] are logged and skipped: the `observe*`
- * flows leave them out, and [updateStatus] treats them as missing.
- *
- * The security rules let an explorer create only a pending reservation with their own joined
- * membership, and only the venue change its status, apart from its creator cancelling it. A
- * creation refused within [confirmTimeoutMs] comes back as a failure, and one refused later is only
- * logged.
+ * [ReservationRepository] backed by the Firestore `reservations` collection, with parties in
+ * `party_user`, party codes in `party_codes` and each user's rule-limited code lookups in
+ * `party_code_lookups`. Malformed documents are logged and skipped, so [updateStatus] treats them
+ * as missing. A creation refused after [confirmTimeoutMs] is only logged.
  *
  * @param db Firestore client to read from and write to.
- * @param confirmTimeoutMs How long [createReservation] waits for the server to confirm a write, in
- *   milliseconds, before it returns success with the write still queued.
- * @param newCode Draws the party code of a new reservation. Random by default; tests pass a taken
- *   code to cause a collision.
+ * @param confirmTimeoutMs How long [createReservation] waits for the server, in milliseconds,
+ *   before it returns success with the write still queued.
+ * @param newCode Draws a new reservation's party code; tests pass a taken one to cause a collision.
  * @param now Clock used for `createdAt`, in epoch milliseconds.
  */
 class ReservationRepositoryFirestore(
@@ -70,16 +62,10 @@ class ReservationRepositoryFirestore(
     get() = db.collection(PARTY_CODES)
 
   /**
-   * Writes the reservation, [creatorUid]'s membership and its party code in one batch, applied
-   * whole or not at all, and waits up to [confirmTimeoutMs] for the server's answer.
-   *
-   * The rules refuse a code that is already taken. When they refuse a batch and its code's document
-   * exists on the server, it writes the batch again under a new id with a new code, at most
-   * [MAX_PARTY_CODE_ATTEMPTS] codes in all, and then fails with an [IllegalStateException]. Any
-   * other refusal in that time, e.g. because [creatorUid] is not the signed-in user, is returned as
-   * the Firestore exception, and Firestore drops its local copy of the batch. Without an answer in
-   * time, e.g. while offline, it returns success and a later refusal, a taken code included, is
-   * only logged. Errors while issuing the write are returned as a failure too.
+   * Writes the reservation, [creatorUid]'s membership and the party code in one batch, retried
+   * under a new id and code while the rules refuse it and the code exists on the server. Another
+   * refusal in time, e.g. if [creatorUid] isn't the signed-in user, is the Firestore exception and
+   * drops the local copy; a later one, a taken code included, is only logged.
    */
   override suspend fun createReservation(
       reservation: Reservation,
@@ -100,12 +86,10 @@ class ReservationRepositoryFirestore(
       }
 
   /**
-   * Writes the new reservation with the party code [code] like [create], but returns null instead
-   * of throwing when the rules refused it because another reservation already has [code].
-   *
-   * The rules don't say why they refused it, so any refusal checks whether [code] is taken, which
-   * costs one of the creator's lookups. Past [MAX_PARTY_CODE_LOOKUPS], it can't check, and throws
-   * the refusal itself rather than [TooManyPartyCodeLookupsException].
+   * Like [create], but returns null when the rules refused it because [code] is taken. They don't
+   * say why, so any refusal checks [code], costing one of the creator's lookups; past
+   * [MAX_PARTY_CODE_LOOKUPS] it can't, and throws the refusal, not
+   * [TooManyPartyCodeLookupsException].
    */
   private suspend fun createUnlessTaken(
       reservation: Reservation,
@@ -132,9 +116,8 @@ class ReservationRepositoryFirestore(
       }
 
   /**
-   * Writes the batch of a new reservation with the party code [code], created at [time], and waits
-   * up to [confirmTimeoutMs] for the server's answer. Returns the reservation's id, also when the
-   * server hasn't answered in time, and throws its refusal.
+   * Writes a new reservation's batch with [code], created at [time], and returns its id, also when
+   * the server hasn't answered within [confirmTimeoutMs]; throws a refusal in that time.
    */
   private suspend fun create(
       reservation: Reservation,
@@ -166,11 +149,8 @@ class ReservationRepositoryFirestore(
   private suspend fun isTaken(code: String): Boolean = readCode(code).exists()
 
   /**
-   * Normalizes [code] and reads its `party_codes` document from the server. A code that is not one,
-   * or whose document is missing or has no reservation id, is a [PartyCodeNotFoundException]. A
-   * lookup after the signed-in user's [MAX_PARTY_CODE_LOOKUPS] in a window less than an hour old is
-   * a [TooManyPartyCodeLookupsException]; a read that fails, e.g. offline, is the Firestore
-   * exception.
+   * Reads the normalized [code]'s `party_codes` document from the server. A missing document or
+   * reservation id is a [PartyCodeNotFoundException]; a failed read is the Firestore exception.
    */
   override suspend fun findReservationIdByCode(code: String): Result<String> =
       try {
@@ -195,11 +175,10 @@ class ReservationRepositoryFirestore(
   }
 
   /**
-   * Writes [code] to the signed-in user's `party_code_lookups` document with one more lookup, in a
-   * transaction, so lookups at the same time all count. After [MAX_PARTY_CODE_LOOKUPS] of them it
-   * starts a new window, which the rules refuse until an hour has passed since the current one
-   * began: that refusal is a [TooManyPartyCodeLookupsException]. Fails without a signed-in user or
-   * a connection.
+   * Counts [code] in the signed-in user's `party_code_lookups` document, in a transaction so
+   * concurrent lookups all count. Past [MAX_PARTY_CODE_LOOKUPS] it starts a new window, which the
+   * rules refuse until an hour after the current one began: a [TooManyPartyCodeLookupsException].
+   * Fails without a signed-in user or a connection.
    */
   private suspend fun countLookup(code: String) {
     val uid =
@@ -229,9 +208,8 @@ class ReservationRepositoryFirestore(
   }
 
   /**
-   * Reads the reservation's document from the server, with the `joinedCount` it stores. A missing
-   * or malformed document, one without its `joinedCount` included, is a [NoSuchElementException]; a
-   * read that fails, e.g. offline, is the Firestore exception.
+   * Reads the reservation's document, with its stored `joinedCount`, from the server. One without
+   * `joinedCount` counts as malformed; a failed read is the Firestore exception.
    */
   override suspend fun getPartyPreview(reservationId: String): Result<PartyPreview> =
       try {
@@ -259,14 +237,10 @@ class ReservationRepositoryFirestore(
       reservations.whereEqualTo(VENUE_ID, venueId).observe { it.toReservation() }
 
   /**
-   * Listens to [uid]'s joined memberships and, for each, to its reservation's document. The rules
-   * let an explorer read a reservation only by its id, never list them, so the reservations can't
-   * be read with one query.
-   *
-   * The flow ends with the Firestore exception if the memberships' listener stops, e.g. after
-   * sign-out. A reservation whose document is missing or can't be read is left out instead: e.g.
-   * when the server refuses a reservation, its listener may fail just before the refused membership
-   * disappears.
+   * Listens to [uid]'s joined memberships and each one's reservation, since the rules let an
+   * explorer get a reservation by id but not list them. The flow fails if the memberships' listener
+   * stops; a reservation that is missing or can't be read is left out, e.g. a refused new one whose
+   * listener fails just before its membership disappears.
    */
   @OptIn(ExperimentalCoroutinesApi::class)
   override fun observeForExplorer(uid: String): Flow<List<Reservation>> =
@@ -285,15 +259,11 @@ class ReservationRepositoryFirestore(
           }
 
   /**
-   * Reads the reservation and changes its status in one transaction, so the transition is checked
-   * against the status that is actually stored. Only `status` is written, which is all the rules
-   * let anyone change. Needs a connection: a transaction fails while the device is offline.
+   * Writes only `status`, all the rules let anyone change, in a transaction, so [canTransition] is
+   * checked against the stored status; it fails offline.
    *
-   * Fails with [NoSuchElementException] if the reservation is missing or malformed, with
-   * [IllegalStateException] if [canTransition] forbids the change, and with the Firestore exception
-   * if the rules refuse it: they let only the venue change a pending reservation and its creator
-   * cancel it before the party sends its proof, and refuse to approve a party without the size its
-   * quest asks for.
+   * Fails with [NoSuchElementException] if the reservation is missing or malformed,
+   * [IllegalStateException] if the change is forbidden, or the Firestore exception if refused.
    */
   override suspend fun updateStatus(id: String, status: ReservationStatus): Result<Unit> =
       try {
@@ -322,9 +292,8 @@ class ReservationRepositoryFirestore(
       }
 
   /**
-   * Turns Firestore's callback-style listener into a Kotlin Flow of the documents mapped by [read],
-   * leaving out those it maps to null, which ViewModels can collect. The flow ends with the
-   * Firestore exception if the backend stops the listener, e.g. when the rules refuse the query.
+   * Listens to this query, mapping documents with [read] and leaving out nulls. The flow ends with
+   * the Firestore exception if the backend stops the listener, e.g. when the rules refuse.
    */
   private fun <T : Any> Query.observe(read: (DocumentSnapshot) -> T?): Flow<List<T>> =
       callbackFlow {
@@ -339,11 +308,9 @@ class ReservationRepositoryFirestore(
       }
 
   /**
-   * Listens to this reservation's document: emits it, or null while it is missing or malformed. It
-   * emits again when the server confirms a write, which only changes [Reservation.pendingWrite].
-   * Metadata-only events that leave the reservation equal, such as a change of connectivity, are
-   * dropped, so nothing built on this flow starts over for them. If the backend stops the listener,
-   * e.g. when the rules refuse the read, it emits null and ends.
+   * Listens to this reservation: emits it, or null while it is missing or malformed, and again when
+   * the server confirms a write ([Reservation.pendingWrite]); other metadata-only events are
+   * dropped, so nothing built on it restarts. If the listener stops, it emits null and ends.
    */
   private fun DocumentReference.observe(): Flow<Reservation?> = callbackFlow {
     val registration =
@@ -361,10 +328,9 @@ class ReservationRepositoryFirestore(
       .distinctUntilChanged()
 
   /**
-   * The document fields for a new reservation with the party code [partyCode]. The status is always
-   * [ReservationStatus.PENDING], which is also the only status the rules let an explorer create,
-   * and its party has one joined member, the creator, whose membership is in the same batch, as is
-   * the code's document.
+   * The fields of a new reservation with [partyCode]: always [ReservationStatus.PENDING], the only
+   * status the rules let an explorer create, and one joined member, the creator, whose membership
+   * is in the same batch.
    */
   private fun Reservation.toFirestore(createdAt: Timestamp, partyCode: String): Map<String, Any> =
       mapOf(

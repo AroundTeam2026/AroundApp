@@ -11,13 +11,10 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * Reads the mandatory [field] of this document with [read], which is given the field's name and
- * returns null when the field is absent or of another type.
+ * Reads the mandatory [field] of this document with [read], which returns null when the field is
+ * absent or of another type. The mappers log and skip a document that lacks one.
  *
- * The Firestore mappers use it for the fields a stored document must have: a document without one
- * can't be mapped, and the mappers log and skip it.
- *
- * @throws IllegalArgumentException if [read] returns null.
+ * @throws IllegalArgumentException If [read] returns null.
  */
 internal fun <T : Any> DocumentSnapshot.required(
     field: String,
@@ -32,9 +29,8 @@ internal fun GeoPoint.toLocation(): Location = Location(latitude, longitude)
 
 /**
  * Waits up to [timeoutMs] for the server to answer this write: [WriteConfirmation.CONFIRMED] once
- * it accepts it, or [WriteConfirmation.QUEUED] if it hasn't answered in time, e.g. offline, with
- * the write still queued. A refusal in time throws its exception; a later one is only logged under
- * [tag], naming the write [what].
+ * it accepts it, else [WriteConfirmation.QUEUED]. A refusal in time throws its exception; a later
+ * one is only logged under [tag], naming the write [what].
  */
 internal suspend fun Task<*>.confirmWithin(
     timeoutMs: Long,

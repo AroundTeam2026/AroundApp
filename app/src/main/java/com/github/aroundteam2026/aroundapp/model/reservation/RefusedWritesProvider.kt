@@ -7,10 +7,8 @@ import androidx.annotation.VisibleForTesting
 import com.github.aroundteam2026.aroundapp.model.PerUser
 
 /**
- * Builds the app's [RefusedWrites], so ViewModels never depend on its store's implementation.
- *
- * Every screen of an explorer gets the same one: a refusal is reported to whoever hears it first,
- * so screens with their own would each miss what the others heard.
+ * Builds the app's [RefusedWrites], so ViewModels never depend on its store's implementation. Every
+ * screen of an explorer shares one, since a refusal is reported to whichever hears it first.
  */
 object RefusedWritesProvider {
   private val perExplorer = PerUser { context, explorerUid ->

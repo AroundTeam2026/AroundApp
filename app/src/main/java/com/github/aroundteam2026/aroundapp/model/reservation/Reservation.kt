@@ -3,8 +3,8 @@
 package com.github.aroundteam2026.aroundapp.model.reservation
 
 /**
- * A party's booking of a time slot to take a quest, which the venue approves or rejects. The party
- * isn't stored here: each explorer's membership is a `PartyMember`, read through `PartyRepository`.
+ * A party's booking of a time slot to take a quest, which the venue approves or rejects. Its
+ * members are each a `PartyMember`, read through `PartyRepository`.
  *
  * @property id Document id, assigned by the repository.
  * @property questId Id of the quest being booked.
@@ -12,14 +12,12 @@ package com.github.aroundteam2026.aroundapp.model.reservation
  * @property slotStart Start of the booked slot, in epoch milliseconds.
  * @property status Lifecycle state; see [canTransition] for the allowed changes.
  * @property createdAt Creation time, in epoch milliseconds.
- * @property explorerName Display name of the explorer who made the reservation, copied from their
- *   profile when it was made, so the venue can see who reserved without another read. It does not
- *   follow later renames. Empty for reservations made before it was stored.
- * @property partyCode The code its creator shares so friends can join the party, assigned by the
- *   repository on creation and never changed. Null for reservations made before party codes.
+ * @property explorerName Creator's display name, copied from their profile at booking to save the
+ *   venue a read; not updated on rename. Empty for reservations made before it was stored.
+ * @property partyCode Code the creator shares so friends can join, set by the repository on
+ *   creation and never changed. Null for reservations made before party codes.
  * @property pendingWrite Whether this device wrote the reservation and the server hasn't confirmed
- *   it yet, as when it was accepted offline: Firestore sends it once the device is back online.
- *   Only the explorer's per-reservation listeners keep it up to date; it is false elsewhere.
+ *   it yet, e.g. offline. Only the explorer's per-reservation listeners update it; else false.
  */
 data class Reservation(
     val id: String,
@@ -34,15 +32,10 @@ data class Reservation(
 )
 
 /**
- * The pending reservation an explorer makes by accepting the quest [questId] of the venue
- * [venueId], named [explorerName] as in their profile, for a slot starting at [slotStart].
- *
- * Accepting doesn't pick a slot yet, so [bookQuest] passes the time of the tap: until explorers
- * choose a slot, it only dates the request, and a pending reservation with a past [slotStart] must
- * not be treated as expired.
- *
- * [bookQuest] passes it to [ReservationRepository.createReservation] with the explorer's uid, which
- * assigns the id, creation time and party code; the ones here are placeholders.
+ * The pending reservation an explorer makes by accepting the quest [questId] of [venueId], named
+ * [explorerName] as in their profile. Accepting doesn't pick a slot yet, so [bookQuest] passes the
+ * tap's time as [slotStart]: a pending reservation with a past one must not be treated as expired.
+ * [ReservationRepository.createReservation] replaces its id, creation time and party code.
  */
 fun newPendingReservation(
     questId: String,
@@ -73,9 +66,8 @@ enum class ReservationStatus {
 }
 
 /**
- * Whether a reservation with this status still stands: waiting for the venue or accepted. Rejected
- * and cancelled ones are over. Exhaustive, so a new status doesn't compile until it is decided
- * here.
+ * Whether a reservation with this status still stands: pending or approved. Exhaustive, so a new
+ * status doesn't compile until it is decided here.
  */
 val ReservationStatus.isActive: Boolean
   get() =
@@ -87,10 +79,8 @@ val ReservationStatus.isActive: Boolean
       }
 
 /**
- * Whether a reservation may change from [from] to [to].
- *
- * A pending reservation can be approved, rejected or cancelled; an approved one can only be
- * cancelled; rejected and cancelled reservations never change again.
+ * Whether a reservation may change from [from] to [to]: a pending one can be approved, rejected or
+ * cancelled, an approved one only cancelled, and rejected and cancelled ones never change.
  */
 fun canTransition(from: ReservationStatus, to: ReservationStatus): Boolean =
     when (from) {

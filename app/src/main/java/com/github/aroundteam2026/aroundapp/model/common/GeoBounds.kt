@@ -7,23 +7,21 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * A latitude/longitude rectangle, in degrees.
+ * A latitude/longitude rectangle, in degrees. [west] is greater than [east] when it crosses the
+ * antimeridian (longitude ±180°).
  *
- * [west] is greater than [east] when the rectangle crosses the antimeridian (longitude ±180°).
- *
- * @property south the lowest latitude.
- * @property west the longitude of the western edge.
- * @property north the highest latitude.
- * @property east the longitude of the eastern edge.
+ * @property south The lowest latitude.
+ * @property west The longitude of the western edge.
+ * @property north The highest latitude.
+ * @property east The longitude of the eastern edge.
  */
 data class GeoBounds(val south: Double, val west: Double, val north: Double, val east: Double)
 
 /**
- * The smallest [GeoBounds] holding every point within [radiusMeters] of this location.
+ * The smallest [GeoBounds] holding every point within [radiusMeters] of this location; all
+ * longitudes when the circle reaches a pole.
  *
- * When the circle reaches a pole, every longitude is within reach, so the bounds span them all.
- *
- * @throws IllegalArgumentException if [radiusMeters] isn't positive and finite, or this location
+ * @throws IllegalArgumentException If [radiusMeters] isn't positive and finite, or this location
  *   isn't on the globe.
  */
 fun Location.boundsWithin(radiusMeters: Double): GeoBounds {
@@ -58,10 +56,7 @@ fun Location.boundsWithin(radiusMeters: Double): GeoBounds {
 /** Brings [degrees] back into [-180, 180) after it went past the antimeridian. */
 private fun wrapLongitude(degrees: Double) = (degrees + 540.0) % 360.0 - 180.0
 
-/**
- * Whether [point] lies in these bounds, edges included. Bounds whose [GeoBounds.west] is greater
- * than their [GeoBounds.east] wrap around the antimeridian.
- */
+/** Whether [point] lies in these bounds, edges included, also across the antimeridian. */
 operator fun GeoBounds.contains(point: Location): Boolean {
   val inLongitude =
       if (west <= east) point.lng in west..east else point.lng >= west || point.lng <= east

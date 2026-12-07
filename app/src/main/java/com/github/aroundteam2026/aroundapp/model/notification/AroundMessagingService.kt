@@ -20,8 +20,8 @@ class AroundMessagingService : FirebaseMessagingService() {
   }
 
   /**
-   * Shows the notification [message] carries. The functions send data-only messages (#632), so this
-   * runs whether the app is open or not, and Android shows nothing by itself.
+   * Shows the notification [message] carries. The functions send data-only messages, so this runs
+   * whether the app is open or not, and Android shows nothing by itself.
    */
   override fun onMessageReceived(message: RemoteMessage) {
     val notification = AroundNotification.fromData(message.data)

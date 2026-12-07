@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.model.reservation
 
 import android.content.Context
@@ -6,15 +7,12 @@ import androidx.core.content.edit
 import java.util.concurrent.TimeUnit
 
 /**
- * [RefusedWritesStore] kept in the app's private SharedPreferences, one entry per reservation of
- * the explorer [explorerUid]: a second account signing in on the same phone has its own.
+ * [RefusedWritesStore] in the app's private SharedPreferences, one entry per reservation of the
+ * explorer [explorerUid], so each account on the phone has its own.
  *
- * Each entry is dated when it is first put, by [clock] in milliseconds, and forgotten once it is
- * older than [MAX_AGE_MILLIS]: a write that never settles, or a refusal nobody opens the quest for,
- * doesn't stay for ever. Entries nobody dated, or this version can't read, go with them.
- *
- * It writes with `apply()`, which is on disk a moment later. Losing the last write to a crash only
- * means one refusal isn't reported, which is how it was before writes were remembered.
+ * Each entry is dated by [clock], in milliseconds, when first put and forgotten once older than
+ * [MAX_AGE_MILLIS], so a write that never settles doesn't stay for ever; entries this version can't
+ * read go too. It writes with `apply()`; losing the last write to a crash only hides one refusal.
  */
 class RefusedWritesStoreSharedPrefs(
     context: Context,

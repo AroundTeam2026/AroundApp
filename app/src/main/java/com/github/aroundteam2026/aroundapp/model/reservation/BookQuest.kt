@@ -5,12 +5,9 @@ import com.github.aroundteam2026.aroundapp.model.user.UserRepository
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
- * Books the quest [questId] of [venueId] for the explorer [explorerUid]: a pending reservation for
- * a slot starting at [now], with the explorer as its party's first member, under the display name
- * in their profile, which the venue sees. The rules refuse any other name, so it is read from the
- * profile rather than passed in.
- *
- * Fails without writing anything when the profile can't be read or doesn't exist.
+ * Books the quest [questId] of [venueId] for [explorerUid]: a pending reservation for a slot
+ * starting at [now], with the explorer as its first party member, under their profile's name, the
+ * only one the rules accept. Fails without writing if the profile can't be read or doesn't exist.
  *
  * @param users Where the explorer's profile is read.
  * @return The new reservation's id, or the failure.

@@ -11,9 +11,8 @@ import com.github.aroundteam2026.aroundapp.model.common.Location
  */
 interface LocationRepository {
   /**
-   * The device's current approximate position, or null when it can't be known: the location
-   * permission is missing or revoked during the request, location is turned off, location services
-   * fail, or no fix is available.
+   * The device's approximate position, or null if the permission is missing or revoked meanwhile,
+   * location is off, or location services fail or have no fix.
    */
   suspend fun currentLocation(): Location?
 

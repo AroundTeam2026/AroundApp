@@ -17,16 +17,12 @@ enum class WriteState {
   REPORTED,
 }
 
-/**
- * The reservation [reservationId] of the quest [questId] that this device wrote, and where it
- * stands ([state]).
- */
+/** The reservation [reservationId] of the quest [questId] this device wrote, and its [state]. */
 data class RecordedWrite(val reservationId: String, val questId: String, val state: WriteState)
 
 /**
- * What a device remembers of the reservations it wrote, for one explorer, so a refusal that comes
- * after the app was killed is still told apart. Firestore keeps the write itself across restarts,
- * but leaves no record of a refusal.
+ * What a device remembers of the reservations it wrote, per explorer, so a refusal after the app
+ * was killed is still noticed: Firestore keeps the write across restarts, but not its refusal.
  */
 interface RefusedWritesStore {
   /** Every write remembered. */

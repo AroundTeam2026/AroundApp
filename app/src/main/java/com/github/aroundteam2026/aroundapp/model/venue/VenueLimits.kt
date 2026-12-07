@@ -3,13 +3,10 @@
 package com.github.aroundteam2026.aroundapp.model.venue
 
 /**
- * Limits for a venue's name and [Venue.radiusMeters], and the radius a new venue starts with. The
- * repository doesn't check them:
- * [com.github.aroundteam2026.aroundapp.ui.venue.VenueInitializationViewModel] checks the name and
- * [com.github.aroundteam2026.aroundapp.ui.venue.VenueAreaViewModel] keeps the radius in range.
- *
- * The Firestore rules refuse a venue outside these limits too, so changing one means changing
- * `firestore.rules` as well.
+ * Limits for a venue's name and [Venue.radiusMeters], and a new venue's radius. The repository
+ * doesn't check them; [com.github.aroundteam2026.aroundapp.ui.venue.VenueInitializationViewModel]
+ * checks the name and [com.github.aroundteam2026.aroundapp.ui.venue.VenueAreaViewModel] the radius.
+ * `firestore.rules` enforces them too, so change both together.
  */
 object VenueLimits {
   /** Maximum length of a venue's trimmed name, when it is set up or renamed. */

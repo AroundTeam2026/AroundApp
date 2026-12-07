@@ -34,42 +34,25 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.first
 
 /**
- * Sends a photo proof once the device is online, even if the app was closed meanwhile (#406): it
- * uploads the copy [PhotoFiles] keeps in app storage (#412) through [ProofPhotoRepository], submits
- * the proof with the photo's `gs://` location through [CompletionRepository], then deletes the
- * copy. The upload queue (#538) enqueues it with [buildRequest].
+ * Uploads a proof photo [PhotoFiles] keeps and submits the proof once online, even if the app was
+ * closed meanwhile. [buildRequest] builds the work.
  *
- * Before uploading, it reads the reservation through [ReservationRepository] and the sender's
- * membership through [PartyRepository]: if the reservation is no longer
- * [ReservationStatus.APPROVED], e.g. its creator cancelled it from another phone, or the sender
- * left its party, the proof isn't needed anymore (#745). The run then deletes the copy and stops
- * with [ERROR_NO_LONGER_NEEDED], without uploading. A failed read is retried like a failed upload;
- * a reservation that is missing or malformed stops at once with [ERROR_INVALID], since reservations
- * are never deleted.
+ * If the reservation is no longer [ReservationStatus.APPROVED] or the sender left its party, it
+ * deletes the copy and stops with [ERROR_NO_LONGER_NEEDED]. A failure that can pass, such as a
+ * failed read, is retried with backoff for at most [MAX_ATTEMPTS] runs; one that would recur stops
+ * at once: a missing or malformed reservation, a rules refusal, a missing copy, rejected input, or
+ * a completion the venue already approved. A failed run outputs an `ERROR_*` code in [KEY_ERROR].
  *
- * A failure that can pass, such as a lost connection or a timeout, is retried with backoff, for at
- * most [MAX_ATTEMPTS] runs. One that would fail the same way on every run stops at once: a refusal
- * by the security rules, a copy that is gone, input the repositories reject, or a completion the
- * venue already approved. A failed run's output holds one of the `ERROR_*` codes under [KEY_ERROR].
- *
- * The copy is only deleted once its proof is submitted, so a failed run leaves it for the next one.
- * [PhotoFiles.discardStale] leaves it alone while its proof is queued or failed, and deletes it
- * once it no longer is, if no run succeeded (#615). A photo can't be replaced, so a run whose
- * upload worked but whose submission didn't leaves that upload unused, as
- * [ProofPhotoRepository.upload] describes; the next run uploads the photo again.
- *
- * Only a submission the server confirmed ([WriteConfirmation.CONFIRMED]) deletes the copy and
- * succeeds. One it hasn't confirmed in time ([WriteConfirmation.QUEUED]), e.g. on a weak
- * connection, may still be refused, so the copy stays: the run is retried while attempts are left,
- * and the next one submits again. On the last attempt the run succeeds anyway, without deleting the
- * copy: Firestore keeps the write and sends it later, and [PhotoFiles.discardStale] deletes the
- * copy.
+ * Otherwise only a submission the server confirmed deletes the copy; after a failed run, the next
+ * uploads it again. A [WriteConfirmation.QUEUED] one may still be refused, so the run retries, but
+ * succeeds on the last attempt as Firestore sends it later. [PhotoFiles.discardStale] deletes a
+ * copy left once its upload is no longer queued or failed.
  *
  * @param photos Uploads the photo.
  * @param completions Submits the proof.
  * @param reservations Reads whether the reservation is still approved.
  * @param parties Reads whether the sender is still in the reservation's party.
- * @param discard Deletes the kept copy once the server confirmed its proof.
+ * @param discard Deletes the kept copy.
  */
 class ProofUploadWorker(
     context: Context,
@@ -149,15 +132,11 @@ class ProofUploadWorker(
   }
 
   /**
-   * Whether [reservationId] still needs [explorerUid]'s proof: it is still
-   * [ReservationStatus.APPROVED] and [explorerUid] is still joined in its party.
+   * Whether [reservationId] is still [ReservationStatus.APPROVED], read from the server, and
+   * [explorerUid] still joined in its party, which may come from the cache: a rare stale answer
+   * only uploads a proof for the venue to review.
    *
-   * The status is read from the server, but the membership may come from the listener's cache. If
-   * [explorerUid] withdrew on another device, this may still answer true, and the proof is uploaded
-   * for the venue to review. That needs the same account on two devices with an upload pending, so
-   * it's left as is.
-   *
-   * @return the answer, or the failure of either read.
+   * @return The answer, or the failure of either read.
    */
   private suspend fun isStillNeeded(
       reservationId: String,
@@ -203,8 +182,8 @@ class ProofUploadWorker(
     const val KEY_EXPLORER_UID = "explorer_uid"
 
     /**
-     * Input: the kept copy, as the `file://` [Uri] [PhotoFiles.shrink] returns, as a string. Its
-     * last path segment is the proof's id (#766), so it must be unique per proof.
+     * Input: the kept copy's `file://` [Uri] from [PhotoFiles.shrink], as a string. Its last path
+     * segment is the proof's id, so it must be unique per proof.
      */
     const val KEY_PHOTO = "photo"
 

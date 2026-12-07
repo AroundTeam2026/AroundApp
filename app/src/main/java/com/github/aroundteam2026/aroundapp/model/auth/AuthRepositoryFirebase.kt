@@ -65,9 +65,8 @@ class AuthRepositoryFirebase(private val auth: FirebaseAuth = Firebase.auth) : A
   }
 
   /**
-   * Firebase has no Google call that only creates an account, so this signs in, then signs out
-   * again unless the account is new. Until it has decided, the auth listener doesn't update
-   * [currentUserId], so no screen sees the session of an existing account it then rejects. A
+   * Firebase can't only create a Google account, so this signs in and signs out again unless the
+   * account is new, holding back [currentUserId] until then so no screen sees a rejected session. A
    * [signOut] meanwhile wins: the new account is signed out and the call fails.
    */
   override suspend fun signUpWithGoogle(idToken: String): Result<String> {

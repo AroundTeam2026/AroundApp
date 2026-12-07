@@ -2,11 +2,9 @@
 package com.github.aroundteam2026.aroundapp.model.quest
 
 /**
- * Validation limits for [Quest] fields. The quest form checks them before saving, not the
- * repository.
- *
- * The Firestore rules refuse a quest outside the length, radius and party size limits or the
- * discount's range too, so changing one of those means changing `firestore.rules` as well.
+ * Validation limits for [Quest] fields, which the quest form checks before saving, not the
+ * repository. The Firestore rules also enforce the length, radius, party size and discount limits,
+ * so changing one of those means changing `firestore.rules` too.
  */
 object QuestLimits {
   /** Maximum number of characters in [Quest.title]. */

@@ -6,7 +6,7 @@ import com.github.aroundteam2026.aroundapp.R
 
 /**
  * The routes the functions put in a notification (`NotificationRoute` in functions/src/notify.ts):
- * the screen of the user's role that its tap shows (#711).
+ * the screen of the user's role that its tap shows.
  */
 object NotificationRoutes {
   /** The explorer's Quests tab. */
@@ -20,14 +20,13 @@ object NotificationRoutes {
 }
 
 /**
- * The Android channels notifications are shown on, one per kind and role, as in #631's note. The
- * user can turn each one off in the app's notification settings (#643).
+ * The Android channels notifications are shown on, one per kind and role; the user can turn each
+ * off in the app's notification settings.
  *
- * @property id the channel's id: never change it, or Android forgets the user's choice for it.
- * @property label the name Android shows for it in the app's notification settings.
- * @property route the route of the notifications shown on it, one of [NotificationRoutes].
- * @property alertsOnce whether a newer notification about the same subject replaces the shown one
- *   silently, rather than ringing again.
+ * @property id The channel's id: never change it, or Android forgets the user's choice for it.
+ * @property label The name Android shows for it in the app's notification settings.
+ * @property route The route of its notifications, one of [NotificationRoutes].
+ * @property alertsOnce Whether a newer one on the same subject replaces the shown one silently.
  */
 enum class NotificationChannelKind(
     val id: String,
@@ -50,9 +49,8 @@ enum class NotificationChannelKind(
       NotificationRoutes.VENUE_DASHBOARD,
   ),
   /**
-   * A party's new proof. Alerts once (#754): while the venue hasn't opened the shown one, a newer
-   * proof of the same party replaces it silently. The function skips a retried upload of the same
-   * proof, but not one from an app version without proof ids, and FCM can deliver a message twice.
+   * A party's new proof. Alerts once: a newer proof of the same party silently replaces an unopened
+   * one, as duplicates still arrive from app versions without proof ids or FCM delivering twice.
    * Opening the proof removes the notification, so the next proof rings again.
    */
   PROOFS_TO_REVIEW(
@@ -67,20 +65,18 @@ enum class NotificationChannelKind(
       R.string.notification_channel_cancellations,
       NotificationRoutes.VENUE_DASHBOARD,
   ),
-  /** A new message in one of the explorer's chats (#737). */
+  /** A new message in one of the explorer's chats. */
   MESSAGES("messages", R.string.notification_channel_messages, NotificationRoutes.CHAT),
 }
 
 /**
- * A notification sent by the Cloud Functions (#632), read from the `data` of its FCM message.
+ * A notification sent by the Cloud Functions, read from the `data` of its FCM message.
  *
- * @property title the heading shown, as the function wrote it: for a chat message, the sender's
- *   name.
- * @property body the text under it, shown in full when the notification is expanded.
- * @property subjectId the reservation it is about, or for a chat message the chat: a newer
- *   notification about the same one, on the same channel, replaces this one, so a chat shows only
- *   its latest message.
- * @property channel where it is shown, picked by its kind and the role its route belongs to.
+ * @property title The heading, as the function wrote it; for a chat message, the sender's name.
+ * @property body The text under it, shown in full when the notification is expanded.
+ * @property subjectId The reservation it is about, or for a chat message the chat. A newer
+ *   notification on the same subject and channel replaces it, so a chat shows only its latest.
+ * @property channel Where it is shown, picked by its kind and the role its route belongs to.
  */
 data class AroundNotification(
     val title: String,
@@ -91,11 +87,8 @@ data class AroundNotification(
   companion object {
     /**
      * Reads the notification in [data], as `sendToUser` in functions/src/notify.ts writes it, or
-     * returns null when a field is missing or names a kind or route the app doesn't know.
-     *
-     * The route tells the role: "quests" is the explorer's tab, "venue_dashboard" the venue's, and
-     * "chat" an explorer's chat. A chat message carries its `chatId`, every other kind its
-     * `reservationId`.
+     * null if a field is missing or names an unknown kind or route. The route tells the role; a
+     * chat message carries its `chatId`, every other kind its `reservationId`.
      */
     fun fromData(data: Map<String, String>): AroundNotification? {
       val channel = channelOf(data["kind"], data["route"]) ?: return null
