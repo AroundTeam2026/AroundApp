@@ -92,6 +92,8 @@ class MapScreenExplorersTest {
   }
   private val openedChats = mutableListOf<String>()
   private var hoistedMode: MutableState<MapMode>? = null
+  /** Whether the map is in the composition, as when the explorer switches tabs or not. */
+  private val showMap = mutableStateOf(true)
   private var chatsButton: MapChats? = null
   private val explorers by lazy {
     MapExplorers(explorersViewModel, onChatStarted = { openedChats += it })
@@ -105,6 +107,7 @@ class MapScreenExplorersTest {
     AroundAppTheme {
       CompositionLocalProvider(LocalActivityResultRegistryOwner provides dialog) {
         val mode = hoistedMode
+        if (!showMap.value) return@CompositionLocalProvider
         if (mode == null) {
           MapScreen(
               mapViewModel,
@@ -509,12 +512,34 @@ class MapScreenExplorersTest {
     assertEquals(emptyList<String>(), downloads)
   }
 
+  // #861: the ViewModel outlives the map (the tabs screen owns it), so leaving the map must stop
+  // the explorers' pictures from downloading off-screen
+  @Test
+  fun leavingTheMapStopsDownloadingExplorersPictures() {
+    val downloads = countDownloads()
+    show()
+    pickExplorers()
+
+    showMap.value = false
+    composeTestRule.waitForIdle()
+    showLena(PICTURE)
+    composeTestRule.waitForIdle()
+
+    assertEquals(emptyList<String>(), downloads)
+  }
+
   /** Lena shows herself with a picture that can't be downloaded; the locations asked for. */
   private fun seedAnExplorerWithAPicture(): List<String> {
-    // Nothing was uploaded there, so the fake fails to download it
+    val downloads = countDownloads()
+    showLena(PICTURE)
+    return downloads
+  }
+
+  /** Pictures come from an empty repository; the locations asked for. */
+  private fun countDownloads(): List<String> {
+    // Nothing was uploaded there, so the fake fails to download any picture
     val empty = FakeUserPictureRepository()
     pictures = empty
-    showLena(PICTURE)
     return empty.downloads
   }
 
