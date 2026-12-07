@@ -189,9 +189,16 @@ class MainActivityTest : TestCase() {
           .targetContext
           .getSystemService(NotificationManager::class.java)
 
+  /**
+   * Waits until [tag] is shown. A tap pauses the open app for a moment to hand it the new intent,
+   * and a paused app has no Compose hierarchy to read, so that moment counts as "not shown yet".
+   */
   private fun awaitScreen(tag: String) =
       composeTestRule.waitUntil(SETUP_TIMEOUT_MS) {
-        composeTestRule.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty()
+        runCatching {
+              composeTestRule.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty()
+            }
+            .getOrDefault(false)
       }
 
   /**
