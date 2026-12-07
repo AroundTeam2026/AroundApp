@@ -9,6 +9,10 @@ interface ReservationChatRepository {
   /**
    * Emits the messages of the reservation's chat, oldest first, and again when one arrives. They
    * stay readable once the chat is closed; none if nobody wrote.
+   *
+   * @throws Exception from the flow if the backend stops the listener (e.g. permission denied after
+   *   sign-out, or after the member withdraws from the party). Collectors must catch it, e.g. with
+   *   `.catch`, or it crashes their scope.
    */
   fun observeMessages(reservationId: String): Flow<List<ReservationChatMessage>>
 
@@ -27,6 +31,9 @@ interface ReservationChatRepository {
    *
    * A chat that closes while this is watched may stay in the list: the caller checks
    * [ReservationChatSummary.isOpenAt].
+   *
+   * @throws Exception from the flow if the backend stops the listener (e.g. permission denied after
+   *   sign-out). Collectors must catch it, e.g. with `.catch`, or it crashes their scope.
    */
   fun observeOpenChatsOf(venueId: String): Flow<List<ReservationChatSummary>>
 }

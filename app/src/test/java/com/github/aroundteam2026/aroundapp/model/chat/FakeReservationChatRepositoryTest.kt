@@ -123,7 +123,7 @@ class FakeReservationChatRepositoryTest {
 
   @Test
   fun send_whenFailureIsForced_throwsIt() {
-    val failure = IllegalStateException("backend down")
+    val failure = IllegalStateException(FAILURE)
     repository.forcedFailure = failure
 
     assertEquals(failure, assertRefused<IllegalStateException>())
@@ -142,10 +142,10 @@ class FakeReservationChatRepositoryTest {
   fun observeOpenChatsOf_summarizesTheVenuesChatsLatestMessageFirst() =
       runBlocking<Unit> {
         repository.putReservation(approvedReservation(OTHER_RESERVATION_ID))
-        repository.putReservation(approvedReservation(id = "elsewhere", venueId = "museum"))
-        repository.putReservation(approvedReservation(id = "silent"))
+        repository.putReservation(approvedReservation(ELSEWHERE_ID, OTHER_VENUE_ID))
+        repository.putReservation(approvedReservation(SILENT_ID))
         repository.send(RESERVATION_ID, TEXT)
-        repository.send("elsewhere", TEXT)
+        repository.send(ELSEWHERE_ID, TEXT)
         clock += ChatFixtures.MINUTE
         repository.send(OTHER_RESERVATION_ID, TEXT)
         clock += ChatFixtures.MINUTE
@@ -168,6 +168,17 @@ class FakeReservationChatRepositoryTest {
         )
       }
 
+  /** The same message as the last one of observeMessages, also with a fixed clock. */
+  @Test
+  fun observeOpenChatsOf_withMessagesSentAtTheSameTime_showsTheSecond() =
+      runBlocking<Unit> {
+        repository.send(RESERVATION_ID, TEXT)
+        repository.send(RESERVATION_ID, REPLY)
+
+        assertEquals(REPLY, openChats().single().lastMessageText)
+        assertEquals(REPLY, messages().last().text)
+      }
+
   @Test
   fun observeOpenChatsOf_leavesOutClosedAndCancelledChats() =
       runBlocking<Unit> {
@@ -184,6 +195,12 @@ class FakeReservationChatRepositoryTest {
 
   private companion object {
     const val QUEST_ID = "quest"
+    /** A reservation at [OTHER_VENUE_ID]. */
+    const val ELSEWHERE_ID = "elsewhere"
+    const val OTHER_VENUE_ID = "museum"
+    /** A reservation whose chat has no messages. */
+    const val SILENT_ID = "silent"
+    const val FAILURE = "backend down"
     const val TEXT = "We're running late"
     const val REPLY = "No problem"
     const val CREATED_AT = 1_000_000L

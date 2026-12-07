@@ -661,10 +661,14 @@ class FirestoreRulesTest {
     val explorer = newUser(Role.EXPLORER)
     val approved = pendingReservationOf(explorer, venue)
     val rejected = pendingReservationOf(explorer, venue)
+    val approvedWithoutTime = pendingReservationOf(explorer, venue)
     val serverTime = mapOf("approvedAt" to FieldValue.serverTimestamp())
 
     signInAs(venue)
-    assertDenied(approved.update("status", "APPROVED"), "approving without approvedAt")
+    // As app versions up to v0.1.5 do
+    assertSucceeds(approvedWithoutTime.update("status", "APPROVED"))
+    assertDenied(approvedWithoutTime.update(serverTime), "adding approvedAt after the approval")
+    assertDenied(approvedWithoutTime.update(approvedNow()), "approving again to add approvedAt")
     assertDenied(
         approved.update(approvedNow() + ("approvedAt" to timeIn(1.hours))),
         "approving with another time",

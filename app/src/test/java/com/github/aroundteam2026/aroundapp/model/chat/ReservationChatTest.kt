@@ -44,7 +44,7 @@ class ReservationChatTest {
     }
   }
 
-  /** Reservations approved before approvedAt was stored have no chat. */
+  /** Reservations approved by an app version that doesn't store approvedAt have no chat. */
   @Test
   fun withoutAnApprovalTime_theChatNeverOpens() {
     val old = approved.copy(approvedAt = null)

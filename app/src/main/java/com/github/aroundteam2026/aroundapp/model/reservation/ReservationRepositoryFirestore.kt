@@ -400,7 +400,7 @@ class ReservationRepositoryFirestore(
           explorerName = getString(EXPLORER_NAME) ?: "",
           // Reservations made before party codes have none
           partyCode = getString(PARTY_CODE),
-          // Absent until approved, and on reservations approved before it was stored
+          // Absent until approved, and if approved by an app version up to v0.1.5
           approvedAt = getTimestamp(APPROVED_AT)?.toDate()?.time,
           pendingWrite = metadata.hasPendingWrites(),
       )

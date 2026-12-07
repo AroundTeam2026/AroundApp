@@ -201,11 +201,13 @@ service cloud.firestore {
     }
 
     // Between [before] and [after] the reservation changes only its status, and on approval its
-    // approvedAt, which is the server's time: the reservation's chat closes 24 hours after it.
+    // approvedAt, which is the server's time: the reservation's chat closes 24 hours after it. App
+    // versions up to v0.1.5 approve without approvedAt; such a reservation has no chat.
     function changesOnlyReservationStatus(before, after) {
       let changed = after.diff(before).affectedKeys();
       return after.status == 'APPROVED'
-          ? changed.hasOnly(['status', 'approvedAt']) && after.approvedAt == request.time
+          ? changed.hasOnly(['status', 'approvedAt'])
+              && (!('approvedAt' in after) || after.approvedAt == request.time)
           : changed.hasOnly(['status']);
     }
 
@@ -512,9 +514,10 @@ service cloud.firestore {
     // optionally with its party code. It carries their profile's display name and doesn't start in
     // the past, for an active quest of the venue it names, with a joinedCount of 1. Afterwards the
     // status changes along an allowed transition: the venue answers a pending one, approving only a
-    // party of the size its quest asks for, with the server's time as approvedAt, and never cancels
-    // an approved one (#475), and its creator can cancel it until the party sends its proof,
-    // whatever its status. The other members can't: they leave the party instead (#535, #536).
+    // party of the size its quest asks for, optionally with the server's time as approvedAt, and
+    // never cancels an approved one (#475), and its creator can cancel it until the party sends its
+    // proof, whatever its status. The other members can't: they leave the party instead (#535,
+    // #536).
     // joinedCount only moves with a membership joining or withdrawing in the same batch, and never
     // above the quest's party capacity. An explorer may get a reservation they know the id of, as
     // one given a party code does to see the quest, status and joinedCount of the party before

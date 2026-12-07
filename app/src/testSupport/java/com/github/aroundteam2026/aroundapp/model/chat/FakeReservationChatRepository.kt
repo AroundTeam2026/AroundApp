@@ -99,7 +99,8 @@ class FakeReservationChatRepository(
       messages: List<ReservationChatMessage>,
   ): ReservationChatSummary? {
     val closesAt = reservation.chatClosesAt ?: return null
-    val last = messages.filterNot { it.pendingWrite }.maxByOrNull { it.sentAt } ?: return null
+    val last =
+        messages.filterNot { it.pendingWrite }.sortedBy { it.sentAt }.lastOrNull() ?: return null
     return ReservationChatSummary(
         reservationId = reservation.id,
         venueId = reservation.venueId,
