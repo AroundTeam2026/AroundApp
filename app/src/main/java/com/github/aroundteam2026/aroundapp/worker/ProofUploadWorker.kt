@@ -109,7 +109,7 @@ class ProofUploadWorker(
 
     val needed =
         isStillNeeded(reservationId, explorerUid).getOrElse {
-          // Reservations are never deleted, so a missing or unreadable one stays so on every run
+          // Reservations are never deleted, so a missing or malformed one stays so on every run
           if (it is NoSuchElementException) return failure(ERROR_INVALID)
           return retryOrStop(it, ERROR_CHECK)
         }

@@ -17,7 +17,10 @@ enum class WriteState {
   REPORTED,
 }
 
-/** A reservation of the quest [questId] that this device wrote, and where it stands ([state]). */
+/**
+ * The reservation [reservationId] of the quest [questId] that this device wrote, and where it
+ * stands ([state]).
+ */
 data class RecordedWrite(val reservationId: String, val questId: String, val state: WriteState)
 
 /**

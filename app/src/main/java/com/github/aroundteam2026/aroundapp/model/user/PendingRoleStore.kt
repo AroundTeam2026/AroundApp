@@ -4,6 +4,7 @@ package com.github.aroundteam2026.aroundapp.model.user
 /**
  * A role chosen at registration and not yet saved to a profile.
  *
+ * @property role the account type chosen.
  * @property uid the account it was chosen for, or null when it was chosen before sign-up, when no
  *   account existed yet.
  */

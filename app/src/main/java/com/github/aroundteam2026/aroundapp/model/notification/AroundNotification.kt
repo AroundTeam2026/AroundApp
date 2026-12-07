@@ -74,6 +74,9 @@ enum class NotificationChannelKind(
 /**
  * A notification sent by the Cloud Functions (#632), read from the `data` of its FCM message.
  *
+ * @property title the heading shown, as the function wrote it: for a chat message, the sender's
+ *   name.
+ * @property body the text under it, shown in full when the notification is expanded.
  * @property subjectId the reservation it is about, or for a chat message the chat: a newer
  *   notification about the same one, on the same channel, replaces this one, so a chat shows only
  *   its latest message.

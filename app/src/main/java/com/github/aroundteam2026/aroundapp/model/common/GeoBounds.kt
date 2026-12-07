@@ -10,6 +10,11 @@ import kotlin.math.sin
  * A latitude/longitude rectangle, in degrees.
  *
  * [west] is greater than [east] when the rectangle crosses the antimeridian (longitude ±180°).
+ *
+ * @property south the lowest latitude.
+ * @property west the longitude of the western edge.
+ * @property north the highest latitude.
+ * @property east the longitude of the eastern edge.
  */
 data class GeoBounds(val south: Double, val west: Double, val north: Double, val east: Double)
 

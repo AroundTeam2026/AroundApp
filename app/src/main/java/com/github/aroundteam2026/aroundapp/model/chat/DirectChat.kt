@@ -20,7 +20,8 @@ val CHAT_DURATION: Duration = 24.hours
  * @property memberUids The two explorers, sorted.
  * @property createdAt When the chat started or last reopened, in epoch milliseconds.
  * @property closesAt When the chat closes, in epoch milliseconds: [CHAT_DURATION] after
- *   [createdAt], by the clock of the phone that started it, which the rules let be 5 minutes off.
+ *   [createdAt], by the clock of the phone that started or last reopened it, which the rules let be
+ *   5 minutes off.
  */
 data class DirectChat(
     val id: String,
