@@ -294,19 +294,19 @@ private fun AccountTypeChoice(
             modifier = Modifier.align(Alignment.CenterHorizontally),
         )
         Spacer(Modifier.height(AroundSpacing.Medium))
-        AuthSignInButton(
+        AuthSecondaryButton(
+            R.string.auth_sign_in,
             onClick = onSignIn,
             enabled = !state.isLoading,
             modifier = Modifier.testTag(C.Tag.AUTH_CHOICE_SIGN_IN),
         )
       } else {
-        AroundTextButton(
+        AuthSecondaryButton(
+            R.string.auth_sign_out,
             onClick = onSignOut,
             enabled = !state.isLoading,
-            modifier = Modifier.fillMaxWidth().testTag(C.Tag.AUTH_CHOICE_SIGN_OUT),
-        ) {
-          Text(stringResource(R.string.auth_sign_out))
-        }
+            modifier = Modifier.testTag(C.Tag.AUTH_CHOICE_SIGN_OUT),
+        )
       }
     }
   }
