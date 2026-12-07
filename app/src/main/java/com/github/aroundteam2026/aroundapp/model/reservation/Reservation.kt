@@ -13,8 +13,8 @@ package com.github.aroundteam2026.aroundapp.model.reservation
  * @property status Lifecycle state; see [canTransition] for the allowed changes.
  * @property createdAt Creation time, in epoch milliseconds.
  * @property explorerName Display name of the explorer who made the reservation, copied from their
- *   profile when it was made, so the venue can see who reserved without reading profiles it may not
- *   read. It does not follow later renames. Empty for reservations made before it was stored.
+ *   profile when it was made, so the venue can see who reserved without another read. It does not
+ *   follow later renames. Empty for reservations made before it was stored.
  * @property partyCode The code its creator shares so friends can join the party, assigned by the
  *   repository on creation and never changed. Null for reservations made before party codes.
  * @property pendingWrite Whether this device wrote the reservation and the server hasn't confirmed
