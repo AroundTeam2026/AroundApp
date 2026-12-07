@@ -37,7 +37,7 @@ The CI deploys nothing. Production (`around-67942`) only gets new rules and func
 
 - Deploy only when the developer asks you to, after the PR is merged, from an up-to-date `main` (a clean checkout, never a feature branch).
 - Before deploying rules, compare the rules live in the Firebase console with the history of `firestore.rules` and `storage.rules` on `main`, so nothing deployed early from a branch is lost, and say what the deploy adds.
-- If a rules change refuses data that the released APK still writes, release an APK with the change first and deploy the rules after. Otherwise that write fails on every phone running the old release: #758 made a proof's time the server's, and proofs sent from v0.1.4 failed until v0.1.5 came out.
+- If a rules change refuses data that the released APK still writes, release an APK with the change first and deploy the rules after. Otherwise that write fails on every phone running the old release.
 - Deploying a scheduled function, such as `notifyChatClosing`, also sets who may invoke it, which needs `roles/functions.admin` or Owner on the project. Without it, that function's deploy fails while the others succeed.
 - TTL policies are set in the Google Cloud console, as the README's "Firebase configuration" says. The repository has no `firestore.indexes.json`, so never deploy `firestore:indexes`: it could delete production's indexes.
 
