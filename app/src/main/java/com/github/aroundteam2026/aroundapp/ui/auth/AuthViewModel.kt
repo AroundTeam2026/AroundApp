@@ -229,6 +229,16 @@ class AuthViewModel(
     }
   }
 
+  /**
+   * Leaves an account without a role, as when the user signed in with the wrong Google account, so
+   * they aren't made to give it a role, which is final. Does nothing while a choice is being
+   * recorded or handed to the router.
+   */
+  fun signOut() {
+    if (_uiState.value.isLoading || _uiState.value.accountSetupComplete) return
+    repository.signOut()
+  }
+
   /** Acknowledges the notification after the router has been asked to resolve the profile again. */
   fun onAccountSetupHandled() = _uiState.update { it.copy(accountSetupComplete = false) }
 

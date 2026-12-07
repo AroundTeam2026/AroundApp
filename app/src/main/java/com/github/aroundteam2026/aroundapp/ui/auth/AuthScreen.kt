@@ -119,8 +119,9 @@ private fun formMode(step: AuthStep): AuthFormMode =
  * Welcome opens Sign in or an account-type choice; Explorer and Business share the credential
  * fields but submit their own role, and Back retraces the path that opened the Venue form. The
  * navigation owner observes `AuthRepository.currentUserId` and picks the destination.
- * [completeRegistration] skips Welcome and shows only the role cards. [RegistrationFlow] provides
- * profile setup; tests supply a chooser result through [googleSignInClient].
+ * [completeRegistration] skips Welcome and shows only the role cards and "Sign out".
+ * [RegistrationFlow] provides profile setup; tests supply a chooser result through
+ * [googleSignInClient].
  */
 @Composable
 fun AuthScreen(
@@ -188,6 +189,7 @@ fun AuthScreen(
             signInOrigin = AuthStep.ACCOUNT_TYPE
             openStep(AuthStep.SIGN_IN)
           },
+          onSignOut = viewModel::signOut,
       )
     } else {
       AuthForm(
@@ -205,7 +207,10 @@ fun AuthScreen(
   }
 }
 
-/** Account type choice before signup, or for a signed-in user without a saved role. */
+/**
+ * Account type choice before signup, or for a signed-in user without a saved role, who can sign out
+ * instead of choosing.
+ */
 @Composable
 private fun AccountTypeChoice(
     state: AuthUiState,
@@ -214,6 +219,7 @@ private fun AccountTypeChoice(
     onExplorer: () -> Unit,
     onBusiness: () -> Unit,
     onSignIn: () -> Unit,
+    onSignOut: () -> Unit,
 ) {
   BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
     Column(
@@ -293,6 +299,14 @@ private fun AccountTypeChoice(
             enabled = !state.isLoading,
             modifier = Modifier.testTag(C.Tag.AUTH_CHOICE_SIGN_IN),
         )
+      } else {
+        AroundTextButton(
+            onClick = onSignOut,
+            enabled = !state.isLoading,
+            modifier = Modifier.fillMaxWidth().testTag(C.Tag.AUTH_CHOICE_SIGN_OUT),
+        ) {
+          Text(stringResource(R.string.auth_sign_out))
+        }
       }
     }
   }

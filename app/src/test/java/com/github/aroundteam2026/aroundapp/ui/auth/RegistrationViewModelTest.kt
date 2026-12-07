@@ -102,6 +102,27 @@ class RegistrationViewModelTest {
         assertEquals(AuthUiState(), viewModel.uiState.value)
       }
 
+  // Signing out then would leave the choice half made, for an account no longer signed in
+  @Test
+  fun signOutWaitsWhileAChoiceIsRecordedAndHandedToTheRouter() =
+      runTest(dispatcher) {
+        val uid = fakeAuth.signUpWithEmail(EMAIL, PASSWORD).getOrThrow()
+
+        viewModel.completeRegistration(Role.VENUE)
+        assertTrue(viewModel.uiState.value.isLoading)
+        viewModel.signOut()
+        assertEquals(uid, fakeAuth.currentUserId.value)
+
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.accountSetupComplete)
+        viewModel.signOut()
+        assertEquals(uid, fakeAuth.currentUserId.value)
+
+        viewModel.onAccountSetupHandled()
+        viewModel.signOut()
+        assertNull(fakeAuth.currentUserId.value)
+      }
+
   @Test
   fun invalidRegistrationDoesNotReplaceAPendingChoice() =
       runTest(dispatcher) {

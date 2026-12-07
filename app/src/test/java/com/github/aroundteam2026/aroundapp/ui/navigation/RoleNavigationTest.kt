@@ -1,5 +1,6 @@
 // Co-authored-by: OpenAI Codex <noreply@openai.com>
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.navigation
 
 import androidx.activity.ComponentActivity
@@ -20,6 +21,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.auth.FakeAuthRepository
 import com.github.aroundteam2026.aroundapp.model.user.FakePendingRoleStore
 import com.github.aroundteam2026.aroundapp.model.user.FakeUserRepository
@@ -148,6 +150,29 @@ class RoleNavigationTest {
     compose.onNodeWithTag("explorer").assertDoesNotExist()
     compose.onNodeWithTag("venue").assertDoesNotExist()
     compose.runOnIdle {
+      assertEquals(null, runBlocking { users.getUser(uid) })
+      assertEquals(null, pending.pending)
+    }
+  }
+
+  // As after picking the wrong Google account: a role is final, so nobody is made to choose one
+  @Test
+  fun anAccountWithoutARoleCanSignOutToWelcomeWithoutGettingOne() {
+    val auth = FakeAuthRepository()
+    launch(auth)
+    compose.onNodeWithTag(C.Tag.AUTH_WELCOME_SIGN_IN).performScrollTo().performClick()
+    val uid = runBlocking { auth.signInWithGoogle("wrong-google-account").getOrThrow() }
+
+    compose
+        .onNodeWithTag(C.Tag.AUTH_CHOICE_SIGN_OUT)
+        .performScrollTo()
+        .assertTextEquals(compose.activity.getString(R.string.auth_sign_out))
+        .performClick()
+
+    compose.onNodeWithTag(C.Tag.AUTH_WELCOME).assertIsDisplayed()
+    compose.onNodeWithTag(C.Tag.AUTH_ACCOUNT_TYPE_TITLE).assertDoesNotExist()
+    compose.runOnIdle {
+      assertEquals(null, auth.currentUserId.value)
       assertEquals(null, runBlocking { users.getUser(uid) })
       assertEquals(null, pending.pending)
     }
