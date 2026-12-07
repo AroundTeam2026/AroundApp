@@ -27,10 +27,10 @@ class PhotoTooBigException : IOException("The photo is still too big once shrunk
  * a preview to show it.
  *
  * Unlike the cache, which the system may clear at any time, app storage keeps the copy readable
- * until its proof is uploaded: while its screen is open for now, and as groundwork for uploading it
- * later (#413). It is never cleared for the app, so a copy is deleted with [discard] once its proof
- * is submitted, and [discardStale] deletes the ones left behind. A screen that uploads at once, as
- * the profile does, passes the cache as [root] instead, which the system clears.
+ * until its proof is uploaded, even when `ProofUploadWorker` uploads it after the app was closed.
+ * It is never cleared for the app, so a copy is deleted with [discard] once its proof is submitted,
+ * and [discardStale] deletes the ones left behind. A screen that uploads at once, as the profile
+ * does, passes the cache as [root] instead, which the system clears.
  *
  * The copy keeps uploads under the [PROOF_PHOTO_LIMIT_BYTES] that `storage.rules` allow, and fast
  * on mobile data: a full-resolution photo from the camera or the gallery can be bigger than that.

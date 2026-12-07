@@ -7,8 +7,9 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * A geographic point used by all domain models instead of Firestore `GeoPoint` or Maps `LatLng`.
- * Conversion happens inside the repository implementations.
+ * A geographic point used by all domain models instead of Firestore `GeoPoint` or Maps `LatLng`, so
+ * they depend on neither. The Firestore repositories convert it to and from a `GeoPoint`, and the
+ * map screens to a `LatLng`.
  *
  * @property lat Latitude in degrees.
  * @property lng Longitude in degrees.

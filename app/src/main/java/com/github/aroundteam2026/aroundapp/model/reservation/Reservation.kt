@@ -37,12 +37,12 @@ data class Reservation(
  * The pending reservation an explorer makes by accepting the quest [questId] of the venue
  * [venueId], named [explorerName] as in their profile, for a slot starting at [slotStart].
  *
- * Accepting doesn't pick a slot yet, so the venue page passes the time of the tap: until explorers
+ * Accepting doesn't pick a slot yet, so [bookQuest] passes the time of the tap: until explorers
  * choose a slot, it only dates the request, and a pending reservation with a past [slotStart] must
  * not be treated as expired.
  *
- * Pass it to [ReservationRepository.createReservation] with the explorer's uid, which assigns the
- * id, creation time and party code; the ones here are placeholders.
+ * [bookQuest] passes it to [ReservationRepository.createReservation] with the explorer's uid, which
+ * assigns the id, creation time and party code; the ones here are placeholders.
  */
 fun newPendingReservation(
     questId: String,
@@ -68,7 +68,7 @@ enum class ReservationStatus {
   APPROVED,
   /** Declined by the venue. Final. */
   REJECTED,
-  /** Withdrawn by the explorers or the venue. Final. */
+  /** Withdrawn by its creator, or by the venue while pending. Final. */
   CANCELLED,
 }
 

@@ -2,8 +2,9 @@
 package com.github.aroundteam2026.aroundapp.model.notification
 
 /**
- * Stores this phone's Firebase Cloud Messaging token under its user, so Cloud Functions know where
- * to send that user's notifications.
+ * Stores this phone's token under its user, so Cloud Functions know where to send that user's
+ * notifications. The token is the ID FCM registered the phone under, its Firebase Installation ID
+ * (see [NotificationRegistration.id]), which the functions send to as FCM's `fids`.
  *
  * A user has one token per phone they are signed in on. Only the user writes and deletes their own
  * tokens; the app never reads them, since the functions read them with the admin SDK.
@@ -13,7 +14,7 @@ package com.github.aroundteam2026.aroundapp.model.notification
  */
 interface NotificationTokenRepository {
   /**
-   * Saves this phone's FCM [token] for [uid], at users/{uid}/tokens/{token}. Saving a token again
+   * Saves this phone's [token] for [uid], at users/{uid}/tokens/{token}. Saving a token again
    * succeeds and keeps one document. Fails with [IllegalArgumentException] if [uid] or [token] is
    * blank or contains a slash.
    */

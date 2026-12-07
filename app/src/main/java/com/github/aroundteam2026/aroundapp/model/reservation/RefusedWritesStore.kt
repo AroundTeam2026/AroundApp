@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.model.reservation
 
 /** Where a reservation this device wrote stands, as far as [RefusedWrites] has seen. */
@@ -16,7 +17,7 @@ enum class WriteState {
   REPORTED,
 }
 
-/** A reservation of the quest [questId] that this device wrote, and where it [state] stands. */
+/** A reservation of the quest [questId] that this device wrote, and where it stands ([state]). */
 data class RecordedWrite(val reservationId: String, val questId: String, val state: WriteState)
 
 /**

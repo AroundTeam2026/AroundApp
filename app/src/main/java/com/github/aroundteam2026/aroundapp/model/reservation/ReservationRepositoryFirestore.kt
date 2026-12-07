@@ -46,7 +46,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * flows leave them out, and [updateStatus] treats them as missing.
  *
  * The security rules let an explorer create only a pending reservation with their own joined
- * membership, and only the venue change its status, apart from a joined member cancelling it. A
+ * membership, and only the venue change its status, apart from its creator cancelling it. A
  * creation refused within [confirmTimeoutMs] comes back as a failure, and one refused later is only
  * logged.
  *
@@ -260,7 +260,7 @@ class ReservationRepositoryFirestore(
 
   /**
    * Listens to [uid]'s joined memberships and, for each, to its reservation's document. The rules
-   * only let a joined member read a reservation one document at a time, so the reservations can't
+   * let an explorer read a reservation only by its id, never list them, so the reservations can't
    * be read with one query.
    *
    * The flow ends with the Firestore exception if the memberships' listener stops, e.g. after
@@ -291,9 +291,9 @@ class ReservationRepositoryFirestore(
    *
    * Fails with [NoSuchElementException] if the reservation is missing or malformed, with
    * [IllegalStateException] if [canTransition] forbids the change, and with the Firestore exception
-   * if the rules refuse it, which they do for everyone but the venue while it is pending and, to
-   * cancel, a joined member of the party, and when approving a party without the size its quest
-   * asks for.
+   * if the rules refuse it: they let only the venue change a pending reservation and its creator
+   * cancel it before the party sends its proof, and refuse to approve a party without the size its
+   * quest asks for.
    */
   override suspend fun updateStatus(id: String, status: ReservationStatus): Result<Unit> =
       try {

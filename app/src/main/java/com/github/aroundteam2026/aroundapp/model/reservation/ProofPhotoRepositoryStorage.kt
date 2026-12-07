@@ -26,15 +26,19 @@ import kotlinx.coroutines.withTimeoutOrNull
  * `storage.rules` and the Cloud Storage section of `docs/firestore-schema.md` describe.
  *
  * Each photo gets a random UUID as its id, and its location is the `gs://` form of its reference.
- * Failures are returned as Storage's [StorageException], e.g. `ERROR_NOT_AUTHORIZED` when the rules
- * refuse, except a missing photo, which [download] returns as a [NoSuchElementException]. It keeps
- * only the application context, so it may outlive the screen that built it.
+ * Storage's own failures are returned as its [StorageException], e.g. `ERROR_NOT_AUTHORIZED` when
+ * the rules refuse, except a missing photo, which [download] returns as a [NoSuchElementException].
+ * It keeps only the application context, so it may outlive the screen that built it.
+ *
+ * `UserPictureRepositoryStorage` reuses it for profile pictures, which have the same size and type
+ * limits: it passes their [folder], and the user's or venue's id in place of the reservation's.
  *
  * @param context Any context; its application's `ContentResolver` reads the photos.
  * @param storage Cloud Storage client to upload to and download from.
  * @param transferTimeoutMs How long [upload] and [download] wait for Storage, in milliseconds,
  *   before they fail with a [TimeoutException].
  * @param ioDispatcher Where photos are read from the device.
+ * @param folder The top folder photos are uploaded to: `proofs` for proof photos.
  */
 class ProofPhotoRepositoryStorage(
     context: Context,

@@ -95,7 +95,9 @@ class DirectChatRepositoryFirestore(
 
   /**
    * Reads the chat, from the device's cache when offline, to check it and copy its `closesAt` into
-   * the message, then writes the message with the server's time as `sentAt`. Fails with
+   * the message, then writes the message with the server's time as `sentAt`. The copy lets
+   * [observeMessages] leave out the messages of an earlier opening, and lets the TTL policy delete
+   * the message with its chat, since one on the chat never reaches its subcollection. Fails with
    * [IllegalArgumentException] for an invalid text or a sender who isn't a member,
    * [NoSuchElementException] for a missing chat and [IllegalStateException] for a closed one,
    * before any write.

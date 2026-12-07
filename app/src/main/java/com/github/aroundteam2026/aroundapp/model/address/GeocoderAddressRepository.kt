@@ -13,8 +13,8 @@ import kotlinx.coroutines.coroutineScope
 /**
  * Searches addresses with a [Geocoding]. Around a known view, it looks within [BIAS_RADIUS_METERS]
  * of the view's centre and anywhere at the same time, then lists the nearby matches first, so a
- * nearby street comes first but an address in another town is still found. It lists at most
- * [MAX_SUGGESTIONS].
+ * nearby street comes first but an address in another town is still found, unless [MAX_SUGGESTIONS]
+ * nearby ones match. It lists at most [MAX_SUGGESTIONS].
  *
  * Either lookup may fail on its own: the other's matches are still listed. The search fails only
  * when every lookup fails.

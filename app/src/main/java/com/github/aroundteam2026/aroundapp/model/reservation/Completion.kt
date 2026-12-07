@@ -12,7 +12,8 @@ import com.github.aroundteam2026.aroundapp.model.quest.ProofType
  *
  * @property id Document id, assigned by the repository: the reservation's, see [completionId].
  * @property reservationId Id of the approved reservation this proof belongs to.
- * @property venueId Id of the venue that owns the quest; the venue's rules check it.
+ * @property venueId Id of the venue that owns the quest, by which the venue finds its completions;
+ *   the rules check it is the reservation's venue.
  * @property explorerUid Uid of the party member who submitted the proof: the latest, if a new proof
  *   replaced an earlier one.
  * @property proof What the member submitted, of the quest's [ProofType].

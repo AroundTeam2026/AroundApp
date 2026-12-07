@@ -65,8 +65,8 @@ class NotificationPoster(private val context: Context) {
 
   /**
    * Brings the app back as the user left it, or opens it if it isn't running, and asks it to show
-   * [route]'s screen, one of [NotificationRoutes] (#711). The task is no longer cleared, so a
-   * screen left open, such as a half-filled quest form, stays where it was.
+   * [route]'s screen, one of [NotificationRoutes] (#711). It doesn't clear the task, so a screen
+   * left open, such as a half-filled quest form, stays where it was.
    *
    * MainActivity reads the route as [EXTRA_ROUTE]: in onNewIntent when it was open, since CLEAR_TOP
    * with SINGLE_TOP hands it the intent instead of starting another MainActivity, and in onCreate

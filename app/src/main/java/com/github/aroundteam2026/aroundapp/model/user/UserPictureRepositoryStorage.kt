@@ -12,7 +12,9 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 
 /**
- * Stores profile pictures under `{folder}/{uid}/{photoId}` using the shared image transfer.
+ * Stores profile pictures under `{folder}/{uid}/{photoId}`, as `storage.rules` lays them out. It
+ * reuses [ProofPhotoRepositoryStorage]'s transfer, so pictures get the same size limit and timeout
+ * as proof photos.
  *
  * @param folder [USER_PICTURES] for users' pictures, or [VENUE_PICTURES] for venues', whose id is
  *   their owner's uid.

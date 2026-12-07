@@ -35,21 +35,25 @@ enum class NotificationChannelKind(
     val route: String,
     val alertsOnce: Boolean = false,
 ) {
+  /** The venue's answer to a reservation the explorer is in the party of. */
   RESERVATIONS(
       "reservations",
       R.string.notification_channel_reservations,
       NotificationRoutes.QUESTS,
   ),
+  /** The venue's answer to the proof the explorer's party sent. */
   PROOFS("proofs", R.string.notification_channel_proofs, NotificationRoutes.QUESTS),
+  /** A new reservation for one of the venue's quests. */
   BOOKING_REQUESTS(
       "booking_requests",
       R.string.notification_channel_booking_requests,
       NotificationRoutes.VENUE_DASHBOARD,
   ),
   /**
-   * A party's new proof. Alerts once (#754): the upload worker can submit one proof more than once,
-   * and each reaches the venue as a new proof. Reviewing the proof removes it, so the next proof
-   * rings again.
+   * A party's new proof. Alerts once (#754): while the venue hasn't opened the shown one, a newer
+   * proof of the same party replaces it silently. The function skips a retried upload of the same
+   * proof, but not one from an app version without proof ids, and FCM can deliver a message twice.
+   * Opening the proof removes the notification, so the next proof rings again.
    */
   PROOFS_TO_REVIEW(
       "proofs_to_review",
@@ -57,6 +61,7 @@ enum class NotificationChannelKind(
       NotificationRoutes.VENUE_DASHBOARD,
       alertsOnce = true,
   ),
+  /** A party cancelled its reservation of one of the venue's quests. */
   CANCELLATIONS(
       "cancellations",
       R.string.notification_channel_cancellations,

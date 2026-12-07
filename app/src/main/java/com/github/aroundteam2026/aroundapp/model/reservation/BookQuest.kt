@@ -7,7 +7,8 @@ import kotlin.coroutines.cancellation.CancellationException
 /**
  * Books the quest [questId] of [venueId] for the explorer [explorerUid]: a pending reservation for
  * a slot starting at [now], with the explorer as its party's first member, under the display name
- * in their profile, which the venue sees.
+ * in their profile, which the venue sees. The rules refuse any other name, so it is read from the
+ * profile rather than passed in.
  *
  * Fails without writing anything when the profile can't be read or doesn't exist.
  *

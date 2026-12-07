@@ -29,7 +29,9 @@ interface CompletionRepository {
    * @param venueId id of the venue that owns the reservation's quest.
    * @param explorerUid uid of the party member submitting the proof.
    * @param proof what the member submits.
-   * @param proofId Stable submission identity. Retries reuse it; new proofs use a fresh id.
+   * @param proofId Stable submission identity. Retries reuse it; new proofs use a fresh id. The
+   *   venue's notification tells a retry from a new proof by it, so the venue is told once per
+   *   proof.
    * @return whether the server confirmed the submit, or a failure if the completion stored under
    *   its id is approved ([IllegalStateException]), if the write could not be issued, or if the
    *   backend refused it in time.
@@ -82,8 +84,8 @@ interface CompletionRepository {
   suspend fun approve(id: String): Result<Unit>
 
   /**
-   * Moves a completion to [CompletionStatus.REJECTED] with [reason], which the explorer sees,
-   * changing nothing else. The security rules only let the venue that owns it do so, so the
+   * Moves a pending completion to [CompletionStatus.REJECTED] with [reason], which the explorer
+   * sees, changing nothing else. The security rules only let the venue that owns it do so, so the
    * Firestore implementation fails for anyone else.
    *
    * @param id id of the completion.

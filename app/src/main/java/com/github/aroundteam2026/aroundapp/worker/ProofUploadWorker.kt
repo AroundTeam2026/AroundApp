@@ -44,8 +44,8 @@ import kotlinx.coroutines.flow.first
  * [ReservationStatus.APPROVED], e.g. its creator cancelled it from another phone, or the sender
  * left its party, the proof isn't needed anymore (#745). The run then deletes the copy and stops
  * with [ERROR_NO_LONGER_NEEDED], without uploading. A failed read is retried like a failed upload;
- * a reservation that is missing or can't be read stops at once with [ERROR_INVALID], since
- * reservations are never deleted.
+ * a reservation that is missing or malformed stops at once with [ERROR_INVALID], since reservations
+ * are never deleted.
  *
  * A failure that can pass, such as a lost connection or a timeout, is retried with backoff, for at
  * most [MAX_ATTEMPTS] runs. One that would fail the same way on every run stops at once: a refusal
@@ -217,7 +217,10 @@ class ProofUploadWorker(
     /** An input is missing. */
     const val ERROR_BAD_INPUT = "bad_input"
 
-    /** A repository rejected the input, e.g. an invalid reservation id or a photo too large. */
+    /**
+     * A repository rejected the input, e.g. an invalid reservation id or a photo too large, or the
+     * reservation is missing or malformed.
+     */
     const val ERROR_INVALID = "invalid"
 
     /** The kept copy can no longer be read. */

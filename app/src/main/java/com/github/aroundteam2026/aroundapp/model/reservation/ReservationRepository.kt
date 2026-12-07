@@ -26,7 +26,8 @@ interface ReservationRepository {
    * inactive quest, is returned as a failure. Without an answer, e.g. while offline, the write
    * stays queued and this returns success, so a later refusal is not reported.
    *
-   * @param reservation the reservation to store; its `id`, `createdAt` and `status` are ignored.
+   * @param reservation the reservation to store; its `id`, `createdAt`, `status` and `partyCode`
+   *   are ignored.
    * @param creatorUid uid of the explorer making the reservation, who joins its party.
    * @return the new reservation's id, or a failure if the write could not be issued or the backend
    *   refused it in time.
@@ -96,9 +97,9 @@ interface ReservationRepository {
    *
    * @param id id of the reservation.
    * @param status the new status; the change must be allowed by [canTransition].
-   * @return success, or a failure if no reservation can be changed under this id, if the change is
-   *   not allowed ([IllegalStateException]), if the party doesn't have its quest's size when
-   *   approving, or if the write failed.
+   * @return success, or a failure if there is no reservation with this id
+   *   ([NoSuchElementException]), if the change is not allowed ([IllegalStateException]), if the
+   *   party doesn't have its quest's size when approving, or if the write failed.
    */
   suspend fun updateStatus(id: String, status: ReservationStatus): Result<Unit>
 }

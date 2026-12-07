@@ -22,8 +22,8 @@ sealed interface ProfileStatus {
  * death is finished by the next [finish]. It never falls back to [Role.EXPLORER]: roles are
  * write-once.
  *
- * A venue can choose before sign-up or once signed in without a role; a choice made while signed in
- * is never applied to another account.
+ * A role can be chosen before sign-up, or once signed in to an account without one; a choice made
+ * while signed in is never applied to another account.
  *
  * @param now Clock used for a new profile's `createdAt`, in epoch milliseconds.
  */

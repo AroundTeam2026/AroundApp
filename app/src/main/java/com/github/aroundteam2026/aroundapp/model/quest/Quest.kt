@@ -52,12 +52,9 @@ data class Quest(
     val pendingWrite: Boolean = false,
 )
 
-/**
- * What an explorer gets for completing a quest: a [Discount], a [FreeItem] or [Other].
- *
- * @property expiresAt When the reward stops being valid, in epoch milliseconds, or null if never.
- */
+/** What an explorer gets for completing a quest: a [Discount], a [FreeItem] or [Other]. */
 sealed interface Reward {
+  /** When the reward stops being valid, in epoch milliseconds, or null if never. */
   val expiresAt: Long?
 
   /**

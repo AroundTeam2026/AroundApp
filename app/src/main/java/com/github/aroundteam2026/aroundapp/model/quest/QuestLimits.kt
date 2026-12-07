@@ -2,10 +2,11 @@
 package com.github.aroundteam2026.aroundapp.model.quest
 
 /**
- * Validation limits for [Quest] fields, enforced by the future ViewModel.
+ * Validation limits for [Quest] fields. The quest form checks them before saving, not the
+ * repository.
  *
- * The length limits are placeholders until the team agrees on them (open decision 6 in the
- * Firestore schema).
+ * The Firestore rules refuse a quest outside the length, radius and party size limits or the
+ * discount's range too, so changing one of those means changing `firestore.rules` as well.
  */
 object QuestLimits {
   /** Maximum number of characters in [Quest.title]. */
@@ -47,7 +48,7 @@ object QuestLimits {
   /** Largest allowed [Reward.Discount.amount] in [DiscountUnit.PERCENT]: the whole price. */
   const val MAX_PERCENT_DISCOUNT = 100.0
 
-  /** Largest allowed [Reward.Discount.amount] in [DiscountUnit.CHF]; a placeholder for now. */
+  /** Largest allowed [Reward.Discount.amount] in [DiscountUnit.CHF]. */
   const val MAX_CHF_DISCOUNT = 1000.0
 
   /** Most decimals a [Reward.Discount.amount] may have: cents, or hundredths of a percent. */

@@ -14,19 +14,32 @@ import com.google.firebase.firestore.DocumentSnapshot
  *
  * Each reservation also stores its number of [PartyMemberStatus.JOINED] members in [JOINED_COUNT],
  * since the rules can't count documents: every write that adds or withdraws a membership moves it
- * in the same batch, and the rules cap it at the [partyCapacity] of the reservation's quest.
+ * in the same batch or transaction, and the rules cap it at the [partyCapacity] of the
+ * reservation's quest.
  */
 internal object PartyUserFirestore {
+  /** The collection of memberships, each under its [partyMemberId]. */
   const val COLLECTION = "party_user"
 
+  /** Field: the id of the reservation whose party it is, which a party's query filters on. */
   const val RESERVATION_ID = "reservationId"
+
+  /** Field: the member's uid. */
   const val UID = "uid"
+
+  /** Field: the name of the member's [PartyMemberStatus]. */
   const val STATUS = "status"
+
+  /** Field: when the member joined, as a Firestore timestamp. */
   const val JOINED_AT = "joinedAt"
+
+  /** Field: when the status last changed, as a Firestore timestamp; [JOINED_AT] until then. */
   const val UPDATED_AT = "updatedAt"
 
   /** The collection of the reservations, which hold [JOINED_COUNT]. */
   const val RESERVATIONS = "reservations"
+
+  /** Field of a reservation: how many members of its party are [PartyMemberStatus.JOINED]. */
   const val JOINED_COUNT = "joinedCount"
 
   private const val TAG = "PartyUserFirestore"
