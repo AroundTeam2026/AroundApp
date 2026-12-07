@@ -29,7 +29,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
-import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepository
@@ -136,7 +135,7 @@ internal fun <T : BottomTab> BottomTabScaffold(
       },
   ) { innerPadding ->
     CompositionLocalProvider(LocalShowOfflineBanner provides showBanner) {
-      NavHost(
+      AroundNavHost(
           navController = navController,
           startDestination = startTab.route,
           // Screens that read the insets themselves must not add the bars' room a second time
