@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.model.presence
 
 import android.util.Log
@@ -29,10 +30,10 @@ import kotlinx.coroutines.tasks.await
  *
  * [observeNearby] asks Firestore for the latitude band of the bounds only, since a query can range
  * over one field, and keeps the longitudes and the presences still available in the app, so it
- * needs no composite index. A TTL policy on `availableUntil` deletes ended presences, up to a day
- * late, which keeps the band small. Documents that can't be mapped are logged and skipped. The
- * flows end with the Firestore exception if the backend stops their listener, e.g. when the rules
- * refuse it.
+ * needs no composite index. The `cleanUpEndedPresences` Cloud Function deletes ended presences
+ * within 5 minutes, and a TTL policy on `availableUntil` does so up to a day late, which keeps the
+ * band small. Documents that can't be mapped are logged and skipped. The flows end with the
+ * Firestore exception if the backend stops their listener, e.g. when the rules refuse it.
  *
  * @param db Firestore client to read from and write to.
  */

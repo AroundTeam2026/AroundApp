@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 
 import { initializeApp } from "firebase-admin/app";
 
@@ -12,3 +13,4 @@ export { notifyReservationAnswered } from "./reservationAnswered";
 export { notifyProofAnswered } from "./proofAnswered";
 export { notifyChatMessage } from "./chatMessage";
 export { notifyChatClosing } from "./chatClosing";
+export { cleanUpEndedPresences } from "./presenceCleanup";

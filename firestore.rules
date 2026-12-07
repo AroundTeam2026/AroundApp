@@ -682,10 +682,13 @@ service cloud.firestore {
 
     // An explorer visible to the explorers near them, under their uid, until availableUntil. Only
     // explorers read and list them, so venues never see anyone, and only the explorer uid shows
-    // (creates or replaces) and hides (deletes) their own. A TTL policy on availableUntil deletes
-    // ended ones, though it can take up to a day: until then only their explorer gets an ended one.
-    // A list can't be held to the time, since a query can't filter on request.time, so the app
-    // leaves ended ones out itself (see docs/firestore-schema.md).
+    // (creates or replaces) and hides (deletes) their own. Only their explorer gets an ended one.
+    // A list can't be held to the time: it would have to ask for presences later than the server's
+    // own time, which a phone can't know (one whose clock is behind would be refused), and it needs
+    // a composite index with the latitude range. So the Cloud Function cleanUpEndedPresences
+    // deletes ended ones every 5 minutes, which is how long another explorer can still list one
+    // (#889), and a TTL policy on availableUntil stays as its safety net. The app leaves ended
+    // ones out itself (see docs/firestore-schema.md).
     match /explorer_presence/{uid} {
       allow get: if signedIn()
           && hasRole('EXPLORER')
