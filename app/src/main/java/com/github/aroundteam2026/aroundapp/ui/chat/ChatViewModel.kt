@@ -28,9 +28,7 @@ import com.github.aroundteam2026.aroundapp.ui.picture.ProfilePictures
 import com.github.aroundteam2026.aroundapp.ui.picture.decodeAvatar
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -43,9 +41,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 
 /**
  * Holds the chat [chatId] as the signed-in explorer sees it: the messages, the other explorer's
@@ -74,9 +70,7 @@ class ChatViewModel(
   /** Bumped by [retry]: each new value restarts the listeners. */
   private val retries = MutableStateFlow(0)
 
-  private val input = MutableStateFlow("")
-
-  private val sendFailed = MutableStateFlow(false)
+  private val draft = ChatDraft(viewModelScope)
 
   /** The other explorer's picture, downloaded once. */
   private val pictures = ProfilePictures(viewModelScope, pictureRepository, decode)
@@ -92,8 +86,8 @@ class ChatViewModel(
                   }
                   .onEach { heard -> pictures.load(listOfNotNull(heard.other?.pictureUrl)) },
               pictures.pictures,
-              input,
-              sendFailed,
+              draft.text,
+              draft.sendFailed,
           ) { heard, pictures, input, sendFailed ->
             heard.toUiState(pictures).copy(input = input, sendFailed = sendFailed)
           }
@@ -104,9 +98,7 @@ class ChatViewModel(
           )
 
   /** Replaces the message being written with [text]. */
-  fun setInput(text: String) {
-    input.value = text
-  }
+  fun setInput(text: String) = draft.set(text)
 
   /**
    * Sends the message being written, trimmed, and clears the input. Does nothing while the chat
@@ -114,34 +106,14 @@ class ChatViewModel(
    * again after [ChatUiState.sendFailed] is the retry.
    */
   fun send() {
-    val uid = authRepository.currentUserId.value
-    val text = input.value.trim()
-    // The input is read where it is held: the state may not have caught up with the last keystroke
+    val uid = authRepository.currentUserId.value ?: return
     val state = uiState.value
-    if (
-        uid == null ||
-            state.status != ChatStatus.LOADED ||
-            state.closed ||
-            !isValidMessageText(text)
-    ) {
-      return
-    }
-    input.value = ""
-    sendFailed.value = false
-    viewModelScope.launch {
-      chatRepository.send(chatId, uid, text).onFailure {
-        Log.w(TAG, "Sending a message to chat $chatId failed", it)
-        // Something typed meanwhile is kept: the failed text would replace it
-        input.update { current -> current.ifBlank { text } }
-        sendFailed.value = true
-      }
-    }
+    if (state.status != ChatStatus.LOADED || state.closed) return
+    draft.send { text -> chatRepository.send(chatId, uid, text).getOrThrow() }
   }
 
   /** Clears [ChatUiState.sendFailed], once the screen has shown it. */
-  fun clearSendError() {
-    sendFailed.value = false
-  }
+  fun clearSendError() = draft.clearError()
 
   /** Listens again after [ChatStatus.FAILED]; does nothing otherwise. */
   fun retry() {
@@ -162,15 +134,8 @@ class ChatViewModel(
               Heard(ChatStatus.LOADED, uid, chat, messages, other)
             }
           }
-          .transformLatest { heard ->
-            while (true) {
-              val now = clock()
-              emit(heard.copy(now = now))
-              val closesAt = heard.chat?.closesAt ?: break
-              if (now >= closesAt) break
-              delay(minOf(closesAt - now, TICK_MS))
-            }
-          }
+          .untilClosed(clock) { it.chat?.closesAt }
+          .map { (heard, now) -> heard.copy(now = now) }
           // The repositories' flows throw if the backend stops a listener
           .catch {
             Log.w(TAG, "Listening to chat $chatId failed", it)
@@ -226,9 +191,6 @@ class ChatViewModel(
     }
 
     /** How long the listeners outlive the screen, so a quick rotation doesn't restart them. */
-    private const val STOP_TIMEOUT_MS = 5_000L
-
-    /** How often the time left is refreshed while the chat is open. */
-    private val TICK_MS = 1.minutes.inWholeMilliseconds
+    internal const val STOP_TIMEOUT_MS = 5_000L
   }
 }
