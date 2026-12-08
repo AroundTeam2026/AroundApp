@@ -11,10 +11,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -23,7 +21,6 @@ import androidx.navigation.compose.rememberNavController
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepository
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationRoutes
-import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepositoryProvider
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.chat.Chat
 import com.github.aroundteam2026.aroundapp.ui.chat.ChatViewModel
@@ -154,10 +151,8 @@ fun AroundApp(
             onFindExplorers: () -> Unit,
         ) -> Unit =
         { close, onOpenChat, onFindExplorers ->
-          val context = LocalContext.current
           MyChatsScreen(
               viewModel(factory = MyChatsViewModel.factory(explorerUid)),
-              remember(context) { UserPictureRepositoryProvider.repository(context) },
               close,
               onOpenChat,
               onFindExplorers,
