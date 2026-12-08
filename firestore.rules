@@ -446,6 +446,43 @@ service cloud.firestore {
           && request.time < chat.closesAt;
     }
 
+    // The signed-in user is in the chat of the reservation [reservationId]: its venue, or a JOINED
+    // member of its party, so a member who withdrew left the chat too. Reads the reservation and,
+    // for an explorer, their membership: at most 2 document reads.
+    function isInReservationChat(reservationId) {
+      return request.auth.uid == get(reservation(reservationId)).data.venueId
+          || isJoinedMember(reservationId);
+    }
+
+    // How many hours a reservation's chat stays open after its approval: RESERVATION_CHAT_DURATION
+    // in the app.
+    function reservationChatHours() {
+      return 24;
+    }
+
+    // The chat of the reservation [res] is open: it is APPROVED, less than reservationChatHours()
+    // ago. A reservation approved by an app version without approvedAt (up to v0.1.5) has no chat.
+    function isReservationChatOpen(res) {
+      return res.status == 'APPROVED'
+          && 'approvedAt' in res
+          && request.time < res.approvedAt + duration.value(reservationChatHours(), 'h');
+    }
+
+    // [data] is a message the signed-in user sends now, as themselves, in the open chat of the
+    // reservation [reservationId]: senderRole is VENUE exactly when they are its venue. Costs the
+    // reads of isInReservationChat, which the reservation's get shares.
+    function isNewReservationMessage(reservationId, data) {
+      let res = get(reservation(reservationId)).data;
+      return data.keys().hasAll(['senderUid', 'senderRole', 'text', 'sentAt'])
+          && data.keys().hasOnly(['senderUid', 'senderRole', 'text', 'sentAt'])
+          && data.senderUid == request.auth.uid
+          && data.senderRole == (request.auth.uid == res.venueId ? 'VENUE' : 'EXPLORER')
+          && isFilledText(data.text, 1000)
+          && data.sentAt == request.time
+          && isReservationChatOpen(res)
+          && isInReservationChat(reservationId);
+    }
+
     // The most hours ahead an explorer's presence may last: MAX_PRESENCE_HOURS in the app.
     function maxPresenceHours() {
       return 24;
@@ -690,6 +727,21 @@ service cloud.firestore {
       allow read: if signedIn() && request.auth.uid in get(directChat(chatId)).data.memberUids;
       allow create: if signedIn()
           && isNewMessageOf(get(directChat(chatId)).data, request.resource.data);
+    }
+
+    // The summary of a reservation's chat, under the reservation's id. Its people read it (see
+    // isInReservationChat), and a venue lists its own chats by venueId. Only a Cloud Function
+    // writes it, through the Admin SDK (#869), so no phone does.
+    match /chats/{reservationId} {
+      allow get: if signedIn() && isInReservationChat(reservationId);
+      allow list: if isUser(resource.data.venueId);
+    }
+
+    // The messages of a reservation's chat. Its people read them, even once it closed, and send
+    // them as themselves while it is open (see isNewReservationMessage). Never updated or deleted.
+    match /chats/{reservationId}/messages/{messageId} {
+      allow read: if signedIn() && isInReservationChat(reservationId);
+      allow create: if signedIn() && isNewReservationMessage(reservationId, request.resource.data);
     }
 
     // An explorer visible to the explorers near them, under their uid, until availableUntil. Only
