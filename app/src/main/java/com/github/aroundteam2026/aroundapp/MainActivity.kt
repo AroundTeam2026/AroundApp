@@ -15,7 +15,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.aroundteam2026.aroundapp.model.auth.AuthRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.location.LocationRepositoryProvider
-import com.github.aroundteam2026.aroundapp.model.notification.NotificationPoster
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationPromptStoreSharedPrefs
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationRegistrationProvider
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationTokenRegistrarProvider
@@ -143,7 +142,7 @@ class MainActivity : ComponentActivity() {
    * Asks the signed-in role's navigation to show the route a tapped notification put in [intent].
    */
   private fun openRouteOf(intent: Intent?) {
-    intent?.getStringExtra(NotificationPoster.EXTRA_ROUTE)?.let(openedRoute::open)
+    openedRoute.open(intent)
   }
 }
 

@@ -3,6 +3,7 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.navigation
 
+import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.clickable
 import androidx.compose.material3.Text
@@ -27,6 +28,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.aroundteam2026.aroundapp.model.connectivity.FakeConnectivityRepository
 import com.github.aroundteam2026.aroundapp.model.location.FakeLocationRepository
+import com.github.aroundteam2026.aroundapp.model.notification.NotificationPoster
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationRoutes
 import com.github.aroundteam2026.aroundapp.model.quest.FakeQuestRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.RESERVATION_ID
@@ -619,6 +621,58 @@ class AroundAppTest {
     assertNull(opened.route)
   }
 
+  @Test
+  fun aChatNotificationAtLaunchOpensItsEncodedIdAndIsConsumed() {
+    val id = "alice/bob ?#"
+    opened.open(
+        Intent()
+            .putExtra(NotificationPoster.EXTRA_ROUTE, NotificationRoutes.CHAT)
+            .putExtra(NotificationPoster.EXTRA_CHAT_ID, id)
+    )
+    launchWithChat()
+
+    assertChatShown(id)
+    assertNull(opened.route)
+    composeTestRule.runOnUiThread { closeChat() }
+    assertShowing(Tab.QUESTS)
+  }
+
+  @Test
+  fun aChatNotificationSwitchesChatsWithoutStackingRepeatedTaps() {
+    launchWithChat()
+    select(Tab.PROFILE)
+    openChat("first")
+
+    composeTestRule.runOnUiThread {
+      opened.open(
+          Intent()
+              .putExtra(NotificationPoster.EXTRA_ROUTE, NotificationRoutes.CHAT)
+              .putExtra(NotificationPoster.EXTRA_CHAT_ID, "second")
+      )
+    }
+    assertChatShown("second")
+    assertNull(opened.route)
+    composeTestRule.runOnUiThread {
+      opened.open(
+          Intent()
+              .putExtra(NotificationPoster.EXTRA_ROUTE, NotificationRoutes.CHAT)
+              .putExtra(NotificationPoster.EXTRA_CHAT_ID, "second")
+      )
+    }
+    assertChatShown("second")
+    composeTestRule.runOnUiThread { closeChat() }
+    assertShowing(Tab.PROFILE)
+  }
+
+  @Test
+  fun aBlankChatNotificationDoesNotReplaceAPendingDestination() {
+    opened.open(NotificationRoutes.QUESTS)
+    opened.open(intent = null)
+    opened.open(Intent())
+    opened.open(NotificationRoutes.CHAT, "   ")
+    assertEquals(NotificationRoutes.QUESTS, opened.route)
+  }
+
   // Whoever signs in next mustn't be shown a route the last session left waiting
   @Test
   fun aWaitingRouteIsDroppedWhenTheAppLeaves() {
@@ -632,25 +686,26 @@ class AroundAppTest {
         )
       }
     }
-    tapNotification(NotificationRoutes.CHAT)
-    assertEquals(NotificationRoutes.CHAT, opened.route)
+    tapNotification(NotificationRoutes.VENUE_DASHBOARD)
+    assertEquals(NotificationRoutes.VENUE_DASHBOARD, opened.route)
 
     composeTestRule.runOnUiThread { signedIn = false }
     composeTestRule.waitForIdle()
     assertNull(opened.route)
   }
 
-  // A chat's notification is the chat's to open (#738), and a venue's isn't the explorer's
+  // A malformed chat notification and a venue notification must not open an explorer screen
   @Test
   fun aTappedNotificationForAnotherScreenWaitsForIt() {
     launchTabs()
     select(Tab.PROFILE)
 
-    listOf(NotificationRoutes.CHAT, NotificationRoutes.VENUE_DASHBOARD).forEach {
-      tapNotification(it)
-      assertShowing(Tab.PROFILE)
-      assertEquals(it, opened.route)
-    }
+    tapNotification(NotificationRoutes.CHAT)
+    assertShowing(Tab.PROFILE)
+    assertNull(opened.route)
+    tapNotification(NotificationRoutes.VENUE_DASHBOARD)
+    assertShowing(Tab.PROFILE)
+    assertEquals(NotificationRoutes.VENUE_DASHBOARD, opened.route)
   }
 }
 

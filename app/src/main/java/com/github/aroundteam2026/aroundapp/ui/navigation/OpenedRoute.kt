@@ -1,6 +1,8 @@
+// Co-authored-by: OpenAI Codex <noreply@openai.com>
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.navigation
 
+import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -11,6 +13,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
+import com.github.aroundteam2026.aroundapp.model.notification.NotificationPoster
+import com.github.aroundteam2026.aroundapp.model.notification.NotificationRoutes
 
 /**
  * The route of the notification tapped last (#711), until the screen it names is shown.
@@ -19,13 +23,26 @@ import androidx.navigation.compose.currentBackStackEntryAsState
  */
 @Stable
 class OpenedRoute {
-  /** The route waiting to be shown, one of NotificationRoutes, or null. */
+  /** The pending notification route, or an encoded [Routes.chat] destination, or null. */
   var route by mutableStateOf<String?>(null)
     private set
 
-  /** Asks to show [route], for a tapped notification. */
-  fun open(route: String) {
-    this.route = route
+  /**
+   * Asks to show [route], for a tapped notification. Chat notifications need a non-blank [chatId];
+   * malformed ones are ignored. [Routes.chat] encodes the id as one argument.
+   */
+  fun open(route: String, chatId: String? = null) {
+    this.route =
+        if (route == NotificationRoutes.CHAT) {
+          chatId?.takeIf { it.isNotBlank() }?.let(Routes::chat) ?: return
+        } else route
+  }
+
+  /** Reads a notification tap from an activity launch or a new intent in the open activity. */
+  fun open(intent: Intent?) {
+    intent?.getStringExtra(NotificationPoster.EXTRA_ROUTE)?.let { route ->
+      open(route, intent.getStringExtra(NotificationPoster.EXTRA_CHAT_ID))
+    }
   }
 
   /** Forgets the route: it was shown, or no screen that could show it is left. */

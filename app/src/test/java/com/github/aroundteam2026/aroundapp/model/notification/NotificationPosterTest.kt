@@ -1,3 +1,4 @@
+// Co-authored-by: OpenAI Codex <noreply@openai.com>
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.model.notification
 
@@ -12,6 +13,7 @@ import com.github.aroundteam2026.aroundapp.MainActivity
 import com.github.aroundteam2026.aroundapp.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -86,6 +88,21 @@ class NotificationPosterTest {
         shown()
             .map { shadowOf(it.contentIntent).savedIntent }
             .map { it.getStringExtra(NotificationPoster.EXTRA_ROUTE) }
+            .toSet(),
+    )
+  }
+
+  @Test
+  fun differentChatsKeepTheirOwnIntentEvenWhenTheirIdsHaveTheSameHash() {
+    poster.post(CHAT_MESSAGE.copy(subjectId = "Aa"))
+    poster.post(CHAT_MESSAGE.copy(subjectId = "BB"))
+
+    val intents = shown().map { it.contentIntent }
+    assertNotEquals(intents[0], intents[1])
+    assertEquals(
+        setOf("Aa", "BB"),
+        intents
+            .map { shadowOf(it).savedIntent.getStringExtra(NotificationPoster.EXTRA_CHAT_ID) }
             .toSet(),
     )
   }
