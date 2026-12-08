@@ -45,7 +45,11 @@ export const GONE_TOKEN_ERRORS: ReadonlySet<string> = new Set([
   "messaging/invalid-registration-token",
 ]);
 
-/** The database region, shared by explicitly located Firestore and scheduled functions. */
+/**
+ * The database region, shared by explicitly located Firestore and scheduled functions.
+ * A scheduled function otherwise defaults to us-central1. Moving a deployed function to
+ * another region requires deleting and deploying it again, so keep its region explicit.
+ */
 export const REGION = "europe-west1";
 
 /**
