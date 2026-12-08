@@ -1,6 +1,8 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.chat
 
+import android.net.Uri
+import androidx.compose.ui.graphics.ImageBitmap
 import com.github.aroundteam2026.aroundapp.model.chat.CHAT_DURATION
 import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.LENA
 import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.LENA_NAME
@@ -10,6 +12,7 @@ import com.github.aroundteam2026.aroundapp.model.chat.ChatMessage
 import com.github.aroundteam2026.aroundapp.model.chat.DirectChat
 import com.github.aroundteam2026.aroundapp.model.chat.DirectChatRepository
 import com.github.aroundteam2026.aroundapp.model.chat.FakeDirectChatRepository
+import com.github.aroundteam2026.aroundapp.model.user.FakeUserPictureRepository
 import com.github.aroundteam2026.aroundapp.model.user.FakeUserRepository
 import com.github.aroundteam2026.aroundapp.model.user.Role
 import com.github.aroundteam2026.aroundapp.model.user.User
@@ -32,10 +35,15 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
+// Robolectric for the decoded pictures, which are Android bitmaps
+@RunWith(RobolectricTestRunner::class)
 @OptIn(ExperimentalCoroutinesApi::class)
 class MyChatsViewModelTest {
   private val dispatcher = StandardTestDispatcher()
@@ -45,6 +53,8 @@ class MyChatsViewModelTest {
   private val now = MutableStateFlow(NOW)
   private val chats = FakeDirectChatRepository { clock }
   private val users = FakeUserRepository()
+  private val pictures = FakeUserPictureRepository { byteArrayOf(1) }
+  private val decoded = ImageBitmap(2, 2)
 
   @Before fun setUp() = Dispatchers.setMain(dispatcher)
 
@@ -57,10 +67,15 @@ class MyChatsViewModelTest {
       repository: DirectChatRepository = chats,
       profiles: UserRepository = users,
   ): MyChatsViewModel {
-    val viewModel = MyChatsViewModel(ME, repository, profiles, now)
+    val viewModel = viewModel(repository, profiles)
     backgroundScope.launch { viewModel.uiState.collect {} }
     return viewModel
   }
+
+  private fun viewModel(
+      repository: DirectChatRepository = chats,
+      profiles: UserRepository = users,
+  ) = MyChatsViewModel(ME, repository, profiles, pictures, now, decodePicture = { decoded })
 
   private val MyChatsViewModel.rows
     get() = uiState.value.rows
@@ -158,7 +173,7 @@ class MyChatsViewModelTest {
   fun comingBackToTheScreenEvenAfterARetryKeepsTheListWhileListeningAgain() = test {
     chatWith(SAM)
     val breaking = Breaking(chats)
-    val viewModel = MyChatsViewModel(ME, breaking, users, now)
+    val viewModel = viewModel(breaking)
     val first = backgroundScope.launch { viewModel.uiState.collect {} }
     runCurrent()
     breaking.broken = false
@@ -192,6 +207,51 @@ class MyChatsViewModelTest {
         listOf(Triple(fine, LENA_NAME, "Hi!"), Triple(failing, null, null)),
         viewModel.rows.map { Triple(it.chatId, it.otherName, it.lastMessage) },
     )
+  }
+
+  @Test
+  fun theOtherExplorersPictureIsDownloadedOnceAndShared() = test {
+    val location = pictures.upload(SAM, Uri.parse("content://sam")).getOrThrow()
+    profile(SAM, "Sam", location)
+    chatWith(SAM)
+    val viewModel = watched()
+    runCurrent()
+    now.value = NOW + 60_000
+    runCurrent()
+
+    assertSame(decoded, viewModel.pictures.value[location])
+    assertEquals(listOf(location), pictures.downloads)
+  }
+
+  @Test
+  fun anExplorerWithoutAPictureDownloadsNothing() = test {
+    profile(LENA, LENA_NAME)
+    chatWith(LENA)
+    val viewModel = watched()
+    runCurrent()
+
+    assertEquals(listOf(LENA_NAME), viewModel.rows.map { it.otherName })
+    assertEquals(emptyMap<String, ImageBitmap>(), viewModel.pictures.value)
+    assertEquals(emptyList<String>(), pictures.downloads)
+  }
+
+  // The row stays without its picture, which is tried again once the list next changes
+  @Test
+  fun aPictureThatFailsToDownloadIsLeftOutThenTriedAgain() = test {
+    val location = pictures.upload(SAM, Uri.parse("content://sam")).getOrThrow()
+    profile(SAM, "Sam", location)
+    chatWith(SAM)
+    pictures.failure = IOException("Offline")
+    val viewModel = watched()
+    runCurrent()
+
+    assertEquals(listOf(location), viewModel.rows.map { it.otherPictureUrl })
+    assertNull(viewModel.pictures.value[location])
+
+    pictures.failure = null
+    now.value = NOW + 60_000
+    runCurrent()
+    assertSame(decoded, viewModel.pictures.value[location])
   }
 
   @Test
