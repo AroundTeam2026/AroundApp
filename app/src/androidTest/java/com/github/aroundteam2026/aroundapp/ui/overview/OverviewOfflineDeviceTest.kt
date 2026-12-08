@@ -23,15 +23,12 @@ import com.github.aroundteam2026.aroundapp.model.user.Role
 import com.github.aroundteam2026.aroundapp.model.user.UserRepositoryFirestore
 import com.github.aroundteam2026.aroundapp.model.venue.Venue
 import com.github.aroundteam2026.aroundapp.model.venue.VenueRepositoryFirestore
-import com.github.aroundteam2026.aroundapp.testing.FirebaseEmulator
 import com.github.aroundteam2026.aroundapp.testing.SETUP_TIMEOUT_MS
 import com.github.aroundteam2026.aroundapp.testing.TIMEOUT_MS
 import com.github.aroundteam2026.aroundapp.testing.emulatorClient
 import com.github.aroundteam2026.aroundapp.testing.signInNewUser
 import com.github.aroundteam2026.aroundapp.testing.withTimeoutBlocking
-import com.google.firebase.FirebaseApp
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.FirebaseFirestoreSettings
 import com.google.firebase.firestore.PersistentCacheSettings
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -49,9 +46,11 @@ import org.junit.runner.RunWith
  * Tests that the Quests tab lists the explorer's picked-up quests offline once the app was online
  * (#876), on the Auth and Firestore emulators.
  *
- * The explorer's client keeps its cache on disk, as the app's does, unlike [emulatorClient]'s. The
- * test loads the overview online, closes the client as when the app is killed, then opens a new one
- * on the same cache with the network off, as when the app is started again offline.
+ * The explorer's client keeps its cache on disk, as the app's does, unlike [emulatorClient]'s by
+ * default. The test loads the overview online, closes the client as when the app is killed, then
+ * opens a new one on the same cache with the network off, as when the app is started again offline.
+ * The venue has approved the reservation, so the overview also reads the party's proof, which it
+ * only listens to for approved reservations.
  */
 @RunWith(AndroidJUnit4::class)
 class OverviewOfflineDeviceTest {
@@ -68,7 +67,7 @@ class OverviewOfflineDeviceTest {
 
   /**
    * Signs in a venue that creates itself and an active quest, and an explorer that picks it up,
-   * waiting until the server has each.
+   * which the venue approves, waiting until the server has each.
    */
   @Before
   fun setUp() =
@@ -82,15 +81,18 @@ class OverviewOfflineDeviceTest {
           val questId = QuestRepositoryFirestore(venueDb).createQuest(quest(venueId)).getOrThrow()
           venueDb.waitForPendingWrites().await()
 
-          explorerUid = signInNewUser(EXPLORER_APP, Role.EXPLORER)
-          // signInNewUser saved the profile through an in-memory client; swap it for a disk one
-          emulatorClient(EXPLORER_APP).terminate().await()
+          // Before signInNewUser, which then saves the profile through this client
           explorerDb = cachedClient()
           explorerDb.clearPersistence().await()
-          ReservationRepositoryFirestore(explorerDb)
-              .createReservation(reservation(questId, venueId), explorerUid)
-              .getOrThrow()
+          explorerUid = signInNewUser(EXPLORER_APP, Role.EXPLORER)
+          val reservationId =
+              ReservationRepositoryFirestore(explorerDb)
+                  .createReservation(reservation(questId, venueId), explorerUid)
+                  .getOrThrow()
           explorerDb.waitForPendingWrites().await()
+          ReservationRepositoryFirestore(venueDb)
+              .updateStatus(reservationId, ReservationStatus.APPROVED)
+              .getOrThrow()
         }
       }
 
@@ -122,16 +124,18 @@ class OverviewOfflineDeviceTest {
       }
 
   /**
-   * The quest title and venue name of the overview's rows on [explorerDb], once it lists some or
-   * fails; a failure fails the test.
+   * The quest title, venue name and status of the overview's rows on [explorerDb], once it lists an
+   * approved one or fails; a failure fails the test. The explorer's cache first has the reservation
+   * as pending, so waiting for the approval makes sure it is cached before the client is closed.
    */
-  private suspend fun loadedRows(online: Boolean): List<Pair<String, String>> {
+  private suspend fun loadedRows(online: Boolean): List<Triple<String, String, OverviewRowStatus>> {
     val state =
-        overview(online).uiState.first {
-          it.status == OverviewStatus.FAILED || it.rows.isNotEmpty()
+        overview(online).uiState.first { state ->
+          state.status == OverviewStatus.FAILED ||
+              state.rows.any { it.status == OverviewRowStatus.APPROVED }
         }
     assertEquals(OverviewStatus.LOADED, state.status)
-    return state.rows.map { it.questTitle to it.venueName }
+    return state.rows.map { Triple(it.questTitle, it.venueName, it.status) }
   }
 
   /** The explorer's overview on [explorerDb], told the device is [online] or not. */
@@ -155,17 +159,11 @@ class OverviewOfflineDeviceTest {
   }
 
   /**
-   * The explorer app's Firestore client on the emulator, with the disk cache the app uses. After
+   * The explorer app's client on the emulator, with the disk cache the app uses. After
    * [FirebaseFirestore.terminate], this returns a new client on the same cache.
    */
   private fun cachedClient(): FirebaseFirestore =
-      FirebaseFirestore.getInstance(FirebaseApp.getInstance(EXPLORER_APP)).apply {
-        useEmulator(FirebaseEmulator.HOST, FirebaseEmulator.FIRESTORE_PORT)
-        firestoreSettings =
-            FirebaseFirestoreSettings.Builder()
-                .setLocalCacheSettings(PersistentCacheSettings.newBuilder().build())
-                .build()
-      }
+      emulatorClient(EXPLORER_APP, PersistentCacheSettings.newBuilder().build())
 
   private fun quest(venueId: String) =
       Quest(
@@ -199,9 +197,9 @@ class OverviewOfflineDeviceTest {
     const val EXPLORER_APP = "overview-offline-explorer"
     const val QUEST_TITLE = "Offline quest"
     const val VENUE_NAME = "Offline cafe"
-    val EXPECTED = QUEST_TITLE to VENUE_NAME
+    val EXPECTED = Triple(QUEST_TITLE, VENUE_NAME, OverviewRowStatus.APPROVED)
 
-    /** A slot in 2027, so the reservation is still active. */
+    /** Any slot: the overview keeps a reservation by its status, not its slot. */
     const val SLOT_START = 1_800_000_000_456L
   }
 }
