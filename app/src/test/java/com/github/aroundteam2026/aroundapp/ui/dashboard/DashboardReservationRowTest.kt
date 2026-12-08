@@ -6,6 +6,7 @@ import android.text.format.DateUtils
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -77,6 +78,16 @@ class DashboardReservationRowTest {
       compose.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().size
 
   private fun members(vararg names: String) = names.map { DashboardMember(it) }
+
+  @Test
+  fun bothButtonsKeepTheirFigmaHeight() {
+    show(pending())
+
+    // Not padded to Material's 48 dp touch target
+    listOf(C.Tag.DASHBOARD_ROW_DECLINE, C.Tag.DASHBOARD_ROW_APPROVE).forEach {
+      compose.onNodeWithTag(it, useUnmergedTree = true).assertHeightIsEqualTo(ROW_BUTTON_HEIGHT)
+    }
+  }
 
   @Test
   @Config(qualifiers = NARROW_PHONE, fontScale = LARGE_FONT)

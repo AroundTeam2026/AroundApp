@@ -19,6 +19,7 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundColors
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundCorners
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
+import com.github.aroundteam2026.aroundapp.ui.theme.CompactButton
 
 internal val BANNER_BUTTON_HEIGHT = 44.dp
 private val MAP_BANNER_ELEVATION = 8.dp
@@ -61,19 +62,22 @@ internal fun MapBanner(
       modifier = modifier,
       isError = isError,
   ) {
-    Button(
-        onAction,
-        Modifier.testTag(actionTag).heightIn(min = BANNER_BUTTON_HEIGHT),
-        enabled = actionEnabled,
-        shape = AroundCorners.InsetField,
-        colors =
-            ButtonDefaults.buttonColors(
-                containerColor = colors.tertiary,
-                contentColor = colors.onTertiary,
-            ),
-        contentPadding = PaddingValues(horizontal = AroundSpacing.InsetPadding),
-    ) {
-      AroundButtonLabel(action, style = AroundTextStyles.FieldLabel)
+    // 44 dp, as in Figma, rather than Material's 48 dp touch target, until its label wraps
+    CompactButton {
+      Button(
+          onAction,
+          Modifier.testTag(actionTag).heightIn(min = BANNER_BUTTON_HEIGHT),
+          enabled = actionEnabled,
+          shape = AroundCorners.InsetField,
+          colors =
+              ButtonDefaults.buttonColors(
+                  containerColor = colors.tertiary,
+                  contentColor = colors.onTertiary,
+              ),
+          contentPadding = PaddingValues(horizontal = AroundSpacing.InsetPadding),
+      ) {
+        AroundButtonLabel(action, style = AroundTextStyles.FieldLabel)
+      }
     }
   }
 }

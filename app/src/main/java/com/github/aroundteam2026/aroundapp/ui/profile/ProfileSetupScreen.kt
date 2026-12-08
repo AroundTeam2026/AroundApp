@@ -69,6 +69,7 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundShapes
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
+import com.github.aroundteam2026.aroundapp.ui.theme.CompactButton
 import com.github.aroundteam2026.aroundapp.ui.theme.aroundFieldColors
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.launch
@@ -312,19 +313,22 @@ internal fun PictureRow(
   ) {
     avatar()
     Column(verticalArrangement = Arrangement.spacedBy(PHOTO_ACTIONS_GAP)) {
-      OutlinedButton(
-          onClick = picker.launch,
-          enabled = !saving && !picker.preparing,
-          shape = AroundShapes.medium,
-          border = BorderStroke(PHOTO_BUTTON_BORDER, MaterialTheme.colorScheme.primary),
-          colors =
-              ButtonDefaults.outlinedButtonColors(
-                  containerColor = MaterialTheme.colorScheme.surface,
-                  contentColor = AroundTheme.colors.accentText,
-              ),
-          modifier = Modifier.heightIn(min = PHOTO_BUTTON_HEIGHT).testTag(C.Tag.PICTURE_PICK),
-      ) {
-        AroundButtonLabel(stringResource(if (editing) labels.change else labels.add))
+      // 44 dp, as in Figma, rather than Material's 48 dp touch target, until its label wraps
+      CompactButton {
+        OutlinedButton(
+            onClick = picker.launch,
+            enabled = !saving && !picker.preparing,
+            shape = AroundShapes.medium,
+            border = BorderStroke(PHOTO_BUTTON_BORDER, MaterialTheme.colorScheme.primary),
+            colors =
+                ButtonDefaults.outlinedButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    contentColor = AroundTheme.colors.accentText,
+                ),
+            modifier = Modifier.heightIn(min = PHOTO_BUTTON_HEIGHT).testTag(C.Tag.PICTURE_PICK),
+        ) {
+          AroundButtonLabel(stringResource(if (editing) labels.change else labels.add))
+        }
       }
       when {
         editing && hasPicture ->

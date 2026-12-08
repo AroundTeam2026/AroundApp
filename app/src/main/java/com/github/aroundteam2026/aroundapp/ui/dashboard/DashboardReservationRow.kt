@@ -56,6 +56,7 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundPillShape
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
+import com.github.aroundteam2026.aroundapp.ui.theme.CompactButton
 import com.github.aroundteam2026.aroundapp.ui.theme.DISABLED_ALPHA
 import java.time.Clock
 import kotlinx.coroutines.delay
@@ -442,26 +443,30 @@ private fun RowScope.RowButton(
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
-  Button(
-      onClick = onClick,
-      modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = ROW_BUTTON_HEIGHT).testTag(tag),
-      enabled = enabled,
-      shape = AroundPillShape,
-      colors =
-          ButtonDefaults.buttonColors(
-              containerColor = background,
-              contentColor = content,
-              disabledContainerColor = background.copy(alpha = DISABLED_ALPHA),
-              disabledContentColor = content.copy(alpha = DISABLED_ALPHA),
-          ),
-      contentPadding = PaddingValues(horizontal = AroundSpacing.Small),
-  ) {
-    Icon(painterResource(icon), contentDescription = null, Modifier.size(BUTTON_ICON_SIZE))
-    AroundButtonLabel(
-        stringResource(label),
-        Modifier.padding(start = BUTTON_ICON_GAP),
-        style = AroundTextStyles.Subtitle,
-    )
+  // 44 dp, as in Figma, rather than Material's 48 dp touch target, until a label wraps
+  CompactButton {
+    Button(
+        onClick = onClick,
+        modifier =
+            Modifier.weight(1f).fillMaxHeight().heightIn(min = ROW_BUTTON_HEIGHT).testTag(tag),
+        enabled = enabled,
+        shape = AroundPillShape,
+        colors =
+            ButtonDefaults.buttonColors(
+                containerColor = background,
+                contentColor = content,
+                disabledContainerColor = background.copy(alpha = DISABLED_ALPHA),
+                disabledContentColor = content.copy(alpha = DISABLED_ALPHA),
+            ),
+        contentPadding = PaddingValues(horizontal = AroundSpacing.Small),
+    ) {
+      Icon(painterResource(icon), contentDescription = null, Modifier.size(BUTTON_ICON_SIZE))
+      AroundButtonLabel(
+          stringResource(label),
+          Modifier.padding(start = BUTTON_ICON_GAP),
+          style = AroundTextStyles.Subtitle,
+      )
+    }
   }
 }
 

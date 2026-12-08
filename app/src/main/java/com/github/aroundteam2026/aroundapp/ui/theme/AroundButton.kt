@@ -4,12 +4,15 @@ package com.github.aroundteam2026.aroundapp.ui.theme
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Button
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
@@ -42,6 +45,17 @@ fun AroundButton(
   ) {
     AroundButtonLabel(text)
   }
+}
+
+/**
+ * Lets a button shorter than Material's 48 dp touch target keep its own minimum height in the
+ * layout, as the fixed height it replaces did, instead of being padded to 48 dp. It still grows
+ * when a large font wraps its label, and taps within 48 dp still reach it: Compose widens a small
+ * button's touch area itself.
+ */
+@Composable
+fun CompactButton(button: @Composable () -> Unit) {
+  CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified, button)
 }
 
 /**
