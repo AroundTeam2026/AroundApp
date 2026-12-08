@@ -117,7 +117,10 @@ class HistoryTest {
             completed("new", completedAt = TEST_SLOT + 1),
         )
 
-    assertEquals(listOf("new", "old"), completedRows(rows).map { it.reservationId })
+    assertEquals(
+        listOf("new", "old"),
+        OverviewUiState(OverviewStatus.LOADED, rows).completedRows.map { it.reservationId },
+    )
   }
 
   // Two quests completed at the same time keep one order, whatever order the overview gives
@@ -125,7 +128,10 @@ class HistoryTest {
   fun questsCompletedAtTheSameTimeGoBySmallestIdFirst() {
     val rows = listOf(completed("b"), completed("a"))
 
-    assertEquals(listOf("a", "b"), completedRows(rows).map { it.reservationId })
+    assertEquals(
+        listOf("a", "b"),
+        OverviewUiState(OverviewStatus.LOADED, rows).completedRows.map { it.reservationId },
+    )
   }
 
   @Test
