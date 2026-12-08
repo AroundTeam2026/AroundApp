@@ -70,8 +70,14 @@ class VenuePageHeldQuestTest {
 
   private fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
 
-  /** The page as [explorerUid] opens it, at the details of [HELD] as from its card, once loaded. */
-  private fun TestScope.arrive(explorerUid: String = EXPLORER): VenuePageViewModel {
+  /**
+   * The page as [explorerUid] opens it, once loaded: at the details of [HELD] as from its card, or
+   * at the list of quests if [arrivalQuestId] is null.
+   */
+  private fun TestScope.arrive(
+      explorerUid: String = EXPLORER,
+      arrivalQuestId: String? = HELD,
+  ): VenuePageViewModel {
     val viewModel =
         VenuePageViewModel(
             VENUE_ID,
@@ -85,7 +91,7 @@ class VenuePageHeldQuestTest {
             FakeProofUploadQueue(),
             explorerUid,
             clock,
-            arrivalQuestId = HELD,
+            arrivalQuestId = arrivalQuestId,
             refusedWrites = fakeRefusedWrites(),
         )
     runCurrent()
@@ -107,6 +113,15 @@ class VenuePageHeldQuestTest {
 
   private suspend fun archive() {
     quests.updateQuest(expiring.copy(status = QuestStatus.ARCHIVED)).getOrThrow()
+  }
+
+  /** Makes reading a quest by its id fail while [fails] returns true. */
+  private fun failReads(fails: () -> Boolean) {
+    questRepository =
+        object : QuestRepository by quests {
+          override suspend fun getQuest(questId: String): Quest? =
+              if (fails()) throw IOException("No quest") else quests.getQuest(questId)
+        }
   }
 
   private fun VenuePageViewModel.ids() = uiState.value.quests.map { it.questId }.toSet()
@@ -238,15 +253,11 @@ class VenuePageHeldQuestTest {
   }
 
   @Test
-  fun aHeldQuestThatCannotBeReadFailsThePageUntilRetried() = test {
+  fun theQuestThePageArrivesAtFailsItUntilRetriedWhenItCannotBeRead() = test {
     book(approved = true)
     archive()
     var fails = true
-    questRepository =
-        object : QuestRepository by quests {
-          override suspend fun getQuest(questId: String): Quest? =
-              if (fails) throw IOException("No quest") else quests.getQuest(questId)
-        }
+    failReads { fails }
     val viewModel = arrive()
     assertEquals(VenuePageStatus.FAILED, viewModel.uiState.value.status)
 
@@ -256,6 +267,39 @@ class VenuePageHeldQuestTest {
 
     assertEquals(VenuePageStatus.LOADED, viewModel.uiState.value.status)
     assertEquals(setOf(HELD, OTHER), viewModel.ids())
+    assertEquals(HELD, viewModel.uiState.value.detailQuest?.questId)
+  }
+
+  // As offline, when the archived quest was never read on this phone
+  @Test
+  fun anotherHeldQuestThatCannotBeReadIsLeftOutUntilTheQuestsChange() = test {
+    book(approved = true)
+    archive()
+    var fails = true
+    failReads { fails }
+    val viewModel = arrive(arrivalQuestId = null)
+    assertEquals(VenuePageStatus.LOADED, viewModel.uiState.value.status)
+    assertEquals(setOf(OTHER), viewModel.ids())
+
+    fails = false
+    quests.updateQuest(testQuest(id = OTHER, venueId = VENUE_ID, title = "Renamed")).getOrThrow()
+    runCurrent()
+
+    assertEquals(setOf(HELD, OTHER), viewModel.ids())
+  }
+
+  // Leaving it out would close the details as if the quest were gone
+  @Test
+  fun openDetailsFailThePageWhenTheirArchivedQuestCannotBeRead() = test {
+    book(approved = true)
+    failReads { true }
+    val viewModel = arrive(arrivalQuestId = null)
+    viewModel.onQuestDetailsOpened(HELD)
+
+    archive()
+    runCurrent()
+
+    assertEquals(VenuePageStatus.FAILED, viewModel.uiState.value.status)
   }
 
   @Test

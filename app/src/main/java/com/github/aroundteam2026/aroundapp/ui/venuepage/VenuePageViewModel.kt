@@ -61,6 +61,7 @@ import com.github.aroundteam2026.aroundapp.ui.proof.ProofSenders
 import com.github.aroundteam2026.aroundapp.ui.quest.CancelStatus
 import com.github.aroundteam2026.aroundapp.ui.quest.VenueAvatar
 import com.github.aroundteam2026.aroundapp.ui.review.decodePhoto
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -485,7 +486,8 @@ class VenuePageViewModel(
    * The venue's active quests, and those the explorer holds by [reservations] that are no longer
    * active. The active ones are listened to; the others are read again each time either list
    * changes, and left out if they no longer exist. While they are read nothing is emitted, so the
-   * open details of a quest don't close as its venue archives it. Fails if a quest can't be read.
+   * open details of a quest don't close as its venue archives it. See [readQuest] for one that
+   * can't be read.
    */
   @OptIn(ExperimentalCoroutinesApi::class)
   private fun observeQuests(reservations: Flow<Result<List<Reservation>>>): Flow<List<Quest>> {
@@ -507,8 +509,25 @@ class VenuePageViewModel(
 
   /** The quests with the ids [questIds], read in parallel, without those that no longer exist. */
   private suspend fun readQuests(questIds: Set<String>): List<Quest> = coroutineScope {
-    questIds.map { async { questRepository.getQuest(it) } }.awaitAll().filterNotNull()
+    questIds.map { async { readQuest(it) } }.awaitAll().filterNotNull()
   }
+
+  /**
+   * The quest [questId], or null if it no longer exists. One that can't be read, e.g. offline when
+   * it isn't cached, is left out as well until the quests are read again, so the page still shows
+   * the others. But this fails for the quest whose details are open or about to open: without it
+   * the page would close them, or say that the quest is no longer available.
+   */
+  private suspend fun readQuest(questId: String): Quest? =
+      try {
+        questRepository.getQuest(questId)
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Exception) {
+        if (questId == arriving || questId == uiState.value.detailQuestId) throw e
+        Log.w(TAG, "Reading the held quest $questId failed", e)
+        null
+      }
 
   /**
    * Shows what the listeners last sent. A quest whose reservation is [unconfirmed] or [refusing]
@@ -621,6 +640,9 @@ class VenuePageViewModel(
  * The rows for the quests among [quests] that are valid at [now] or that the explorer holds, whose
  * ids are [held]: the quest [featuredQuestId] first when it is one of them, then the others newest
  * first, ties going to the smallest id.
+ *
+ * A completed quest's reservation stays approved, so the explorer still holds it: it stays listed
+ * for them after it expired or was archived, and its card in "My history" opens its details here.
  */
 internal fun venuePageQuests(
     quests: List<Quest>,
