@@ -211,6 +211,20 @@ firebase deploy --only firestore:rules,storage --project around-67942
 ./gradlew connectedCheck  # instrumented tests (needs an Android emulator and the Firebase emulators running)
 ```
 
+## Contributing
+
+[`AGENTS.md`](AGENTS.md) has the rules for everyone who writes code here, people and AI agents: architecture, tests, commits and code style. Read it before your first change. The [wiki](https://github.com/AroundTeam2026/AroundApp/wiki) explains how the team works, including [how we use AI agents](https://github.com/AroundTeam2026/AroundApp/wiki/Agentic-pipeline).
+
+1. **Pick an issue** from the [Scrum board](https://github.com/orgs/AroundTeam2026/projects/1), or open one with a template. Its "Done when" list says what the change must do. Assign it to yourself.
+2. **Create a branch** from an up-to-date `main`, named after the kind of change and what it does. The issue number is optional: `feature/chat-screen` and `feature/735-chat-route` are both fine.
+3. **Make one reviewable change**, with its tests. Split it if it covers unrelated things.
+4. **Check it** with `./gradlew ktfmtCheck check`. Changes to the Firestore repositories or the security rules also need the device tests (see [Firebase emulators](#firebase-emulators)), and changes to `functions/` need their own tests (see [Cloud Functions](#cloud-functions)).
+5. **Commit** with [Conventional Commits](https://www.conventionalcommits.org), e.g. `feat(auth): add user authentication`, and credit any AI help with a `Co-authored-by` line.
+6. **Open a pull request** and fill in the [template](.github/pull_request_template.md). The [PR checklist](.github/skills/pr-review/SKILL.md) is what reviewers go through, so check your own diff against it first.
+7. **Get it reviewed.** Merging into `main` needs a green CI and one approval, and a new push dismisses earlier approvals. New code should have at least 95% line coverage on SonarCloud. Answer every comment before merging.
+
+You own every line you submit, whoever or whatever wrote it.
+
 ## Design
 
 Wireframes: [Figma](https://www.figma.com/design/9pGpEFlBRBh49Ye6iesVF3/Around-App-Wireframes?node-id=5122-21044&t=wYxNIk8Z5F62SY1E-4)
