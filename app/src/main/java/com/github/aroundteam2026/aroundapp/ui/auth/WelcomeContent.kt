@@ -2,6 +2,7 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.auth
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -86,13 +87,21 @@ internal fun WelcomeContent(onCreateAccount: () -> Unit, onSignIn: () -> Unit) {
         modifier = Modifier.testTag(C.Tag.AUTH_WELCOME_CREATE_ACCOUNT),
     )
     Spacer(Modifier.height(AroundSpacing.Medium))
-    AuthSignInButton(onSignIn, modifier = Modifier.testTag(C.Tag.AUTH_WELCOME_SIGN_IN))
+    AuthSecondaryButton(
+        R.string.auth_sign_in,
+        onSignIn,
+        Modifier.testTag(C.Tag.AUTH_WELCOME_SIGN_IN),
+    )
   }
 }
 
-/** The light Sign in action shared by Welcome and the account-type choice. */
+/**
+ * The light, outlined button at the bottom of Welcome ("Sign in") and of the account-type choice
+ * ("Sign in", or "Sign out" for an account without a role).
+ */
 @Composable
-internal fun AuthSignInButton(
+internal fun AuthSecondaryButton(
+    @StringRes label: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
@@ -110,7 +119,7 @@ internal fun AuthSignInButton(
           ),
       modifier = modifier.fillMaxWidth().heightIn(min = AroundButtonHeight),
   ) {
-    Text(stringResource(R.string.auth_sign_in), style = AroundTextStyles.Button)
+    Text(stringResource(label), style = AroundTextStyles.Button)
   }
 }
 
