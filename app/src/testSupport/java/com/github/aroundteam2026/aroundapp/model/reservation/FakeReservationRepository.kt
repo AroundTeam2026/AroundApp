@@ -37,8 +37,8 @@ import kotlinx.coroutines.flow.update
  * there, and [observeForExplorer] follows the explorer's joined memberships in it. Share [party]
  * with the code under test to make other explorers join or withdraw.
  *
- * @param now Clock used for `createdAt`, in epoch milliseconds. Pass a fixed value in tests to make
- *   timestamps predictable.
+ * @param now Clock used for `createdAt` and `approvedAt`, in epoch milliseconds. Pass a fixed value
+ *   in tests to make timestamps predictable.
  * @param party Where the parties of the reservations are kept. By default, a [FakePartyRepository]
  *   of their own, which holds as many explorers as the [partyCapacity] of each reservation's quest
  *   in [quests], or [MAX_PARTY_SIZE] without them.
@@ -101,6 +101,7 @@ class FakeReservationRepository(
             status = ReservationStatus.PENDING,
             createdAt = now(),
             partyCode = code,
+            approvedAt = null,
         )
     codes[code] = id
     reservations.update { it + (id to stored) }
@@ -174,11 +175,11 @@ class FakeReservationRepository(
           .distinctUntilChanged()
 
   /**
-   * Changes the status of the reservation with [id], keeping every other field. Returns a failure,
-   * changing nothing, if there is no such reservation, if [canTransition] forbids the change, if
-   * [forcedFailure] is set, or, given [quests], when approving a party that doesn't have the size
-   * its quest asks for ([IllegalStateException]) or whose quest is missing
-   * ([NoSuchElementException]).
+   * Changes the status of the reservation with [id], keeping every other field, except that
+   * approving sets its `approvedAt` to [now]. Returns a failure, changing nothing, if there is no
+   * such reservation, if [canTransition] forbids the change, if [forcedFailure] is set, or, given
+   * [quests], when approving a party that doesn't have the size its quest asks for
+   * ([IllegalStateException]) or whose quest is missing ([NoSuchElementException]).
    */
   override suspend fun updateStatus(id: String, status: ReservationStatus): Result<Unit> {
     forcedFailure?.let {
@@ -203,7 +204,8 @@ class FakeReservationRepository(
         )
       }
     }
-    reservations.update { it + (id to current.copy(status = status)) }
+    val approvedAt = if (status == ReservationStatus.APPROVED) now() else current.approvedAt
+    reservations.update { it + (id to current.copy(status = status, approvedAt = approvedAt)) }
     return Result.success(Unit)
   }
 

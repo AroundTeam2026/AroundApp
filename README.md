@@ -202,6 +202,7 @@ firebase deploy --only firestore:rules,storage --project around-67942
 
 - **Who:** a team member with the Owner or Editor role on the `around-67942` Firebase project.
 - **When:** right after a PR that changes `firestore.rules` or `storage.rules` is merged, from an up-to-date `main`. Announce it in the team channel, then check the Rules tabs of Firestore and Storage in the Firebase console.
+- **Before a release:** check that the rules on `main` are deployed. The next release after v0.1.5 needs those of #866: it stores `approvedAt` when a venue approves a reservation, which the older rules refuse, so venues couldn't approve.
 
 ### Useful commands
 
