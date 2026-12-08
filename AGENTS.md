@@ -28,7 +28,7 @@ A Kotlin/Android Exploration/Social app (`com.github.aroundteam2026.aroundapp`),
 
 - The feature works and matches its acceptance criteria (the acceptance criteria of the user story).
   - Check each "Done when" criterion of the issue against the code, and tick its box on the issue once it holds.
-- SonarCloud reports no new issue on the PR. Fix every one, even the ones that look trivial (PR #376, PR #484).
+- SonarCloud reports no new issue on the PR. Fix every one, even the ones that look trivial (PR #376, PR #484). If one is a false positive, put `// NOSONAR` on the line, with a comment above it that says why (e.g. `ObserveProfiles.kt`).
 - No duplicated code. Before writing a function or component, look for an existing one to reuse or extend, as for the shared composables above (PR #263's auth `BackButton` copied the venue page's back-button styling; PR #378's `acceptedReservationsOf` repeated `acceptedPartiesOf`).
 - **All new code comes with unit tests.**
   - A fake goes next to the tests that use it: in `app/src/testSupport/java` if device tests (`androidTest`) use it too, since both test source sets compile that folder, or in `app/src/test` if only unit tests do. Never in a source set that ships, such as `app/src/main` or `app/src/debug` (the released APK is a debug build): `./gradlew check` fails if one is there.
@@ -71,7 +71,7 @@ The CI deploys nothing. Production (`around-67942`) only gets new rules and func
 - Line coverage of the new Android code is at least 95 %, as SonarCloud's "Line coverage on new code" for the PR measures it (the Sonar bot's comment counts branches too, so it can show less). If it is lower, the description says why. `functions/` has its own 90 % bar, above.
 - A large change (over about 15 files, shared architecture, or renames and moves) gets the `large-change` label and two reviewers, as the template's checklist says.
 - A UI change comes with screenshots of the changed screens, in light and dark mode.
-- Answer every review comment. The reviewer resolves their own comment once its fix is pushed and checked; the author doesn't. Never merge a PR with an unresolved comment: GitHub doesn't block it, so check.
+- Answer every review comment. The reviewer resolves their own comment once its fix is pushed and checked, or the answer settles it; the author doesn't. Never merge a PR with an unresolved comment: GitHub doesn't block it, so check.
 
 ## Skills
 
