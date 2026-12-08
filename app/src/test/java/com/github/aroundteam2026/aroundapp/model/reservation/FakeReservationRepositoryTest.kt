@@ -22,6 +22,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -94,12 +95,13 @@ class FakeReservationRepositoryTest {
       }
 
   @Test
-  fun createReservation_ignoresTheCallersIdCreatedAtAndStatus() =
+  fun createReservation_ignoresTheCallersIdTimesAndStatus() =
       runBlocking<Unit> {
         val id =
             repository
                 .createReservation(
-                    reservation(id = "caller", status = ReservationStatus.APPROVED, createdAt = 1L),
+                    reservation(id = "caller", status = ReservationStatus.APPROVED, createdAt = 1L)
+                        .copy(approvedAt = 1L),
                     "u1",
                 )
                 .getOrThrow()
@@ -109,6 +111,7 @@ class FakeReservationRepositoryTest {
         assertEquals(id, stored.id)
         assertEquals(ReservationStatus.PENDING, stored.status)
         assertEquals(FIXED_NOW, stored.createdAt)
+        assertNull(stored.approvedAt)
       }
 
   @Test

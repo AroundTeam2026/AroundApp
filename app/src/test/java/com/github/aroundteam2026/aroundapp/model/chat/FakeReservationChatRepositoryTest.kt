@@ -2,7 +2,8 @@
 package com.github.aroundteam2026.aroundapp.model.chat
 
 import com.github.aroundteam2026.aroundapp.model.WriteConfirmation
-import com.github.aroundteam2026.aroundapp.model.reservation.Reservation
+import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.APPROVED_AT
+import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.approvedReservation
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.EXPLORER_UID
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.OTHER_RESERVATION_ID
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.RESERVATION_ID
@@ -24,17 +25,6 @@ class FakeReservationChatRepositoryTest {
   private val repository = FakeReservationChatRepository(EXPLORER_UID, now = { clock })
 
   @Before fun setUp() = repository.putReservation(approvedReservation())
-
-  private fun approvedReservation(id: String = RESERVATION_ID, venueId: String = VENUE_ID) =
-      Reservation(
-          id = id,
-          questId = QUEST_ID,
-          venueId = venueId,
-          slotStart = CREATED_AT,
-          status = ReservationStatus.APPROVED,
-          createdAt = CREATED_AT,
-          approvedAt = APPROVED_AT,
-      )
 
   private suspend fun messages() = repository.observeMessages(RESERVATION_ID).first()
 
@@ -194,7 +184,6 @@ class FakeReservationChatRepositoryTest {
       }
 
   private companion object {
-    const val QUEST_ID = "quest"
     /** A reservation at [OTHER_VENUE_ID]. */
     const val ELSEWHERE_ID = "elsewhere"
     const val OTHER_VENUE_ID = "museum"
@@ -203,8 +192,6 @@ class FakeReservationChatRepositoryTest {
     const val FAILURE = "backend down"
     const val TEXT = "We're running late"
     const val REPLY = "No problem"
-    const val CREATED_AT = 1_000_000L
-    const val APPROVED_AT = CREATED_AT + ChatFixtures.HOUR
     val CLOSES_AT = APPROVED_AT + RESERVATION_CHAT_DURATION.inWholeMilliseconds
   }
 }

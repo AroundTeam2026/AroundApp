@@ -93,12 +93,12 @@ class FakeReservationChatRepository(
           }
           .distinctUntilChanged()
 
-  /** The summary of the chat of [reservation], or null without a message the server has. */
+  /** The summary of the open chat of [reservation], or null without a message the server has. */
   private fun summaryOf(
       reservation: Reservation,
       messages: List<ReservationChatMessage>,
   ): ReservationChatSummary? {
-    val closesAt = reservation.chatClosesAt ?: return null
+    val closesAt = checkNotNull(reservation.chatClosesAt) { "An open chat has a closing time" }
     val last =
         messages.filterNot { it.pendingWrite }.sortedBy { it.sentAt }.lastOrNull() ?: return null
     return ReservationChatSummary(
