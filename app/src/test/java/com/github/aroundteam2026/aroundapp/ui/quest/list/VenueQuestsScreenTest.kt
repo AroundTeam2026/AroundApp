@@ -15,7 +15,6 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.auth.FakeAuthRepository
@@ -29,6 +28,8 @@ import com.github.aroundteam2026.aroundapp.model.quest.fakeRefusedQuestWrites
 import com.github.aroundteam2026.aroundapp.model.testQuest
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
+import com.github.aroundteam2026.aroundapp.ui.theme.LARGE_FONT
+import com.github.aroundteam2026.aroundapp.ui.theme.NARROW_PHONE
 import com.github.aroundteam2026.aroundapp.ui.theme.assertButtonFitsAndCentresItsLabel
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
@@ -194,7 +195,7 @@ class VenueQuestsScreenTest {
   }
 
   @Test
-  @Config(qualifiers = "en-w320dp-h917dp-mdpi", fontScale = 2f)
+  @Config(qualifiers = NARROW_PHONE, fontScale = LARGE_FONT)
   @GraphicsMode(GraphicsMode.Mode.NATIVE)
   fun onANarrowPhoneWithALargeFontTheCreateFirstButtonFitsAndCentresItsWrappedLabel() {
     show(VenueQuestsUiState.Loaded(emptyList()))
@@ -203,7 +204,7 @@ class VenueQuestsScreenTest {
     compose.assertButtonFitsAndCentresItsLabel(
         C.Tag.VENUE_QUESTS_CREATE_FIRST,
         string(R.string.venue_quests_create_first),
-        minHeight = 52.dp,
+        minHeight = CREATE_FIRST_BUTTON_HEIGHT,
     )
   }
 

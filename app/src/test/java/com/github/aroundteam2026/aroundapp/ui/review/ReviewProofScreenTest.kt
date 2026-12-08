@@ -31,6 +31,8 @@ import com.github.aroundteam2026.aroundapp.model.reservation.Proof
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundColors
+import com.github.aroundteam2026.aroundapp.ui.theme.LARGE_FONT
+import com.github.aroundteam2026.aroundapp.ui.theme.VERY_NARROW_PHONE
 import com.github.aroundteam2026.aroundapp.ui.theme.assertButtonFitsAndCentresItsLabel
 import java.io.ByteArrayOutputStream
 import java.time.Clock
@@ -129,7 +131,7 @@ class ReviewProofScreenTest {
 
   @Test
   // Each button has half the width, but its label needs a second line only on a very narrow screen
-  @Config(qualifiers = "en-w240dp-h917dp-mdpi", fontScale = 2f)
+  @Config(qualifiers = VERY_NARROW_PHONE, fontScale = LARGE_FONT)
   fun onAVeryNarrowScreenWithALargeFontTheRejectAndApproveButtonsFitAndCentreTheirWrappedLabels() {
     show(PHOTO)
 

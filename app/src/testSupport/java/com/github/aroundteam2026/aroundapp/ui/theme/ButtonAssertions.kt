@@ -14,6 +14,15 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 
+/** A narrow phone, in English, for `@Config(qualifiers = …)`: half its width fits few words. */
+const val NARROW_PHONE = "en-w320dp-h917dp-mdpi"
+
+/** A very narrow screen, for labels that still fit on one line on [NARROW_PHONE]. */
+const val VERY_NARROW_PHONE = "en-w240dp-h917dp-mdpi"
+
+/** The largest font scale, for `@Config(fontScale = …)`: most labels then need a second line. */
+const val LARGE_FONT = 2f
+
 /**
  * Checks that the button tagged [tag] grew past its [minHeight] to fit its [label] at a large font,
  * instead of keeping a fixed height and cutting the label off, and that each line of a wrapped
@@ -33,9 +42,14 @@ fun ComposeTestRule.assertButtonFitsAndCentresItsLabel(
     val right = layout.size.width - layout.getLineRight(line)
     assertEquals("line ${line + 1} of \"$label\" isn't centred", left, right, 1f)
   }
-  val height = onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.height
-  assertTrue("$tag should be taller than $minHeight", height > with(density) { minHeight.toPx() })
+  assertTrue(
+      "$tag should be taller than $minHeight",
+      height(tag) > with(density) { minHeight.toPx() },
+  )
 }
+
+private fun ComposeTestRule.height(tag: String) =
+    onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.height
 
 /** The text layout of [label] inside the button tagged [tag], read from the label's own node. */
 private fun ComposeTestRule.labelLayout(tag: String, label: String): TextLayoutResult {

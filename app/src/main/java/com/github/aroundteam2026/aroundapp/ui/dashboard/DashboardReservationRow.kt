@@ -38,7 +38,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.testTag
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -50,6 +49,7 @@ import com.github.aroundteam2026.aroundapp.ui.ProfilePhoto
 import com.github.aroundteam2026.aroundapp.ui.profileAvatarOutline
 import com.github.aroundteam2026.aroundapp.ui.quest.initialsOf
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundButtonLabel
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundPillShape
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
@@ -438,7 +438,7 @@ private fun RowScope.RowButton(
 ) {
   Button(
       onClick = onClick,
-      modifier = Modifier.weight(1f).heightIn(min = BUTTON_HEIGHT).testTag(tag),
+      modifier = Modifier.weight(1f).heightIn(min = ROW_BUTTON_HEIGHT).testTag(tag),
       enabled = enabled,
       shape = AroundPillShape,
       colors =
@@ -451,11 +451,10 @@ private fun RowScope.RowButton(
       contentPadding = PaddingValues(horizontal = AroundSpacing.Small),
   ) {
     Icon(painterResource(icon), contentDescription = null, Modifier.size(BUTTON_ICON_SIZE))
-    Text(
+    AroundButtonLabel(
         stringResource(label),
         Modifier.padding(start = BUTTON_ICON_GAP),
         style = AroundTextStyles.Subtitle,
-        textAlign = TextAlign.Center,
     )
   }
 }
@@ -480,7 +479,7 @@ private val PILL_END = 11.dp
 private val PILL_VERTICAL = 5.dp
 private val PILL_ICON_GAP = 5.dp
 private val PILL_ICON_SIZE = 10.dp
-private val BUTTON_HEIGHT = 44.dp
+internal val ROW_BUTTON_HEIGHT = 44.dp
 private val BUTTON_ICON_SIZE = 12.dp
 private val BUTTON_ICON_GAP = 6.dp
 

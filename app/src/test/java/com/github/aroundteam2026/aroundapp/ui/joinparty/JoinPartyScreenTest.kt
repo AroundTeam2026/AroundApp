@@ -39,6 +39,8 @@ import com.github.aroundteam2026.aroundapp.ui.overview.OverviewRow
 import com.github.aroundteam2026.aroundapp.ui.overview.OverviewRowStatus
 import com.github.aroundteam2026.aroundapp.ui.quest.VenueAvatar
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
+import com.github.aroundteam2026.aroundapp.ui.theme.LARGE_FONT
+import com.github.aroundteam2026.aroundapp.ui.theme.NARROW_PHONE
 import com.github.aroundteam2026.aroundapp.ui.theme.assertButtonFitsAndCentresItsLabel
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
@@ -170,7 +172,7 @@ class JoinPartyScreenTest {
   }
 
   @Test
-  @Config(qualifiers = "en-w320dp-h917dp-mdpi", fontScale = 2f)
+  @Config(qualifiers = NARROW_PHONE, fontScale = LARGE_FONT)
   @GraphicsMode(GraphicsMode.Mode.NATIVE)
   fun onANarrowPhoneWithALargeFontTheSubmitButtonFitsAndCentresItsWrappedLabel() {
     // Its longest label, after its icon

@@ -8,6 +8,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
@@ -39,6 +40,21 @@ fun AroundButton(
       shape = MaterialTheme.shapes.medium,
       modifier = modifier.fillMaxWidth().heightIn(min = AroundButtonHeight),
   ) {
-    Text(text, style = AroundTextStyles.Button, textAlign = TextAlign.Center)
+    AroundButtonLabel(text)
   }
+}
+
+/**
+ * A button's label, centred, so a label that wraps at a large font stays centred in its button.
+ * [AroundButton] uses it, and so does every button that keeps its own `Button`.
+ *
+ * @param style the label's type: a main button's by default, smaller for a pill.
+ */
+@Composable
+fun AroundButtonLabel(
+    text: String,
+    modifier: Modifier = Modifier,
+    style: TextStyle = AroundTextStyles.Button,
+) {
+  Text(text, modifier, style = style, textAlign = TextAlign.Center)
 }

@@ -28,7 +28,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
@@ -59,13 +58,13 @@ import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundButtonLabel
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundColors
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundCorners
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundPillShape
@@ -76,7 +75,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
 // The overlay's own geometry, from Figma (frames 2006:688 and 2015:852)
-private val BUTTON_HEIGHT = 48.dp
+internal val NEARBY_BUTTON_HEIGHT = 48.dp
 private val BUTTON_ICON_SIZE = 20.dp
 private val BUTTON_START_PADDING = 16.dp
 private val BUTTON_END_PADDING = 18.dp
@@ -121,7 +120,7 @@ fun NearbyButton(
 ) {
   Button(
       onClick,
-      modifier.testTag(tag).heightIn(min = BUTTON_HEIGHT),
+      modifier.testTag(tag).heightIn(min = NEARBY_BUTTON_HEIGHT),
       shape = AroundPillShape,
       elevation = ButtonDefaults.buttonElevation(defaultElevation = BUTTON_ELEVATION),
       contentPadding = PaddingValues(start = BUTTON_START_PADDING, end = BUTTON_END_PADDING),
@@ -131,11 +130,10 @@ fun NearbyButton(
         contentDescription = null,
         Modifier.size(BUTTON_ICON_SIZE),
     )
-    Text(
+    AroundButtonLabel(
         stringResource(text),
         Modifier.padding(start = AroundSpacing.Small),
         style = AroundTextStyles.Subtitle,
-        textAlign = TextAlign.Center,
     )
   }
 }

@@ -34,6 +34,7 @@ import com.github.aroundteam2026.aroundapp.ui.FullHeightScrollColumn
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundButton
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundButtonHeight
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundButtonLabel
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
@@ -110,11 +111,7 @@ internal fun AuthSignInButton(
           ),
       modifier = modifier.fillMaxWidth().heightIn(min = AroundButtonHeight),
   ) {
-    Text(
-        stringResource(R.string.auth_sign_in),
-        style = AroundTextStyles.Button,
-        textAlign = TextAlign.Center,
-    )
+    AroundButtonLabel(stringResource(R.string.auth_sign_in))
   }
 }
 

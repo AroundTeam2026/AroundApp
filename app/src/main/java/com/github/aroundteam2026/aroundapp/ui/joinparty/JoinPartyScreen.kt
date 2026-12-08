@@ -48,13 +48,13 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.overview.OverviewQuestRow
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundButtonHeight
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundButtonLabel
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 import com.github.aroundteam2026.aroundapp.ui.theme.DISABLED_ALPHA
@@ -313,16 +313,14 @@ private fun SubmitButton(state: JoinPartyUiState, onSubmit: () -> Unit) {
       )
       Spacer(Modifier.width(AroundSpacing.Small))
     }
-    Text(
+    AroundButtonLabel(
         stringResource(
             when {
               joining -> R.string.join_party_joining
               sending -> R.string.waiting_to_send
               else -> R.string.join_party_join
             }
-        ),
-        style = AroundTextStyles.Button,
-        textAlign = TextAlign.Center,
+        )
     )
   }
 }

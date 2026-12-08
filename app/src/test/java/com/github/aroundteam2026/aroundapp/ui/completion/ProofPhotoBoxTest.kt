@@ -20,6 +20,8 @@ import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.map.marker.assertDpEquals
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
+import com.github.aroundteam2026.aroundapp.ui.theme.LARGE_FONT
+import com.github.aroundteam2026.aroundapp.ui.theme.NARROW_PHONE
 import com.github.aroundteam2026.aroundapp.ui.theme.assertButtonFitsAndCentresItsLabel
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -97,7 +99,7 @@ class ProofPhotoBoxTest {
   }
 
   @Test
-  @Config(qualifiers = "en-w320dp-h917dp-mdpi", fontScale = 2f)
+  @Config(qualifiers = NARROW_PHONE, fontScale = LARGE_FONT)
   fun onANarrowPhoneWithALargeFontTheGalleryButtonFitsAndCentresItsWrappedLabel() {
     show()
 

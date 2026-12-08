@@ -31,11 +31,14 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.auth.FakeAuthRepository
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.navigation.pressBack
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundColors
+import com.github.aroundteam2026.aroundapp.ui.theme.LARGE_FONT
+import com.github.aroundteam2026.aroundapp.ui.theme.NARROW_PHONE
 import com.github.aroundteam2026.aroundapp.ui.theme.assertButtonFitsAndCentresItsLabel
 import java.io.File
 import org.junit.Assert.assertEquals
@@ -88,12 +91,15 @@ class AuthWelcomeTest {
   }
 
   @Test
-  @Config(qualifiers = "en-w320dp-h917dp-mdpi", fontScale = 2f)
+  @Config(qualifiers = NARROW_PHONE, fontScale = LARGE_FONT)
   fun onANarrowPhoneWithALargeFontTheGoogleButtonFitsAndCentresItsWrappedLabel() {
     launch()
     click(C.Tag.AUTH_WELCOME_SIGN_IN)
 
-    compose.assertButtonFitsAndCentresItsLabel(C.Tag.AUTH_GOOGLE, "Continue with Google")
+    compose.assertButtonFitsAndCentresItsLabel(
+        C.Tag.AUTH_GOOGLE,
+        compose.activity.getString(R.string.auth_google_continue),
+    )
   }
 
   @Test

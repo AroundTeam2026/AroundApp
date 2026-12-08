@@ -41,6 +41,7 @@ import com.github.aroundteam2026.aroundapp.model.quest.ProofType
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.SaveState
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundButtonHeight
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundButtonLabel
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextButton
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
@@ -146,11 +147,7 @@ internal fun CreateQuestBar(
                 .semantics { if (saving && !state.editing) contentDescription = savingLabel },
     ) {
       if (saving && state.editing) {
-        Text(
-            stringResource(R.string.edit_quest_saving),
-            style = AroundTextStyles.Button,
-            textAlign = TextAlign.Center,
-        )
+        AroundButtonLabel(stringResource(R.string.edit_quest_saving))
       } else if (saving) {
         CircularProgressIndicator(
             color = LocalContentColor.current,
@@ -158,12 +155,10 @@ internal fun CreateQuestBar(
             modifier = Modifier.size(PROGRESS_SIZE),
         )
       } else {
-        Text(
+        AroundButtonLabel(
             stringResource(
                 if (state.editing) R.string.edit_quest_submit else R.string.create_quest_submit
-            ),
-            style = AroundTextStyles.Button,
-            textAlign = TextAlign.Center,
+            )
         )
       }
     }

@@ -13,11 +13,12 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
+import com.github.aroundteam2026.aroundapp.ui.theme.LARGE_FONT
+import com.github.aroundteam2026.aroundapp.ui.theme.NARROW_PHONE
 import com.github.aroundteam2026.aroundapp.ui.theme.assertButtonFitsAndCentresItsLabel
 import java.time.Clock
 import java.time.Instant
@@ -77,7 +78,7 @@ class DashboardReservationRowTest {
   private fun members(vararg names: String) = names.map { DashboardMember(it) }
 
   @Test
-  @Config(qualifiers = "en-w320dp-h917dp-mdpi", fontScale = 2f)
+  @Config(qualifiers = NARROW_PHONE, fontScale = LARGE_FONT)
   fun onANarrowPhoneWithALargeFontTheApproveButtonFitsAndCentresItsWrappedLabel() {
     show(pending())
 
@@ -86,7 +87,7 @@ class DashboardReservationRowTest {
     compose.assertButtonFitsAndCentresItsLabel(
         C.Tag.DASHBOARD_ROW_APPROVE,
         string(R.string.dashboard_approve),
-        minHeight = 44.dp,
+        minHeight = ROW_BUTTON_HEIGHT,
     )
   }
 

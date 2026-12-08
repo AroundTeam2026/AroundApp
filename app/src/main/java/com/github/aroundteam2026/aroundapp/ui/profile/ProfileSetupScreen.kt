@@ -51,7 +51,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -65,6 +64,7 @@ import com.github.aroundteam2026.aroundapp.ui.OfflineHint
 import com.github.aroundteam2026.aroundapp.ui.ProfilePhoto
 import com.github.aroundteam2026.aroundapp.ui.navigation.ProfileError
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundButton
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundButtonLabel
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundShapes
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
@@ -324,10 +324,7 @@ internal fun PictureRow(
               ),
           modifier = Modifier.heightIn(min = PHOTO_BUTTON_HEIGHT).testTag(C.Tag.PICTURE_PICK),
       ) {
-        Text(
-            stringResource(if (editing) labels.change else labels.add),
-            textAlign = TextAlign.Center,
-        )
+        AroundButtonLabel(stringResource(if (editing) labels.change else labels.add))
       }
       when {
         editing && hasPicture ->
@@ -419,7 +416,7 @@ internal fun ProfileAvatar(
 private val SETUP_TITLE_GAP = 80.dp
 private val EDIT_TITLE_GAP = 36.dp
 private val PHOTO_ACTIONS_GAP = 6.dp
-private val PHOTO_BUTTON_HEIGHT = 44.dp
+internal val PHOTO_BUTTON_HEIGHT = 44.dp
 private val PHOTO_BUTTON_BORDER = 1.5.dp
 private val AVATAR_SIZE = 64.dp
 private val AVATAR_ICON_SIZE = 28.dp

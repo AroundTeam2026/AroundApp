@@ -13,16 +13,14 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundButtonHeight
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundButtonLabel
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
-import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
 import com.github.aroundteam2026.aroundapp.ui.theme.DISABLED_ALPHA
 
@@ -51,7 +49,7 @@ internal fun RowScope.SecondaryButton(
               disabledContentColor = accent.disabled(),
           ),
   ) {
-    Text(text, style = AroundTextStyles.Button, textAlign = TextAlign.Center)
+    AroundButtonLabel(text)
   }
 }
 
@@ -86,7 +84,7 @@ internal fun RowScope.PrimaryButton(
       )
       Spacer(Modifier.width(AroundSpacing.Small))
     }
-    Text(text, style = AroundTextStyles.Button, textAlign = TextAlign.Center)
+    AroundButtonLabel(text)
   }
 }
 

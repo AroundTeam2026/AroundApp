@@ -32,6 +32,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.map.marker.assertDpEquals
+import com.github.aroundteam2026.aroundapp.ui.theme.LARGE_FONT
+import com.github.aroundteam2026.aroundapp.ui.theme.VERY_NARROW_PHONE
 import com.github.aroundteam2026.aroundapp.ui.theme.assertButtonFitsAndCentresItsLabel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -358,7 +360,7 @@ class NearbyQuestOverlayTest {
 
   @Test
   // The pill is as wide as its label, which needs a second line only on a very narrow screen
-  @Config(qualifiers = "en-w240dp-h917dp-mdpi", fontScale = 2f)
+  @Config(qualifiers = VERY_NARROW_PHONE, fontScale = LARGE_FONT)
   @GraphicsMode(GraphicsMode.Mode.NATIVE)
   fun onAVeryNarrowScreenWithALargeFontTheNearbyQuestsButtonFitsAndCentresItsWrappedLabel() {
     composeTestRule.setContent { NearbyButton(onClick = {}) }
@@ -367,7 +369,7 @@ class NearbyQuestOverlayTest {
     composeTestRule.assertButtonFitsAndCentresItsLabel(
         C.Tag.NEARBY_BUTTON,
         context.getString(R.string.map_nearby_title),
-        minHeight = 48.dp,
+        minHeight = NEARBY_BUTTON_HEIGHT,
     )
   }
 

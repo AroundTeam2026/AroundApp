@@ -65,6 +65,7 @@ import com.github.aroundteam2026.aroundapp.ui.navigation.OfflineBanner
 import com.github.aroundteam2026.aroundapp.ui.quest.initialsOf
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundButtonHeight
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundButtonLabel
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundCorners
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundPillShape
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
@@ -253,11 +254,7 @@ private fun CompletionSubmitButton(state: CompletionUiState, onSubmit: () -> Uni
       )
       Spacer(Modifier.width(AroundSpacing.Small))
     }
-    Text(
-        stringResource(submitLabel(state)),
-        style = AroundTextStyles.Button,
-        textAlign = TextAlign.Center,
-    )
+    AroundButtonLabel(stringResource(submitLabel(state)))
   }
 }
 

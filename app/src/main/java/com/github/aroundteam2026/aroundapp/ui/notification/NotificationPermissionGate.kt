@@ -48,10 +48,10 @@ import com.github.aroundteam2026.aroundapp.ui.IconTile
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundButton
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundButtonHeight
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundButtonLabel
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundCorners
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundShapes
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
-import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
 
 /**
@@ -201,11 +201,7 @@ internal fun NotificationPermissionScreen(role: Role, onAllow: () -> Unit, onNot
                 .heightIn(min = AroundButtonHeight)
                 .testTag(C.Tag.NOTIFICATION_PROMPT_NOT_NOW),
     ) {
-      Text(
-          stringResource(R.string.notification_prompt_not_now),
-          style = AroundTextStyles.Button,
-          textAlign = TextAlign.Center,
-      )
+      AroundButtonLabel(stringResource(R.string.notification_prompt_not_now))
     }
   }
 }
