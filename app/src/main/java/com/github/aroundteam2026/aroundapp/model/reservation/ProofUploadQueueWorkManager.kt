@@ -1,7 +1,9 @@
+// Co-authored-by: OpenAI Codex <noreply@openai.com>
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.model.reservation
 
 import android.net.Uri
+import androidx.core.net.toFile
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequest
 import androidx.work.OneTimeWorkRequestBuilder
@@ -68,7 +70,7 @@ class ProofUploadQueueWorkManager(
         Result.success(
             needed
                 .flatMap { work -> work.tags.mapNotNull(ProofUploadWorker::photoOf) }
-                .mapNotNull { it.path?.let(::File) }
+                .mapNotNull { runCatching { it.toFile() }.getOrNull() }
                 .toSet()
         )
       } catch (e: CancellationException) {
