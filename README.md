@@ -216,14 +216,12 @@ firebase deploy --only firestore:rules,storage --project around-67942
 [`AGENTS.md`](AGENTS.md) has the rules for everyone who writes code here, people and AI agents: architecture, tests, commits and code style. Read it before your first change. The [wiki](https://github.com/AroundTeam2026/AroundApp/wiki) explains how the team works, including [how we use AI agents](https://github.com/AroundTeam2026/AroundApp/wiki/Agentic-pipeline).
 
 1. **Pick an issue** from the [Scrum board](https://github.com/orgs/AroundTeam2026/projects/1), or open one with a template. Its "Done when" list says what the change must do. Assign it to yourself.
-2. **Create a branch** from an up-to-date `main`, named after the kind of change and what it does. The issue number is optional: `feature/chat-screen` and `feature/735-chat-route` are both fine.
+2. **Create a branch** from an up-to-date `main`, named `<type>/<what-it-does>`, with type one of `feature`, `fix`, `refactor`, `test`, `docs` or `chore`. The issue number is optional: `feature/chat-screen` and `feature/735-chat-route` are both fine.
 3. **Make one reviewable change**, with its tests. Split it if it covers unrelated things.
-4. **Check it** with `./gradlew ktfmtCheck check`. Changes to the Firestore repositories or the security rules also need the device tests (see [Firebase emulators](#firebase-emulators)), and changes to `functions/` need their own tests (see [Cloud Functions](#cloud-functions)).
+4. **Check it** with `./gradlew ktfmtCheck check`. Changes covered by device tests (in `androidTest/`, e.g. the map, the Firestore repositories and the security rules) also need `./gradlew connectedDebugAndroidTest` (see [Firebase emulators](#firebase-emulators)), and changes to `functions/` need their own tests (see [Cloud Functions](#cloud-functions)).
 5. **Commit** with [Conventional Commits](https://www.conventionalcommits.org), e.g. `feat(auth): add user authentication`, and credit any AI help with a `Co-authored-by` line.
-6. **Open a pull request** and fill in the [template](.github/pull_request_template.md). The [PR checklist](.github/skills/pr-review/SKILL.md) is what reviewers go through, so check your own diff against it first.
-7. **Get it reviewed.** Merging into `main` needs a green CI and one approval, and a new push dismisses earlier approvals. New code should have at least 95% line coverage on SonarCloud. Answer every comment before merging.
-
-You own every line you submit, whoever or whatever wrote it.
+6. **Open a pull request**, assign it to yourself and fill in the [template](.github/pull_request_template.md), with `Closes #<issue>` to link its issue. The [PR checklist](.github/skills/pr-review/SKILL.md) is what reviewers go through, so check your own diff against it first: you own every line you submit, even those an AI wrote (see ["Your role"](AGENTS.md#your-role)).
+7. **Get it reviewed.** Merging into `main` needs a green CI and one approval, and a new push dismisses earlier approvals. A large change (over about 15 files, shared architecture, or renames and moves) gets the `large-change` label and two reviewers, with the exception in the template. New code should have at least 95% line coverage on SonarCloud. Answer every comment before merging.
 
 ## Design
 
