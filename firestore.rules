@@ -454,13 +454,18 @@ service cloud.firestore {
           || isJoinedMember(reservationId);
     }
 
-    // The chat of the reservation [res] is open: it is APPROVED, less than 24 hours ago
-    // (RESERVATION_CHAT_DURATION). A reservation approved by an app version without approvedAt
-    // (up to v0.1.5) has no chat.
+    // How many hours a reservation's chat stays open after its approval: RESERVATION_CHAT_DURATION
+    // in the app.
+    function reservationChatHours() {
+      return 24;
+    }
+
+    // The chat of the reservation [res] is open: it is APPROVED, less than reservationChatHours()
+    // ago. A reservation approved by an app version without approvedAt (up to v0.1.5) has no chat.
     function isReservationChatOpen(res) {
       return res.status == 'APPROVED'
           && 'approvedAt' in res
-          && request.time < res.approvedAt + duration.value(24, 'h');
+          && request.time < res.approvedAt + duration.value(reservationChatHours(), 'h');
     }
 
     // [data] is a message the signed-in user sends now, as themselves, in the open chat of the

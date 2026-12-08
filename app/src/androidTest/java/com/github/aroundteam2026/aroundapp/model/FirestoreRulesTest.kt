@@ -1962,6 +1962,12 @@ class FirestoreRulesTest {
     assertSucceeds(expiredMessages.add(reservationMessage(explorer, "EXPLORER")))
     val approvedAt = timeIn(-RESERVATION_CHAT_DURATION - 1.minutes)
     writeBypassingRules("reservations/${expired.id}", mapOf("approvedAt" to approvedAt), projectId)
+    val closingSoon = approvedReservationOf(explorer, venue)
+    writeBypassingRules(
+        "reservations/${closingSoon.id}",
+        mapOf("approvedAt" to timeIn(-RESERVATION_CHAT_DURATION + 1.minutes)),
+        projectId,
+    )
 
     for ((why, reservation) in
         mapOf(
@@ -1983,6 +1989,9 @@ class FirestoreRulesTest {
     }
     // A closed chat stays readable
     assertEquals(1, assertSucceeds(expiredMessages.get(Source.SERVER)).size())
+    // Open until the last minute of RESERVATION_CHAT_DURATION, so the rule's hours match the app's
+    signInAs(explorer)
+    assertSucceeds(reservationMessagesOf(closingSoon).add(reservationMessage(explorer, "EXPLORER")))
   }
 
   @Test
