@@ -45,6 +45,9 @@ export const GONE_TOKEN_ERRORS: ReadonlySet<string> = new Set([
   "messaging/invalid-registration-token",
 ]);
 
+/** The database region, shared by explicitly located Firestore and scheduled functions. */
+export const REGION = "europe-west1";
+
 /**
  * The status of a reservation, or of a proof, waiting for the venue's answer: the only one a
  * reservation is created with, and the one a proof has when it is sent.

@@ -2,7 +2,7 @@
 
 import { getFirestore } from "firebase-admin/firestore";
 import { onDocumentUpdated } from "firebase-functions/v2/firestore";
-import { CANCELLED } from "./notify";
+import { CANCELLED, REGION } from "./notify";
 
 /**
  * Closes an existing summary at the cancellation write's server time (#869), not the time this
@@ -11,7 +11,7 @@ import { CANCELLED } from "./notify";
  * handlers also read the reservation transactionally, so a late one cannot reopen this chat.
  */
 export const closeReservationChat = onDocumentUpdated(
-  { document: "reservations/{reservationId}", region: "europe-west1", retry: true },
+  { document: "reservations/{reservationId}", region: REGION, retry: true },
   async (event) => {
     const change = event.data;
     if (change?.after.get("status") !== CANCELLED || change.before.get("status") === CANCELLED) {

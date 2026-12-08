@@ -2,7 +2,7 @@
 
 import { getFirestore, Timestamp } from "firebase-admin/firestore";
 import { onDocumentCreated } from "firebase-functions/v2/firestore";
-import { APPROVED } from "./notify";
+import { APPROVED, REGION } from "./notify";
 
 /** The reservation chat's lifetime after approval, matching RESERVATION_CHAT_DURATION. */
 const CHAT_DURATION_SECONDS = 24 * 60 * 60;
@@ -17,7 +17,7 @@ const CHAT_DURATION_SECONDS = 24 * 60 * 60;
  * with the original expiry, so it cannot appear in the venue's open-chat list.
  */
 export const updateReservationChatSummary = onDocumentCreated(
-  { document: "chats/{reservationId}/messages/{messageId}", region: "europe-west1", retry: true },
+  { document: "chats/{reservationId}/messages/{messageId}", region: REGION, retry: true },
   async (event) => {
     const message = event.data?.data();
     if (!(message?.sentAt instanceof Timestamp)) return;

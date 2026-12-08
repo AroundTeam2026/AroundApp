@@ -156,7 +156,7 @@ The tests reach the emulators at `127.0.0.1` on the device, not `10.0.2.2`: Andr
 
 `functions/` holds the Cloud Functions, in TypeScript, that send notifications and maintain reservation-chat summaries. Notification functions call `sendToUser` (`functions/src/notify.ts`); the summary functions write `chats/{reservationId}`. They need Node 22.
 
-| Function | Runs when | Effect |
+| Function | Runs when | Tells or updates |
 |---|---|---|
 | `notifyVenueReservation` | a reservation is created | the venue: a new booking request |
 | `notifyVenueCancellation` | a reservation is cancelled by its party | the venue |
@@ -165,8 +165,8 @@ The tests reach the emulators at `127.0.0.1` on the device, not `10.0.2.2`: Andr
 | `notifyProofAnswered` | the venue approves or rejects a proof | every joined member |
 | `notifyChatMessage` | a message is sent in a chat between explorers | the other explorer, on the "Messages" channel |
 | `notifyChatClosing` | every 10 minutes, for each chat closing within the hour | both explorers, once per opening of the chat, on the "Messages" channel |
-| `updateReservationChatSummary` | a reservation-chat message is created | writes the newest preview, venue id and approval-based expiry |
-| `closeReservationChat` | a reservation becomes cancelled | closes its existing summary at the cancellation write’s server time |
+| `updateReservationChatSummary` | a reservation-chat message is created | the chat’s summary: its last message, venue and closing time |
+| `closeReservationChat` | a reservation becomes cancelled | the chat’s summary: its closing time, set to the cancellation write’s server time |
 
 From `functions/`:
 
@@ -182,7 +182,7 @@ To add a function, write it in its own file under `functions/src/`, export it fr
 
 `sendToUser` sends a data-only message (title, body, kind, route and the reservation or chat id all in FCM's `data`) to every token saved at `users/{uid}/tokens/{token}`, so the app builds the notification itself, even in the background. A token FCM refuses is logged and skipped.
 
-The two reservation-chat summary triggers run in `europe-west1` and retry failed events. Transactions prevent duplicate or out-of-order delivery from replacing a newer preview or reopening a cancelled chat. Chats without messages have no summary. **CI does not deploy these functions:** after the #869 PR merges, deploy both summary triggers from current `main`; until then the venue’s chat list stays empty.
+The two reservation-chat summary triggers run in `europe-west1` and retry failed events. Transactions prevent duplicate or out-of-order delivery from replacing a newer preview or reopening a cancelled chat. Chats without messages have no summary.
 
 Production only gets the functions when someone deploys them (the project is on the Blaze plan, which Cloud Functions need):
 
