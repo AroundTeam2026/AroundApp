@@ -20,6 +20,7 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import com.github.aroundteam2026.aroundapp.ui.theme.LARGE_FONT
 import com.github.aroundteam2026.aroundapp.ui.theme.NARROW_PHONE
 import com.github.aroundteam2026.aroundapp.ui.theme.assertButtonFitsAndCentresItsLabel
+import com.github.aroundteam2026.aroundapp.ui.theme.assertSameHeight
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDateTime
@@ -89,6 +90,15 @@ class DashboardReservationRowTest {
         string(R.string.dashboard_approve),
         minHeight = ROW_BUTTON_HEIGHT,
     )
+  }
+
+  @Test
+  @Config(qualifiers = NARROW_PHONE, fontScale = LARGE_FONT)
+  fun onANarrowPhoneWithALargeFontBothButtonsAreAsTallAsEachOther() {
+    show(pending())
+
+    // "Approve" wraps here and "Decline" doesn't: the row keeps the pair even
+    compose.assertSameHeight(C.Tag.DASHBOARD_ROW_DECLINE, C.Tag.DASHBOARD_ROW_APPROVE)
   }
 
   @Test

@@ -48,6 +48,15 @@ fun ComposeTestRule.assertButtonFitsAndCentresItsLabel(
   )
 }
 
+/**
+ * Checks that the buttons tagged [first] and [second], side by side, are as tall as each other,
+ * even when only one of their labels wraps.
+ */
+fun ComposeTestRule.assertSameHeight(first: String, second: String) {
+  val heights = listOf(first, second).map { height(it) }
+  assertEquals("$first and $second should be as tall as each other", heights[0], heights[1], 0.5f)
+}
+
 private fun ComposeTestRule.height(tag: String) =
     onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.height
 

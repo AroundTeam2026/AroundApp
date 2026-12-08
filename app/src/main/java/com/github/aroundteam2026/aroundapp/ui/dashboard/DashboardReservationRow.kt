@@ -11,9 +11,11 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -127,7 +129,11 @@ internal fun DashboardReservationRow(
       )
     }
     if (!reservation.approved) {
-      Row(horizontalArrangement = Arrangement.spacedBy(AroundSpacing.CompactGap)) {
+      // As tall as the taller button, so a label that wraps in one doesn't leave the pair uneven
+      Row(
+          Modifier.height(IntrinsicSize.Min),
+          horizontalArrangement = Arrangement.spacedBy(AroundSpacing.CompactGap),
+      ) {
         RowButton(
             R.string.dashboard_decline,
             R.drawable.ic_close,
@@ -423,8 +429,8 @@ private fun ApprovedPill() {
 }
 
 /**
- * One of the pending row's two buttons, sharing the row's width with the other. Disabled, it keeps
- * its colours, faded.
+ * One of the pending row's two buttons, sharing the row's width and height with the other.
+ * Disabled, it keeps its colours, faded.
  */
 @Composable
 private fun RowScope.RowButton(
@@ -438,7 +444,7 @@ private fun RowScope.RowButton(
 ) {
   Button(
       onClick = onClick,
-      modifier = Modifier.weight(1f).heightIn(min = ROW_BUTTON_HEIGHT).testTag(tag),
+      modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = ROW_BUTTON_HEIGHT).testTag(tag),
       enabled = enabled,
       shape = AroundPillShape,
       colors =

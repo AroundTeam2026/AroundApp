@@ -4,6 +4,7 @@ package com.github.aroundteam2026.aroundapp.ui.review
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,7 +27,8 @@ import com.github.aroundteam2026.aroundapp.ui.theme.DISABLED_ALPHA
 
 /**
  * The outlined half of a pair of buttons, as Figma's `Button/Secondary`: a purple ring and label,
- * faded while disabled.
+ * faded while disabled. It fills its row's height, so in a row as tall as its taller button the
+ * pair stays even when one label wraps.
  */
 @Composable
 internal fun RowScope.SecondaryButton(
@@ -40,7 +42,8 @@ internal fun RowScope.SecondaryButton(
   OutlinedButton(
       onClick = onClick,
       enabled = enabled,
-      modifier = Modifier.weight(1f).heightIn(min = AroundButtonHeight).testTag(tag),
+      modifier =
+          Modifier.weight(1f).fillMaxHeight().heightIn(min = AroundButtonHeight).testTag(tag),
       shape = MaterialTheme.shapes.medium,
       border = BorderStroke(BUTTON_BORDER_WIDTH, if (enabled) primary else primary.disabled()),
       colors =
@@ -55,7 +58,7 @@ internal fun RowScope.SecondaryButton(
 
 /**
  * The filled half of a pair of buttons, as Figma's `Button/Primary`, faded while disabled. While
- * [busy], a spinner comes before [text].
+ * [busy], a spinner comes before [text]. It fills its row's height, like [SecondaryButton].
  */
 @Composable
 internal fun RowScope.PrimaryButton(
@@ -68,7 +71,8 @@ internal fun RowScope.PrimaryButton(
   Button(
       onClick = onClick,
       enabled = enabled,
-      modifier = Modifier.weight(1f).heightIn(min = AroundButtonHeight).testTag(tag),
+      modifier =
+          Modifier.weight(1f).fillMaxHeight().heightIn(min = AroundButtonHeight).testTag(tag),
       shape = MaterialTheme.shapes.medium,
       colors =
           ButtonDefaults.buttonColors(

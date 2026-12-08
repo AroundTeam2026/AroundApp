@@ -10,8 +10,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -227,7 +229,11 @@ private fun RejectProofForm(
       )
     }
     if (offline) OfflineHint(R.string.offline_review_needs_connection)
-    Row(horizontalArrangement = Arrangement.spacedBy(AroundSpacing.CompactGap)) {
+    // As tall as the taller button, so a label that wraps in one doesn't leave the pair uneven
+    Row(
+        Modifier.height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(AroundSpacing.CompactGap),
+    ) {
       SecondaryButton(
           stringResource(R.string.reject_proof_back),
           onBack,
