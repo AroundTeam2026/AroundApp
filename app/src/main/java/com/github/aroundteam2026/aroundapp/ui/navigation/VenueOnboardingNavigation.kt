@@ -67,7 +67,6 @@ fun NavGraphBuilder.venueOnboardingDestinations(
         }
     VenueInitializationScreen(
         viewModel = initializationViewModel,
-        pictures = pictures,
         onBack = initializationOnBack,
         onContinueToLocation = { venueId ->
           navController.navigate(location.replace("{venueId}", android.net.Uri.encode(venueId))) {

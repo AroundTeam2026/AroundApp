@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.map
 
 import android.text.format.DateFormat
@@ -23,16 +24,19 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.chat.CHAT_DURATION
-import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.OfflineHint
 import com.github.aroundteam2026.aroundapp.ui.profile.ProfileAvatar
@@ -48,24 +52,30 @@ import java.time.format.DateTimeFormatter
  * The sheet that shows [explorer] when their pin or card is picked: their picture, name, how far
  * they are on foot and until when they are free, and a button to start a chat with them.
  *
- * Offline, "Start chat" is off, since a chat needs a connection, and the offline hint says so.
- * Dragging the sheet down, tapping outside it and its close button all call [onDismiss].
+ * Offline, "Start chat" is off, since a chat needs a connection, and the offline hint says so. It
+ * is off too while [starting] a chat, so a second tap doesn't open two, and a line above it says
+ * when [startFailed], so the explorer knows to try again. Dragging the sheet down, tapping outside
+ * it and its close button all call [onDismiss].
  *
- * @param pictures Where the explorer's picture is downloaded from.
+ * @param picture The explorer's picture, as the map loaded it, or null without one or until then.
  * @param offline Whether the device is offline.
  * @param onStartChat Called with the explorer's uid.
  * @param zone The time zone "free until" is shown in.
+ * @param starting Whether a chat is being started.
+ * @param startFailed Whether the last try to start a chat with this explorer failed.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ExplorerProfileSheet(
     explorer: NearbyExplorer,
-    pictures: UserPictureRepository,
+    picture: ImageBitmap?,
     offline: Boolean,
     onStartChat: (uid: String) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     zone: ZoneId = ZoneId.systemDefault(),
+    starting: Boolean,
+    startFailed: Boolean,
 ) {
   val colors = MaterialTheme.colorScheme
   ModalBottomSheet(
@@ -75,7 +85,16 @@ fun ExplorerProfileSheet(
       shape = AroundCorners.BottomSheet,
       containerColor = colors.surface,
   ) {
-    ExplorerProfileContent(explorer, pictures, offline, onStartChat, onDismiss, zone)
+    ExplorerProfileContent(
+        explorer,
+        picture,
+        offline,
+        onStartChat,
+        onDismiss,
+        zone,
+        starting,
+        startFailed,
+    )
   }
 }
 
@@ -83,11 +102,13 @@ fun ExplorerProfileSheet(
 @Composable
 internal fun ExplorerProfileContent(
     explorer: NearbyExplorer,
-    pictures: UserPictureRepository,
+    picture: ImageBitmap?,
     offline: Boolean,
     onStartChat: (uid: String) -> Unit,
     onDismiss: () -> Unit,
     zone: ZoneId,
+    starting: Boolean,
+    startFailed: Boolean,
 ) {
   val colors = MaterialTheme.colorScheme
   Column(
@@ -107,7 +128,11 @@ internal fun ExplorerProfileContent(
           onClick = onDismiss,
       )
     }
-    ProfileAvatar(explorer.pictureUrl, null, pictures, Modifier.size(PICTURE_SIZE))
+    ProfileAvatar(
+        picture,
+        null,
+        Modifier.size(PICTURE_SIZE).testTag(C.Tag.EXPLORER_PROFILE_PICTURE),
+    )
     Text(explorer.name, style = AroundTextStyles.SheetTitle, color = colors.onSurface)
     val freeUntil = freeUntilText(explorer.availableUntil, zone)
     Row(horizontalArrangement = Arrangement.spacedBy(AroundSpacing.SegmentGap)) {
@@ -136,9 +161,20 @@ internal fun ExplorerProfileContent(
         textAlign = TextAlign.Center,
     )
     if (offline) OfflineHint()
+    if (startFailed) {
+      Text(
+          stringResource(R.string.explorer_profile_start_chat_failed),
+          Modifier.testTag(C.Tag.EXPLORER_PROFILE_START_FAILED).semantics {
+            liveRegion = LiveRegionMode.Polite
+          },
+          style = AroundTextStyles.BodyMedium,
+          color = colors.error,
+          textAlign = TextAlign.Center,
+      )
+    }
     Button(
         onClick = { onStartChat(explorer.uid) },
-        enabled = !offline,
+        enabled = !offline && !starting,
         modifier =
             Modifier.fillMaxWidth()
                 .heightIn(min = BUTTON_MIN_HEIGHT)

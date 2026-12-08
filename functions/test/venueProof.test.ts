@@ -1,6 +1,7 @@
 // Co-authored-by: OpenAI Codex <noreply@openai.com>
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 
+import { randomUUID } from "node:crypto";
 import { DocumentReference, getFirestore, Timestamp } from "firebase-admin/firestore";
 import { Change } from "firebase-functions/v2/firestore";
 import { NotificationMessage, sendToUser, UNNAMED_LEADER } from "../src/notify";
@@ -29,7 +30,13 @@ const ANSWER = "The fox is by the door";
 const SOLO = 1;
 const PARTY = 3;
 
-beforeAll(initTestApp);
+// A cold emulator and the Admin SDK can take longer than a test body to connect.
+// Await readiness here so a timed-out first test cannot leak writes into the next one.
+const EMULATOR_SETUP_TIMEOUT_MS = 15_000;
+beforeAll(async () => {
+  initTestApp();
+  await getFirestore().collection("reservations").limit(1).get();
+}, EMULATOR_SETUP_TIMEOUT_MS);
 
 beforeEach(() => sent.mockReset());
 
@@ -45,19 +52,27 @@ function proof(fields: Record<string, unknown>, submittedAtMs = 1000) {
     status: "PENDING",
     explorerUid: EXPLORER,
     submittedAt: Timestamp.fromMillis(submittedAtMs),
+    proofId: `proof-${submittedAtMs}`,
     ...fields,
   };
 }
 
-/** Writes [data] to [ref] and runs the trigger on the change, as Firestore would. */
-async function writeAndNotify(ref: DocumentReference, data: Record<string, unknown>) {
+/** Writes [data] to [ref] and returns the trigger's event for the change, as Firestore sends it. */
+async function proofEvent(ref: DocumentReference, data: Record<string, unknown>) {
   const before = await ref.get();
   await ref.set(data);
-  const after = await ref.get();
-  await notifyVenueProof.run({
+  return {
+    id: randomUUID(),
     params: { reservationId: ref.id },
-    data: new Change(before, after),
-  } as Parameters<typeof notifyVenueProof.run>[0]);
+    data: new Change(before, await ref.get()),
+  } as Parameters<typeof notifyVenueProof.run>[0];
+}
+
+/** Writes [data] to [ref] and runs the trigger on the change, as Firestore would. */
+async function writeAndNotify(ref: DocumentReference, data: Record<string, unknown>) {
+  const event = await proofEvent(ref, data);
+  await notifyVenueProof.run(event);
+  return event;
 }
 
 function expectMessage(body: string, reservationId: string) {
@@ -138,6 +153,43 @@ describe("notifyVenueProof", () => {
     await writeAndNotify(ref, { ...sentProof, metadata: "unrelated" });
 
     expect(sent).not.toHaveBeenCalled();
+  });
+
+  it("ignores an upload retry even when its photo URL and timestamp change", async () => {
+    const ref = await completionOf(PARTY);
+    await writeAndNotify(ref, proof({ photoUrl: PHOTO }));
+    await writeAndNotify(ref, proof({ photoUrl: OTHER_PHOTO, proofId: "proof-1000" }, 2000));
+    expectMessage(`${LEADER}'s party sent a photo.`, ref.id);
+  });
+
+  it("claims a submission once for concurrent and repeated trigger deliveries", async () => {
+    const ref = await completionOf(PARTY);
+    const event = await proofEvent(ref, proof({ photoUrl: PHOTO }));
+    await Promise.all([notifyVenueProof.run(event), notifyVenueProof.run(event)]);
+    await notifyVenueProof.run(event);
+    expectMessage(`${LEADER}'s party sent a photo.`, ref.id);
+  });
+
+  it("allows a later attempt after a reported send failure", async () => {
+    const ref = await completionOf(PARTY);
+    const event = await proofEvent(ref, proof({ photoUrl: PHOTO }));
+    sent.mockRejectedValueOnce(new Error("FCM unavailable"));
+    await expect(notifyVenueProof.run(event)).rejects.toThrow("FCM unavailable");
+    sent.mockClear();
+    await notifyVenueProof.run(event);
+    expectMessage(`${LEADER}'s party sent a photo.`, ref.id);
+  });
+
+  it("keeps timestamp filtering and deduplication for legacy submissions", async () => {
+    const ref = await completionOf(PARTY);
+    const legacy = proof({ textAnswer: ANSWER });
+    delete (legacy as Partial<typeof legacy>).proofId;
+    await ref.set(legacy);
+    await writeAndNotify(ref, legacy);
+    expect(sent).not.toHaveBeenCalled();
+    const event = await writeAndNotify(ref, { ...legacy, submittedAt: Timestamp.fromMillis(2000) });
+    await notifyVenueProof.run(event);
+    expectMessage(`${LEADER}'s party sent a written answer.`, ref.id);
   });
 
   it("runs on every write to a completion", () => {

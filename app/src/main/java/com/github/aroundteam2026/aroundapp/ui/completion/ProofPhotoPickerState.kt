@@ -12,7 +12,10 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.net.toUri
+import com.github.aroundteam2026.aroundapp.model.photo.PhotoFiles
+import com.github.aroundteam2026.aroundapp.model.photo.PhotoTooBigException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
@@ -31,7 +34,7 @@ import kotlinx.coroutines.withContext
  */
 @Stable
 internal class ProofPhotoPickerState(
-    private val photos: ProofPhotos,
+    private val photos: PhotoFiles,
     private val scope: CoroutineScope,
     cameraRefused: Boolean = false,
     error: ProofPhotoError? = null,
@@ -66,7 +69,7 @@ internal class ProofPhotoPickerState(
         onPhotoPicked(photos.shrink(source))
       } catch (cancelled: CancellationException) {
         throw cancelled
-      } catch (_: ProofPhotoTooBigException) {
+      } catch (_: PhotoTooBigException) {
         error = ProofPhotoError.TOO_BIG
       } catch (_: Exception) {
         error = ProofPhotoError.UNREADABLE
@@ -126,7 +129,7 @@ internal class ProofPhotoPickerState(
    */
   suspend fun preview(photo: Uri?, onUnreadable: () -> Unit): ImageBitmap? =
       try {
-        photo?.let { photos.preview(it) }
+        photo?.let { photos.preview(it).asImageBitmap() }
       } catch (cancelled: CancellationException) {
         throw cancelled
       } catch (_: Exception) {
@@ -140,7 +143,7 @@ internal class ProofPhotoPickerState(
     /**
      * Keeps what the explorer would lose if the activity were recreated, e.g. by the camera app.
      */
-    fun saver(photos: ProofPhotos, scope: CoroutineScope): Saver<ProofPhotoPickerState, Any> =
+    fun saver(photos: PhotoFiles, scope: CoroutineScope): Saver<ProofPhotoPickerState, Any> =
         listSaver(
             save = { listOf(it.cameraRefused, it.error?.name, it.cameraTarget?.toString()) },
             restore = {
@@ -158,7 +161,7 @@ internal class ProofPhotoPickerState(
 
 /** A [ProofPhotoPickerState] for [photos], saved across recreation. */
 @Composable
-internal fun rememberProofPhotoPickerState(photos: ProofPhotos): ProofPhotoPickerState {
+internal fun rememberProofPhotoPickerState(photos: PhotoFiles): ProofPhotoPickerState {
   val scope = rememberCoroutineScope()
   return rememberSaveable(photos, saver = ProofPhotoPickerState.saver(photos, scope)) {
     ProofPhotoPickerState(photos, scope)

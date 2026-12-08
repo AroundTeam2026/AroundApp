@@ -64,8 +64,10 @@ import kotlinx.coroutines.delay
  *
  * A pending reservation ends with Decline and Approve; an approved one shows an "Approved" pill
  * instead. While the reservation has an [DashboardReservation.approveBlock], Approve is disabled
- * and the reason is shown under the buttons; Decline stays enabled. Reservations have no visit time
- * yet, so no slot is shown.
+ * and the reason is shown under the buttons; Decline stays enabled. An approved one whose party is
+ * now below its quest's size, [DashboardReservation.shortOfSize], says how many to expect, as the
+ * Figma component `S8 · Reservation row · approved, short`. Reservations have no visit time yet, so
+ * no slot is shown.
  *
  * @param reservation The reservation to draw.
  * @param onDecline Declines it; only a pending reservation offers it.
@@ -116,6 +118,14 @@ internal fun DashboardReservationRow(
       )
     }
     Party(reservation)
+    reservation.shortOfSize?.let {
+      Text(
+          stringResource(R.string.dashboard_party_short, reservation.partySize, it),
+          Modifier.fillMaxWidth().testTag(C.Tag.DASHBOARD_ROW_PARTY_SHORT),
+          color = colors.onSurfaceVariant,
+          style = AroundTextStyles.Caption,
+      )
+    }
     if (!reservation.approved) {
       Row(horizontalArrangement = Arrangement.spacedBy(AroundSpacing.CompactGap)) {
         RowButton(

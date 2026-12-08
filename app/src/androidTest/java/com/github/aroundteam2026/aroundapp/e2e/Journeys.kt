@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.platform.app.InstrumentationRegistry
+import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.testing.TIMEOUT_MS
 
@@ -66,9 +67,10 @@ fun ComposeTestRule.seeTheQuestsCard(
   val inItsCard = hasAnyAncestor(hasTestTag("${C.Tag.OVERVIEW_ROW}_$reservationId"))
   waitFor(hasTestTag(C.Tag.OVERVIEW_ROW_TITLE) and hasText(questTitle) and inItsCard)
   val text = InstrumentationRegistry.getInstrumentation().targetContext.getString(status)
-  // The card shows its status in capitals
+  // The card shows its status in capitals; a completed one adds its day after it (#739)
+  val completed = status == R.string.overview_status_completed
   val itsStatus =
-      hasText(text, ignoreCase = true) and
+      hasText(text, substring = completed, ignoreCase = true) and
           hasAnyAncestor(hasTestTag(C.Tag.OVERVIEW_ROW_STATUS)) and
           inItsCard
   waitFor(itsStatus)

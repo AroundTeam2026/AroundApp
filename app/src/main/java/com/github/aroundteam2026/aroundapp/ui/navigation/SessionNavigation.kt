@@ -12,15 +12,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.aroundteam2026.aroundapp.model.auth.AuthRepository
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationRegistrationProvider
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationTokenRepositoryProvider
+import com.github.aroundteam2026.aroundapp.model.presence.PresenceRepositoryProvider
 import com.github.aroundteam2026.aroundapp.ui.auth.AuthScreen
 import com.github.aroundteam2026.aroundapp.ui.auth.AuthViewModel
-import com.github.aroundteam2026.aroundapp.ui.auth.GoogleCredentialSessionEffect
+import com.github.aroundteam2026.aroundapp.ui.auth.clearGoogleCredential
 import com.github.aroundteam2026.aroundapp.ui.profile.ProfileViewModel
 
 /**
@@ -36,7 +38,10 @@ import com.github.aroundteam2026.aroundapp.ui.profile.ProfileViewModel
 @Composable
 fun SessionNavigation(
     repository: AuthRepository,
-    sessionViewModel: SessionViewModel = viewModel(factory = SessionViewModel.factory(repository)),
+    sessionViewModel: SessionViewModel = run {
+      val context = LocalContext.current.applicationContext
+      viewModel(factory = SessionViewModel.factory(repository) { clearGoogleCredential(context) })
+    },
     mainScreen: @Composable (userId: String) -> Unit = { userId ->
       val profileViewModel: ProfileViewModel =
           viewModel(
@@ -46,6 +51,7 @@ fun SessionNavigation(
                       proofUploadQueue = null,
                       NotificationTokenRepositoryProvider.repository,
                       NotificationRegistrationProvider.registration,
+                      PresenceRepositoryProvider.repository,
                   )
           )
       AroundApp(explorerUid = userId, onSignOut = profileViewModel::signOut)
@@ -55,7 +61,6 @@ fun SessionNavigation(
       AuthScreen(authViewModel)
     },
 ) {
-  GoogleCredentialSessionEffect(repository)
   val state by sessionViewModel.uiState.collectAsStateWithLifecycle()
   val savedFlows = rememberSaveableStateHolder()
   var savedUserId by rememberSaveable { mutableStateOf<String?>(null) }

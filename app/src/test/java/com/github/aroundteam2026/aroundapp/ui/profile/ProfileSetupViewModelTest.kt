@@ -3,6 +3,7 @@
 package com.github.aroundteam2026.aroundapp.ui.profile
 
 import android.net.Uri
+import androidx.compose.ui.graphics.ImageBitmap
 import com.github.aroundteam2026.aroundapp.model.connectivity.FakeConnectivityRepository
 import com.github.aroundteam2026.aroundapp.model.user.FakeUserPictureRepository
 import com.github.aroundteam2026.aroundapp.model.user.FakeUserRepository
@@ -25,11 +26,13 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.GraphicsMode
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -396,5 +399,86 @@ class ProfileSetupViewModelTest {
         model.startEditing()
         assertFalse(model.editing.value)
         assertEquals("Draft", model.form.value.name)
+      }
+
+  /** The ViewModel, decoding every downloaded picture as [picture]. */
+  private fun withPicture(picture: ImageBitmap) =
+      ProfileSetupViewModel(uid, users, pictures, connectivity) { picture }
+
+  @Test
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  fun theSavedPictureIsShownOnceDownloaded() =
+      runTest(dispatcher) {
+        create("Ada", pictures.upload(uid, Uri.parse("content://photos/ada")).getOrThrow())
+        val picture = ImageBitmap(1, 1)
+
+        val model = withPicture(picture)
+        advanceUntilIdle()
+
+        assertSame(picture, model.picture.value)
+      }
+
+  @Test
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  fun withoutASavedPictureNoneIsDownloadedOrShown() =
+      runTest(dispatcher) {
+        create("Ada")
+
+        val model = withPicture(ImageBitmap(1, 1))
+        advanceUntilIdle()
+
+        assertNull(model.picture.value)
+        assertEquals(emptyList<String>(), pictures.downloads)
+      }
+
+  @Test
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  fun aFailedDownloadShowsNoPicture() =
+      runTest(dispatcher) {
+        create("Ada", pictures.upload(uid, Uri.parse("content://photos/ada")).getOrThrow())
+        pictures.failure = IllegalStateException("Offline")
+
+        val model = withPicture(ImageBitmap(1, 1))
+        advanceUntilIdle()
+
+        assertNull(model.picture.value)
+      }
+
+  // A download mostly fails for want of a network, so coming back online tries it again
+  @Test
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  fun aFailedDownloadIsTriedAgainOnceBackOnline() =
+      runTest(dispatcher) {
+        create("Ada", pictures.upload(uid, Uri.parse("content://photos/ada")).getOrThrow())
+        pictures.failure = IllegalStateException("Offline")
+        val picture = ImageBitmap(1, 1)
+        val model = withPicture(picture)
+        advanceUntilIdle()
+        connectivity.online.value = false
+        advanceUntilIdle()
+
+        pictures.failure = null
+        connectivity.online.value = true
+        advanceUntilIdle()
+
+        assertSame(picture, model.picture.value)
+      }
+
+  // The ViewModel follows the profile: a picture saved from the edit form shows at once
+  @Test
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  fun aNewlySavedPictureIsShown() =
+      runTest(dispatcher) {
+        create("Ada")
+        val picture = ImageBitmap(1, 1)
+        val model = withPicture(picture)
+        advanceUntilIdle()
+
+        model.startEditing()
+        model.setPhoto(Uri.parse("content://photos/new"))
+        model.save()
+        advanceUntilIdle()
+
+        assertSame(picture, model.picture.value)
       }
 }

@@ -306,6 +306,26 @@ class DashboardReservationRowTest {
   }
 
   @Test
+  fun anApprovedRowAtItsSizeHasNoWarning() {
+    show(pending().copy(approved = true, groupSize = GROUP_SIZE))
+
+    node(C.Tag.DASHBOARD_ROW_PARTY_SHORT).assertDoesNotExist()
+  }
+
+  @Test
+  fun anApprovedPartyBelowItsSizeSaysHowManyToExpect() {
+    show(
+        pending(partySize = SHORT_PARTY)
+            .copy(approved = true, groupSize = GROUP_SIZE, shortOfSize = GROUP_SIZE)
+    )
+
+    assertEquals(
+        string(R.string.dashboard_party_short, SHORT_PARTY, GROUP_SIZE),
+        node(C.Tag.DASHBOARD_ROW_PARTY_SHORT).text(),
+    )
+  }
+
+  @Test
   fun aSoloVisitHasNoLeaderTag() {
     show(pending(partySize = 1))
 
@@ -369,6 +389,10 @@ class DashboardReservationRowTest {
     // Android's English relative times, which the row puts after "Requested"
     const val TWELVE_MIN_AGO = "12 min. ago"
     const val ONE_MIN_AGO = "1 min. ago"
+
+    /** A quest's group size, and a party below it. */
+    const val GROUP_SIZE = 4
+    const val SHORT_PARTY = 3
 
     fun pending(partySize: Int = 2) =
         DashboardReservation(

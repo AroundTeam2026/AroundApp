@@ -1,14 +1,25 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.map
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Color
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasTestTag
@@ -23,8 +34,6 @@ import androidx.test.core.app.ApplicationProvider
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.chat.CHAT_DURATION
 import com.github.aroundteam2026.aroundapp.model.common.Location
-import com.github.aroundteam2026.aroundapp.model.user.FakeUserPictureRepository
-import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import java.time.ZoneOffset
@@ -34,6 +43,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /** Tests the sheet that shows an explorer from the map: who they are, and how to start a chat. */
 @RunWith(RobolectricTestRunner::class)
@@ -45,17 +55,8 @@ class ExplorerProfileSheetTest {
   private val chats = mutableListOf<String>()
   private var dismissals = 0
   private var offline by mutableStateOf(false)
-  private val downloads = mutableListOf<String>()
-  private val fakePictures = FakeUserPictureRepository()
-
-  /** The fake, noting each picture asked for. */
-  private val pictures =
-      object : UserPictureRepository by fakePictures {
-        override suspend fun download(location: String): Result<ByteArray> {
-          downloads += location
-          return fakePictures.download(location)
-        }
-      }
+  private var starting by mutableStateOf(false)
+  private var startFailed by mutableStateOf(false)
 
   /** Shows the sheet for [explorer] until it is dismissed, as the map does. */
   private fun show(explorer: NearbyExplorer = LENA) {
@@ -65,7 +66,7 @@ class ExplorerProfileSheetTest {
         if (open) {
           ExplorerProfileSheet(
               explorer = explorer,
-              pictures = pictures,
+              picture = null,
               offline = offline,
               onStartChat = { chats += it },
               onDismiss = {
@@ -73,6 +74,8 @@ class ExplorerProfileSheetTest {
                 open = false
               },
               zone = ZoneOffset.UTC,
+              starting = starting,
+              startFailed = startFailed,
           )
         }
       }
@@ -133,19 +136,29 @@ class ExplorerProfileSheetTest {
         .assertIsDisplayed()
   }
 
+  // The map loads the picture; the sheet only shows the one it is given
   @Test
-  fun theExplorersPictureIsDownloaded() {
-    show()
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  fun theGivenPictureIsShown() {
+    val red = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.RED) }
+    compose.setContent {
+      AroundAppTheme {
+        ExplorerProfileContent(
+            LENA,
+            red.asImageBitmap(),
+            offline = false,
+            onStartChat = {},
+            onDismiss = {},
+            zone = ZoneOffset.UTC,
+            starting = false,
+            startFailed = false,
+        )
+      }
+    }
 
-    assertEquals(listOf("gs://bucket/lena"), downloads)
-  }
-
-  @Test
-  fun anExplorerWithoutAPictureIsStillShownAndNoneIsDownloaded() {
-    show(LENA.copy(pictureUrl = null))
-
-    compose.onNodeWithText("Lena M.").assertIsDisplayed()
-    assertEquals(emptyList<String>(), downloads)
+    val image = compose.onNodeWithTag(C.Tag.EXPLORER_PROFILE_PICTURE).captureToImage()
+    val centre = image.toPixelMap()[image.width / 2, image.height / 2].toArgb()
+    assertEquals(Color.RED, centre)
   }
 
   @Test
@@ -166,6 +179,47 @@ class ExplorerProfileSheetTest {
 
     compose.onNodeWithText(string(R.string.offline_needs_connection)).assertIsDisplayed()
     assertEquals(emptyList<String>(), chats)
+  }
+
+  @Test
+  fun whileAChatIsBeingStartedStartChatIsOffSoItCannotBeTappedTwice() {
+    starting = true
+    show()
+
+    startChat().assertIsNotEnabled().performClick()
+
+    assertEquals(emptyList<String>(), chats)
+    starting = false
+    compose.waitForIdle()
+    startChat().assertIsEnabled()
+  }
+
+  @Test
+  fun aFailedStartSaysSoAboveStartChatWhichStaysOnToTryAgain() {
+    startFailed = true
+    show()
+
+    compose.onNodeWithTag(C.Tag.EXPLORER_PROFILE_START_FAILED).assertIsDisplayed()
+    compose.onNodeWithText(string(R.string.explorer_profile_start_chat_failed)).assertIsDisplayed()
+    startChat().assertIsEnabled().performClick()
+    assertEquals(listOf("lena"), chats)
+  }
+
+  @Test
+  fun theFailureIsAnnouncedPolitely() {
+    startFailed = true
+    show()
+
+    compose
+        .onNodeWithTag(C.Tag.EXPLORER_PROFILE_START_FAILED)
+        .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+  }
+
+  @Test
+  fun withoutAFailureThereIsNoErrorLine() {
+    show()
+
+    compose.onNodeWithTag(C.Tag.EXPLORER_PROFILE_START_FAILED).assertDoesNotExist()
   }
 
   @Test

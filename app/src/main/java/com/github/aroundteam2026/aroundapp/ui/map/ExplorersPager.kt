@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.map
 
 import androidx.compose.foundation.layout.Arrangement
@@ -35,14 +36,15 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
  * scrolls.
  *
  * Before the explorers are [ExplorersStatus.LOADED], a line says where the search stands instead of
- * the list. With none to list, an empty state replaces it. The filter button opens the distance
- * filter: there is no reward to filter explorers by.
+ * the list. With none to list, an empty state replaces it. The filter button opens the
+ * [ExplorerFilterPanel] and shows a dot while a filter is on.
  *
  * @param status Where the search for explorers stands.
- * @param explorers The explorers to list, already ordered and within [filters]'s distance.
+ * @param explorers The explorers to list, already ordered and passing [filters].
  * @param filters The filters [explorers] already passed.
  * @param onFiltersChange Called with the filters the user picks.
- * @param pictures The explorers' pictures by url, as [rememberExplorerPictures] loads them.
+ * @param pictures The explorers' pictures by url, as [NearbyExplorersViewModel.pictures] holds
+ *   them.
  * @param onOpen Called with a card's explorer when the user taps the card.
  * @param onClose Called when the user taps the close button.
  * @param listExtraHeight How much taller than [LIST_MAX_HEIGHT] the list may grow, e.g. while the
@@ -52,8 +54,8 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 internal fun ExplorersPager(
     status: ExplorersStatus,
     explorers: List<NearbyExplorer>,
-    filters: NearbyFilters,
-    onFiltersChange: (NearbyFilters) -> Unit,
+    filters: ExplorerFilters,
+    onFiltersChange: (ExplorerFilters) -> Unit,
     pictures: Map<String, ImageBitmap>,
     onOpen: (NearbyExplorer) -> Unit,
     onClose: () -> Unit,
@@ -69,7 +71,7 @@ internal fun ExplorersPager(
             stringResource(
                 R.string.map_nearby_pair,
                 pluralStringResource(R.plurals.explorers_count, explorers.size, explorers.size),
-                filterSummary(filters) ?: stringResource(R.string.explorers_nearest_first),
+                stringResource(R.string.explorers_nearest_first),
             )
         status == ExplorersStatus.LOADED && !filters.isActive ->
             stringResource(R.string.explorers_nobody_visible)
@@ -84,9 +86,10 @@ internal fun ExplorersPager(
         onToggleFilters = { filtersOpen = !filtersOpen },
         closeLabel = R.string.explorers_close,
         filtersLabel = R.string.explorers_filters,
+        filtersOn = filters.isActive,
     )
     if (filtersOpen) {
-      NearbyFilterPanel(filters, locationOn = true, onFiltersChange, showReward = false)
+      ExplorerFilterPanel(filters, onFiltersChange)
     }
     when {
       listed ->
@@ -120,7 +123,7 @@ private fun statusText(status: ExplorersStatus) =
       else -> R.string.explorers_loading
     }
 
-/** No explorer to list: none is visible, or none is within the [filtered] distance. */
+/** No explorer to list: none is visible, or none passes the filters when [filtered]. */
 @Composable
 private fun EmptyState(filtered: Boolean) {
   val colors = MaterialTheme.colorScheme

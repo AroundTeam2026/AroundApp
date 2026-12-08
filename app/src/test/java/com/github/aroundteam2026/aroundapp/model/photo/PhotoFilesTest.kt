@@ -1,5 +1,5 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
-package com.github.aroundteam2026.aroundapp.ui.completion
+package com.github.aroundteam2026.aroundapp.model.photo
 
 import android.app.Application
 import android.graphics.Bitmap
@@ -27,14 +27,14 @@ import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class ProofPhotosTest {
+class PhotoFilesTest {
   private val app = ApplicationProvider.getApplicationContext<Application>()
-  private val photos = ProofPhotos(app, Dispatchers.Unconfined)
+  private val photos = PhotoFiles(app, Dispatchers.Unconfined)
   private val folder = File(app.filesDir, "proofs").apply { mkdirs() }
 
-  private fun shrink(source: Uri, with: ProofPhotos = photos) = runBlocking { with.shrink(source) }
+  private fun shrink(source: Uri, with: PhotoFiles = photos) = runBlocking { with.shrink(source) }
 
-  private fun discard(photo: Uri, with: ProofPhotos = photos) = runBlocking { with.discard(photo) }
+  private fun discard(photo: Uri, with: PhotoFiles = photos) = runBlocking { with.discard(photo) }
 
   @Test
   fun aLargePhotoShrinksToTheMaximumEdgeKeepingItsShape() {
@@ -75,12 +75,10 @@ class ProofPhotosTest {
 
   @Test
   fun aCopyStillTooBigFailsAndIsNotKept() {
-    val tiny = ProofPhotos(app, Dispatchers.Unconfined, limitBytes = 1)
+    val tiny = PhotoFiles(app, Dispatchers.Unconfined, limitBytes = 1)
     val before = folder.listFiles().orEmpty().toSet()
 
-    assertThrows(ProofPhotoTooBigException::class.java) {
-      shrink(testImage(app, 80, 60), with = tiny)
-    }
+    assertThrows(PhotoTooBigException::class.java) { shrink(testImage(app, 80, 60), with = tiny) }
     assertEquals(before, folder.listFiles().orEmpty().toSet())
   }
 
@@ -110,7 +108,7 @@ class ProofPhotosTest {
   fun discardDeletesACopyOrACameraTargetOfTheProofsFolder() {
     val copy = shrink(testImage(app, 80, 60))
     val target = File(folder, "camera-shared.jpg").apply { writeText("photo") }
-    val shared = Uri.parse("content://${ProofPhotos.authority(app)}/proofs/${target.name}")
+    val shared = Uri.parse("content://${PhotoFiles.authority(app)}/proofs/${target.name}")
 
     assertTrue(discard(copy))
     assertTrue(discard(shared))
@@ -122,11 +120,11 @@ class ProofPhotosTest {
   // App storage isn't cleared for the app, so the copies an old visit left behind are deleted
   @Test
   fun discardStaleDeletesOldPhotosAndKeepsRecentOnes() {
-    val now = 100L * ProofPhotos.STALE_AFTER_MILLIS
+    val now = 100L * PhotoFiles.STALE_AFTER_MILLIS
     val old = File(folder, "proof-old.jpg").apply { writeText("photo") }
     val recent = File(folder, "camera-recent.jpg").apply { writeText("photo") }
-    old.setLastModified(now - ProofPhotos.STALE_AFTER_MILLIS - 1)
-    recent.setLastModified(now - ProofPhotos.STALE_AFTER_MILLIS)
+    old.setLastModified(now - PhotoFiles.STALE_AFTER_MILLIS - 1)
+    recent.setLastModified(now - PhotoFiles.STALE_AFTER_MILLIS)
 
     assertEquals(1, runBlocking { photos.discardStale(now = now) })
 
@@ -154,7 +152,7 @@ class ProofPhotosTest {
     val io = RecordingDispatcher()
     val target = File(folder, "camera-io.jpg").apply { writeText("photo") }
 
-    assertTrue(discard(Uri.fromFile(target), ProofPhotos(app, io)))
+    assertTrue(discard(Uri.fromFile(target), PhotoFiles(app, io)))
 
     assertTrue(io.dispatched)
     assertFalse(target.exists())
@@ -164,7 +162,7 @@ class ProofPhotosTest {
   @Test
   fun aCopyThatFailsToCompressFailsAndIsNotKept() {
     val source = testImage(app, 80, 60)
-    val failing = ProofPhotos(app, Dispatchers.Unconfined, compress = { _, _ -> false })
+    val failing = PhotoFiles(app, Dispatchers.Unconfined, compress = { _, _ -> false })
     val before = folder.list().orEmpty().toSet()
 
     assertThrows(IOException::class.java) { shrink(source, failing) }
@@ -204,7 +202,7 @@ class ProofPhotosTest {
     val second = photos.newCameraTarget()
 
     assertEquals("content", first.scheme)
-    assertEquals(ProofPhotos.authority(app), first.authority)
+    assertEquals(PhotoFiles.authority(app), first.authority)
     assertNotEquals(first, second)
   }
 
@@ -253,12 +251,4 @@ private class RecordingDispatcher : CoroutineDispatcher() {
     dispatched = true
     block.run()
   }
-}
-
-/** A plain PNG of [width] by [height] pixels in the cache, as a photo picked from the gallery. */
-internal fun testImage(app: Application, width: Int, height: Int): Uri {
-  val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-  val file = File.createTempFile("picked", ".png", app.cacheDir)
-  file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-  return Uri.fromFile(file)
 }

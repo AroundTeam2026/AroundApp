@@ -26,7 +26,6 @@ import com.github.aroundteam2026.aroundapp.model.TEST_EXPLORER_NAME
 import com.github.aroundteam2026.aroundapp.model.connectivity.FakeConnectivityRepository
 import com.github.aroundteam2026.aroundapp.model.party.FakePartyRepository
 import com.github.aroundteam2026.aroundapp.model.quest.FakeQuestRepository
-import com.github.aroundteam2026.aroundapp.model.quest.Reward
 import com.github.aroundteam2026.aroundapp.model.reservation.FakeCompletionRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.FakeProofUploadQueue
 import com.github.aroundteam2026.aroundapp.model.reservation.FakeReservationRepository
@@ -39,7 +38,7 @@ import com.github.aroundteam2026.aroundapp.model.testVenue
 import com.github.aroundteam2026.aroundapp.model.user.FakeUserRepository
 import com.github.aroundteam2026.aroundapp.model.venue.FakeVenueRepository
 import com.github.aroundteam2026.aroundapp.resources.C
-import com.github.aroundteam2026.aroundapp.ui.quest.VenueAvatar
+import com.github.aroundteam2026.aroundapp.ui.overview.testOverviewRow as row
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import java.time.Clock
 import java.time.Instant
@@ -404,30 +403,6 @@ class OverviewScreenTest {
       compose.onNode(
           hasTestTag(tag) and hasAnyAncestor(hasTestTag("${C.Tag.OVERVIEW_ROW}_$reservationId")),
           useUnmergedTree = true,
-      )
-
-  private fun row(
-      id: String = RESERVATION_ID,
-      venueId: String = VENUE_ID,
-      questId: String = "fox",
-      status: OverviewRowStatus = OverviewRowStatus.WAITING,
-      partySize: Int = 1,
-      address: String? = "Rue du Pont 1",
-      reward: Reward? = Reward.FreeItem("Coffee", specifics = null),
-      slotStart: Long = SLOT,
-  ) =
-      OverviewRow(
-          reservationId = id,
-          questId = questId,
-          venueId = venueId,
-          questTitle = "Find the hidden fox",
-          reward = reward,
-          venueName = "Café Lumen",
-          address = address,
-          avatar = VenueAvatar.Initials("CL"),
-          slotStart = slotStart,
-          partySize = partySize,
-          status = status,
       )
 
   private companion object {

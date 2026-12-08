@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.map
 
 import android.Manifest.permission.ACCESS_COARSE_LOCATION
@@ -14,6 +15,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.rule.GrantPermissionRule
+import com.github.aroundteam2026.aroundapp.model.chat.FakeDirectChatRepository
+import com.github.aroundteam2026.aroundapp.model.chat.directChatId
 import com.github.aroundteam2026.aroundapp.model.common.Location
 import com.github.aroundteam2026.aroundapp.model.connectivity.FakeConnectivityRepository
 import com.github.aroundteam2026.aroundapp.model.location.LocationRepository
@@ -75,6 +78,8 @@ class ExplorerMarkersDeviceTest {
             presences,
             users,
             FakeConnectivityRepository(),
+            FakeDirectChatRepository(),
+            FakeUserPictureRepository(),
         )
   }
 
@@ -86,12 +91,7 @@ class ExplorerMarkersDeviceTest {
           camera,
           onFocusQuest = { _, _ -> },
           onOpenQuest = { _, _ -> },
-          explorers =
-              MapExplorers(
-                  explorersViewModel,
-                  FakeUserPictureRepository(),
-                  onStartChat = { chats += it },
-              ),
+          explorers = MapExplorers(explorersViewModel, onChatStarted = { chats += it }),
           showOfflineBanner = false,
       )
     }
@@ -103,7 +103,7 @@ class ExplorerMarkersDeviceTest {
   }
 
   @Test
-  fun tappingAnExplorersPinOpensTheirSheetAndStartChatGivesTheirUid() {
+  fun tappingAnExplorersPinOpensTheirSheetAndStartChatOpensTheirChat() {
     val point = composeTestRule.runOnUiThread {
       camera.projection!!.toScreenLocation(lena.toLatLng())
     }
@@ -121,7 +121,8 @@ class ExplorerMarkersDeviceTest {
     }
     composeTestRule.onNodeWithTag(C.Tag.EXPLORER_PROFILE_SHEET).assertIsDisplayed()
     composeTestRule.onNodeWithTag(C.Tag.EXPLORER_PROFILE_START_CHAT).performClick()
-    assertEquals(listOf("lena"), chats.toList())
+    composeTestRule.waitUntil(MAP_TIMEOUT_MILLIS) { chats.isNotEmpty() }
+    assertEquals(listOf(directChatId("me", "lena")), chats.toList())
   }
 
   @Test

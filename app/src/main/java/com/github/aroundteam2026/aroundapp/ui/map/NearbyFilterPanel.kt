@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -14,6 +15,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,7 +46,6 @@ private val OUTLINE_WIDTH = 1.dp
  *
  * @param filters The filters chosen now.
  * @param onFiltersChange Called with the filters after the explorer picks an option.
- * @param showReward Whether the reward row shows: the nearby explorers have no reward to filter by.
  */
 @Composable
 fun NearbyFilterPanel(
@@ -52,7 +53,33 @@ fun NearbyFilterPanel(
     locationOn: Boolean,
     onFiltersChange: (NearbyFilters) -> Unit,
     modifier: Modifier = Modifier,
-    showReward: Boolean = true,
+) {
+  FilterPanel(modifier) {
+    FilterRow(
+        R.string.map_nearby_filter_distance,
+        options = DistanceFilter.entries,
+        selected = filters.distance,
+        label = ::distanceLabel,
+        enabled = locationOn,
+        onSelect = { onFiltersChange(filters.copy(distance = it)) },
+    )
+    FilterRow(
+        R.string.map_nearby_filter_reward,
+        options = RewardFilter.entries,
+        selected = filters.reward,
+        label = ::rewardLabel,
+        enabled = true,
+        onSelect = { onFiltersChange(filters.copy(reward = it)) },
+    )
+  }
+}
+
+/** The frame of the quests' and explorers' filters: their [rows], then [onReset]'s button. */
+@Composable
+internal fun FilterPanel(
+    modifier: Modifier = Modifier,
+    onReset: (() -> Unit)? = null,
+    rows: @Composable ColumnScope.() -> Unit,
 ) {
   Column(
       modifier
@@ -62,30 +89,21 @@ fun NearbyFilterPanel(
           .padding(AroundSpacing.Medium),
       verticalArrangement = Arrangement.spacedBy(AroundSpacing.CompactGap),
   ) {
-    FilterRow(
-        R.string.map_nearby_filter_distance,
-        options = DistanceFilter.entries,
-        selected = filters.distance,
-        label = ::distanceLabel,
-        enabled = locationOn,
-        onSelect = { onFiltersChange(filters.copy(distance = it)) },
-    )
-    if (showReward) {
-      FilterRow(
-          R.string.map_nearby_filter_reward,
-          options = RewardFilter.entries,
-          selected = filters.reward,
-          label = ::rewardLabel,
-          enabled = true,
-          onSelect = { onFiltersChange(filters.copy(reward = it)) },
-      )
+    rows()
+    onReset?.let {
+      TextButton(
+          onClick = it,
+          modifier = Modifier.align(Alignment.End).testTag(C.Tag.NEARBY_FILTERS_RESET),
+      ) {
+        Text(stringResource(R.string.map_nearby_filter_reset), style = AroundTextStyles.Badge)
+      }
     }
   }
 }
 
 /** One filter: its [title], then its [options] side by side, [selected] filled in purple. */
 @Composable
-private fun <T> FilterRow(
+internal fun <T> FilterRow(
     title: Int,
     options: List<T>,
     selected: T,

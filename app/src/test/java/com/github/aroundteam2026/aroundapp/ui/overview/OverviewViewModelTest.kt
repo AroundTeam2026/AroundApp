@@ -19,11 +19,9 @@ import com.github.aroundteam2026.aroundapp.model.reservation.FakeCompletionRepos
 import com.github.aroundteam2026.aroundapp.model.reservation.FakeProofUploadQueue
 import com.github.aroundteam2026.aroundapp.model.reservation.FakeReservationRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.Proof
-import com.github.aroundteam2026.aroundapp.model.reservation.Reservation
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.OTHER_RESERVATION_ID
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.RESERVATION_ID
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.VENUE_ID
-import com.github.aroundteam2026.aroundapp.model.reservation.ReservationRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationStatus
 import com.github.aroundteam2026.aroundapp.model.reservation.UploadFailure
 import com.github.aroundteam2026.aroundapp.model.reservation.completionId
@@ -48,7 +46,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -553,10 +550,13 @@ class OverviewViewModelTest {
     val proof = sendProof(id)
     runCurrent()
     assertEquals(OverviewRowStatus.PROOF_SENT, state.rows.single().status)
+    // Only an approved proof completes the quest, as of when it was sent (#739)
+    assertNull(state.rows.single().completedAt)
 
     completions.approve(proof).getOrThrow()
     runCurrent()
     assertEquals(OverviewRowStatus.COMPLETED, state.rows.single().status)
+    assertEquals(START, state.rows.single().completedAt)
   }
 
   // One proof stands for the whole party, so another member's counts as the explorer's
@@ -1024,19 +1024,5 @@ class OverviewViewModelTest {
     const val BAKERY = "bakery"
     const val START = 1_800_000_000_000L
     const val HOUR = 3_600_000L
-  }
-}
-
-/** Delegates to [inner], but its explorer listener fails at once while [broken] is set. */
-private class BreakableReservations(private val inner: ReservationRepository) :
-    ReservationRepository by inner {
-  var broken = false
-  var collections = 0
-    private set
-
-  override fun observeForExplorer(uid: String): Flow<List<Reservation>> = flow {
-    collections++
-    if (broken) throw IOException("denied")
-    emitAll(inner.observeForExplorer(uid))
   }
 }

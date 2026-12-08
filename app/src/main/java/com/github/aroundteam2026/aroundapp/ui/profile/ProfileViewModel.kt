@@ -12,7 +12,9 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.github.aroundteam2026.aroundapp.model.auth.AuthRepository
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationRegistration
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationTokenRepository
+import com.github.aroundteam2026.aroundapp.model.presence.PresenceRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.ProofUploadQueue
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -24,71 +26,85 @@ import kotlinx.coroutines.withTimeoutOrNull
  * @param notificationTokens where this phone's notification ID is saved for the user, deleted at
  *   sign-out so the next user of the phone doesn't get their notifications.
  * @param notificationRegistration gives this phone's notification ID.
+ * @param presence where the explorer is shown to other explorers, hidden at sign-out so they don't
+ *   stay visible after leaving. Only [signOut] with `hidePresence` uses it, as venues are never
+ *   shown.
  */
 class ProfileViewModel(
     private val repository: AuthRepository,
     private val proofUploadQueue: ProofUploadQueue?,
     private val notificationTokens: NotificationTokenRepository,
     private val notificationRegistration: NotificationRegistration,
+    private val presence: PresenceRepository,
 ) : ViewModel() {
   /**
-   * Cancels every queued proof and deletes this phone's notification ID while still signed in, then
-   * ends the shared auth session; the session observer returns navigation to auth. A failure of
-   * either is logged and doesn't keep the user signed in, and neither does this ViewModel being
-   * cleared while it waits. Deleting the ID waits at most [TOKEN_DELETE_TIMEOUT_MS], since offline
-   * the delete only returns once the connection is back.
+   * Cancels every queued proof, then deletes this phone's notification ID and, when [hidePresence],
+   * hides the explorer from other explorers, both at once and while still signed in, since only the
+   * user may delete their own token and presence; then ends the shared auth session, and the
+   * session observer returns navigation to auth. A failure of any of them is logged and doesn't
+   * keep the user signed in, and neither does this ViewModel being cleared while it waits.
+   *
+   * Offline, a delete only returns once the connection is back, so both wait at most
+   * [SIGN_OUT_TIMEOUT_MS]. An explorer who signs out offline then stays visible until their
+   * presence ends, at most a day later.
+   *
+   * @param hidePresence Whether the user may be shown to other explorers, i.e. is an explorer.
    */
-  fun signOut() {
+  fun signOut(hidePresence: Boolean = false) {
     viewModelScope.launch {
       try {
         proofUploadQueue?.cancelAll()?.onFailure {
           Log.w(TAG, "Cancelling the queued proofs at sign-out failed", it)
         }
-        deletePhoneToken()
+        val uid = repository.currentUserId.value ?: return@launch
+        coroutineScope {
+          launch {
+            attemptBeforeSignOut("Deleting the phone's notification ID") { deletePhoneToken(uid) }
+          }
+          if (hidePresence) {
+            launch { attemptBeforeSignOut("Hiding the explorer") { presence.hide(uid) } }
+          }
+        }
       } finally {
         repository.signOut()
       }
     }
   }
 
-  /**
-   * Deletes this phone's notification ID for the signed-in user, if any, logging why it couldn't
-   * without the ID. It must run before signing out: only the user may delete their own tokens.
-   */
-  private suspend fun deletePhoneToken() {
-    val uid = repository.currentUserId.value ?: return
-    val deleted =
-        withTimeoutOrNull(TOKEN_DELETE_TIMEOUT_MS) {
-          notificationRegistration
-              .id()
-              .fold({ id -> notificationTokens.delete(uid, id) }, { Result.failure(it) })
-        }
+  /** Deletes this phone's notification ID for [uid], failing without the ID. */
+  private suspend fun deletePhoneToken(uid: String): Result<Unit> =
+      notificationRegistration
+          .id()
+          .fold({ id -> notificationTokens.delete(uid, id) }, { Result.failure(it) })
+
+  /** Runs [action] for at most [SIGN_OUT_TIMEOUT_MS], logging when [what] timed out or failed. */
+  private suspend fun attemptBeforeSignOut(what: String, action: suspend () -> Result<Unit>) {
+    val result = withTimeoutOrNull(SIGN_OUT_TIMEOUT_MS) { action() }
     when {
-      deleted == null -> Log.w(TAG, "Deleting the phone's notification ID at sign-out timed out")
-      deleted.isFailure ->
-          Log.w(
-              TAG,
-              "Deleting the phone's notification ID at sign-out failed",
-              deleted.exceptionOrNull(),
-          )
+      result == null -> Log.w(TAG, "$what at sign-out timed out")
+      result.isFailure -> Log.w(TAG, "$what at sign-out failed", result.exceptionOrNull())
     }
   }
 
   companion object {
     private const val TAG = "ProfileViewModel"
 
-    /** How long sign-out waits for this phone's notification ID to be deleted, in milliseconds. */
-    @VisibleForTesting internal const val TOKEN_DELETE_TIMEOUT_MS = 2_000L
+    /**
+     * How long sign-out waits for this phone's notification ID to be deleted and the explorer to be
+     * hidden, in milliseconds.
+     */
+    @VisibleForTesting internal const val SIGN_OUT_TIMEOUT_MS = 2_000L
 
     /**
-     * Supplies the repository, queue and notification interfaces when Compose creates this
-     * ViewModel; a venue passes null for the queue.
+     * Supplies the repository, queue, notification and presence interfaces when Compose creates
+     * this ViewModel; a venue passes null for the queue.
      */
     fun factory(
         repository: AuthRepository,
         proofUploadQueue: ProofUploadQueue?,
         notificationTokens: NotificationTokenRepository,
         notificationRegistration: NotificationRegistration,
+        presence: PresenceRepository,
     ): ViewModelProvider.Factory = viewModelFactory {
       initializer {
         ProfileViewModel(
@@ -96,6 +112,7 @@ class ProfileViewModel(
             proofUploadQueue,
             notificationTokens,
             notificationRegistration,
+            presence,
         )
       }
     }

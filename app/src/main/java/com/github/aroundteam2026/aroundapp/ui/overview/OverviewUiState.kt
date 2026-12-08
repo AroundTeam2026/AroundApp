@@ -83,6 +83,11 @@ data class OverviewRow(
     val leave: Boolean? = false,
     /** Why its queued proof wasn't sent, while [status] is [OverviewRowStatus.PROOF_NOT_SENT]. */
     val proofFailure: UploadFailure? = null,
+    /**
+     * When the proof the venue approved was sent, in epoch milliseconds, while [status] is
+     * [OverviewRowStatus.COMPLETED]; null otherwise. The quest history is sorted by it (#739).
+     */
+    val completedAt: Long? = null,
 )
 
 /** Where the overview stands. */

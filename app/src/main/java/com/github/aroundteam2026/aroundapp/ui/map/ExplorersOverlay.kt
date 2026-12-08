@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.map
 
 import androidx.compose.foundation.layout.Arrangement
@@ -20,7 +21,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.github.aroundteam2026.aroundapp.R
-import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
@@ -28,24 +28,23 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 /**
  * What the map needs for its Explorers mode; without it, the map has no Quests / Explorers switch.
  *
- * @property viewModel Finds the explorers around the user.
- * @property pictures Where the explorers' pictures are downloaded from.
- * @property onStartChat Called with an explorer's uid when "Start chat" is tapped on their sheet.
+ * @property viewModel Finds the explorers around the user and loads their pictures.
+ * @property onChatStarted Called with the id of the chat once one was started from an explorer's
+ *   sheet, to open it.
  */
 class MapExplorers(
     val viewModel: NearbyExplorersViewModel,
-    val pictures: UserPictureRepository,
-    val onStartChat: (uid: String) -> Unit,
+    val onChatStarted: (chatId: String) -> Unit,
 )
 
 /**
  * What the Explorers mode shows over the map: the "Nearby explorers" pill, which opens the nearby
- * sheet with the explorers of [state] within [distance]; a note over the pill when [state] has
- * found no explorer around; and the profile sheet of the explorer picked by [selectedUid], as long
- * as they are still around. [onDismiss] is called when the profile sheet is closed.
+ * sheet with the explorers of [state]; a note over the pill when [state] has none, because nobody
+ * is around or passes its filters; and the profile sheet of the explorer picked by [selectedUid],
+ * as long as they are still listed. [onDismiss] is called when the profile sheet is closed.
  *
  * @param listOpen Whether the nearby sheet is open; [onListOpenChange] opens and closes it.
- * @param distance How far an explorer may be to be listed; [onDistanceChange] changes it.
+ * @param onFiltersChange Called with the filters the user picks in the sheet.
  * @param onPick Called with the explorer whose card is tapped.
  * @param pulledUpTop How far under the top the pulled-up sheet stops.
  */
@@ -53,14 +52,12 @@ class MapExplorers(
 internal fun ExplorersOverlay(
     state: NearbyExplorersUiState,
     selectedUid: String?,
-    pictures: UserPictureRepository,
     onStartChat: (uid: String) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     listOpen: Boolean = false,
     onListOpenChange: (Boolean) -> Unit = {},
-    distance: DistanceFilter = DistanceFilter.ANY,
-    onDistanceChange: (DistanceFilter) -> Unit = {},
+    onFiltersChange: (ExplorerFilters) -> Unit = {},
     onPick: (NearbyExplorer) -> Unit = {},
     pulledUpTop: Dp = PULLED_UP_TOP,
     explorerPictures: Map<String, ImageBitmap> = emptyMap(),
@@ -70,9 +67,9 @@ internal fun ExplorersOverlay(
       NearbySheet(onClose = { onListOpenChange(false) }, pulledUpTop) { listExtraHeight ->
         ExplorersPager(
             state.status,
-            state.explorers.within(distance),
-            NearbyFilters(distance = distance),
-            onFiltersChange = { onDistanceChange(it.distance) },
+            state.explorers,
+            state.filters,
+            onFiltersChange,
             explorerPictures,
             onOpen = onPick,
             onClose = { onListOpenChange(false) },
@@ -93,7 +90,10 @@ internal fun ExplorersOverlay(
               shadowElevation = NOTE_ELEVATION,
           ) {
             Text(
-                stringResource(R.string.explorers_none_nearby),
+                stringResource(
+                    if (state.filters.isActive) R.string.explorers_none_match
+                    else R.string.explorers_none_nearby
+                ),
                 Modifier.padding(horizontal = AroundSpacing.Large, vertical = AroundSpacing.Medium),
                 style = AroundTextStyles.BodyMedium,
             )
@@ -109,7 +109,17 @@ internal fun ExplorersOverlay(
     }
     state.explorers
         .firstOrNull { it.uid == selectedUid }
-        ?.let { ExplorerProfileSheet(it, pictures, state.offline, onStartChat, onDismiss) }
+        ?.let {
+          ExplorerProfileSheet(
+              it,
+              pictureOf(it, explorerPictures),
+              state.offline,
+              onStartChat,
+              onDismiss,
+              starting = state.startingChat,
+              startFailed = state.startChatFailedFor == it.uid,
+          )
+        }
   }
 }
 

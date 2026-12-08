@@ -64,6 +64,9 @@ fun testVenue(
         featuredQuestId = featuredQuestId,
     )
 
+/** A place in Lausanne, for tests that need any valid location. */
+val TEST_LOCATION = Location(46.5220, 6.6330)
+
 /** Where a party's proof photo is stored, for tests that show or download it. */
 const val TEST_PROOF_PHOTO = "gs://fake-bucket/proofs/reservation-1/photo-1"
 

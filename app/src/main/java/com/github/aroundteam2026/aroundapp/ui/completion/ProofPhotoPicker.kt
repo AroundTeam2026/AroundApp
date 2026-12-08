@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.github.aroundteam2026.aroundapp.model.photo.PhotoFiles
 
 /**
  * The proof photo of a photo quest, as the Figma "Photo" box of `S4 · Submit proof`: "Take photo"
@@ -31,7 +32,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
  *
  * "Take photo" asks for the camera permission first; after a refusal, the box offers the phone's
  * settings, and "Take photo" returns once the camera is allowed there. The gallery needs no
- * permission and always works. Every photo goes through [ProofPhotos.shrink] before [onPhotoPicked]
+ * permission and always works. Every photo goes through [PhotoFiles.shrink] before [onPhotoPicked]
  * gets it, and the camera's original and a retaken copy are deleted, off the main thread. A picked
  * photo that can't be shown is dropped through [onRetake], and the box says why. Those decisions
  * are [ProofPhotoPickerState]'s; this only wires the launchers and the box to it.
@@ -50,7 +51,7 @@ fun ProofPhotoPicker(
     onPhotoPicked: (Uri) -> Unit,
     onRetake: () -> Unit,
     modifier: Modifier = Modifier,
-    photos: ProofPhotos = rememberProofPhotos(),
+    photos: PhotoFiles = rememberPhotoFiles(),
     enabled: Boolean = true,
     questTitle: String = "",
 ) {
@@ -122,11 +123,11 @@ fun ProofPhotoPicker(
   )
 }
 
-/** A [ProofPhotos] for the app's context, kept across recompositions. */
+/** A [PhotoFiles] for the app's context, kept across recompositions. */
 @Composable
-private fun rememberProofPhotos(): ProofPhotos {
+private fun rememberPhotoFiles(): PhotoFiles {
   val context = LocalContext.current.applicationContext
-  return remember(context) { ProofPhotos(context) }
+  return remember(context) { PhotoFiles(context) }
 }
 
 private fun cameraAllowed(context: Context) =

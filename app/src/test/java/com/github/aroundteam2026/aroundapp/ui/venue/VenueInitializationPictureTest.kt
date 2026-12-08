@@ -2,6 +2,7 @@
 package com.github.aroundteam2026.aroundapp.ui.venue
 
 import android.net.Uri
+import androidx.compose.ui.graphics.ImageBitmap
 import com.github.aroundteam2026.aroundapp.model.auth.FakeAuthRepository
 import com.github.aroundteam2026.aroundapp.model.user.FakeUserPictureRepository
 import com.github.aroundteam2026.aroundapp.model.venue.FakeVenueRepository
@@ -13,6 +14,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -21,10 +23,12 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.GraphicsMode
 
 /** The venue's picture on its setup and details form; Robolectric, for real [Uri]s. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -56,12 +60,13 @@ class VenueInitializationPictureTest {
     Dispatchers.resetMain()
   }
 
-  private fun TestScope.viewModel(editing: Boolean = false) =
+  private fun TestScope.viewModel(editing: Boolean = false, picture: ImageBitmap? = null) =
       VenueInitializationViewModel(
               FakeAuthRepository(OWNER),
               repository,
               pictures,
               editing = editing,
+              decodePicture = { picture },
           )
           .also { runCurrent() }
 
@@ -164,6 +169,61 @@ class VenueInitializationPictureTest {
         pictureGate!!.complete(Unit)
         runCurrent()
         assertEquals(FIRST_UPLOAD, savedPicture())
+      }
+
+  @Test
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  fun theFormShowsTheSavedPictureOnceDownloaded() =
+      runTest(dispatcher) {
+        seed(pictures.upload(OWNER, PHOTO).getOrThrow())
+        val picture = ImageBitmap(1, 1)
+
+        val model = viewModel(editing = true, picture = picture)
+        advanceUntilIdle()
+
+        assertSame(picture, model.picture.value)
+      }
+
+  @Test
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  fun withoutASavedPictureNoneIsDownloadedOrShown() =
+      runTest(dispatcher) {
+        seed(null)
+
+        val model = viewModel(editing = true, picture = ImageBitmap(1, 1))
+        advanceUntilIdle()
+
+        assertNull(model.picture.value)
+        assertEquals(emptyList<String>(), pictures.downloads)
+      }
+
+  @Test
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  fun aFailedDownloadShowsNoPicture() =
+      runTest(dispatcher) {
+        seed(pictures.upload(OWNER, PHOTO).getOrThrow())
+        pictures.failure = IllegalStateException("Offline")
+
+        val model = viewModel(editing = true, picture = ImageBitmap(1, 1))
+        advanceUntilIdle()
+
+        assertNull(model.picture.value)
+      }
+
+  @Test
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  fun typingTheNameDoesNotDownloadThePictureAgain() =
+      runTest(dispatcher) {
+        val location = pictures.upload(OWNER, PHOTO).getOrThrow()
+        seed(location)
+        pictures.failure = IllegalStateException("Offline")
+        val model = viewModel(editing = true, picture = ImageBitmap(1, 1))
+        advanceUntilIdle()
+
+        model.updateBusinessName("Café du Lac")
+        advanceUntilIdle()
+
+        assertEquals(listOf(location), pictures.downloads)
       }
 
   private companion object {

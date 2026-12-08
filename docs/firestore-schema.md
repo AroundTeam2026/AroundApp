@@ -150,11 +150,16 @@ Completions written before #466 under `{reservationId}_{explorerUid}` were only 
 | `textAnswer` | string? | The written answer, for a `TEXT` quest. At most 1000 characters. |
 | `status` | `PENDING`, `APPROVED` or `REJECTED` | |
 | `rejectReason` | string? | Required when `status` is `REJECTED`, not blank and at most 300 characters; must be absent otherwise. Enforced in `Completion` and by the rules. |
-| `submittedAt` | timestamp | When the latest proof was sent. |
+| `submittedAt` | timestamp | When the latest proof reached the server: the server's time, which the rules require (`request.time`), written as `FieldValue.serverTimestamp()` (#755). Every new proof, a replacement included, gets a new one, which the venue's notification relies on. |
+| `proofId` | string | Submission identity (at most 128 characters). New proofs get a fresh id; upload retries keep it. Optional for older app versions. |
 
 Exactly one of `photoUrl` and `textAnswer` is present, and it isn't blank (enforced by `Proof`). Which one must match the quest's `proofType`, which the rules check.
 
 Read and written through `CompletionRepository`: `CompletionRepositoryFirestore` in the app, `FakeCompletionRepository` in unit tests.
+
+### `proof_notifications/{reservationId}/submissions/{identity}`
+
+Server-only notification receipts (`claimedAt`: timestamp), denied to app clients. The identity is a SHA-256 hash of the proof id (event id for legacy writes). A transaction claims each submission before sending its venue notification. Reported send failures remove the receipt. Firestore and FCM cannot commit atomically: a process crash after claiming can lose an alert, and an ambiguous FCM failure can still duplicate delivery. This is not an exactly-once delivery guarantee. Receipts are retained to recognise delayed retries.
 
 ### `direct_chats/{chatId}`
 
@@ -188,9 +193,19 @@ One document per message, under an auto id. The same shape as the planned [party
 
 Read and written through `DirectChatRepository`: `DirectChatRepositoryFirestore` in the app, `FakeDirectChatRepository` in unit tests. Its queries filter on one field and sort in the app, so they need no composite index.
 
+### `direct_chat_reminders/{chatId}`
+
+The 1-hour reminders sent before a chat closes (#819), one document per chat, under the chat's id. Only the `notifyChatClosing` Cloud Function reads and writes it, through the Admin SDK: no rule matches it, so no phone can read or write it.
+
+| Field | Type | Notes |
+|---|---|---|
+| `closesAt` | timestamp | The chat's `closesAt` the reminder was sent for. A run that finds the chat again sends nothing; a reopened chat has a new `closesAt`, so it is reminded again. |
+
+**Cleanup:** a TTL policy on `direct_chat_reminders.closesAt` deletes each record within a day of its chat closing, as the chat's own policies delete the chat, so the records don't keep a list of who chatted. It is set in the Firebase console, as the README's Firebase configuration says.
+
 ### `explorer_presence/{uid}`
 
-An explorer who chose to be seen by other explorers near them (E50, E51), until a time they pick: 1 hour, 2 hours or tonight (22:00), at most 24 hours away (`MAX_PRESENCE_HOURS`). Being visible is opt-in, and each explorer has at most one presence, under their uid. Hiding deletes it.
+An explorer who chose to be seen by other explorers near them (E50, E51), for 30 minutes, 1 hour, 3 hours, all day (until midnight, offered until 23:00) or until a time they pick, at most 24 hours away (`MAX_PRESENCE_HOURS`); while visible, they can add 30 minutes within that limit. Being visible is opt-in, and each explorer has at most one presence, under their uid. Hiding deletes it, and so does signing out (`ProfileViewModel.signOut`), before the session ends since only the explorer may delete it. Offline, sign-out waits at most 2 s for it, so an explorer who signs out offline stays visible until `availableUntil`.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -241,6 +256,7 @@ Every create and update must match its collection's table above: only the listed
 |---|---|---|
 | `users` | Any signed-in user may get one by uid, to show its name and picture; nobody lists them. | The owner creates and updates it; `role` must be null, `EXPLORER` or `VENUE`, and can't change once set. No delete. |
 | `users/{uid}/tokens` | Nobody, from the app: the functions read them with the admin SDK. | Only the user `uid` saves and deletes them, with `updatedAt` the server's time. |
+| `direct_chat_reminders` | Nobody, from the app: `notifyChatClosing` reads them with the admin SDK. | Nobody, from the app: only `notifyChatClosing` writes them. |
 | `venues` | Any signed-in user | Only the owner (document id is their uid), whose `users` document has role `VENUE`. |
 | `quests` | Any signed-in user | Only the owning venue (`venueId` is their uid), whose `users` document has role `VENUE`; `venueId` can't change. |
 | `reservations` | An explorer may get a reservation whose id they know, so one given a party code can see its quest, status and `joinedCount` before joining. The app also listens to a reservation it just created before the server has it. A venue gets its own reservations, and only it lists them. Anyone signed in may read an id that has no reservation. | An explorer, whose `users` document has role `EXPLORER`, creates a `PENDING` one in the same batch as their own `JOINED` membership, joined at its `createdAt`, and the `party_codes` document of its `partyCode`, carrying their profile's `displayName` as `explorerName`, with a `joinedCount` of 1, for an `ACTIVE` quest whose `venueId` it repeats. Afterwards `status` changes along an allowed transition: the venue makes any of them from `PENDING`, approving only a party of the [size](#party-size) its quest asks for, and its creator, the member joined at its `createdAt`, can only cancel, until the party sends its proof, whatever its status; the other members withdraw from the party instead (#536). `joinedCount` changes alone, by 1, in the same batch as the user's own membership joining or withdrawing. No delete. |

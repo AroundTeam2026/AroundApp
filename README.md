@@ -6,11 +6,11 @@
 
 Going out with friends tends to default to the same few places, while newcomers to a city; such as an international student who wants to explore but lacks local knowledge or an established social circle, have an even harder time discovering somewhere new and finding people to go with. Review apps reinforce existing rankings, making it difficult for newcomers to discover places beyond the most established venues. Discovery is also a coordination problem: trying an unfamiliar place often depends on having company, so people without an available group miss out, while those who find it difficult to approach strangers have no easy way to form one. Small venues face the mirror problem: blanket discounts are costly, and impersonal social-media posts are easy to ignore, assuming they reach nearby locals or newcomers at all. "Around" turns local discovery into a game. Venues (restaurants, cafes， bars) publish short, location-verified quests (i.e.: going with a party of at least six, posting a picture of a dish in the apps menu, finding a small photo of a character hidden in the venue) tied to their premises, each offering a reward (coupon, discount, free desert, etc.) only they can grant. Users discover quests on a live map, team up with like-minded companions when they do not want to explore alone, and climb city and friend leaderboards as they explore. The core insight is that giving discovery a shared activity, social structure, and tangible reward can lower the barrier to trying unfamiliar places while helping small venues reach people who are actively looking for somewhere new.
 
-Leaderboards, friends, posts and chats are planned but not built yet.
+Leaderboards, friends, posts and party chats are planned but not built yet.
 
 ## Split-app model
 
-The app uses Firebase for its cloud-based functionality. Firebase Authentication manages user accounts and sign-in. Cloud Firestore stores and synchronizes shared application data across users and devices: users, venues, quests, reservations, parties (`party_user`, `party_codes`), quest completions and direct chats (`direct_chats`), as described in [`docs/firestore-schema.md`](docs/firestore-schema.md). Cloud Storage holds the proof photos and profile pictures.
+The app uses Firebase for its cloud-based functionality. Firebase Authentication manages user accounts and sign-in. Cloud Firestore stores and synchronizes shared application data across users and devices: users, venues, quests, reservations, parties (`party_user`, `party_codes`), quest completions, direct chats (`direct_chats`) and the explorers who chose to be visible (`explorer_presence`), as described in [`docs/firestore-schema.md`](docs/firestore-schema.md). Cloud Storage holds the proof photos and profile pictures.
 ## Multi-user support
 
 The app supports multiple users through authenticated accounts, with each user signing up and logging in to their own account either through Google Sign-In or by creating an account directly in the app. Two account types are available: Explorers, who manage their profile, reserve quests, create or join parties with a code, and submit photo proofs, and Venues, which are business accounts used to create quests and accept or reject the proofs submitted for them. Each account has access only to the functionality and data associated with its role, and users can update their account information and manage their activity within the app.
@@ -39,6 +39,28 @@ These still work offline, and are sent once the phone is back online:
 - Explorers can send a photo proof: it's queued, and a background upload sends it once online, even if the app was closed in the meantime. The proof screen says "Your photo will be sent once you're back online." Sending another photo replaces the queued one.
 
 If the venue approved the party's proof in the meantime, a late proof is dropped; after a rejection, it becomes the party's new proof.
+
+## Friendship Finder
+
+Explorers who'd rather not explore alone can find other explorers nearby and chat with them to pick a quest together.
+
+**Being visible.** Nobody shows up until they opt in, from the "Meet explorers" card on their Profile: for 30 min, 1 h, 3 h, All day (until midnight, offered until 23:00), or until a time they pick with Custom (today, or tomorrow if it has passed). An end is never more than 24 h ahead. While visible, the card says until when, with "+30 min" (when the new end stays within 24 h) and "Hide me". Visibility ends on its own, and signing out hides the explorer. Showing, adding time and hiding need a connection; showing and adding time also need the precise location.
+
+**Privacy.** Only explorers see each other: venues never see anyone, and the rules refuse them. An explorer can look around without being visible. The position is rounded to 4 decimals (`PRESENCE_LOCATION_DECIMALS`), about 10 m, before it is stored, so the exact GPS position never is. A TTL policy deletes a presence once it ends (see [Firebase configuration](#firebase-configuration)); until then, the app leaves ended ones out itself, though the rules still let another explorer list them (#889).
+
+**Finding explorers.** The Quests / Explorers switch at the top of the map shows the visible explorers within 5 km as pins, with their picture or initials. The "Nearby explorers" sheet lists them nearest first, each with the walk to them and until when they're free, and filters them by walk (5, 10 or 20 min) and by how long they're still free (at least 30 min, 1 h or 2 h). Tapping a pin or a card opens the explorer's profile sheet, with "Start chat".
+
+**Chatting.** "Start chat" opens a direct chat between the two explorers, open for 24 h. After that it's read-only, and starting it again reopens it empty. Each new message notifies the other explorer, and both are reminded about an hour before it closes. "Explore quests" in the chat opens the map on Quests. The chat button on the map, whose badge counts the open chats, opens "My chats".
+
+**Where it lives.** In `app/src/main/java/com/github/aroundteam2026/aroundapp/`:
+
+- `model/presence`: `ExplorerPresence` and `PresenceRepository`
+- `model/chat`: `DirectChat` and `DirectChatRepository`
+- `ui/visibility`: the "Meet explorers" card and `VisibilityViewModel`
+- `ui/map`: the Explorers mode: `NearbyExplorersViewModel`, the pins, list, filters, profile sheet and chat button
+- `ui/chat`: the chat screen and "My chats"
+
+The notifications are `notifyChatMessage` (`functions/src/chatMessage.ts`) and `notifyChatClosing` (`functions/src/chatClosing.ts`), listed under [Cloud Functions](#cloud-functions). The data is in the schema doc: [`explorer_presence`](docs/firestore-schema.md#explorer_presenceuid) and [`direct_chats`](docs/firestore-schema.md#direct_chatschatid).
 
 ## Architecture
 
@@ -79,7 +101,7 @@ The diagram is split into one image per part. Their source is [`around-architect
 
 The app connects to the `around-67942` Firebase project and needs a `google-services.json` file in `app/`. Download it from the [Firebase console](https://console.firebase.google.com/) for the `around-67942` project (Project settings → Your apps → Android app) and place it at `app/google-services.json`.
 
-The project has three TTL policies (Firebase console → Firestore → Time-to-live). Two delete closed direct chats: one on the `direct_chats` collection's `closesAt`, and one on the `direct_messages` collection group's `closesAt`, since a TTL policy never deletes a chat's subcollection. The third, on the `explorer_presence` collection's `availableUntil`, deletes an explorer's location once they stop being visible. To set one up, choose "Create policy" on that page, enter the collection group and the timestamp field, and save; Firestore can take up to a day to delete a document after its time.
+The project has four TTL policies (Firebase console → Firestore → Time-to-live). Two delete closed direct chats: one on the `direct_chats` collection's `closesAt`, and one on the `direct_messages` collection group's `closesAt`, since a TTL policy never deletes a chat's subcollection. The third, on the `direct_chat_reminders` collection's `closesAt`, deletes the record of a chat's closing reminder along with the chat, so it doesn't keep a list of who chatted. The console can only create it once the collection has a document, so it waits for the first reminder, or is made with `gcloud firestore fields ttls update closesAt --collection-group=direct_chat_reminders --enable-ttl`. The fourth, on the `explorer_presence` collection's `availableUntil`, deletes an explorer's location once they stop being visible. To set one up, choose "Create policy" on that page, enter the collection group and the timestamp field, and save; Firestore can take up to a day to delete a document after its time.
 
 ### Google Maps API key
 
@@ -131,7 +153,7 @@ The tests reach the emulators at `127.0.0.1` on the device, not `10.0.2.2`: Andr
 
 ### Cloud Functions
 
-`functions/` holds the Cloud Functions, in TypeScript, that send the notifications: each one runs when a reservation, a proof or a chat message changes and calls `sendToUser` (`functions/src/notify.ts`). They need Node 22.
+`functions/` holds the Cloud Functions, in TypeScript, that send the notifications: each one runs when a reservation, a proof or a chat message changes, or on a schedule, and calls `sendToUser` (`functions/src/notify.ts`). They need Node 22.
 
 | Function | Runs when | Tells |
 |---|---|---|
@@ -141,6 +163,7 @@ The tests reach the emulators at `127.0.0.1` on the device, not `10.0.2.2`: Andr
 | `notifyReservationAnswered` | the venue approves or declines a reservation | every joined member |
 | `notifyProofAnswered` | the venue approves or rejects a proof | every joined member |
 | `notifyChatMessage` | a message is sent in a chat between explorers | the other explorer, on the "Messages" channel |
+| `notifyChatClosing` | every 10 minutes, for each chat closing within the hour | both explorers, once per opening of the chat, on the "Messages" channel |
 
 From `functions/`:
 
@@ -166,7 +189,7 @@ firebase deploy --only functions --project around-67942
 
 - **Who:** a team member with the Owner or Editor role on the `around-67942` Firebase project.
 - **When:** right after a PR that changes `functions/` is merged, from an up-to-date `main`. Announce it in the team channel, then check the Functions page and its logs in the Firebase console.
-- **First deploy:** the CLI asks how many days to keep the built container images; 1 is enough and avoids Artifact Registry storage costs. The first deploy of Firestore-triggered functions can fail once while Google sets up Eventarc's permissions: retry after a few minutes.
+- **First deploy:** the CLI asks how many days to keep the built container images; 1 is enough and avoids Artifact Registry storage costs. The first deploy of Firestore-triggered functions can fail once while Google sets up Eventarc's permissions: retry after a few minutes. `notifyChatClosing` runs on Cloud Scheduler, so its first deploy may also ask to enable the Cloud Scheduler API: answer yes.
 
 ### Security rules
 

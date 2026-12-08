@@ -7,16 +7,15 @@ import android.util.Log
 import com.github.aroundteam2026.aroundapp.model.WriteConfirmation
 import com.github.aroundteam2026.aroundapp.model.confirmWithin
 import com.github.aroundteam2026.aroundapp.model.required
-import com.google.firebase.Timestamp
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.DocumentSnapshot.ServerTimestampBehavior
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.Source
-import java.util.Date
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -43,12 +42,10 @@ import kotlinx.coroutines.withTimeoutOrNull
  * @param db Firestore client to read from and write to.
  * @param confirmTimeoutMs How long [submit] waits for the server, in milliseconds, before it
  *   returns [WriteConfirmation.QUEUED] with the write still queued.
- * @param now Clock used for `submittedAt`, in epoch milliseconds.
  */
 class CompletionRepositoryFirestore(
     private val db: FirebaseFirestore,
     private val confirmTimeoutMs: Long = CONFIRM_TIMEOUT_MS,
-    private val now: () -> Long = System::currentTimeMillis,
 ) : CompletionRepository {
   private val completions
     get() = db.collection(COMPLETIONS)
@@ -68,6 +65,7 @@ class CompletionRepositoryFirestore(
       venueId: String,
       explorerUid: String,
       proof: Proof,
+      proofId: String,
   ): Result<WriteConfirmation> =
       try {
         val document = completions.document(completionId(reservationId))
@@ -81,8 +79,11 @@ class CompletionRepositoryFirestore(
                     VENUE_ID to venueId,
                     EXPLORER_UID to explorerUid,
                     proof.toField(),
+                    PROOF_ID to proofId,
                     STATUS to CompletionStatus.PENDING.name,
-                    SUBMITTED_AT to Timestamp(Date(now())),
+                    // The server's time, which the rules require (#755): a phone can't reuse an
+                    // old one to replace a proof without the venue being notified
+                    SUBMITTED_AT to FieldValue.serverTimestamp(),
                 )
             )
         val confirmation =
@@ -237,7 +238,11 @@ class CompletionRepositoryFirestore(
           proof = toProof(),
           status = CompletionStatus.valueOf(required(STATUS) { getString(it) }),
           rejectReason = getString(REJECT_REASON),
-          submittedAt = required(SUBMITTED_AT) { getTimestamp(it) }.toDate().time,
+          // Until the server has the write, the phone's own copy estimates the server's time
+          submittedAt =
+              required(SUBMITTED_AT) { getTimestamp(it, ServerTimestampBehavior.ESTIMATE) }
+                  .toDate()
+                  .time,
           pendingWrite = metadata.hasPendingWrites(),
       )
     } catch (e: Exception) {
@@ -273,5 +278,6 @@ class CompletionRepositoryFirestore(
     const val STATUS = "status"
     const val REJECT_REASON = "rejectReason"
     const val SUBMITTED_AT = "submittedAt"
+    const val PROOF_ID = "proofId"
   }
 }

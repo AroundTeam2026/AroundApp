@@ -24,6 +24,8 @@
     <!-- Once another member of the party sent its proof; Figma adds "· waiting for review" -->
     <string name="overview_status_proof_sent_by">Proof sent by %1$s</string>
     <string name="overview_status_completed">Completed</string>
+    <!-- %1$s is the day the venue's approved proof was sent, e.g. "Jan 15, 2027" (#739) -->
+    <string name="overview_status_completed_on">Completed on %1$s</string>
     <string name="overview_status_proof_rejected">Proof rejected</string>
     <!-- A photo proof queued offline that failed for good, so the venue never got it (#624) -->
     <string name="overview_status_proof_not_sent">Proof not sent</string>

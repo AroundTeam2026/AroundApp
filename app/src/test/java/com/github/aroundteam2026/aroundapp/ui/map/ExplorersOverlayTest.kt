@@ -1,3 +1,4 @@
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.map
 
@@ -24,9 +25,9 @@ import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.aroundteam2026.aroundapp.R
-import com.github.aroundteam2026.aroundapp.model.common.Location
-import com.github.aroundteam2026.aroundapp.model.user.FakeUserPictureRepository
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.map.TestExplorers.LENA
+import com.github.aroundteam2026.aroundapp.ui.map.TestExplorers.TOM
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -42,27 +43,24 @@ class ExplorersOverlayTest {
   private var dismissals = 0
 
   private val listOpenings = mutableListOf<Boolean>()
-  private val distances = mutableListOf<DistanceFilter>()
+  private val filtersGiven = mutableListOf<ExplorerFilters>()
   private val picked = mutableListOf<String>()
 
   private fun show(
       state: NearbyExplorersUiState,
       selectedUid: String? = null,
       listOpen: Boolean = false,
-      distance: DistanceFilter = DistanceFilter.ANY,
   ) {
     compose.setContent {
       AroundAppTheme {
         ExplorersOverlay(
             state,
             selectedUid,
-            FakeUserPictureRepository(),
             onStartChat = { chats += it },
             onDismiss = { dismissals++ },
             listOpen = listOpen,
             onListOpenChange = { listOpenings += it },
-            distance = distance,
-            onDistanceChange = { distances += it },
+            onFiltersChange = { filtersGiven += it },
             onPick = { picked += it.uid },
         )
       }
@@ -93,9 +91,7 @@ class ExplorersOverlayTest {
   fun whileTheExplorersAreNotKnownItDoesNotSayThereAreNone() {
     var state by mutableStateOf(NearbyExplorersUiState())
     compose.setContent {
-      AroundAppTheme {
-        ExplorersOverlay(state, null, FakeUserPictureRepository(), onStartChat = {}, onDismiss = {})
-      }
+      AroundAppTheme { ExplorersOverlay(state, null, onStartChat = {}, onDismiss = {}) }
     }
 
     for (status in ExplorersStatus.entries - ExplorersStatus.LOADED) {
@@ -144,15 +140,10 @@ class ExplorersOverlayTest {
   }
 
   @Test
-  fun theListLeavesOutTheExplorersBeyondTheDistance() {
-    show(
-        loaded(LENA, TOM.copy(distanceMeters = 900.0)),
-        listOpen = true,
-        distance = DistanceFilter.WITHIN_500_M,
-    )
+  fun withFiltersLeavingNobodyTheMapSaysNoneMatch() {
+    show(loaded().copy(filters = ExplorerFilters(freeFor = FreeForFilter.AT_LEAST_2_H)))
 
-    compose.onAllNodesWithTag(C.Tag.EXPLORER_CARD).assertCountEquals(1)
-    compose.onNodeWithText("Lena M.").assertIsDisplayed()
+    compose.onNodeWithText(string(R.string.explorers_none_match)).assertIsDisplayed()
   }
 
   @Test
@@ -174,13 +165,13 @@ class ExplorersOverlayTest {
   }
 
   @Test
-  fun aDistancePickedInTheListIsGivenBack() {
+  fun aFilterPickedInTheListIsGivenBack() {
     show(loaded(LENA), listOpen = true)
     compose.onNodeWithContentDescription(string(R.string.explorers_filters)).performClick()
 
-    compose.onNodeWithText(string(R.string.map_nearby_filter_1_km)).performClick()
+    compose.onNodeWithText(string(R.string.explorers_filter_1_h)).performClick()
 
-    assertEquals(listOf(DistanceFilter.WITHIN_1_KM), distances)
+    assertEquals(listOf(ExplorerFilters(freeFor = FreeForFilter.AT_LEAST_1_H)), filtersGiven)
   }
 
   @Test
@@ -212,6 +203,33 @@ class ExplorersOverlayTest {
     compose.onNodeWithTag(C.Tag.EXPLORER_PROFILE_START_CHAT).performClick()
 
     assertEquals(listOf("tom"), chats)
+  }
+
+  @Test
+  fun aFailedStartIsShownOnTheSheetOfTheExplorerItFailedFor() {
+    show(
+        loaded(LENA, TOM).copy(startChatFailedFor = "tom"),
+        selectedUid = "tom",
+    )
+
+    compose.onNodeWithTag(C.Tag.EXPLORER_PROFILE_START_FAILED).assertIsDisplayed()
+  }
+
+  @Test
+  fun aFailedStartForSomeoneElseIsNotShownOnThisSheet() {
+    show(
+        loaded(LENA, TOM).copy(startChatFailedFor = "lena"),
+        selectedUid = "tom",
+    )
+
+    compose.onNodeWithTag(C.Tag.EXPLORER_PROFILE_START_FAILED).assertDoesNotExist()
+  }
+
+  @Test
+  fun whileAChatIsBeingStartedStartChatIsOff() {
+    show(loaded(LENA).copy(startingChat = true), selectedUid = "lena")
+
+    compose.onNodeWithTag(C.Tag.EXPLORER_PROFILE_START_CHAT).assertIsNotEnabled()
   }
 
   @Test
@@ -255,17 +273,4 @@ class ExplorersOverlayTest {
   }
 
   private fun string(id: Int) = ApplicationProvider.getApplicationContext<Context>().getString(id)
-
-  private companion object {
-    val LENA =
-        NearbyExplorer(
-            "lena",
-            "Lena M.",
-            null,
-            Location(46.5210, 6.6330),
-            distanceMeters = 200.0,
-            availableUntil = 1_796_061_600_000L,
-        )
-    val TOM = LENA.copy(uid = "tom", name = "Tom K.")
-  }
 }

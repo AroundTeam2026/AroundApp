@@ -1348,7 +1348,7 @@ class CompletionViewModelTest {
     val VENUE_LOCATION = Location(46.5220, 6.6330)
     /** Where the quest "away" takes place, kilometres from its venue. */
     val AWAY = Location(46.5191, 6.5668)
-    /** A copy ProofPhotos keeps, as the picker gives. */
+    /** A copy PhotoFiles keeps, as the picker gives. */
     val PHOTO: Uri = Uri.fromFile(File("/proofs/proof-1.jpg"))
 
     /**
@@ -1401,10 +1401,11 @@ private class GatedCompletions(private val inner: CompletionRepository) :
       venueId: String,
       explorerUid: String,
       proof: Proof,
+      proofId: String,
   ): Result<WriteConfirmation> {
     calls++
     gate?.await()
-    return inner.submit(reservationId, venueId, explorerUid, proof).map {
+    return inner.submit(reservationId, venueId, explorerUid, proof, proofId).map {
       if (queued) WriteConfirmation.QUEUED else it
     }
   }

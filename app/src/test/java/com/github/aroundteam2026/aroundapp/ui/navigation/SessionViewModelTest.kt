@@ -1,4 +1,5 @@
 // Co-authored-by: OpenAI Codex <noreply@openai.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.navigation
 
 import androidx.lifecycle.ViewModel
@@ -6,6 +7,7 @@ import androidx.lifecycle.ViewModelStore
 import com.github.aroundteam2026.aroundapp.model.auth.FakeAuthRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -76,6 +78,79 @@ class SessionViewModelTest {
         repo.signOut()
         advanceUntilIdle()
         assertEquals(SessionState.SignedOut, vm.uiState.value)
+      }
+
+  @Test
+  fun signOutClearsCredentialOnce() =
+      runTest(dispatcher) {
+        val repo = FakeAuthRepository("existing")
+        var clears = 0
+        SessionViewModel(repo) { clears++ }
+        advanceUntilIdle()
+        assertEquals(0, clears)
+        repo.signOut()
+        advanceUntilIdle()
+        assertEquals(1, clears)
+        repo.signOut()
+        advanceUntilIdle()
+        assertEquals(1, clears)
+      }
+
+  @Test
+  fun startingSignedOutAndSigningInDoNotClearCredential() =
+      runTest(dispatcher) {
+        val repo = FakeAuthRepository()
+        var clears = 0
+        SessionViewModel(repo) { clears++ }
+        advanceUntilIdle()
+        repo.signInWithGoogle("token")
+        advanceUntilIdle()
+        assertEquals(0, clears)
+      }
+
+  @Test
+  fun failedClearDoesNotStopLaterSignOutsFromClearing() =
+      runTest(dispatcher) {
+        val repo = FakeAuthRepository("restored")
+        var clears = 0
+        val vm =
+            SessionViewModel(repo) {
+              clears++
+              error("unavailable")
+            }
+        advanceUntilIdle()
+        repo.signOut()
+        advanceUntilIdle()
+        repo.signInWithGoogle("next")
+        advanceUntilIdle()
+        repo.signOut()
+        advanceUntilIdle()
+        assertEquals(2, clears)
+        assertEquals(SessionState.SignedOut, vm.uiState.value)
+      }
+
+  @Test
+  fun clearingSessionViewModelCancelsAPendingCredentialClear() =
+      runTest(dispatcher) {
+        val repo = FakeAuthRepository("existing")
+        var cancelled = false
+        val rootStore = ViewModelStore()
+        rootStore.put(
+            "session",
+            SessionViewModel(repo) {
+              try {
+                awaitCancellation()
+              } finally {
+                cancelled = true
+              }
+            },
+        )
+        advanceUntilIdle()
+        repo.signOut()
+        advanceUntilIdle()
+        rootStore.clear()
+        advanceUntilIdle()
+        assertTrue(cancelled)
       }
 
   @Test

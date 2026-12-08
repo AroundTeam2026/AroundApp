@@ -7,4 +7,5 @@
     <!-- %1$s: the explorer's name, %2$s: the time they are free until, %3$d: how many hours a chat stays open -->
     <string name="explorer_profile_invite">%1$s is up for exploring until %2$s. Start a chat to pick a quest together: the chat stays open for %3$d h.</string>
     <string name="explorer_profile_start_chat">Start chat</string>
+    <string name="explorer_profile_start_chat_failed">The chat couldn\'t be started. Try again in a moment.</string>
 </resources>
