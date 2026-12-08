@@ -240,7 +240,7 @@ class PartyRepositoryFirestoreTest {
     }
 
     val accepted =
-        friend.observeMembership(reservationId, friendUid).first { it?.pendingWrite == false }
+        friend.observeMembership(reservationId, friendUid).first { it == null || !it.pendingWrite }
     assertEquals(
         PartyMember(reservationId, friendUid, PartyMemberStatus.JOINED, JOINED_AT, JOINED_AT),
         accepted,
@@ -268,7 +268,11 @@ class PartyRepositoryFirestoreTest {
       friendDb.enableNetwork().await()
     }
 
-    assertEquals(null, friend.observeMembership(reservationId, friendUid).first { it == null })
+    // Stops where the Join a party screen does, so a membership that briefly shows as accepted on
+    // the way to its rollback fails this
+    val answered =
+        friend.observeMembership(reservationId, friendUid).first { it == null || !it.pendingWrite }
+    assertEquals(null, answered)
   }
 
   /**

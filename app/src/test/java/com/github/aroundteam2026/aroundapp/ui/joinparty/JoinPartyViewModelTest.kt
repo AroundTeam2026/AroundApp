@@ -312,6 +312,25 @@ class JoinPartyViewModelTest {
     assertEquals(JoinPartyUiState.Join.IDLE, state.join)
   }
 
+  // The explorer had left this party, e.g. from another device, after its code was found here: the
+  // refusal puts back their withdrawn membership, not none
+  @Test
+  fun aQueuedJoinRefusedAsTheExplorerHadLeftThePartySaysTheyLeft() = test {
+    val id = book()
+    type()
+    party.join(id, EXPLORER).getOrThrow()
+    party.withdraw(id, EXPLORER).getOrThrow()
+    party.queueJoins = true
+    submit()
+
+    party.answerQueuedJoins(accept = false)
+    runCurrent()
+
+    assertEquals(JoinPartyUiState.Error.Left, refusal)
+    assertEquals(JoinPartyUiState.Join.IDLE, state.join)
+    assertTrue(state.canSubmit)
+  }
+
   // A refusal the party doesn't explain, e.g. it is still open, still lets the explorer retry
   @Test
   fun aQueuedJoinRefusedForNoReasonThePartyShowsSaysItFailed() = test {

@@ -49,12 +49,16 @@ class FakePartyRepository(
 
   /**
    * While true, [join] writes the membership with a pending write and returns
-   * [WriteConfirmation.QUEUED], as Firestore does while offline, until [answerQueuedJoins].
+   * [WriteConfirmation.QUEUED], as Firestore does while offline, until [answerQueuedJoins]. Like
+   * Firestore offline, it checks nothing and overwrites any membership already there.
    */
   var queueJoins = false
 
   /** All memberships, keyed by [partyMemberId]. */
   private val members = MutableStateFlow<Map<String, PartyMember>>(emptyMap())
+
+  /** The memberships queued joins overwrote, keyed by [partyMemberId], to restore on refusal. */
+  private val overwritten = mutableMapOf<String, PartyMember>()
 
   /** The uid of the creator of each reservation, keyed by reservation id. */
   private val creators = mutableMapOf<String, String>()
@@ -63,6 +67,7 @@ class FakePartyRepository(
     forcedFailure?.let {
       return Result.failure(it)
     }
+    if (queueJoins) return queueJoin(reservationId, uid)
     val id = partyMemberId(reservationId, uid)
     if (id in members.value) {
       return Result.failure(
@@ -81,15 +86,31 @@ class FakePartyRepository(
     }
     creators.putIfAbsent(reservationId, uid)
     val time = now()
-    val member = PartyMember(reservationId, uid, PartyMemberStatus.JOINED, time, time, queueJoins)
+    members.update {
+      it + (id to PartyMember(reservationId, uid, PartyMemberStatus.JOINED, time, time))
+    }
+    return Result.success(WriteConfirmation.CONFIRMED)
+  }
+
+  /**
+   * Writes [uid]'s join of [reservationId] with a pending write, over any membership already there,
+   * which it keeps for [answerQueuedJoins] to restore.
+   */
+  private fun queueJoin(reservationId: String, uid: String): Result<WriteConfirmation> {
+    val id = partyMemberId(reservationId, uid)
+    members.value[id]?.let { overwritten[id] = it }
+    val time = now()
+    val member =
+        PartyMember(reservationId, uid, PartyMemberStatus.JOINED, time, time, pendingWrite = true)
     members.update { it + (id to member) }
-    return Result.success(if (queueJoins) WriteConfirmation.QUEUED else WriteConfirmation.CONFIRMED)
+    return Result.success(WriteConfirmation.QUEUED)
   }
 
   /**
    * Answers every queued join as the server would once the device is back online: keeps them,
-   * without their pending write, if [accept], else removes them, as Firestore rolls back a refused
-   * write. It doesn't check why the server would refuse: the test sets the party up for that.
+   * without their pending write, if [accept], else rolls them back, as Firestore does a refused
+   * write, to the membership they overwrote or to none. It doesn't check why the server would
+   * refuse: the test sets the party up for that.
    */
   fun answerQueuedJoins(accept: Boolean) {
     members.update { all ->
@@ -97,11 +118,12 @@ class FakePartyRepository(
             when {
               !member.pendingWrite -> id to member
               accept -> id to member.copy(pendingWrite = false)
-              else -> null
+              else -> overwritten[id]?.let { id to it }
             }
           }
           .toMap()
     }
+    overwritten.clear()
   }
 
   override suspend fun withdraw(reservationId: String, uid: String): Result<Unit> {
@@ -140,7 +162,12 @@ class FakePartyRepository(
 
   override fun observeMembers(reservationId: String): Flow<List<PartyMember>> =
       members
-          .map { all -> all.values.filter { it.reservationId == reservationId } }
+          .map { all ->
+            // Only observeMembership tells a pending write, as in Firestore
+            all.values
+                .filter { it.reservationId == reservationId }
+                .map { it.copy(pendingWrite = false) }
+          }
           .distinctUntilChanged()
 
   override fun observeMembership(reservationId: String, uid: String): Flow<PartyMember?> =
