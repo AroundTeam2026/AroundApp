@@ -62,7 +62,7 @@ The CI deploys nothing. Production (`around-67942`) only gets new rules and func
 
 ## Pull requests
 
-- Branch from an up-to-date `main`. Name the branch `type/short-desc`, with type one of `feature`, `fix`, `refactor`, `test`, `docs` or `chore`, and the issue number first when there is one, e.g. `feature/870-reservation-chat-notify`.
+- Branch from an up-to-date `main`. Name the branch `type/short-desc`, after the kind of change (`feature`, `fix`, `refactor`, `test`, `docs` or `chore`) and what it does. The issue number is optional: `feature/chat-screen` and `feature/735-chat-route` are both fine.
 - Fill in the PR template (`.github/pull_request_template.md`, which GitHub puts in the description): `Closes #<issue>`, what changed, how to test, and its checklist. The PR title follows the commit format.
 - Line coverage of the new Android code is at least 95 %, as SonarCloud's "Line coverage on new code" for the PR measures it (the Sonar bot's comment counts branches too, so it can show less). If it is lower, the description says why. `functions/` has its own 90 % bar, above.
 - A large change (over about 15 files, shared architecture, or renames and moves) gets the `large-change` label and two reviewers, as the template's checklist says.
