@@ -53,6 +53,9 @@ import org.junit.runner.RunWith
 /** Where the venue seeded for a notification is: EPFL, as in the journey tests. */
 private val HERE = Location(46.5191, 6.5668)
 
+/** How Compose's test API starts its error when no app is resumed to read. */
+private const val NO_COMPOSE_HIERARCHY = "No compose hierarchies found"
+
 /** Launches the app on a device and walks through its tabs. */
 @RunWith(AndroidJUnit4::class)
 class MainActivityTest : TestCase() {
@@ -192,13 +195,16 @@ class MainActivityTest : TestCase() {
   /**
    * Waits until [tag] is shown. A tap pauses the open app for a moment to hand it the new intent,
    * and a paused app has no Compose hierarchy to read, so that moment counts as "not shown yet".
+   * Any other failure is rethrown, so it shows instead of a timeout.
    */
   private fun awaitScreen(tag: String) =
       composeTestRule.waitUntil(SETUP_TIMEOUT_MS) {
-        runCatching {
-              composeTestRule.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty()
-            }
-            .getOrDefault(false)
+        try {
+          composeTestRule.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty()
+        } catch (e: IllegalStateException) {
+          if (e.message?.startsWith(NO_COMPOSE_HIERARCHY) != true) throw e
+          false
+        }
       }
 
   /**
