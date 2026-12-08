@@ -66,7 +66,7 @@ The venue's name and location are not copied here: they are read from `venues/{v
 | `minPartySize` | int | At least 1; 1 means a solo visit is allowed. |
 | `exactPartySize` | bool | True if the party must have exactly `minPartySize` people, false if at least. A quest without it is read as false. |
 | `reward` | map? | See the reward map below. Absent when the quest has no reward. |
-| `status` | `DRAFT`, `ACTIVE` or `ARCHIVED` | Only `ACTIVE` quests are visible to explorers. |
+| `status` | `DRAFT`, `ACTIVE` or `ARCHIVED` | The app shows explorers only `ACTIVE` quests, and those they hold a `PENDING` or `APPROVED` reservation for, whatever their status. |
 | `createdAt` | timestamp | Set by the repository. |
 | `updatedAt` | timestamp | Set by the repository. |
 
