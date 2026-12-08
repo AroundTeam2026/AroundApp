@@ -233,7 +233,7 @@ One document per message, under an auto id. Messages are never edited or deleted
 
 No sender name is copied here: the app reads a member's name and picture from `users/{uid}` and the venue's name from `venues/{venueId}`, so they never go stale (see the venue fields in [Decided changes](#decided-changes)).
 
-**Who can read and write** (not in `firestore.rules` yet: until #867 adds it, every read and write from the app is denied):
+**Who can read and write** (enforced by `firestore.rules`):
 
 | Path | Read | Write |
 |---|---|---|
