@@ -181,8 +181,9 @@ class ReservationChatViewModel(
           }
 
   /** The venue of [reservation], or null if it can't be read. */
+  // NOSONAR below: Sonar's S1874 takes Flow.catch for deprecated code, but it isn't deprecated
   private fun venueOf(reservation: Reservation): Flow<Venue?> =
-      venueRepository.observeVenue(reservation.venueId).catch {
+      venueRepository.observeVenue(reservation.venueId).catch { // NOSONAR
         Log.w(TAG, "Listening to the venue ${reservation.venueId} failed", it)
         emit(null)
       }
