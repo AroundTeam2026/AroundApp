@@ -175,7 +175,7 @@ npm run test:emulator   # start the Firestore emulator, run the tests, stop it
 
 `npm test` runs the tests alone, against Firestore emulators you already started (port 8080, `demo-project`). The tests never reach the real project. The CI's `functions` job runs all three.
 
-To add a function, write it in its own file under `functions/src/`, export it from `functions/src/index.ts`, and test it in `functions/test/` with [firebase-functions-test](https://firebase.google.com/docs/functions/unit-testing). Mock `../src/notify` with `jest.mock` and check what the function passes to `sendToUser`.
+To add a function, write it in its own file under `functions/src/`, export it from `functions/src/index.ts`, and test it in `functions/test/` with [firebase-functions-test](https://firebase.google.com/docs/functions/unit-testing). Mock only `sendToUser` and keep the rest of `../src/notify` with `jest.requireActual`, take the setup and test data from `functions/test/fixtures.ts`, and check what the function passes to `sendToUser`. `npm run test:coverage` also checks the 90 % line and branch bar in `jest.config.js`; neither the CI nor Sonar measures `functions/`, so run it before opening a PR.
 
 `sendToUser` sends a data-only message (title, body, kind, route and the reservation or chat id all in FCM's `data`) to every token saved at `users/{uid}/tokens/{token}`, so the app builds the notification itself, even in the background. A token FCM refuses is logged and skipped.
 
@@ -187,7 +187,7 @@ npm --prefix functions ci   # the build before the deploy needs the functions' d
 firebase deploy --only functions --project around-67942
 ```
 
-- **Who:** a team member with the Owner or Editor role on the `around-67942` Firebase project.
+- **Who:** a team member with the Owner or Editor role on the `around-67942` Firebase project, except for a scheduled function such as `notifyChatClosing`. Its deploy also sets who may invoke it, which needs permission to change IAM policies: Owner has it, Editor doesn't, so with Editor that function's deploy fails while the others succeed.
 - **When:** right after a PR that changes `functions/` is merged, from an up-to-date `main`. Announce it in the team channel, then check the Functions page and its logs in the Firebase console.
 - **First deploy:** the CLI asks how many days to keep the built container images; 1 is enough and avoids Artifact Registry storage costs. The first deploy of Firestore-triggered functions can fail once while Google sets up Eventarc's permissions: retry after a few minutes. `notifyChatClosing` runs on Cloud Scheduler, so its first deploy may also ask to enable the Cloud Scheduler API: answer yes.
 
