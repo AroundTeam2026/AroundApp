@@ -66,6 +66,7 @@ import kotlin.time.Duration
  *
  * @param onBack Called by the back button.
  * @param onExploreQuests Called by "Explore quests", always shown, which opens the map (#735).
+ * @param onPartyCode Called with the code when a party code in a message is tapped (#742).
  * @param clock The time zone and today's date, for the days and times shown.
  * @param showOfflineBanner Shows the shared offline banner under the header; by default, while the
  *   shell says the device is offline. Messages can still be written: they wait to send.
@@ -75,6 +76,7 @@ fun ChatScreen(
     viewModel: ChatViewModel,
     onBack: () -> Unit,
     onExploreQuests: () -> Unit,
+    onPartyCode: (code: String) -> Unit,
     clock: Clock,
     showOfflineBanner: Boolean = LocalShowOfflineBanner.current,
 ) {
@@ -84,6 +86,7 @@ fun ChatScreen(
       ChatActions(
           onBack = onBack,
           onExploreQuests = onExploreQuests,
+          onPartyCode = onPartyCode,
           onInputChange = viewModel::setInput,
           onSend = viewModel::send,
           onRetry = viewModel::retry,
@@ -98,6 +101,7 @@ fun ChatScreen(
 internal class ChatActions(
     val onBack: () -> Unit,
     val onExploreQuests: () -> Unit,
+    val onPartyCode: (code: String) -> Unit,
     val onInputChange: (String) -> Unit,
     val onSend: () -> Unit,
     val onRetry: () -> Unit,
@@ -152,7 +156,7 @@ internal fun ChatContent(
                 C.Tag.CHAT_EMPTY,
                 below = null,
             )
-        else -> Messages(state, clock, formats)
+        else -> Messages(state, clock, formats, actions.onPartyCode)
       }
     }
     SnackbarHost(snackbar)
@@ -225,10 +229,16 @@ internal fun timeLeftText(left: Duration, @StringRes hours: Int, @StringRes minu
 
 /**
  * The messages, oldest first, under the line saying until when the two can chat, with the day above
- * each day's first message. Scrolls to the newest one when it arrives.
+ * each day's first message. Scrolls to the newest one when it arrives. A party code tapped in one
+ * calls [onPartyCode].
  */
 @Composable
-private fun Messages(state: ChatUiState, clock: Clock, formats: SlotFormats) {
+private fun Messages(
+    state: ChatUiState,
+    clock: Clock,
+    formats: SlotFormats,
+    onPartyCode: (code: String) -> Unit,
+) {
   val list = rememberLazyListState()
   val newest = state.messages.lastOrNull()?.id
   LaunchedEffect(newest) {
@@ -248,12 +258,17 @@ private fun Messages(state: ChatUiState, clock: Clock, formats: SlotFormats) {
     state.closesAt?.let { closesAt ->
       item(key = WINDOW_KEY) { WindowLine(state, closesAt, clock, formats) }
     }
-    messageItems(state, clock, formats)
+    messageItems(state, clock, formats, onPartyCode)
   }
 }
 
 /** Each message, after its day when it is that day's first. */
-private fun LazyListScope.messageItems(state: ChatUiState, clock: Clock, formats: SlotFormats) {
+private fun LazyListScope.messageItems(
+    state: ChatUiState,
+    clock: Clock,
+    formats: SlotFormats,
+    onPartyCode: (code: String) -> Unit,
+) {
   var previousDay: LocalDate? = null
   for (message in state.messages) {
     val day = Instant.ofEpochMilli(message.sentAt).atZone(clock.zone).toLocalDate()
@@ -275,6 +290,7 @@ private fun LazyListScope.messageItems(state: ChatUiState, clock: Clock, formats
                 AroundTextStyles.Label,
             )
           },
+          onPartyCode = onPartyCode,
       )
     }
   }

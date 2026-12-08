@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -24,10 +25,18 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.github.aroundteam2026.aroundapp.R
+import com.github.aroundteam2026.aroundapp.model.party.partyCodesIn
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.ProfilePhoto
 import com.github.aroundteam2026.aroundapp.ui.quest.initialsOf
@@ -44,8 +53,11 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
  * Under the bubble is [time], or "Waiting to send" while the message is [pending], with the bubble
  * faded. Built on its own so the party and venue chat (E42) can reuse it.
  *
+ * A party code in [text] is underlined and can be tapped (#742).
+ *
  * @param time When it was sent, already formatted for the phone's locale and clock setting.
  * @param avatar The sender's avatar, shown before the other person's messages only.
+ * @param onPartyCode Called with the code as stored when a party code in [text] is tapped.
  */
 @Composable
 internal fun ChatBubble(
@@ -54,8 +66,10 @@ internal fun ChatBubble(
     mine: Boolean,
     pending: Boolean,
     avatar: @Composable () -> Unit,
+    onPartyCode: (code: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+  val linked = remember(text, onPartyCode) { withPartyCodeLinks(text, onPartyCode) }
   val colors = MaterialTheme.colorScheme
   Row(
       modifier.fillMaxWidth(),
@@ -69,7 +83,7 @@ internal fun ChatBubble(
         verticalArrangement = Arrangement.spacedBy(AroundSpacing.ExtraSmall),
     ) {
       Text(
-          text,
+          linked,
           // Faded first, so the bubble fades with its text
           Modifier.alpha(if (pending) PENDING_ALPHA else 1f)
               .clip(if (mine) MINE_SHAPE else THEIRS_SHAPE)
@@ -125,6 +139,24 @@ internal fun ChatAvatar(
     }
   }
 }
+
+/** [text] with each party code in it a link that calls [onPartyCode] with the code as stored. */
+private fun withPartyCodeLinks(
+    text: String,
+    onPartyCode: (code: String) -> Unit,
+): AnnotatedString = buildAnnotatedString {
+  append(text)
+  for (found in partyCodesIn(text)) {
+    val link = LinkAnnotation.Clickable(found.code, PARTY_CODE_LINK) { onPartyCode(found.code) }
+    addLink(link, found.range.first, found.range.last + 1)
+  }
+}
+
+/** A party code's link: underlined in the bubble's own colour, so it reads on both bubbles. */
+private val PARTY_CODE_LINK =
+    TextLinkStyles(
+        SpanStyle(fontWeight = FontWeight.SemiBold, textDecoration = TextDecoration.Underline)
+    )
 
 /** The size of the avatar beside the other person's messages. */
 internal val CHAT_BUBBLE_AVATAR_SIZE = 28.dp

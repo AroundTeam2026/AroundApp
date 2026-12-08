@@ -55,7 +55,7 @@ class MyChatsNavigationTest {
             findExplorers = onFindExplorers
             Text("my chats", Modifier.testTag(MY_CHATS_STUB))
           },
-          chat = { chatId, _, onExploreQuests ->
+          chat = { chatId, _, onExploreQuests, _ ->
             exploreQuests = onExploreQuests
             Text("chat:$chatId", Modifier.testTag(CHAT_STUB))
           },

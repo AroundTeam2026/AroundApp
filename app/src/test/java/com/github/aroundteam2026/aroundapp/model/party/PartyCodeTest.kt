@@ -48,6 +48,36 @@ class PartyCodeTest {
     for (typed in notCodes) assertNull(typed, normalizePartyCode(typed))
   }
 
+  /** Bug: a code in a message isn't found where it is, or its space is kept in the code. */
+  @Test
+  fun partyCodesIn_findsEachCodeWithOrWithoutTheSpace() {
+    val text = "Join us with $SHOWN, or ABC234!"
+
+    val found = partyCodesIn(text)
+
+    assertEquals(listOf(STORED, "ABC234"), found.map { it.code })
+    assertEquals(listOf(SHOWN, "ABC234"), found.map { text.substring(it.range) })
+  }
+
+  /** Bug: an ordinary word, part of a longer word or number, or a lookalike is taken for a code. */
+  @Test
+  fun partyCodesIn_ignoresWordsAndWhatIsNotACode() {
+    val notCodes =
+        listOf(
+            "",
+            "thanks",
+            TYPED,
+            "${STORED}X",
+            "X$STORED",
+            "${STORED}9",
+            "é$STORED",
+            "7KQ  M42",
+            "7KQ-M42",
+        ) + LOOKALIKES.map { STORED.dropLast(1) + it }
+
+    for (text in notCodes) assertTrue(text, partyCodesIn(text).isEmpty())
+  }
+
   private companion object {
     /** Fixes the random draws, so the tests always see the same codes. */
     const val SEED = 2026
@@ -57,6 +87,9 @@ class PartyCodeTest {
 
     /** A code as stored. */
     const val STORED = "7KQM42"
+
+    /** [STORED] as the app shows it, in two groups. */
+    const val SHOWN = "7KQ M42"
 
     /** [STORED] as an explorer may type it: in lower case and in two groups. */
     const val TYPED = "7kq m42"

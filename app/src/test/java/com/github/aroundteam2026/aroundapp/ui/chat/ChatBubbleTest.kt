@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -19,6 +20,7 @@ import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -33,21 +35,33 @@ class ChatBubbleTest {
 
   private val context = ApplicationProvider.getApplicationContext<Context>()
 
-  private fun showBubble(mine: Boolean, pending: Boolean = false) {
+  private fun showBubble(mine: Boolean, pending: Boolean = false, text: String = TEXT) {
     compose.setContent {
       AroundAppTheme {
         // A fixed width, so the side the bubble sits on can be measured
         Box(Modifier.width(SCREEN_WIDTH)) {
           ChatBubble(
-              text = TEXT,
+              text = text,
               time = TIME,
               mine = mine,
               pending = pending,
               avatar = { TestAvatar(name = "Lena M.", picture = null) },
+              onPartyCode = {},
           )
         }
       }
     }
+  }
+
+  /** The parts of the bubble's text that are links. */
+  private fun links(): List<String> {
+    val text =
+        compose
+            .onNodeWithTag(C.Tag.CHAT_BUBBLE)
+            .fetchSemanticsNode()
+            .config[SemanticsProperties.Text]
+            .single()
+    return text.getLinkAnnotations(0, text.length).map { text.substring(it.start, it.end) }
   }
 
   @Composable
@@ -101,6 +115,20 @@ class ChatBubbleTest {
 
     compose.onNodeWithText(context.getString(R.string.waiting_to_send)).assertIsDisplayed()
     compose.onNodeWithText(TIME).assertDoesNotExist()
+  }
+
+  @Test
+  fun aPartyCode_isALinkAndTheRestOfTheTextIsNot() {
+    showBubble(mine = false, text = "Join us: 7KQ M42, or ABC234 at Café Lumen")
+
+    assertEquals(listOf("7KQ M42", "ABC234"), links())
+  }
+
+  @Test
+  fun aMessageWithoutAPartyCode_hasNoLink() {
+    showBubble(mine = true)
+
+    assertEquals(emptyList<String>(), links())
   }
 
   @Test

@@ -45,6 +45,9 @@ import kotlinx.coroutines.launch
  * typed code up, which also retries a failed lookup. When a join is refused, it looks the party up
  * again to say why, e.g. that it filled up meanwhile. A join the server hasn't confirmed yet, e.g.
  * the device went offline, shows as [JoinPartyUiState.Join.SENDING] until it does.
+ *
+ * @param code A party code the screen opens with, as when the explorer tapped one in a chat: it is
+ *   filled in and looked up at once, as if typed. Null for an empty field.
  */
 class JoinPartyViewModel(
     private val explorerUid: String,
@@ -53,12 +56,17 @@ class JoinPartyViewModel(
     private val venueRepository: VenueRepository,
     private val partyRepository: PartyRepository,
     private val connectivityRepository: ConnectivityRepository,
+    code: String? = null,
 ) : ViewModel() {
   private val mutableUiState = MutableStateFlow(JoinPartyUiState())
   /** What the screen shows now; the screen observes it. */
   val uiState: StateFlow<JoinPartyUiState> = mutableUiState.asStateFlow()
 
   private var lookingUp: Job? = null
+
+  init {
+    code?.let(::updateCode)
+  }
 
   /**
    * Called when the explorer edits the party code to [code]. Looks it up once it has
@@ -216,19 +224,22 @@ class JoinPartyViewModel(
     private const val TAG = "JoinPartyViewModel"
 
     /**
-     * Builds the [JoinPartyViewModel] of the explorer [explorerUid], with the app's repositories.
+     * Builds the [JoinPartyViewModel] of the explorer [explorerUid], with the app's repositories,
+     * opening with [code] filled in if given.
      */
-    fun factory(explorerUid: String): ViewModelProvider.Factory = viewModelFactory {
-      initializer {
-        JoinPartyViewModel(
-            explorerUid,
-            ReservationRepositoryProvider.repository,
-            QuestRepositoryProvider.repository,
-            VenueRepositoryProvider.repository,
-            PartyRepositoryProvider.repository,
-            ConnectivityRepositoryProvider.repository(this[APPLICATION_KEY]!!),
-        )
-      }
-    }
+    fun factory(explorerUid: String, code: String? = null): ViewModelProvider.Factory =
+        viewModelFactory {
+          initializer {
+            JoinPartyViewModel(
+                explorerUid,
+                ReservationRepositoryProvider.repository,
+                QuestRepositoryProvider.repository,
+                VenueRepositoryProvider.repository,
+                PartyRepositoryProvider.repository,
+                ConnectivityRepositoryProvider.repository(this[APPLICATION_KEY]!!),
+                code,
+            )
+          }
+        }
   }
 }

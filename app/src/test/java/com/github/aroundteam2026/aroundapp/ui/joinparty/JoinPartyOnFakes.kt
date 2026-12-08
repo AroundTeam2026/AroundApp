@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.joinparty
 
 import com.github.aroundteam2026.aroundapp.model.WriteConfirmation
@@ -39,6 +40,7 @@ class JoinPartyOnFakes {
       explorerUid: String = EXPLORER,
       partyRepository: PartyRepository = reservations.party,
       unsent: Flow<Set<String>> = flowOf(emptySet()),
+      code: String? = null,
   ) =
       JoinPartyViewModel(
           explorerUid,
@@ -47,6 +49,7 @@ class JoinPartyOnFakes {
           venues,
           partyRepository,
           FakeConnectivityRepository(),
+          code,
       )
 
   companion object {

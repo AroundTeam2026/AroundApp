@@ -69,16 +69,19 @@ class JoinPartyViewModelTest {
   /** The reservations the server hasn't confirmed yet. */
   private val unsent = MutableStateFlow(emptySet<String>())
 
-  private val viewModel by lazy {
-    JoinPartyViewModel(
-        EXPLORER,
-        lookups.withUnsent(unsent),
-        questRepository,
-        FakeVenueRepository(listOf(testVenue(id = VENUE_ID, name = "Café Lumen"))),
-        parties,
-        connectivity,
-    )
-  }
+  private val viewModel by lazy { newViewModel() }
+
+  /** A view model on the test's repositories, opened with [code] filled in if given. */
+  private fun newViewModel(code: String? = null) =
+      JoinPartyViewModel(
+          EXPLORER,
+          lookups.withUnsent(unsent),
+          questRepository,
+          FakeVenueRepository(listOf(testVenue(id = VENUE_ID, name = "Café Lumen"))),
+          parties,
+          connectivity,
+          code,
+      )
 
   private val state
     get() = viewModel.uiState.value
@@ -128,6 +131,19 @@ class JoinPartyViewModelTest {
 
     assertEquals(0, lookups.lookups)
     assertEquals(JoinPartyUiState(), state)
+  }
+
+  @Test
+  fun aCodeItOpensWithIsFilledInAndLookedUpAtOnce() = test {
+    val id = book()
+
+    val opened = newViewModel(code = CODE)
+    runCurrent()
+
+    assertEquals(CODE, opened.uiState.value.code)
+    assertEquals(1, lookups.lookups)
+    val lookup = opened.uiState.value.lookup as JoinPartyUiState.Lookup.Found
+    assertEquals(id, lookup.party.reservationId)
   }
 
   @Test
