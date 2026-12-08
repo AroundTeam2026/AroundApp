@@ -26,6 +26,7 @@ import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.merge
@@ -285,6 +286,28 @@ class VenuePageHeldQuestTest {
     quests.updateQuest(testQuest(id = OTHER, venueId = VENUE_ID, title = "Renamed")).getOrThrow()
     runCurrent()
 
+    assertEquals(setOf(HELD, OTHER), viewModel.ids())
+  }
+
+  // The first read never answers: the change cancels it and starts another
+  @Test
+  fun aHeldQuestIsReadAgainWhenTheQuestsChangeDuringItsRead() = test {
+    book(approved = true)
+    archive()
+    var reads = 0
+    questRepository =
+        object : QuestRepository by quests {
+          override suspend fun getQuest(questId: String): Quest? =
+              if (++reads == 1) awaitCancellation() else quests.getQuest(questId)
+        }
+    val viewModel = arrive(arrivalQuestId = null)
+    assertEquals(VenuePageStatus.LOADING, viewModel.uiState.value.status)
+
+    quests.updateQuest(testQuest(id = OTHER, venueId = VENUE_ID, title = "Renamed")).getOrThrow()
+    runCurrent()
+
+    assertEquals(2, reads)
+    assertEquals(VenuePageStatus.LOADED, viewModel.uiState.value.status)
     assertEquals(setOf(HELD, OTHER), viewModel.ids())
   }
 
