@@ -88,13 +88,19 @@ class RegistrationFlowTest {
         AppRoot(
             destination = destination,
             authFlow = {
-              RegistrationFlow(auth, setup, onAccountSetupComplete = { error("Not account setup") })
+              RegistrationFlow(
+                  auth,
+                  setup,
+                  onAccountSetupComplete = { error("Not account setup") },
+                  onSignOut = { error("Nobody is signed in") },
+              )
             },
             roleSelection = {
               RegistrationFlow(
                   auth,
                   setup,
                   completeRegistration = true,
+                  onSignOut = auth::signOut,
                   onAccountSetupComplete = {
                     completionNotifications++
                     retry++

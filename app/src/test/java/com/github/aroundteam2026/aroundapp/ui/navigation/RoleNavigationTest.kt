@@ -23,6 +23,9 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.auth.FakeAuthRepository
+import com.github.aroundteam2026.aroundapp.model.notification.FakeNotificationRegistration
+import com.github.aroundteam2026.aroundapp.model.notification.FakeNotificationTokenRepository
+import com.github.aroundteam2026.aroundapp.model.presence.FakePresenceRepository
 import com.github.aroundteam2026.aroundapp.model.user.FakePendingRoleStore
 import com.github.aroundteam2026.aroundapp.model.user.FakeUserRepository
 import com.github.aroundteam2026.aroundapp.model.user.Role
@@ -30,6 +33,7 @@ import com.github.aroundteam2026.aroundapp.model.user.User
 import com.github.aroundteam2026.aroundapp.model.user.UserRepository
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.screen.RegistrationScreen
+import com.github.aroundteam2026.aroundapp.ui.profile.ProfileViewModel
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.flow
@@ -44,6 +48,8 @@ class RoleNavigationTest {
   @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
   private val users = FakeUserRepository()
   private val pending = FakePendingRoleStore()
+  private val tokens = FakeNotificationTokenRepository()
+  private val phone = FakeNotificationRegistration()
   private var fallbackCalls = 0
 
   private fun launch(
@@ -58,12 +64,15 @@ class RoleNavigationTest {
           }
         }
     )
+    // Signs out as MainActivity does
+    val profile = ProfileViewModel(auth, null, tokens, phone, FakePresenceRepository())
     val content: @androidx.compose.runtime.Composable () -> Unit = {
       AroundAppTheme {
         RoleNavigation(
             auth,
             repository,
             pending,
+            onSignOut = profile::signOut,
             explorerScreen = {
               var count by rememberSaveable { mutableIntStateOf(0) }
               Text("Explorer $count", Modifier.testTag("explorer").clickable { count++ })
@@ -75,6 +84,11 @@ class RoleNavigationTest {
     if (restoration == null) compose.setContent(content) else restoration.setContent(content)
   }
 
+  /** Saves this phone's notification ID for [uid], as the registrar does at sign-in. */
+  private fun savePhoneToken(uid: String) = runBlocking {
+    tokens.save(uid, phone.phoneId).getOrThrow()
+  }
+
   private fun profile(uid: String, role: Role?) = runBlocking {
     users.createUser(User(uid, "Ada", role, 1L)).getOrThrow()
   }
@@ -83,7 +97,7 @@ class RoleNavigationTest {
   fun emptyHomeSlotsStillReturnToAuthOnSessionLoss() {
     profile("restored", Role.EXPLORER)
     val auth = FakeAuthRepository("restored")
-    compose.setContent { AroundAppTheme { RoleNavigation(auth, users, pending) } }
+    compose.setContent { AroundAppTheme { RoleNavigation(auth, users, pending, auth::signOut) } }
     compose.onNodeWithTag(C.Tag.APP_LOADING).assertDoesNotExist()
     compose.onNodeWithTag(C.Tag.ROLE_PROFILE_ERROR).assertDoesNotExist()
     compose.onNodeWithTag(C.Tag.AUTH_SCREEN).assertDoesNotExist()
@@ -162,6 +176,7 @@ class RoleNavigationTest {
     launch(auth)
     compose.onNodeWithTag(C.Tag.AUTH_WELCOME_SIGN_IN).performScrollTo().performClick()
     val uid = runBlocking { auth.signInWithGoogle("wrong-google-account").getOrThrow() }
+    savePhoneToken(uid)
 
     compose
         .onNodeWithTag(C.Tag.AUTH_CHOICE_SIGN_OUT)
@@ -175,6 +190,7 @@ class RoleNavigationTest {
       assertEquals(null, auth.currentUserId.value)
       assertEquals(null, runBlocking { users.getUser(uid) })
       assertEquals(null, pending.pending)
+      assertEquals(emptySet<String>(), tokens.tokensOf(uid))
     }
   }
 
@@ -280,10 +296,14 @@ class RoleNavigationTest {
           override suspend fun getUser(uid: String): User? = error("offline")
         }
     val auth = FakeAuthRepository("restored")
+    savePhoneToken("restored")
     launch(auth, failing)
     compose.onNodeWithTag(C.Tag.RETRY_OR_SIGN_OUT_SIGN_OUT).performClick()
     compose.onNodeWithTag(C.Tag.AUTH_SCREEN).assertIsDisplayed()
     compose.onNodeWithTag(C.Tag.ROLE_PROFILE_ERROR).assertDoesNotExist()
-    compose.runOnIdle { assertEquals(null, auth.currentUserId.value) }
+    compose.runOnIdle {
+      assertEquals(null, auth.currentUserId.value)
+      assertEquals(emptySet<String>(), tokens.tokensOf("restored"))
+    }
   }
 }

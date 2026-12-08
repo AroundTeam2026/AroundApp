@@ -122,6 +122,9 @@ private fun formMode(step: AuthStep): AuthFormMode =
  * [completeRegistration] skips Welcome and shows only the role cards and "Sign out".
  * [RegistrationFlow] provides profile setup; tests supply a chooser result through
  * [googleSignInClient].
+ *
+ * @param onSignOut ends the session when "Sign out" is tapped; only used with
+ *   [completeRegistration].
  */
 @Composable
 fun AuthScreen(
@@ -129,6 +132,7 @@ fun AuthScreen(
     modifier: Modifier = Modifier,
     completeRegistration: Boolean = false,
     googleSignInClient: GoogleSignInClient = rememberGoogleSignInClient(),
+    onSignOut: () -> Unit = {},
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
   var step by
@@ -189,7 +193,7 @@ fun AuthScreen(
             signInOrigin = AuthStep.ACCOUNT_TYPE
             openStep(AuthStep.SIGN_IN)
           },
-          onSignOut = viewModel::signOut,
+          onSignOut = { viewModel.signOut(onSignOut) },
       )
     } else {
       AuthForm(
@@ -266,7 +270,7 @@ private fun AccountTypeChoice(
             description = stringResource(R.string.auth_explorer_description),
             icon = R.drawable.auth_explorer_icon,
             highlighted = false,
-            enabled = !state.isLoading,
+            enabled = !state.isBusy,
             onClick = onExplorer,
             modifier = Modifier.weight(1f).testTag(C.Tag.AUTH_EXPLORER_CARD),
         )
@@ -279,7 +283,7 @@ private fun AccountTypeChoice(
             description = stringResource(R.string.auth_business_description),
             icon = R.drawable.auth_business_icon,
             highlighted = true,
-            enabled = !state.isLoading,
+            enabled = !state.isBusy,
             onClick = onBusiness,
             modifier = Modifier.weight(1f).testTag(C.Tag.AUTH_BUSINESS_CARD),
         )
@@ -304,7 +308,7 @@ private fun AccountTypeChoice(
         AuthSecondaryButton(
             R.string.auth_sign_out,
             onClick = onSignOut,
-            enabled = !state.isLoading,
+            enabled = !state.isBusy,
             modifier = Modifier.testTag(C.Tag.AUTH_CHOICE_SIGN_OUT),
         )
       }

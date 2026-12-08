@@ -85,6 +85,7 @@ class MainActivity : ComponentActivity() {
               authRepository = auth,
               userRepository = users,
               pendingRoleStore = pendingRole,
+              onSignOut = profile::signOut,
               explorerScreen = { uid ->
                 val signOut = {
                   RefusedWritesProvider.forget(applicationContext, uid)
