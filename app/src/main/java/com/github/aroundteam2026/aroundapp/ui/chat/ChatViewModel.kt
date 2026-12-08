@@ -191,6 +191,6 @@ class ChatViewModel(
     }
 
     /** How long the listeners outlive the screen, so a quick rotation doesn't restart them. */
-    internal const val STOP_TIMEOUT_MS = 5_000L
+    private const val STOP_TIMEOUT_MS = 5_000L
   }
 }

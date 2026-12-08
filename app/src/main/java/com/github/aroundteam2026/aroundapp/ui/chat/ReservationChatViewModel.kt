@@ -103,7 +103,7 @@ class ReservationChatViewModel(
           }
           .stateIn(
               viewModelScope,
-              SharingStarted.WhileSubscribed(ChatViewModel.STOP_TIMEOUT_MS),
+              SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
               ReservationChatUiState(),
           )
 
@@ -136,23 +136,29 @@ class ReservationChatViewModel(
             if (reservation == null) flowOf(Heard(ChatStatus.LOADED, uid))
             else
                 combine(
-                    chatRepository.observeMessages(reservationId),
-                    partyProfiles(),
-                    venueOf(reservation),
-                ) { messages, party, venue ->
-                  Heard(ChatStatus.LOADED, uid, reservation, messages, party, venue)
-                }
+                        chatRepository.observeMessages(reservationId),
+                        partyProfiles(),
+                        venueOf(reservation),
+                    ) { messages, party, venue ->
+                      Heard(ChatStatus.LOADED, uid, reservation, messages, party, venue)
+                    }
+                    // Here too, so the reservation is still watched: for a member who leaves the
+                    // party, the messages can fail before the reservation goes, which closes the
+                    // chat
+                    .orFailed()
           }
           .untilClosed(clock) { heard ->
             // A chat that isn't open, e.g. of a cancelled reservation, has no closing to wait for
             heard.reservation?.takeIf { it.status == ReservationStatus.APPROVED }?.chatClosesAt
           }
           .map { (heard, now) -> heard.copy(now = now) }
-          // The repositories' flows throw if the backend stops a listener
-          .catch {
-            Log.w(TAG, "Listening to the chat of $reservationId failed", it)
-            emit(Heard(ChatStatus.FAILED))
-          }
+          .orFailed()
+
+  /** Ends in [ChatStatus.FAILED] when the backend stops a listener, which makes its flow throw. */
+  private fun Flow<Heard>.orFailed(): Flow<Heard> = catch {
+    Log.w(TAG, "Listening to the chat of $reservationId failed", it)
+    emit(Heard(ChatStatus.FAILED))
+  }
 
   /** The reservation among those of [uid], or null if it isn't one of them. */
   private fun reservationOf(uid: String): Flow<Reservation?> {
@@ -240,6 +246,9 @@ class ReservationChatViewModel(
 
   companion object {
     private const val TAG = "ReservationChatVM"
+
+    /** How long the listeners outlive the screen, so a quick rotation doesn't restart them. */
+    private const val STOP_TIMEOUT_MS = 5_000L
 
     /**
      * Builds the ViewModel of the chat of [reservationId] on the app's repositories, for a member

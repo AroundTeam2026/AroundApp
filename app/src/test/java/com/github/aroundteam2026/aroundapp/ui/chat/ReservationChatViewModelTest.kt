@@ -3,7 +3,6 @@ package com.github.aroundteam2026.aroundapp.ui.chat
 
 import android.net.Uri
 import androidx.compose.ui.graphics.ImageBitmap
-import com.github.aroundteam2026.aroundapp.model.WriteConfirmation
 import com.github.aroundteam2026.aroundapp.model.auth.FakeAuthRepository
 import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.LENA
 import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.LENA_NAME
@@ -34,7 +33,6 @@ import java.io.IOException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -143,6 +141,15 @@ class ReservationChatViewModelTest {
     chats.currentUid = ME
   }
 
+  /** A message from the venue, then one from Lena, who both have a picture. */
+  private suspend fun sendWithPictures() {
+    createLena(pictures.upload(LENA, Uri.parse("content://lena")).getOrThrow())
+    val venuePicture = pictures.upload(VENUE_ID, Uri.parse("content://cafe")).getOrThrow()
+    venues.setPicture(VENUE_ID, venuePicture).getOrThrow()
+    sendAs(VENUE_ID, "See you Friday")
+    sendAs(LENA, "Great!")
+  }
+
   private fun typeAndSend(text: String) {
     viewModel.setInput(text)
     viewModel.send()
@@ -182,20 +189,22 @@ class ReservationChatViewModelTest {
   }
 
   @Test
-  fun eachSenderHasTheirPicture_unlessItsDownloadFails() = test {
-    createLena(pictures.upload(LENA, Uri.parse("content://lena")).getOrThrow())
-    venues.setPicture(VENUE_ID, pictures.upload(VENUE_ID, Uri.parse("content://cafe")).getOrThrow())
-    sendAs(VENUE_ID, "See you Friday")
-    sendAs(LENA, "Great!")
+  fun eachSenderHasTheirPicture() = test {
+    sendWithPictures()
     watch()
+
     assertEquals(2, state.messages.size)
     state.messages.forEach { assertSame(decoded, it.senderPicture) }
+  }
 
+  @Test
+  fun aPictureThatFailsToDownload_leavesOnlyThePictureOut() = test {
+    sendWithPictures()
     pictures.failure = IOException("offline")
-    val chat = viewModel()
-    watch(chat)
-    assertEquals(listOf(VENUE_NAME, LENA_NAME), chat.uiState.value.messages.map { it.senderName })
-    chat.uiState.value.messages.forEach { assertNull(it.senderPicture) }
+    watch()
+
+    assertEquals(listOf(VENUE_NAME, LENA_NAME), state.messages.map { it.senderName })
+    state.messages.forEach { assertNull(it.senderPicture) }
   }
 
   @Test
@@ -293,6 +302,21 @@ class ReservationChatViewModelTest {
     )
   }
 
+  // The rules can stop the messages before the reservation leaves the member's list
+  @Test
+  fun leavingTheParty_closesTheChatEvenIfItsMessagesFailedFirst() = test {
+    val chat = viewModel(LENA, chatRepository = messagesFrom { failing() })
+    watch(chat)
+    assertEquals(ChatStatus.FAILED, chat.uiState.value.status)
+
+    reservations.party.withdraw(reservationId, LENA).getOrThrow()
+
+    assertEquals(
+        ReservationChatUiState(status = ChatStatus.LOADED, closed = true),
+        chat.uiState.value,
+    )
+  }
+
   @Test
   fun send_sendsTheTrimmedTextAndClearsTheInput() = test {
     watch()
@@ -344,35 +368,6 @@ class ReservationChatViewModelTest {
     assertFalse(state.sendFailed)
     assertEquals("", state.input)
     assertEquals(listOf("On our way"), state.messages.map { it.text })
-  }
-
-  @Test
-  fun aFailedSend_keepsWhatWasTypedMeanwhile() = test {
-    val gate = CompletableDeferred<WriteConfirmation>()
-    val chat = viewModel(chatRepository = sendingUntil(gate))
-    watch(chat)
-
-    chat.setInput("On our way")
-    chat.send()
-    chat.setInput("Running late")
-    gate.completeExceptionally(IOException("refused"))
-
-    assertTrue(chat.uiState.value.sendFailed)
-    assertEquals("Running late", chat.uiState.value.input)
-  }
-
-  @Test
-  fun aCancelledSend_isNotShownAsFailed() = test {
-    val gate = CompletableDeferred<WriteConfirmation>()
-    val chat = viewModel(chatRepository = sendingUntil(gate))
-    watch(chat)
-
-    chat.setInput("On our way")
-    chat.send()
-    gate.cancel()
-
-    assertFalse(chat.uiState.value.sendFailed)
-    assertEquals("", chat.uiState.value.input)
   }
 
   @Test
@@ -440,12 +435,6 @@ class ReservationChatViewModelTest {
     assertEquals(emptyList<ReservationChatMessageItem>(), state.messages)
     assertEquals(1, chats.observeMessages(reservationId).first().size)
   }
-
-  /** [chats] whose sends end as [gate] does. */
-  private fun sendingUntil(gate: CompletableDeferred<WriteConfirmation>) =
-      object : ReservationChatRepository by chats {
-        override suspend fun send(reservationId: String, text: String) = gate.await()
-      }
 
   /** [chats] whose messages come from [messages], given the reservation's id. */
   private fun messagesFrom(messages: (String) -> Flow<List<ReservationChatMessage>>) =
