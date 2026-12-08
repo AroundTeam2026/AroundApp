@@ -16,6 +16,13 @@ A Kotlin/Android Exploration/Social app (`com.github.aroundteam2026.aroundapp`),
 ## Architecture rules
 
 - Keep the **MVVM** separation. **ViewModels never import Firebase** or a repository implementation; they depend on repository interfaces. Firebase lives only in the `model/` repositories.
+- A ViewModel exposes its screen's state as one `val uiState: StateFlow<XUiState>`, an immutable data class, built with `MutableStateFlow` and `asStateFlow()` or with `stateIn`. An event that must not replay when the screen comes back, such as "a chat was started, open it", is a `SharedFlow` instead. Rules live in the ViewModel or `model/`, not in composables, so unit tests can check them.
+- Each ViewModel has a `companion object` with a `fun factory(...): ViewModelProvider.Factory` (`viewModelFactory { initializer { ... } }`) that passes the app's repositories (`XRepositoryProvider.repository`). Tests build the ViewModel on fakes instead.
+- A screen is two composables: `XScreen` takes the ViewModel and reads `uiState` with `collectAsStateWithLifecycle()`, and a stateless `XContent` takes the state and callbacks, which UI tests draw directly (e.g. `ui/chat/MyChatsScreen.kt`).
+- Navigation lives in `ui/navigation/`. Route names and arguments are in `Routes`; the explorer's routes are registered in `AroundApp`'s NavHost, the venue's in `VenueEntryNavigation` through `venueDestinations`. A screen with a route registers it with a `NavGraphBuilder.xDestination(...)` function and is opened with `NavController.navigateToX(...)`, both next to the screen (e.g. `ui/chat/ChatDestination.kt`). Screens never take a `NavController`; they take callbacks such as `onBack`.
+- Use the theme in `ui/theme/`, never literal values: colours from `MaterialTheme.colorScheme` or `AroundTheme.colors`, spacing from `AroundSpacing`, corners from `AroundShapes` and `AroundCorners`, text from `MaterialTheme.typography` or `AroundTextStyles`, and `AroundButton`, `AroundTextButton` and `aroundFieldColors` for buttons and text fields. Check both modes: the app has a light and a dark theme.
+- Reuse the shared composables before writing a new one: those in `ui/` itself (`FullScreenColumn`, `FullHeightScrollColumn`, `StatusBanner`, `OfflineHint`, `IconTile`, `RoundBackButton`, `ProfilePhoto`, ...) and in `ui/theme/`. If one almost fits, extend it rather than copy it. A new shared composable takes a `modifier: Modifier = Modifier` parameter.
+- Screens follow the Figma design linked in the README's "Design".
 
 ## Definition of done
 
@@ -52,6 +59,18 @@ The CI deploys nothing. Production (`around-67942`) only gets new rules and func
 - Dependencies are locked. After adding or changing a dependency or plugin version in `gradle/libs.versions.toml`, run `./gradlew :app:dependencies --write-locks` and commit the updated `*.lockfile` files with the change; otherwise the build fails with "Dependency version enforced by Dependency Locking".
 - Commit messages follow Conventional Commits: `type(scope): subject`, with type one of `feat`, `fix`, `chore`, `docs`, `test`, `refactor`, `style`, `ci`. The subject is lowercase, imperative, at most 50 characters after the prefix, with no trailing period (e.g. `feat(auth): add user authentication`). Add a blank line to separate it from the body. Add a body wrapped at 72 characters when the subject is not enough.
 - **Acknowledge your contributors** at the top of the file: credit the AI that wrote it with a `Co-authored-by` line. Acknowledge contributions on commit messages as well with a `Co-authored-by` line at the end of the commit message. An AI agent is a contributor, so credit it.
+
+## Pull requests
+
+- Branch from an up-to-date `main`. Name the branch `type/short-desc`, with type one of `feature`, `fix`, `refactor`, `test`, `docs` or `chore`, and the issue number first when there is one, e.g. `feature/870-reservation-chat-notify`.
+- Fill in the PR template (`.github/pull_request_template.md`, which GitHub puts in the description): `Closes #<issue>`, what changed, how to test, and its checklist. The PR title follows the commit format.
+- Line coverage of the new Android code is at least 95 %, as SonarCloud's "Line coverage on new code" for the PR measures it (the Sonar bot's comment counts branches too, so it can show less). If it is lower, the description says why. `functions/` has its own 90 % bar, above.
+- A large change (over about 15 files, shared architecture, or renames and moves) gets the `large-change` label and two reviewers, as the template's checklist says.
+- A UI change comes with screenshots of the changed screens, in light and dark mode.
+
+## Skills
+
+`.github/skills/` holds the team's agent skills, one folder per skill with a `SKILL.md`. `pr-review` is the PR checklist: go through it before opening a PR and when reviewing one. If your tool doesn't load skills from `.github/skills/`, read the `SKILL.md` yourself.
 
 ## Code style
 
