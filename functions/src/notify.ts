@@ -1,3 +1,4 @@
+// Co-authored-by: OpenAI Codex <noreply@openai.com>
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 
 import { DocumentSnapshot, getFirestore } from "firebase-admin/firestore";
@@ -13,7 +14,8 @@ export const MESSAGE_TTL_MS = 24 * 60 * 60 * 1000;
 
 /**
  * The screen a tapped notification opens; the app reads it in AroundMessagingService (#637).
- * "chat" opens the explorer's chat with the sender once #738 is in; until then the app opens home.
+ * "chat" opens the direct conversation named by chatId (#738). Reservation-chat notifications
+ * are distinguished by reservationId; their screen navigation belongs to #872 / #874.
  */
 export type NotificationRoute = "quests" | "venue_dashboard" | "chat";
 

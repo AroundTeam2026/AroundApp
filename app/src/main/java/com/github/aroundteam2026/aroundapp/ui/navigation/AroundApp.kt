@@ -189,17 +189,16 @@ fun AroundApp(
     },
     connectivityRepository: ConnectivityRepository? = null,
 ) {
-  val notificationRoute = LocalOpenedRoute.current.route
   ShowOpenedRoute(
       navController,
       accepts = { it == NotificationRoutes.QUESTS || it.startsWith("${NotificationRoutes.CHAT}/") },
-  ) {
+  ) { notificationRoute ->
     if (notificationRoute == NotificationRoutes.QUESTS) {
       navController.showTab(Tab.QUESTS, Tab.entries, START_TAB)
     } else {
       // Unlike a double tap on Start chat, a notification can name a different open chat.
       // Single top avoids stacking repeat taps and replaces a chat already on top.
-      navController.navigate(requireNotNull(notificationRoute)) { launchSingleTop = true }
+      navController.navigate(notificationRoute) { launchSingleTop = true }
     }
   }
   BottomTabScaffold(

@@ -93,6 +93,11 @@ class AroundAppTest {
     repeat(2) { composeTestRule.onNodeWithTag(PROOF).performClick() }
   }
 
+  private fun chatIntent(chatId: String) =
+      Intent()
+          .putExtra(NotificationPoster.EXTRA_ROUTE, NotificationRoutes.CHAT)
+          .putExtra(NotificationPoster.EXTRA_CHAT_ID, chatId)
+
   /** Taps a notification that names [route], as MainActivity hands it on. */
   private fun tapNotification(route: String) {
     composeTestRule.waitForIdle()
@@ -624,11 +629,7 @@ class AroundAppTest {
   @Test
   fun aChatNotificationAtLaunchOpensItsEncodedIdAndIsConsumed() {
     val id = "alice/bob ?#"
-    opened.open(
-        Intent()
-            .putExtra(NotificationPoster.EXTRA_ROUTE, NotificationRoutes.CHAT)
-            .putExtra(NotificationPoster.EXTRA_CHAT_ID, id)
-    )
+    opened.open(chatIntent(id))
     launchWithChat()
 
     assertChatShown(id)
@@ -643,22 +644,10 @@ class AroundAppTest {
     select(Tab.PROFILE)
     openChat("first")
 
-    composeTestRule.runOnUiThread {
-      opened.open(
-          Intent()
-              .putExtra(NotificationPoster.EXTRA_ROUTE, NotificationRoutes.CHAT)
-              .putExtra(NotificationPoster.EXTRA_CHAT_ID, "second")
-      )
-    }
+    composeTestRule.runOnUiThread { opened.open(chatIntent("second")) }
     assertChatShown("second")
     assertNull(opened.route)
-    composeTestRule.runOnUiThread {
-      opened.open(
-          Intent()
-              .putExtra(NotificationPoster.EXTRA_ROUTE, NotificationRoutes.CHAT)
-              .putExtra(NotificationPoster.EXTRA_CHAT_ID, "second")
-      )
-    }
+    composeTestRule.runOnUiThread { opened.open(chatIntent("second")) }
     assertChatShown("second")
     composeTestRule.runOnUiThread { closeChat() }
     assertShowing(Tab.PROFILE)

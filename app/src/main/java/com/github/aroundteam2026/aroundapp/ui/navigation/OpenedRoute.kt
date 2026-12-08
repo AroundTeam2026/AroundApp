@@ -64,7 +64,7 @@ val LocalOpenedRoute = staticCompositionLocalOf { OpenedRoute() }
 internal fun ShowOpenedRoute(
     navController: NavHostController,
     accepts: (String) -> Boolean,
-    show: () -> Unit,
+    show: (String) -> Unit,
 ) {
   val opened = LocalOpenedRoute.current
   val route = opened.route
@@ -72,7 +72,7 @@ internal fun ShowOpenedRoute(
   val ready = navController.currentBackStackEntryAsState().value != null
   LaunchedEffect(route, ready) {
     if (ready && route != null && accepts(route)) {
-      show()
+      show(route)
       opened.clear()
     }
   }

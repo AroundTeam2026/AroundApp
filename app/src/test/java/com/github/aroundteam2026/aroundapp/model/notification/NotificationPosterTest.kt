@@ -14,6 +14,7 @@ import com.github.aroundteam2026.aroundapp.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -93,18 +94,36 @@ class NotificationPosterTest {
   }
 
   @Test
-  fun differentChatsKeepTheirOwnIntentEvenWhenTheirIdsHaveTheSameHash() {
-    poster.post(CHAT_MESSAGE.copy(subjectId = "Aa"))
-    poster.post(CHAT_MESSAGE.copy(subjectId = "BB"))
+  fun differentChatsKeepTheirOwnIntent() {
+    poster.post(CHAT_MESSAGE.copy(subjectId = "alice_bob"))
+    poster.post(CHAT_MESSAGE.copy(subjectId = "alice_carol"))
 
     val intents = shown().map { it.contentIntent }
     assertNotEquals(intents[0], intents[1])
     assertEquals(
-        setOf("Aa", "BB"),
+        setOf("alice_bob", "alice_carol"),
         intents
             .map { shadowOf(it).savedIntent.getStringExtra(NotificationPoster.EXTRA_CHAT_ID) }
             .toSet(),
     )
+  }
+
+  @Test
+  fun aChatNotificationKeepsTheLauncherIntentFilter() {
+    poster.post(CHAT_MESSAGE)
+
+    val opened = shadowOf(shown().single().contentIntent).savedIntent
+    assertTrue(opened.filterEquals(app.packageManager.getLaunchIntentForPackage(app.packageName)))
+  }
+
+  @Test
+  fun aReservationChatNotificationDoesNotOpenADirectChat() {
+    val data = CHAT_MESSAGE_DATA + ("reservationId" to "reservation-1")
+    poster.post(checkNotNull(AroundNotification.fromData(data)))
+
+    val opened = shadowOf(shown().single().contentIntent).savedIntent
+    assertEquals(NotificationRoutes.CHAT, opened.getStringExtra(NotificationPoster.EXTRA_ROUTE))
+    assertNull(opened.getStringExtra(NotificationPoster.EXTRA_CHAT_ID))
   }
 
   @Test
