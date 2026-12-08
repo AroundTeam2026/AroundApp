@@ -92,7 +92,7 @@ class MapScreenExplorersTest {
   }
   private val openedChats = mutableListOf<String>()
   private var hoistedMode: MutableState<MapMode>? = null
-  /** Whether the map is in the composition, as when the explorer switches tabs or not. */
+  /** Whether the map is in the composition; false stands for the explorer having switched tabs. */
   private val showMap = mutableStateOf(true)
   private var chatsButton: MapChats? = null
   private val explorers by lazy {
@@ -513,19 +513,23 @@ class MapScreenExplorersTest {
   }
 
   // #861: the ViewModel outlives the map (the tabs screen owns it), so leaving the map must stop
-  // the explorers' pictures from downloading off-screen
+  // the explorers' pictures from downloading off-screen, and coming back must start them again
   @Test
   fun leavingTheMapStopsDownloadingExplorersPictures() {
     val downloads = countDownloads()
+    // Held above the map, as the tabs screen holds it, so coming back keeps Explorers mode
+    hoistedMode = mutableStateOf(MapMode.EXPLORERS)
     show()
-    pickExplorers()
 
-    showMap.value = false
+    composeTestRule.runOnUiThread { showMap.value = false }
     composeTestRule.waitForIdle()
     showLena(PICTURE)
     composeTestRule.waitForIdle()
-
     assertEquals(emptyList<String>(), downloads)
+
+    composeTestRule.runOnUiThread { showMap.value = true }
+    composeTestRule.waitForIdle()
+    assertEquals(listOf(PICTURE), downloads)
   }
 
   /** Lena shows herself with a picture that can't be downloaded; the locations asked for. */
