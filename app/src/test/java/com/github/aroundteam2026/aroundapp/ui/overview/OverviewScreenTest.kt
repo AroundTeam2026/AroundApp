@@ -150,7 +150,7 @@ class OverviewScreenTest {
     show(loaded())
 
     compose.onNodeWithTag(C.Tag.OVERVIEW_EMPTY).assertIsDisplayed()
-    compose.onNode(hasText("No quests yet")).assertIsDisplayed()
+    compose.onNode(hasText("No quests to do")).assertIsDisplayed()
     compose.onNodeWithTag(C.Tag.OVERVIEW_COUNT).assertDoesNotExist()
     compose.onNodeWithTag(C.Tag.OVERVIEW_LIST).assertDoesNotExist()
   }
