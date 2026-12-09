@@ -61,9 +61,14 @@ import com.github.aroundteam2026.aroundapp.ui.proof.ProofSenders
 import com.github.aroundteam2026.aroundapp.ui.quest.CancelStatus
 import com.github.aroundteam2026.aroundapp.ui.quest.VenueAvatar
 import com.github.aroundteam2026.aroundapp.ui.review.decodePhoto
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -71,10 +76,13 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
@@ -82,6 +90,10 @@ import kotlinx.coroutines.launch
 
 /**
  * Holds the page of the venue [venueId]: its header and the quests explorers can take there.
+ *
+ * A quest [explorerUid] holds, with a pending or approved reservation, stays on their page after
+ * its reward expires or the venue archives it (#904): its details are where they follow the
+ * reservation and send the proof. Other explorers no longer see it.
  *
  * It keeps up with the venue, its active quests, the reservations of [explorerUid] with their
  * parties and the parties' proofs, and with rewards expiring by [clock]. If the venue or its quests
@@ -363,13 +375,14 @@ class VenuePageViewModel(
    * parties' proofs, whichever member sent them, until the ViewModel is cleared or listening fails.
    * The quests are checked again each time a reward expires, even when nothing else changes. A
    * failure of the reservations or parties only is not the page's: it goes on without them, with
-   * accepting unavailable. Nor is a failure of the proofs, with sending one unavailable.
+   * accepting unavailable, and keeps the quests they last said the explorer holds. Nor is a failure
+   * of the proofs, with sending one unavailable.
    */
   @OptIn(ExperimentalCoroutinesApi::class)
   private fun listen() {
     listening?.cancel()
     listening = viewModelScope.launch {
-      // One listener of the reservations for both uses below. Its failure is shared as a value,
+      // One listener of the reservations for the uses below. Its failure is shared as a value,
       // since a failing shareIn would fail this scope, and each use handles it on its own
       val reservations =
           reservationRepository
@@ -377,9 +390,10 @@ class VenuePageViewModel(
               .map { Result.success(it) }
               .catch { emit(Result.failure(it)) }
               .shareIn(this, SharingStarted.Lazily, replay = 1)
+      var held = emptySet<String>()
       combine(
               venueRepository.observeVenue(venueId),
-              questRepository.observeActiveQuestsByVenue(venueId),
+              observeQuests(reservations),
               reservations
                   .map { it.getOrThrow() }
                   .flatMapLatest { reservations ->
@@ -434,10 +448,11 @@ class VenuePageViewModel(
               ::Heard,
           )
           .transformLatest { (venue, quests, booked, completions) ->
+            booked?.let { held = heldQuestIds(it.reservations, venueId) }
             while (true) {
               val now = clock()
-              val valid = venuePageQuests(quests, venue?.featuredQuestId, now)
-              emit(Heard(venue, valid, booked, completions))
+              val listed = venuePageQuests(quests, venue?.featuredQuestId, now, held)
+              emit(Heard(venue, listed, booked, completions))
               val nextExpiry = quests.nextExpiryAfter(now) ?: break
               delay(nextExpiry - now)
             }
@@ -466,6 +481,53 @@ class VenuePageViewModel(
           }
     }
   }
+
+  /**
+   * The venue's active quests, and those the explorer holds by [reservations] that are no longer
+   * active. The active ones are listened to; the others are read again each time either list
+   * changes, and left out if they no longer exist. While they are read nothing is emitted, so the
+   * open details of a quest don't close as its venue archives it. See [readQuest] for one that
+   * can't be read.
+   */
+  @OptIn(ExperimentalCoroutinesApi::class)
+  private fun observeQuests(reservations: Flow<Result<List<Reservation>>>): Flow<List<Quest>> {
+    val held =
+        reservations
+            // Once the reservations fail, the quests held until then stay
+            .runningFold(emptySet<String>()) { last, result ->
+              result.fold({ heldQuestIds(it, venueId) }, { last })
+            }
+            // The empty set it starts from would miss the quest the page arrives at
+            .drop(1)
+            .distinctUntilChanged()
+    return combine(questRepository.observeActiveQuestsByVenue(venueId), held, ::Pair)
+        .mapLatest { (active, ids) -> active + readQuests(ids - active.map { it.id }.toSet()) }
+        // The same quests mustn't show the page again with older reservations, which would end a
+        // refused accept's "failed" too early
+        .distinctUntilChanged()
+  }
+
+  /** The quests with the ids [questIds], read in parallel, without those that no longer exist. */
+  private suspend fun readQuests(questIds: Set<String>): List<Quest> = coroutineScope {
+    questIds.map { async { readQuest(it) } }.awaitAll().filterNotNull()
+  }
+
+  /**
+   * The quest [questId], or null if it no longer exists. One that can't be read, e.g. offline when
+   * it isn't cached, is left out as well until the quests are read again, so the page still shows
+   * the others. But this fails for the quest whose details are open or about to open: without it
+   * the page would close them, or say that the quest is no longer available.
+   */
+  private suspend fun readQuest(questId: String): Quest? =
+      try {
+        questRepository.getQuest(questId)
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Exception) {
+        if (questId == arriving || questId == uiState.value.detailQuestId) throw e
+        Log.w(TAG, "Reading the held quest $questId failed", e)
+        null
+      }
 
   /**
    * Shows what the listeners last sent. A quest whose reservation is [unconfirmed] or [refusing]
@@ -575,16 +637,21 @@ class VenuePageViewModel(
 }
 
 /**
- * The rows for the quests among [quests] that are valid at [now]: the quest [featuredQuestId] first
- * when it is one of them, then the others newest first, ties going to the smallest id.
+ * The rows for the quests among [quests] that are valid at [now] or that the explorer holds, whose
+ * ids are [held]: the quest [featuredQuestId] first when it is one of them, then the others newest
+ * first, ties going to the smallest id.
+ *
+ * A completed quest's reservation stays approved, so the explorer still holds it: it stays listed
+ * for them after it expired or was archived, and its card in "My history" opens its details here.
  */
 internal fun venuePageQuests(
     quests: List<Quest>,
     featuredQuestId: String?,
     now: Long,
+    held: Set<String> = emptySet(),
 ): List<VenuePageQuest> =
     quests
-        .filter { it.isValidAt(now) }
+        .filter { it.isValidAt(now) || it.id in held }
         .sortedWith(compareBy<Quest> { it.id != featuredQuestId }.then(NEWEST_FIRST))
         .map { it.toVenuePageQuest() }
 
@@ -642,6 +709,10 @@ internal fun partyCodesOf(
         .mapNotNull { reservation -> reservation.partyCode?.let { reservation.id to it } }
         .toMap()
 
+/** The quests of the venue [venueId] that one of the explorer's [reservations] still stands for. */
+private fun heldQuestIds(reservations: List<Reservation>, venueId: String): Set<String> =
+    reservations.filter { it.acceptsAQuestOf(venueId) }.mapTo(HashSet()) { it.questId }
+
 /** The ids of the reservations among these that the venue approved. */
 private fun List<Reservation>.approvedIds(): Set<String> = filter {
   it.status == ReservationStatus.APPROVED
@@ -685,7 +756,7 @@ private data class Proofs(
 )
 
 /**
- * This page showing [venue], with its [picture] once downloaded, its valid [quests] and what
+ * This page showing [venue], with its [picture] once downloaded, its listed [quests] and what
  * [booked] says about the explorer's reservations, with the parties' [proofs], or "not found" when
  * [venue] is null. A quest being accepted that is now accepted is done accepting, a reservation no
  * longer listed is done cancelling, and a quest in [refused] failed. A null [booked] means the

@@ -22,6 +22,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -94,12 +95,13 @@ class FakeReservationRepositoryTest {
       }
 
   @Test
-  fun createReservation_ignoresTheCallersIdCreatedAtAndStatus() =
+  fun createReservation_ignoresTheCallersIdTimesAndStatus() =
       runBlocking<Unit> {
         val id =
             repository
                 .createReservation(
-                    reservation(id = "caller", status = ReservationStatus.APPROVED, createdAt = 1L),
+                    reservation(id = "caller", status = ReservationStatus.APPROVED, createdAt = 1L)
+                        .copy(approvedAt = 1L),
                     "u1",
                 )
                 .getOrThrow()
@@ -109,6 +111,7 @@ class FakeReservationRepositoryTest {
         assertEquals(id, stored.id)
         assertEquals(ReservationStatus.PENDING, stored.status)
         assertEquals(FIXED_NOW, stored.createdAt)
+        assertNull(stored.approvedAt)
       }
 
   @Test
@@ -333,7 +336,7 @@ class FakeReservationRepositoryTest {
       }
 
   @Test
-  fun updateStatus_allowedTransition_changesOnlyTheStatus() =
+  fun updateStatus_approving_changesOnlyTheStatusAndApprovalTime() =
       runBlocking<Unit> {
         val id = repository.createReservation(reservation(), "u1").getOrThrow()
         val before = repository.observeForVenue("v1").first().single()
@@ -341,7 +344,10 @@ class FakeReservationRepositoryTest {
         repository.updateStatus(id, ReservationStatus.APPROVED).getOrThrow()
 
         val after = repository.observeForVenue("v1").first().single()
-        assertEquals(before.copy(status = ReservationStatus.APPROVED), after)
+        assertEquals(
+            before.copy(status = ReservationStatus.APPROVED, approvedAt = FIXED_NOW),
+            after,
+        )
       }
 
   @Test
@@ -352,10 +358,9 @@ class FakeReservationRepositoryTest {
         repository.updateStatus(id, ReservationStatus.APPROVED).getOrThrow()
         repository.updateStatus(id, ReservationStatus.CANCELLED).getOrThrow()
 
-        assertEquals(
-            ReservationStatus.CANCELLED,
-            repository.observeForVenue("v1").first().single().status,
-        )
+        val cancelled = repository.observeForVenue("v1").first().single()
+        assertEquals(ReservationStatus.CANCELLED, cancelled.status)
+        assertEquals(FIXED_NOW, cancelled.approvedAt)
       }
 
   @Test

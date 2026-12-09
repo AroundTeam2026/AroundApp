@@ -1,14 +1,14 @@
+// Co-authored-by: OpenAI Codex <noreply@openai.com>
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 
 import { randomUUID } from "node:crypto";
 import { getFirestore, Timestamp } from "firebase-admin/firestore";
-import { NotificationMessage, sendToUser, UNNAMED_LEADER } from "../src/notify";
+import { NotificationMessage, REGION, sendToUser, UNNAMED_LEADER } from "../src/notify";
 import {
   CLOSING_REMINDER,
   notifyChatClosing,
   remindClosingChats,
   REMINDER_LEAD_MS,
-  REMINDER_REGION,
   REMINDER_SCHEDULE,
   REMINDERS,
 } from "../src/chatClosing";
@@ -149,11 +149,11 @@ describe("remindClosingChats", () => {
 });
 
 describe("notifyChatClosing", () => {
-  it(`runs ${REMINDER_SCHEDULE}, in ${REMINDER_REGION} with the other functions`, () => {
+  it(`runs ${REMINDER_SCHEDULE}, in ${REGION} with the other functions`, () => {
     expect(notifyChatClosing.__endpoint.scheduleTrigger).toMatchObject({
       schedule: REMINDER_SCHEDULE,
     });
-    expect(notifyChatClosing.__endpoint.region).toEqual([REMINDER_REGION]);
+    expect(notifyChatClosing.__endpoint.region).toEqual([REGION]);
   });
 
   it("reminds the chats closing within the hour of the time it runs", async () => {

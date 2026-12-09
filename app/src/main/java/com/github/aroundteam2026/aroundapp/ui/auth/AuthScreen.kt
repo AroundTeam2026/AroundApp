@@ -121,8 +121,12 @@ private fun formMode(step: AuthStep): AuthFormMode =
  * Welcome opens Sign in or an account-type choice; Explorer and Business share the credential
  * fields but submit their own role, and Back retraces the path that opened the Venue form. The
  * navigation owner observes `AuthRepository.currentUserId` and picks the destination.
- * [completeRegistration] skips Welcome and shows only the role cards. [RegistrationFlow] provides
- * profile setup; tests supply a chooser result through [googleSignInClient].
+ * [completeRegistration] skips Welcome and shows only the role cards and "Sign out".
+ * [RegistrationFlow] provides profile setup; tests supply a chooser result through
+ * [googleSignInClient].
+ *
+ * @param onSignOut ends the session when "Sign out" is tapped; only used with
+ *   [completeRegistration].
  */
 @Composable
 fun AuthScreen(
@@ -130,6 +134,7 @@ fun AuthScreen(
     modifier: Modifier = Modifier,
     completeRegistration: Boolean = false,
     googleSignInClient: GoogleSignInClient = rememberGoogleSignInClient(),
+    onSignOut: () -> Unit = {},
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
   var step by
@@ -190,6 +195,7 @@ fun AuthScreen(
             signInOrigin = AuthStep.ACCOUNT_TYPE
             openStep(AuthStep.SIGN_IN)
           },
+          onSignOut = { viewModel.signOut(onSignOut) },
       )
     } else {
       AuthForm(
@@ -207,7 +213,10 @@ fun AuthScreen(
   }
 }
 
-/** Account type choice before signup, or for a signed-in user without a saved role. */
+/**
+ * Account type choice before signup, or for a signed-in user without a saved role, who can sign out
+ * instead of choosing.
+ */
 @Composable
 private fun AccountTypeChoice(
     state: AuthUiState,
@@ -216,6 +225,7 @@ private fun AccountTypeChoice(
     onExplorer: () -> Unit,
     onBusiness: () -> Unit,
     onSignIn: () -> Unit,
+    onSignOut: () -> Unit,
 ) {
   FullHeightScrollColumn(
       Modifier.fillMaxSize().safeDrawingPadding(),
@@ -255,7 +265,7 @@ private fun AccountTypeChoice(
           description = stringResource(R.string.auth_explorer_description),
           icon = R.drawable.auth_explorer_icon,
           highlighted = false,
-          enabled = !state.isLoading,
+          enabled = !state.isBusy,
           onClick = onExplorer,
           modifier = Modifier.weight(1f).testTag(C.Tag.AUTH_EXPLORER_CARD),
       )
@@ -268,7 +278,7 @@ private fun AccountTypeChoice(
           description = stringResource(R.string.auth_business_description),
           icon = R.drawable.auth_business_icon,
           highlighted = true,
-          enabled = !state.isLoading,
+          enabled = !state.isBusy,
           onClick = onBusiness,
           modifier = Modifier.weight(1f).testTag(C.Tag.AUTH_BUSINESS_CARD),
       )
@@ -283,10 +293,18 @@ private fun AccountTypeChoice(
           modifier = Modifier.align(Alignment.CenterHorizontally),
       )
       Spacer(Modifier.height(AroundSpacing.Medium))
-      AuthSignInButton(
+      AuthSecondaryButton(
+          R.string.auth_sign_in,
           onClick = onSignIn,
           enabled = !state.isLoading,
           modifier = Modifier.testTag(C.Tag.AUTH_CHOICE_SIGN_IN),
+      )
+    } else {
+      AuthSecondaryButton(
+          R.string.auth_sign_out,
+          onClick = onSignOut,
+          enabled = !state.isBusy,
+          modifier = Modifier.testTag(C.Tag.AUTH_CHOICE_SIGN_OUT),
       )
     }
   }

@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewmodel.MutableCreationExtras
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -151,7 +152,7 @@ class MyChatsScreenTest {
     assertEquals(1, retries)
   }
 
-  // The screen as the app builds it: its ViewModel on fakes, and the other explorer's picture
+  // The screen as the app builds it: its ViewModel on fakes, with the other explorer's picture
   @Test
   fun theScreenShowsItsViewModelsChatsWithTheirPictures() {
     val png =
@@ -170,10 +171,8 @@ class MyChatsScreenTest {
       users.createUser(User("tom", "Tom K.", Role.EXPLORER, 0L))
       chats.startChat(ME, "tom").getOrThrow()
     }
-    val viewModel = MyChatsViewModel(ME, chats, users, flowOf(NOW))
-    compose.setContent {
-      AroundAppTheme { MyChatsScreen(viewModel, pictures, {}, { opened += it }, {}) }
-    }
+    val viewModel = MyChatsViewModel(ME, chats, users, pictures, flowOf(NOW))
+    compose.setContent { AroundAppTheme { MyChatsScreen(viewModel, {}, { opened += it }, {}) } }
 
     compose.waitUntil {
       compose.onAllNodesWithTag(C.Tag.CHAT_AVATAR_PICTURE, true).fetchSemanticsNodes().isNotEmpty()
@@ -189,7 +188,11 @@ class MyChatsScreenTest {
     try {
       if (FirebaseApp.getApps(app).isEmpty()) FirebaseApp.initializeApp(app)
       val viewModel =
-          MyChatsViewModel.factory(ME).create(MyChatsViewModel::class.java, MutableCreationExtras())
+          MyChatsViewModel.factory(ME)
+              .create(
+                  MyChatsViewModel::class.java,
+                  MutableCreationExtras().apply { set(APPLICATION_KEY, app) },
+              )
 
       assertEquals(MyChatsStatus.LOADING, viewModel.uiState.value.status)
     } finally {

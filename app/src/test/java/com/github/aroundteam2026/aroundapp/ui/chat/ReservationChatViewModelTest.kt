@@ -1,0 +1,451 @@
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+package com.github.aroundteam2026.aroundapp.ui.chat
+
+import android.net.Uri
+import androidx.compose.ui.graphics.ImageBitmap
+import com.github.aroundteam2026.aroundapp.model.auth.FakeAuthRepository
+import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.LENA
+import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.LENA_NAME
+import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.ME
+import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.NOW
+import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.approvedReservation
+import com.github.aroundteam2026.aroundapp.model.chat.FakeReservationChatRepository
+import com.github.aroundteam2026.aroundapp.model.chat.MAX_MESSAGE_LENGTH
+import com.github.aroundteam2026.aroundapp.model.chat.RESERVATION_CHAT_DURATION
+import com.github.aroundteam2026.aroundapp.model.chat.ReservationChatMessage
+import com.github.aroundteam2026.aroundapp.model.chat.ReservationChatRepository
+import com.github.aroundteam2026.aroundapp.model.party.PartyMember
+import com.github.aroundteam2026.aroundapp.model.party.PartyRepository
+import com.github.aroundteam2026.aroundapp.model.reservation.FakeReservationRepository
+import com.github.aroundteam2026.aroundapp.model.reservation.Reservation
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.VENUE_ID
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationRepository
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationStatus
+import com.github.aroundteam2026.aroundapp.model.testVenue
+import com.github.aroundteam2026.aroundapp.model.user.FakeUserPictureRepository
+import com.github.aroundteam2026.aroundapp.model.user.FakeUserRepository
+import com.github.aroundteam2026.aroundapp.model.user.Role
+import com.github.aroundteam2026.aroundapp.model.user.User
+import com.github.aroundteam2026.aroundapp.model.venue.FakeVenueRepository
+import com.github.aroundteam2026.aroundapp.model.venue.Venue
+import com.github.aroundteam2026.aroundapp.model.venue.VenueRepository
+import java.io.IOException
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * The chat of a reservation at [VENUE_ID], approved at [NOW], as [ME], who made it, and as the
+ * venue see it. [LENA] is in the party too.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class ReservationChatViewModelTest {
+  private val dispatcher = UnconfinedTestDispatcher()
+  private val clock = { NOW + dispatcher.scheduler.currentTime }
+  private val reservations = FakeReservationRepository(now = clock)
+  private val chats = FakeReservationChatRepository(ME, clock)
+  private val users = FakeUserRepository()
+  private val venues = FakeVenueRepository(listOf(testVenue(VENUE_ID, VENUE_NAME)))
+  private val auth = FakeAuthRepository(ME)
+  private val pictures = FakeUserPictureRepository { byteArrayOf(1, 2, 3) }
+  private val decoded = ImageBitmap(2, 2)
+  private val reservationId = runBlocking {
+    val id = reservations.createReservation(approvedReservation(), ME).getOrThrow()
+    reservations.party.join(id, LENA).getOrThrow()
+    id
+  }
+
+  private val viewModel by lazy { viewModel() }
+
+  private val state
+    get() = viewModel.uiState.value
+
+  private fun viewModel(
+      uid: String = ME,
+      role: Role = Role.EXPLORER,
+      chatRepository: ReservationChatRepository = chats,
+      reservationRepository: ReservationRepository = reservations,
+      partyRepository: PartyRepository = reservations.party,
+      venueRepository: VenueRepository = venues,
+  ) =
+      ReservationChatViewModel(
+          reservationId,
+          role,
+          if (uid == ME) auth else FakeAuthRepository(uid),
+          chatRepository,
+          reservationRepository,
+          partyRepository,
+          users,
+          venueRepository,
+          pictures,
+          clock,
+          decode = { decoded },
+      )
+
+  @Before
+  fun setUp() {
+    Dispatchers.setMain(dispatcher)
+    runBlocking { setStatus(ReservationStatus.APPROVED) }
+  }
+
+  @After fun tearDown() = Dispatchers.resetMain()
+
+  private fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
+
+  /** Moves the reservation to [status], for the chats too, which keep their own copy. */
+  private suspend fun setStatus(status: ReservationStatus) {
+    reservations.updateStatus(reservationId, status).getOrThrow()
+    chats.putReservation(reservations.observeForVenue(VENUE_ID).first().single())
+  }
+
+  /** Keeps [chat]'s state collected, as the screen does. */
+  private fun TestScope.watch(chat: ReservationChatViewModel = viewModel) {
+    backgroundScope.launch { chat.uiState.collect {} }
+  }
+
+  private suspend fun createLena(pictureUrl: String? = null) {
+    users.createUser(User(LENA, LENA_NAME, Role.EXPLORER, 0L, pictureUrl)).getOrThrow()
+  }
+
+  private suspend fun sendAs(uid: String, text: String) {
+    chats.currentUid = uid
+    chats.send(reservationId, text)
+    chats.currentUid = ME
+  }
+
+  /** A message from the venue, then one from Lena, who both have a picture. */
+  private suspend fun sendWithPictures() {
+    createLena(pictures.upload(LENA, Uri.parse("content://lena")).getOrThrow())
+    val venuePicture = pictures.upload(VENUE_ID, Uri.parse("content://cafe")).getOrThrow()
+    venues.setPicture(VENUE_ID, venuePicture).getOrThrow()
+    sendAs(VENUE_ID, "See you Friday")
+    sendAs(LENA, "Great!")
+  }
+
+  private fun typeAndSend(text: String) {
+    viewModel.setInput(text)
+    viewModel.send()
+  }
+
+  @Test
+  fun eachMessageHasItsSendersNameAndWhetherTheVenueSentIt() = test {
+    createLena()
+    sendAs(VENUE_ID, "See you Friday")
+    advanceTimeBy(1_000)
+    sendAs(LENA, "Great!")
+    advanceTimeBy(1_000)
+    sendAs(ME, "Thanks")
+    watch()
+
+    assertEquals(ChatStatus.LOADED, state.status)
+    assertEquals(listOf("See you Friday", "Great!", "Thanks"), state.messages.map { it.text })
+    assertEquals(listOf(VENUE_NAME, LENA_NAME, null), state.messages.map { it.senderName })
+    assertEquals(listOf(true, false, false), state.messages.map { it.fromVenue })
+    assertEquals(listOf(false, false, true), state.messages.map { it.mine })
+    assertEquals(VENUE_NAME, state.venueName)
+  }
+
+  @Test
+  fun theVenueSeesItsOwnMessagesAsMine() = test {
+    createLena()
+    sendAs(VENUE_ID, "See you Friday")
+    sendAs(LENA, "Great!")
+    val chat = viewModel(VENUE_ID, Role.VENUE)
+    watch(chat)
+
+    val messages = chat.uiState.value.messages
+    assertEquals(listOf(true, false), messages.map { it.mine })
+    assertEquals(listOf(true, false), messages.map { it.fromVenue })
+    assertEquals(LENA_NAME, messages.last().senderName)
+    assertFalse(chat.uiState.value.closed)
+  }
+
+  @Test
+  fun eachSenderHasTheirPicture() = test {
+    sendWithPictures()
+    watch()
+
+    assertEquals(2, state.messages.size)
+    state.messages.forEach { assertSame(decoded, it.senderPicture) }
+  }
+
+  @Test
+  fun aPictureThatFailsToDownload_leavesOnlyThePictureOut() = test {
+    sendWithPictures()
+    pictures.failure = IOException("offline")
+    watch()
+
+    assertEquals(listOf(VENUE_NAME, LENA_NAME), state.messages.map { it.senderName })
+    state.messages.forEach { assertNull(it.senderPicture) }
+  }
+
+  @Test
+  fun aMemberWhoLeftTheParty_keepsTheirNameOnTheirMessages() = test {
+    createLena()
+    sendAs(LENA, "I can't come")
+    watch()
+
+    reservations.party.withdraw(reservationId, LENA).getOrThrow()
+
+    assertEquals(listOf(LENA_NAME), state.messages.map { it.senderName })
+  }
+
+  @Test
+  fun namesThatCannotBeRead_areLeftOutAndTheMessagesStillShow() = test {
+    createLena()
+    sendAs(VENUE_ID, "See you Friday")
+    sendAs(LENA, "Great!")
+    val noParty =
+        object : PartyRepository by reservations.party {
+          override fun observeMembers(reservationId: String): Flow<List<PartyMember>> = failing()
+        }
+    val noVenue =
+        object : VenueRepository by venues {
+          override fun observeVenue(venueId: String): Flow<Venue?> = failing()
+        }
+    val chat = viewModel(partyRepository = noParty, venueRepository = noVenue)
+    watch(chat)
+
+    assertEquals(ChatStatus.LOADED, chat.uiState.value.status)
+    assertEquals(listOf(null, null), chat.uiState.value.messages.map { it.senderName })
+    assertEquals(listOf(true, false), chat.uiState.value.messages.map { it.fromVenue })
+    assertNull(chat.uiState.value.venueName)
+  }
+
+  @Test
+  fun theTimeLeft_isRefreshedEveryMinute() = test {
+    watch()
+    assertEquals(RESERVATION_CHAT_DURATION, state.timeLeft)
+    assertEquals(NOW + RESERVATION_CHAT_DURATION.inWholeMilliseconds, state.closesAt)
+
+    advanceTimeBy(1.minutes)
+    runCurrent()
+
+    assertEquals(RESERVATION_CHAT_DURATION - 1.minutes, state.timeLeft)
+    assertFalse(state.closed)
+  }
+
+  // Opened partway through a minute, so only a last, shorter wait reaches the closing time
+  @Test
+  fun atItsClosingTime_theChatIsReadOnlyWithoutReopeningTheScreen() = test {
+    sendAs(LENA, "Great!")
+    advanceTimeBy(30.seconds)
+    watch()
+    viewModel.setInput("Still there?")
+
+    advanceTimeBy(RESERVATION_CHAT_DURATION - 30.seconds)
+    runCurrent()
+    viewModel.send()
+
+    assertTrue(state.closed)
+    assertFalse(state.canSend)
+    assertFalse(state.sendFailed)
+    assertEquals(Duration.ZERO, state.timeLeft)
+    assertEquals("Still there?", state.input)
+    assertEquals(listOf("Great!"), state.messages.map { it.text })
+  }
+
+  @Test
+  fun cancellingTheReservation_closesTheChatAtOnceAndKeepsItsMessages() = test {
+    sendAs(LENA, "Great!")
+    watch()
+    assertFalse(state.closed)
+
+    setStatus(ReservationStatus.CANCELLED)
+
+    assertTrue(state.closed)
+    assertEquals(Duration.ZERO, state.timeLeft)
+    assertEquals(listOf("Great!"), state.messages.map { it.text })
+  }
+
+  @Test
+  fun leavingTheParty_closesTheChatAndHidesItsMessages() = test {
+    sendAs(ME, "I can't come")
+    // The party's creator can't leave it, so as Lena
+    val chat = viewModel(LENA)
+    watch(chat)
+    assertEquals(1, chat.uiState.value.messages.size)
+
+    reservations.party.withdraw(reservationId, LENA).getOrThrow()
+
+    assertEquals(
+        ReservationChatUiState(status = ChatStatus.LOADED, closed = true),
+        chat.uiState.value,
+    )
+  }
+
+  // The rules can stop the messages before the reservation leaves the member's list
+  @Test
+  fun leavingTheParty_closesTheChatEvenIfItsMessagesFailedFirst() = test {
+    val chat = viewModel(LENA, chatRepository = messagesFrom { failing() })
+    watch(chat)
+    assertEquals(ChatStatus.FAILED, chat.uiState.value.status)
+
+    reservations.party.withdraw(reservationId, LENA).getOrThrow()
+
+    assertEquals(
+        ReservationChatUiState(status = ChatStatus.LOADED, closed = true),
+        chat.uiState.value,
+    )
+  }
+
+  @Test
+  fun send_sendsTheTrimmedTextAndClearsTheInput() = test {
+    watch()
+    viewModel.setInput("  On our way  ")
+    assertTrue(state.canSend)
+
+    viewModel.send()
+
+    assertEquals("", state.input)
+    assertEquals(listOf("On our way"), state.messages.map { it.text })
+  }
+
+  @Test
+  fun send_ofABlankOrTooLongText_sendsNothing() = test {
+    watch()
+    for (text in listOf(" \n ", "a".repeat(MAX_MESSAGE_LENGTH + 1))) {
+      typeAndSend(text)
+
+      assertFalse(state.canSend)
+      assertEquals(text, state.input)
+    }
+    assertEquals(emptyList<ReservationChatMessageItem>(), state.messages)
+  }
+
+  @Test
+  fun send_offline_showsTheMessageAsWaitingUntilTheServerHasIt() = test {
+    watch()
+    chats.offline = true
+
+    typeAndSend("On our way")
+    assertEquals(listOf(true), state.messages.map { it.pending })
+    assertFalse(state.sendFailed)
+
+    chats.offline = false
+    assertEquals(listOf(false), state.messages.map { it.pending })
+  }
+
+  @Test
+  fun aFailedSend_keepsTheTextAndShowsAnErrorUntilSentAgain() = test {
+    watch()
+    chats.forcedFailure = IOException("backend down")
+
+    typeAndSend("On our way")
+    assertTrue(state.sendFailed)
+    assertEquals("On our way", state.input)
+
+    chats.forcedFailure = null
+    viewModel.send()
+    assertFalse(state.sendFailed)
+    assertEquals("", state.input)
+    assertEquals(listOf("On our way"), state.messages.map { it.text })
+  }
+
+  @Test
+  fun clearSendError_hidesTheError() = test {
+    watch()
+    chats.forcedFailure = IOException("backend down")
+    typeAndSend("On our way")
+
+    viewModel.clearSendError()
+
+    assertFalse(state.sendFailed)
+    assertEquals("On our way", state.input)
+  }
+
+  @Test
+  fun untilTheChatIsRead_theStateIsLoadingAndNothingIsSent() = test {
+    val chat = viewModel(chatRepository = messagesFrom { flow { awaitCancellation() } })
+    watch(chat)
+
+    chat.setInput("Hi")
+    chat.send()
+
+    assertEquals(ChatStatus.LOADING, chat.uiState.value.status)
+    assertEquals("Hi", chat.uiState.value.input)
+  }
+
+  @Test
+  fun messagesThatCannotBeRead_failTheChatUntilRetry() = test {
+    var listens = 0
+    val flaky = messagesFrom { if (++listens == 1) failing() else chats.observeMessages(it) }
+    val chat = viewModel(chatRepository = flaky)
+    watch(chat)
+    assertEquals(ChatStatus.FAILED, chat.uiState.value.status)
+
+    chat.retry()
+    assertEquals(ChatStatus.LOADED, chat.uiState.value.status)
+
+    // Nothing to retry any more
+    chat.retry()
+    assertEquals(2, listens)
+  }
+
+  @Test
+  fun aReservationThatCannotBeRead_failsTheChat() = test {
+    val noReservations =
+        object : ReservationRepository by reservations {
+          override fun observeForExplorer(uid: String): Flow<List<Reservation>> = failing()
+        }
+    val chat = viewModel(reservationRepository = noReservations)
+    watch(chat)
+
+    assertEquals(ChatStatus.FAILED, chat.uiState.value.status)
+  }
+
+  @Test
+  fun signingOut_stopsShowingTheChatAndSendsNothing() = test {
+    sendAs(LENA, "Great!")
+    watch()
+    viewModel.setInput("Bye")
+
+    auth.signOut()
+    viewModel.send()
+
+    assertEquals(ChatStatus.FAILED, state.status)
+    assertEquals(emptyList<ReservationChatMessageItem>(), state.messages)
+    assertEquals(1, chats.observeMessages(reservationId).first().size)
+  }
+
+  /** [chats] whose messages come from [messages], given the reservation's id. */
+  private fun messagesFrom(messages: (String) -> Flow<List<ReservationChatMessage>>) =
+      object : ReservationChatRepository by chats {
+        override fun observeMessages(reservationId: String) = messages(reservationId)
+      }
+
+  private companion object {
+    const val VENUE_NAME = "Café Lumen"
+
+    /** A listener the backend stops. */
+    fun <T> failing(): Flow<T> = flow { throw IOException("listener stopped") }
+  }
+}
