@@ -242,7 +242,7 @@ No sender name is copied here: the app reads a member's name and picture from `u
 
 Checking a new message reads the reservation and, for an explorer, their `party_user` membership: at most 2 document reads.
 
-Read and written through `ReservationChatRepository`: `FakeReservationChatRepository` in unit tests; the Firestore implementation comes with #868.
+Read and written through `ReservationChatRepository`: `ReservationChatRepositoryFirestore` in the app, `FakeReservationChatRepository` in unit tests. The venue's list of chats needs the composite index on `venueId` and `closesAt` in `firestore.indexes.json`; the emulator doesn't check indexes, so deploy it with `firebase deploy --only firestore:indexes`.
 
 ### `explorer_presence/{uid}`
 
