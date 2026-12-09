@@ -10,6 +10,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -22,6 +23,7 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -189,6 +191,42 @@ class AuthWelcomeTest {
     }
   }
 
+  // The icons were opaque light PNGs: in dark mode each showed a light square on its dark tile
+  @Test
+  fun inDarkModeTheAccountIconsAreLightGlyphsWithNoSquareBehindThem() {
+    accountIconLightness(darkTheme = true).forEachIndexed { index, (corner, lightest, _) ->
+      assertTrue("icon $index: no light corner", corner < DARK)
+      assertTrue("icon $index: a light glyph", lightest > LIGHT)
+    }
+  }
+
+  // Both tiles are light in light mode, the business one cream on a purple card
+  @Test
+  fun inLightModeTheAccountIconsAreDarkGlyphs() {
+    accountIconLightness(darkTheme = false).forEachIndexed { index, (_, _, darkest) ->
+      assertTrue("icon $index: a dark glyph", darkest < DARK)
+    }
+  }
+
+  /**
+   * The luminance of each account-type icon on "Create your account": its top-left corner, its
+   * lightest pixel and its darkest one.
+   */
+  private fun accountIconLightness(darkTheme: Boolean): List<Triple<Float, Float, Float>> {
+    launch(darkTheme)
+    click(C.Tag.AUTH_WELCOME_CREATE_ACCOUNT)
+    val icons = compose.onAllNodesWithTag(C.Tag.AUTH_ACCOUNT_ICON, useUnmergedTree = true)
+    icons.assertCountEquals(2)
+    return (0..1).map { index ->
+      val pixels = icons[index].captureToImage().toPixelMap()
+      val lightness =
+          (0 until pixels.width).flatMap { x ->
+            (0 until pixels.height).map { y -> pixels[x, y].luminance() }
+          }
+      Triple(pixels[0, 0].luminance(), lightness.max(), lightness.min())
+    }
+  }
+
   @Test
   fun lightAuthScreensUseTheCreamThemeBackground() =
       assertBackground(darkTheme = false, expected = AroundColors.Cream)
@@ -226,5 +264,11 @@ class AuthWelcomeTest {
 
   private fun assertCorner(image: ImageBitmap, expected: Color) {
     assertEquals(expected, image.toPixelMap()[1, 1])
+  }
+
+  private companion object {
+    /** Below this luminance a pixel reads as dark, above [LIGHT] as light. */
+    const val DARK = 0.2f
+    const val LIGHT = 0.7f
   }
 }

@@ -83,6 +83,7 @@ object C {
     const val AUTH_ACCOUNT_TYPE_TITLE = "auth_account_type_title"
     const val AUTH_EXPLORER_CARD = "auth_explorer_card"
     const val AUTH_BUSINESS_CARD = "auth_business_card"
+    const val AUTH_ACCOUNT_ICON = "auth_account_icon"
     const val AUTH_CHOICE_SIGN_IN = "auth_choice_sign_in"
     const val AUTH_CHOICE_SIGN_OUT = "auth_choice_sign_out"
     const val AUTH_VENUE_LINK = "auth_venue_link"
