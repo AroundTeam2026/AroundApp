@@ -115,11 +115,11 @@ internal fun ExplorersPager(
 
 /**
  * The line saying where the search for explorers stands, with a "Try again" button calling
- * [onRetry] when it is stuck: the position is unknown, or the explorers failed to load (#913).
+ * [onRetry] when it is stuck: the position is unknown, or the explorers failed to load.
  */
 @Composable
 private fun SearchStatus(status: ExplorersStatus, onRetry: () -> Unit) {
-  Column(horizontalAlignment = Alignment.Start) {
+  Column {
     Text(
         stringResource(statusText(status)),
         Modifier.testTag(C.Tag.EXPLORERS_STATUS),

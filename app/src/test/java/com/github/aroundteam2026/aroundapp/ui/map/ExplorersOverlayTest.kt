@@ -45,7 +45,6 @@ class ExplorersOverlayTest {
   private val listOpenings = mutableListOf<Boolean>()
   private val filtersGiven = mutableListOf<ExplorerFilters>()
   private val picked = mutableListOf<String>()
-  private var retries = 0
 
   private fun show(
       state: NearbyExplorersUiState,
@@ -63,7 +62,6 @@ class ExplorersOverlayTest {
             onListOpenChange = { listOpenings += it },
             onFiltersChange = { filtersGiven += it },
             onPick = { picked += it.uid },
-            onRetry = { retries++ },
         )
       }
     }
@@ -121,15 +119,6 @@ class ExplorersOverlayTest {
 
     emptyNote().assertIsDisplayed()
     compose.onNodeWithTag(C.Tag.EXPLORERS_BUTTON).assertIsDisplayed()
-  }
-
-  @Test
-  fun theOpenListsTryAgainRetries() {
-    show(NearbyExplorersUiState(ExplorersStatus.FAILED), listOpen = true)
-
-    compose.onNodeWithTag(C.Tag.EXPLORERS_RETRY).performClick()
-
-    assertEquals(1, retries)
   }
 
   @Test

@@ -79,6 +79,8 @@ class MapScreenExplorersTest {
       )
   private val presences = FakePresenceRepository()
   private val listings = RefusableListings(presences)
+  /** Where the explorers' search finds the user; null while the position is unknown. */
+  private val explorerLocations = FakeLocationRepository(here)
   private val users = FakeUserRepository()
   private val fakeChats = FakeDirectChatRepository()
 
@@ -90,7 +92,7 @@ class MapScreenExplorersTest {
   private val explorersViewModel by lazy {
     NearbyExplorersViewModel(
         explorerUid = "me",
-        locationRepository = FakeLocationRepository(here),
+        locationRepository = explorerLocations,
         presenceRepository = listings,
         userRepository = users,
         connectivityRepository = FakeConnectivityRepository(),
@@ -336,6 +338,22 @@ class MapScreenExplorersTest {
     openExplorersList()
     node(C.Tag.EXPLORERS_STATUS).assertTextEquals(string(R.string.explorers_failed))
 
+    node(C.Tag.EXPLORERS_RETRY).performClick()
+    composeTestRule.waitForIdle()
+
+    node(C.Tag.EXPLORERS_SHEET_EMPTY).assertIsDisplayed()
+    node(C.Tag.EXPLORERS_RETRY).assertDoesNotExist()
+  }
+
+  // Location turned on from the quick settings doesn't leave the app: only "Try again" finds it
+  @Test
+  fun tryAgainFindsThePositionOnceItIsKnown() {
+    explorerLocations.location = null
+    show()
+    openExplorersList()
+    node(C.Tag.EXPLORERS_STATUS).assertTextEquals(string(R.string.explorers_no_location))
+
+    explorerLocations.location = here
     node(C.Tag.EXPLORERS_RETRY).performClick()
     composeTestRule.waitForIdle()
 
