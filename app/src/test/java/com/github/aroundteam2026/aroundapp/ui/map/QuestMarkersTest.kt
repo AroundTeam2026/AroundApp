@@ -110,7 +110,7 @@ class QuestMarkersTest {
 
   @Test
   fun withNoPinOpenEveryPinIsDrawnInListOrderFromTopToBottom() {
-    val markers = questMarkers(listOf(pin, neighbour), selectedPinKey = null)
+    val markers = markersFor(listOf(pin, neighbour), selectedPinKey = null)
 
     assertEquals(listOf(false, false), markers.map { it.open })
     assertTrue(markers[0].zIndex > markers[1].zIndex)
@@ -118,7 +118,7 @@ class QuestMarkersTest {
 
   @Test
   fun theOpenPinIsDrawnAsItsCardAboveEveryPin() {
-    val markers = questMarkers(listOf(pin, neighbour), selectedPinKey = neighbour.key)
+    val markers = markersFor(listOf(pin, neighbour), selectedPinKey = neighbour.key)
 
     val (closed, open) = markers
     assertEquals(pin, closed.pin)
@@ -132,13 +132,14 @@ class QuestMarkersTest {
   @Test
   fun openingAPinReplacesItsMarkerAndClosingItBringsThePinBack() {
     val pins = listOf(pin, neighbour)
-    val closed = questMarkers(pins, selectedPinKey = null)
-    val opened = questMarkers(pins, selectedPinKey = pin.key)
+    val closed = markersFor(pins, selectedPinKey = null)
+    val opened = markersFor(pins, selectedPinKey = pin.key)
 
     // Only the opened pin's marker changes, so the map draws its card as a new marker
     assertNotEquals(closed[0].key, opened[0].key)
     assertEquals(closed[1].key, opened[1].key)
-    assertEquals(closed, questMarkers(pins, selectedPinKey = "gone"))
+    // A selection that matches no pin opens no card
+    assertEquals(closed, markersFor(pins, selectedPinKey = "gone"))
   }
 
   @Test

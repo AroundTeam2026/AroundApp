@@ -49,7 +49,7 @@ fun QuestMarkers(
     onMarkerClick: (VenuePin) -> Unit,
     onCardSize: (key: String, IntSize) -> Unit,
 ) {
-  questMarkers(pins, selectedPinKey).forEach { marker ->
+  markersFor(pins, selectedPinKey).forEach { marker ->
     val pin = marker.pin
     key(pin.key) {
       // Real metres on the ground, so the area grows as the explorer zooms in
@@ -104,7 +104,7 @@ internal data class QuestMarker(val pin: VenuePin, val open: Boolean, val zIndex
  * The marker of each of [pins]: the card of the pin keyed [selectedPinKey], above every pin, and a
  * pin for the others, drawn in list order from top to bottom, like the hit test.
  */
-internal fun questMarkers(pins: List<VenuePin>, selectedPinKey: String?): List<QuestMarker> =
+internal fun markersFor(pins: List<VenuePin>, selectedPinKey: String?): List<QuestMarker> =
     pins.mapIndexed { index, pin ->
       val open = pin.key == selectedPinKey
       QuestMarker(pin, open, if (open) OPEN_CARD_Z_INDEX else -index.toFloat())
