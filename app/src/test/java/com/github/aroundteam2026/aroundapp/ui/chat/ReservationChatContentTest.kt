@@ -216,9 +216,7 @@ class ReservationChatContentTest {
     compose.onNodeWithText("See you Friday!").assertIsDisplayed()
     compose.onNodeWithTag(C.Tag.CHAT_INPUT).assertIsNotEnabled()
     compose.onNodeWithTag(C.Tag.CHAT_SEND).assertIsNotEnabled()
-    compose
-        .onNodeWithText(context.getString(R.string.reservation_chat_offline_hint))
-        .assertIsDisplayed()
+    compose.onNodeWithText(context.getString(R.string.offline_hint_title)).assertIsDisplayed()
   }
 
   @Test

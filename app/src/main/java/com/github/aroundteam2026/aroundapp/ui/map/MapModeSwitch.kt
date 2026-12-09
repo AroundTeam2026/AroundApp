@@ -1,26 +1,18 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.map
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.SegmentedSwitch
+import com.github.aroundteam2026.aroundapp.ui.SwitchSegment
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 
@@ -46,42 +38,19 @@ fun MapModeSwitch(
       color = MaterialTheme.colorScheme.surface,
       shadowElevation = SWITCH_ELEVATION,
   ) {
-    Row(
-        Modifier.padding(AroundSpacing.ExtraSmall).selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(AroundSpacing.ExtraSmall),
-    ) {
-      Segment(MapMode.QUESTS, R.string.map_mode_quests, C.Tag.MAP_MODE_QUESTS, mode, onModeChange)
-      Segment(
-          MapMode.EXPLORERS,
-          R.string.map_mode_explorers,
-          C.Tag.MAP_MODE_EXPLORERS,
-          mode,
-          onModeChange,
-      )
-    }
+    SegmentedSwitch(
+        listOf(
+            SwitchSegment(MapMode.QUESTS, R.string.map_mode_quests, C.Tag.MAP_MODE_QUESTS),
+            SwitchSegment(MapMode.EXPLORERS, R.string.map_mode_explorers, C.Tag.MAP_MODE_EXPLORERS),
+        ),
+        mode,
+        onModeChange,
+        AroundTextStyles.FieldLabel,
+        verticalPadding = SEGMENT_PADDING_V,
+        horizontalPadding = SEGMENT_PADDING_H,
+        modifier = Modifier.padding(AroundSpacing.ExtraSmall),
+    )
   }
-}
-
-@Composable
-private fun Segment(
-    segment: MapMode,
-    label: Int,
-    tag: String,
-    mode: MapMode,
-    onModeChange: (MapMode) -> Unit,
-) {
-  val colors = MaterialTheme.colorScheme
-  val selected = segment == mode
-  Text(
-      stringResource(label),
-      Modifier.clip(CircleShape)
-          .background(if (selected) colors.primary else Color.Transparent)
-          .selectable(selected = selected, role = Role.Tab, onClick = { onModeChange(segment) })
-          .testTag(tag)
-          .padding(horizontal = SEGMENT_PADDING_H, vertical = SEGMENT_PADDING_V),
-      color = if (selected) colors.onPrimary else colors.onSurface,
-      style = AroundTextStyles.FieldLabel,
-  )
 }
 
 private val SWITCH_ELEVATION = 6.dp

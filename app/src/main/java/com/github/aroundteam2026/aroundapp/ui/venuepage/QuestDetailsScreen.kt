@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
@@ -62,7 +61,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.github.aroundteam2026.aroundapp.R
@@ -75,6 +73,8 @@ import com.github.aroundteam2026.aroundapp.model.reservation.CompletionStatus
 import com.github.aroundteam2026.aroundapp.model.reservation.Proof
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.OfflineHint
+import com.github.aroundteam2026.aroundapp.ui.SegmentedSwitch
+import com.github.aroundteam2026.aroundapp.ui.SwitchSegment
 import com.github.aroundteam2026.aroundapp.ui.navigation.OfflineBanner
 import com.github.aroundteam2026.aroundapp.ui.overview.slotFormat
 import com.github.aroundteam2026.aroundapp.ui.proof.ProofPhotoViewer
@@ -137,9 +137,10 @@ fun QuestDetailsScreen(
     showOfflineBanner: Boolean = false,
     chat: (@Composable (reservationId: String) -> Unit)? = null,
 ) {
-  BackHandler(onBack = onBack)
   val chatReservationId = state.chatReservationId.takeIf { chat != null }
   var tab by rememberSaveable(chatReservationId) { mutableStateOf(QuestDetailsTab.DETAILS) }
+  // Back from Messages goes to Details first, as from a screen of its own
+  BackHandler { if (tab == QuestDetailsTab.MESSAGES) tab = QuestDetailsTab.DETAILS else onBack() }
   Column(
       modifier
           .fillMaxSize()
@@ -218,37 +219,31 @@ private enum class QuestDetailsTab {
 /** The Details | Messages switch of the Figma frames: a pill, the picked half filled purple. */
 @Composable
 private fun QuestDetailsTabs(selected: QuestDetailsTab, onSelect: (QuestDetailsTab) -> Unit) {
-  Row(
-      Modifier.fillMaxWidth()
-          .padding(horizontal = AroundSpacing.ScreenHorizontal)
-          .background(AroundTheme.colors.panel, AroundPillShape)
-  ) {
-    QuestDetailsTab.entries.forEach { tab ->
-      val picked = tab == selected
-      Text(
-          stringResource(
-              if (tab == QuestDetailsTab.DETAILS) R.string.quest_detail_tab_details
-              else R.string.quest_detail_tab_messages
+  SegmentedSwitch(
+      listOf(
+          SwitchSegment(
+              QuestDetailsTab.DETAILS,
+              R.string.quest_detail_tab_details,
+              C.Tag.QUEST_DETAIL_TAB_DETAILS,
           ),
-          Modifier.weight(1f)
-              .background(
-                  if (picked) MaterialTheme.colorScheme.primary else Color.Transparent,
-                  AroundPillShape,
-              )
-              .selectable(picked, role = Role.Tab, onClick = { onSelect(tab) })
-              .padding(vertical = AroundSpacing.Medium)
-              .testTag(
-                  if (tab == QuestDetailsTab.DETAILS) C.Tag.QUEST_DETAIL_TAB_DETAILS
-                  else C.Tag.QUEST_DETAIL_TAB_MESSAGES
-              ),
-          color =
-              if (picked) MaterialTheme.colorScheme.onPrimary
-              else MaterialTheme.colorScheme.onSurface,
-          style = AroundTextStyles.Button,
-          textAlign = TextAlign.Center,
-      )
-    }
-  }
+          SwitchSegment(
+              QuestDetailsTab.MESSAGES,
+              R.string.quest_detail_tab_messages,
+              C.Tag.QUEST_DETAIL_TAB_MESSAGES,
+          ),
+      ),
+      selected,
+      onSelect,
+      AroundTextStyles.Button,
+      verticalPadding = AroundSpacing.Medium,
+      horizontalPadding = AroundSpacing.Small,
+      modifier =
+          Modifier.fillMaxWidth()
+              .padding(horizontal = AroundSpacing.ScreenHorizontal)
+              .background(AroundTheme.colors.panel, AroundPillShape)
+              .padding(AroundSpacing.ExtraSmall),
+      fillWidth = true,
+  )
 }
 
 /**

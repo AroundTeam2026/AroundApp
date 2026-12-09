@@ -122,10 +122,16 @@ class QuestDetailsChatTest {
   }
 
   @Test
-  fun backLeavesTheQuestDetails_fromTheChatToo() {
+  fun back_fromMessages_showsTheDetailsFirst_thenLeaves() {
     var backs = 0
     show(approved = true, onBack = { backs++ })
     node(C.Tag.QUEST_DETAIL_TAB_MESSAGES).performClick()
+
+    Espresso.pressBack()
+
+    assertEquals(0, backs)
+    node(CHAT).assertDoesNotExist()
+    node(C.Tag.QUEST_DETAIL_TAB_DETAILS).assertIsSelected()
 
     Espresso.pressBack()
 

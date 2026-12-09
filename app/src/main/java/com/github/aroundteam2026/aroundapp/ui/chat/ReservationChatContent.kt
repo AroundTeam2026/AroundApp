@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
@@ -27,13 +26,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.navigation.LocalShowOfflineBanner
 import com.github.aroundteam2026.aroundapp.ui.overview.rememberSlotFormats
-import com.github.aroundteam2026.aroundapp.ui.theme.AroundColors
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundCorners
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 import java.time.Clock
@@ -132,7 +130,7 @@ internal fun ReservationChatContent(
           onSend,
           enabled = !offline,
           hint =
-              if (offline) stringResource(R.string.reservation_chat_offline_hint)
+              if (offline) stringResource(R.string.offline_hint_title)
               else stringResource(R.string.chat_message_hint),
       )
     }
@@ -189,7 +187,7 @@ private fun ReservationMessages(state: ReservationChatUiState, venueName: String
                 message.senderPicture,
                 CHAT_BUBBLE_AVATAR_SIZE,
                 AroundTextStyles.Label,
-                color = AroundColors.Secondary,
+                color = MaterialTheme.colorScheme.secondary,
             )
           },
           sender = { Sender(message, venueName) },
@@ -217,9 +215,9 @@ private fun Sender(message: ReservationChatMessageItem, venueName: String) {
     if (message.fromVenue) {
       Text(
           stringResource(R.string.reservation_chat_venue_tag),
-          Modifier.background(AroundColors.Secondary, VENUE_TAG_SHAPE)
-              .padding(horizontal = AroundSpacing.Small, vertical = 1.dp),
-          color = AroundColors.Paper,
+          Modifier.background(MaterialTheme.colorScheme.secondary, AroundCorners.Tag)
+              .padding(horizontal = AroundSpacing.Small, vertical = AroundSpacing.Hairline),
+          color = MaterialTheme.colorScheme.onSecondary,
           style = AroundTextStyles.Label,
       )
     }
@@ -227,4 +225,3 @@ private fun Sender(message: ReservationChatMessageItem, venueName: String) {
 }
 
 private const val APPROVED_KEY = "approved"
-private val VENUE_TAG_SHAPE = RoundedCornerShape(4.dp)
