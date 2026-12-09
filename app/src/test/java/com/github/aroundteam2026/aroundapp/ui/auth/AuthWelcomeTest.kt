@@ -210,36 +210,39 @@ class AuthWelcomeTest {
   // The icons were opaque light PNGs: in dark mode each showed a light square on its dark tile
   @Test
   fun inDarkModeTheAccountIconsAreLightGlyphsWithNoSquareBehindThem() {
-    accountIconLightness(darkTheme = true).forEachIndexed { index, (corner, lightest, _) ->
-      assertTrue("icon $index: no light corner", corner < DARK)
-      assertTrue("icon $index: a light glyph", lightest > LIGHT)
+    accountIconLightness(darkTheme = true).forEach { (card, lightness) ->
+      val (corner, lightest, _) = lightness
+      assertTrue("$card icon: no light corner", corner < DARK)
+      assertTrue("$card icon: a light glyph", lightest > LIGHT)
     }
   }
 
   // Both tiles are light in light mode, the business one cream on a purple card
   @Test
   fun inLightModeTheAccountIconsAreDarkGlyphs() {
-    accountIconLightness(darkTheme = false).forEachIndexed { index, (_, _, darkest) ->
-      assertTrue("icon $index: a dark glyph", darkest < DARK)
+    accountIconLightness(darkTheme = false).forEach { (card, lightness) ->
+      assertTrue("$card icon: a dark glyph", lightness.third < DARK)
     }
   }
 
   /**
-   * The luminance of each account-type icon on "Create your account": its top-left corner, its
-   * lightest pixel and its darkest one.
+   * The luminance of each account-type icon on "Create your account", named after its card: its
+   * top-left corner, its lightest pixel and its darkest one.
    */
-  private fun accountIconLightness(darkTheme: Boolean): List<Triple<Float, Float, Float>> {
+  private fun accountIconLightness(
+      darkTheme: Boolean
+  ): List<Pair<String, Triple<Float, Float, Float>>> {
     launch(darkTheme)
     click(C.Tag.AUTH_WELCOME_CREATE_ACCOUNT)
     val icons = compose.onAllNodesWithTag(C.Tag.AUTH_ACCOUNT_ICON, useUnmergedTree = true)
-    icons.assertCountEquals(2)
-    return (0..1).map { index ->
+    icons.assertCountEquals(ACCOUNT_CARDS.size)
+    return ACCOUNT_CARDS.mapIndexed { index, card ->
       val pixels = icons[index].captureToImage().toPixelMap()
       val lightness =
           (0 until pixels.width).flatMap { x ->
             (0 until pixels.height).map { y -> pixels[x, y].luminance() }
           }
-      Triple(pixels[0, 0].luminance(), lightness.max(), lightness.min())
+      card to Triple(pixels[0, 0].luminance(), lightness.max(), lightness.min())
     }
   }
 
@@ -286,5 +289,7 @@ class AuthWelcomeTest {
     /** Below this luminance a pixel reads as dark, above [LIGHT] as light. */
     const val DARK = 0.2f
     const val LIGHT = 0.7f
+    /** The account-type cards, in the order they are drawn. */
+    val ACCOUNT_CARDS = listOf("explorer", "business")
   }
 }
