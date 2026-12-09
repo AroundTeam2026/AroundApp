@@ -28,13 +28,10 @@ import kotlinx.coroutines.tasks.await
 
 /**
  * [VenueRepository] backed by the Firestore `venues` collection, one document per venue under its
- * owner's uid.
+ * owner's uid. The rules let any signed-in user read a venue and only its owner write it.
  *
- * Documents that cannot be mapped back to a [Venue] are logged and read as missing, so one bad
- * venue does not end a list of them. Such a document still blocks [createVenue] and [setArea]
- * doesn't repair it, so its owner can't finish onboarding until it is fixed in the console.
- *
- * The security rules let any signed-in user read a venue and only its owner write it.
+ * Malformed documents are logged and read as missing, so one doesn't end a list. Such a document
+ * still blocks [createVenue], and [setArea] doesn't repair it: it must be fixed in the console.
  *
  * @param db Firestore client to read from and write to.
  */
@@ -69,8 +66,8 @@ class VenueRepositoryFirestore(private val db: FirebaseFirestore) : VenueReposit
       venues.document(venueId).get().await().toVenue()
 
   /**
-   * Reads and writes in one transaction, so of two creations with the same id only one succeeds.
-   * Needs a connection: a transaction fails while the device is offline.
+   * Reads and writes in one transaction, so of two creations with the same id only one succeeds. It
+   * fails offline.
    */
   override suspend fun createVenue(venue: Venue): Result<Unit> = transaction {
     val document = venues.document(venue.id)
@@ -82,10 +79,7 @@ class VenueRepositoryFirestore(private val db: FirebaseFirestore) : VenueReposit
     }
   }
 
-  /**
-   * Writes only the area fields, deleting `address` when [address] is null. Needs a connection: a
-   * transaction fails while the device is offline.
-   */
+  /** Writes only the area fields in a transaction, so it fails offline. */
   override suspend fun setArea(
       venueId: String,
       location: Location,
@@ -101,14 +95,11 @@ class VenueRepositoryFirestore(private val db: FirebaseFirestore) : VenueReposit
           ),
       )
 
-  /** Writes only `name`. Needs a connection: a transaction fails while the device is offline. */
+  /** Writes only `name` in a transaction, so it fails offline. */
   override suspend fun setName(venueId: String, name: String): Result<Unit> =
       updateExisting(venueId, mapOf(NAME to name))
 
-  /**
-   * Writes only `pictureUrl`, deleting it when [pictureUrl] is null. Needs a connection: a
-   * transaction fails while the device is offline.
-   */
+  /** Writes only `pictureUrl` in a transaction, so it fails offline. */
   override suspend fun setPicture(venueId: String, pictureUrl: String?): Result<Unit> =
       updateExisting(venueId, mapOf(PICTURE_URL to (pictureUrl ?: FieldValue.delete())))
 
@@ -128,9 +119,8 @@ class VenueRepositoryFirestore(private val db: FirebaseFirestore) : VenueReposit
       }
 
   /**
-   * Runs [block] in a transaction. [block] returns the reason for refusing instead of throwing it,
-   * so the caller gets that exact exception rather than one wrapped by Firestore. Other exceptions,
-   * e.g. the rules refusing the write, are returned as a failure too.
+   * Runs [block] in a transaction. [block] returns a refusal rather than throw it, so the caller
+   * gets it unwrapped; other exceptions, e.g. from the rules, are failures too.
    */
   private suspend fun transaction(block: (Transaction) -> Exception?): Result<Unit> =
       try {

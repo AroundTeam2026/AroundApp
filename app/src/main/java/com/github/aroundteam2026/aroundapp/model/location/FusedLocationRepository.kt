@@ -17,10 +17,8 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * A [LocationRepository] backed by Google Play services' fused location provider.
- *
- * It keeps only the application context of [context], so it may outlive the screen that built it
- * without keeping that screen in memory.
+ * A [LocationRepository] backed by Google Play services' fused location provider. It keeps only the
+ * application context, so it may outlive the screen that built it without leaking it.
  */
 class FusedLocationRepository(
     context: Context,
@@ -78,9 +76,8 @@ class FusedLocationRepository(
 }
 
 /**
- * How long [FusedLocationRepository.currentPreciseLocation] waits for a fresh fix before it gives
- * up: long enough for GPS to get one outdoors, short enough that the explorer isn't left waiting. A
- * starting value, not measured on a device: a cold first fix can take longer, and trying again then
- * usually works, as GPS is warm by then.
+ * How long [FusedLocationRepository.currentPreciseLocation] waits for a fresh fix: enough for GPS
+ * outdoors, short for a waiting explorer. Not measured on a device; a cold first fix can take
+ * longer, but a retry then usually works, as GPS is warm.
  */
 internal const val PRECISE_FIX_TIMEOUT_MS = 15_000L

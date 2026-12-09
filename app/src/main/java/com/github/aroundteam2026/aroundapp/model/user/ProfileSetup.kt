@@ -17,15 +17,11 @@ sealed interface ProfileStatus {
 /**
  * Saves the account type chosen at registration as the user's profile (`users/{uid}`).
  *
- * [choose] records the role and [finish] turns it into a profile once the user is signed in. The
- * record is cleared only once the profile has a role, so a save interrupted by a failure or process
- * death is finished by the next [finish]. It never falls back to [Role.EXPLORER]: roles are
- * write-once.
+ * [choose] records the role and [finish] saves it once signed in, clearing the record only then, so
+ * the next [finish] completes a save cut short by a failure or process death. It never falls back
+ * to [Role.EXPLORER], since roles are write-once.
  *
- * A venue can choose before sign-up or once signed in without a role; a choice made while signed in
- * is never applied to another account.
- *
- * @param now Clock used for a new profile's `createdAt`, in epoch milliseconds.
+ * @param now Clock for a new profile's `createdAt`, in epoch milliseconds.
  */
 class ProfileSetup(
     private val auth: AuthRepository,
@@ -35,36 +31,30 @@ class ProfileSetup(
 ) : RegistrationChoice {
 
   /**
-   * Records [role] as the account type to save, then call [finish] once signed in.
-   *
-   * Call it right before sign-up, or while signed in to an account without a role; a choice made
-   * while signed in is bound to that account. If it fails, don't go on: without the record, an
-   * interrupted save couldn't tell which type was chosen.
+   * Records [role], bound to the signed-in account if any, for [finish] to save. Call it right
+   * before sign-up, or while signed in to an account without a role.
    */
   override suspend fun choose(role: Role): Result<Unit> = storeCall {
     pendingRole.save(PendingRole(role, auth.currentUserId.value))
   }
 
   /**
-   * Forgets a choice made before sign-in. Call it after every sign-in that isn't part of a
-   * registration, before [finish]: that choice may come from an abandoned sign-up, and would
-   * otherwise become this account's role for good. A choice bound to an account is kept: it is
-   * either this account's own, or one that [finish] never applies to another account.
+   * Forgets a choice made before sign-in. Call it after every sign-in outside registration, before
+   * [finish]: the choice may come from an abandoned sign-up and would become this account's role
+   * for good. A choice bound to an account is kept, since [finish] applies it only to that account.
    */
   override suspend fun discardChoice(): Result<Unit> = storeCall {
     if (pendingRole.load()?.uid == null) pendingRole.clear()
   }
 
   /**
-   * Makes sure the signed-in user's profile has a role, saving the recorded one if needed.
+   * Makes sure the signed-in user's profile has a role, creating it and saving the recorded role if
+   * needed. A role saved meanwhile by another device counts as success and is the one reported.
+   * Safe to call again after a failure, which keeps the record.
    *
-   * Creates the profile if it is absent, then sets the recorded role once. A profile or role saved
-   * meanwhile by another device counts as success, and the role it holds is the one reported. Safe
-   * to call again after a failure, which keeps the record.
-   *
-   * @return [ProfileStatus.Ready] with the saved role, [ProfileStatus.NeedsAccountSetup] when no
-   *   role is saved or recorded (nothing is created then), or a failure if nobody is signed in or a
-   *   read or write failed.
+   * @return [ProfileStatus.Ready] with the saved role, [ProfileStatus.NeedsAccountSetup] if no role
+   *   is saved or recorded (nothing is created then), or a failure if nobody is signed in or a read
+   *   or write failed.
    */
   suspend fun finish(): Result<ProfileStatus> {
     val uid =

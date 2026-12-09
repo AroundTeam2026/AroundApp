@@ -8,11 +8,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * [PendingRoleStore] kept in the app's private SharedPreferences.
- *
- * Writes use `commit()`, not `apply()`, so they are on disk when they return, and a failed write is
- * reported. A stored value that is no longer a [Role] name loads as no record, so it can never turn
- * into a different role.
+ * [PendingRoleStore] kept in the app's private SharedPreferences, written with `commit()` so a
+ * failed write is reported. A stored value that is no longer a [Role] name loads as no record.
  */
 class PendingRoleStoreSharedPrefs(
     context: Context,

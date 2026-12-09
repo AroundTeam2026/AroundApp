@@ -41,10 +41,9 @@ fun canTransition(from: PartyMemberStatus, to: PartyMemberStatus): Boolean =
     from == PartyMemberStatus.JOINED && to == PartyMemberStatus.WITHDRAWN
 
 /**
- * Whether this membership is that of the explorer who created [reservation]: theirs is written with
- * the reservation, so it joined at its `createdAt`, which no later join can. There is no creator
- * field; the rules tell the creator the same way. Every member of a reservation made before parties
- * counts as its creator.
+ * Whether this is the membership of [reservation]'s creator: it is written with the reservation, so
+ * it joined at its `createdAt`, which no later join can; the rules tell the creator the same way.
+ * Every member of a reservation made before parties counts as its creator.
  */
 fun PartyMember.createdParty(reservation: Reservation): Boolean =
     reservationId == reservation.id && joinedAt == reservation.createdAt
@@ -68,10 +67,9 @@ fun List<PartyMember>.creatorFirst(reservation: Reservation?): List<PartyMember>
 fun partyMemberId(reservationId: String, uid: String) = "${reservationId}_$uid"
 
 /**
- * Whether [explorerUid] leaves the party of each of the [reservations] rather than cancelling it,
- * by reservation id: true when they joined someone else's party, false when they created it, as
- * their memberships in [parties] tell. A reservation whose party doesn't list them as joined isn't
- * in it, since then neither is known to be safe: cancelling would end it for everyone.
+ * Whether [explorerUid] leaves each of the [reservations] (true: they joined someone else's party)
+ * or cancels it (false: they created it), keyed by id, as [parties] tells. A reservation whose
+ * party doesn't list them as joined is left out, since cancelling could end it for everyone.
  */
 fun leavesPartiesOf(
     reservations: List<Reservation>,

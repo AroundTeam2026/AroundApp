@@ -23,17 +23,12 @@ import kotlinx.coroutines.tasks.await
 /**
  * [QuestRepository] backed by the Firestore `quests` collection.
  *
- * Firestore types stay inside this class. Epoch-millisecond times are stored as `Timestamp`s, a
- * [Location] as a `GeoPoint`, enums as their names and [Reward] as a nested map whose `type` field
- * names its subtype. Null fields are omitted, and the quest id is the document id rather than a
- * stored field. Documents that cannot be mapped back to a [Quest], including those whose reward
- * cannot be read, are logged and skipped: the `observe*` flows leave them out and [getQuest]
- * returns null. Only [observeQuestsByVenue] listens to metadata changes, to set
- * [Quest.pendingWrite] from the document's pending writes; the explorers' listeners don't, so a
- * confirmation or a change of connectivity doesn't make them emit again.
+ * Times are stored as `Timestamp`s, a [Location] as a `GeoPoint`, enums by name and a [Reward] as a
+ * map whose `type` names its subtype; null fields are omitted and the id is the document's. A
+ * document that can't be mapped is logged and skipped, so [getQuest] returns null for it.
  *
  * @param db Firestore client to read from and write to.
- * @param now Clock used for `createdAt` and `updatedAt`, in epoch milliseconds.
+ * @param now Clock for `createdAt` and `updatedAt`, in epoch milliseconds.
  */
 class QuestRepositoryFirestore(
     private val db: FirebaseFirestore,
@@ -55,11 +50,7 @@ class QuestRepositoryFirestore(
   override suspend fun getQuest(questId: String): Quest? =
       quests.document(questId).get().await().toQuest()
 
-  /**
-   * Issues the write without waiting for the server, so it also succeeds offline; Firestore sends
-   * it once the device is back online. A later server rejection is only logged. Exceptions thrown
-   * while issuing the write (e.g. on a terminated client) are returned as a failure.
-   */
+  /** Doesn't wait for the server, so it also succeeds offline; a later rejection is only logged. */
   override suspend fun createQuest(quest: Quest): Result<String> =
       try {
         val document = quests.document()
@@ -72,11 +63,8 @@ class QuestRepositoryFirestore(
       }
 
   /**
-   * Sends only the editable fields and the new `updatedAt`, never `venueId` or `createdAt`, so the
-   * stored ones are kept. A dropped location or reward is deleted from the document, so a null
-   * location moves the quest back to its venue: callers must pass the stored location through. Like
-   * [createQuest], it doesn't wait for the server: a later rejection (e.g. no quest with this id)
-   * is only logged, and exceptions thrown while issuing the write are returned as a failure.
+   * Sends only the editable fields and `updatedAt`, never `venueId` or `createdAt`. Like
+   * [createQuest], it doesn't wait for the server; a later rejection is only logged.
    */
   override suspend fun updateQuest(quest: Quest): Result<Unit> =
       try {
@@ -97,9 +85,8 @@ class QuestRepositoryFirestore(
       }
 
   /**
-   * Turns Firestore's callback-style listener into a Kotlin Flow<List<Quest>>, which ViewModels can
-   * collect. The explorers' observe* methods use it: it leaves out metadata changes, so the quests'
-   * [Quest.pendingWrite] stays false and a change of connectivity doesn't emit again.
+   * This query's quests as a flow, for the explorers. It ignores metadata changes, so
+   * [Quest.pendingWrite] stays false and a confirmation or change of connectivity doesn't emit.
    */
   private fun Query.observe(): Flow<List<Quest>> = callbackFlow {
     val registration = addSnapshotListener { snapshot, error ->
@@ -113,9 +100,8 @@ class QuestRepositoryFirestore(
   }
 
   /**
-   * Like [observe], but each quest's [Quest.pendingWrite] says whether the server has it yet, for
-   * the venue's own list. It emits again when the server confirms a write, which only changes
-   * [Quest.pendingWrite]. Metadata-only events that leave the quests equal, such as a change of
+   * Like [observe], but sets [Quest.pendingWrite] for the venue's own list, emitting again when the
+   * server confirms a write. Metadata events that leave the quests equal, such as a change of
    * connectivity, are dropped, so nothing built on this flow starts over for them.
    */
   private fun Query.observeWithPendingWrites(): Flow<List<Quest>> = callbackFlow {

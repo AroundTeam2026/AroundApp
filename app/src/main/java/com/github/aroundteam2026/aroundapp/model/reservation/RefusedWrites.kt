@@ -6,13 +6,10 @@ package com.github.aroundteam2026.aroundapp.model.reservation
  * The reservations this device created, to tell which ones the server then refused, also after the
  * app was killed and opened again: what it learns goes to [store].
  *
- * Firestore lists a write at once, as pending, before the server accepts or refuses it, and keeps a
- * write that wasn't sent yet across restarts. A refused write then vanishes from the explorer's
- * reservations, while one the venue answered or the explorer cancelled stays listed with its new
- * status. A refusal is remembered until the quest is booked again or another reservation of it
- * stands, so a screen opened after the restart can still say "try again", and whether the explorer
- * was told about it is remembered too. Not thread-safe: use it from the main thread, as a ViewModel
- * does.
+ * Firestore lists a write as pending at once and keeps an unsent one across restarts; a refused one
+ * then vanishes, while one answered or cancelled stays listed. A refusal, and whether the explorer
+ * was told, is remembered until the quest is booked again or another reservation of it stands. Not
+ * thread-safe: use it from the main thread.
  */
 class RefusedWrites(private val store: RefusedWritesStore) {
   /** The writes not settled yet, by reservation id. */
@@ -60,20 +57,18 @@ class RefusedWrites(private val store: RefusedWritesStore) {
 
   /**
    * What one screen hears of the explorer's reservations. Screens share a [RefusedWrites] but each
-   * listens on its own, and one can still hold an older list than another. So a write made in this
-   * run is only refused when the screen judging it listed it as pending itself, then saw it vanish.
-   * One listed before the run is refused by any screen: its first list may come after the server
-   * refused it, say when the explorer was on another screen.
+   * listens on its own and may hold an older list, so a write of this run is refused only when the
+   * screen judging it saw it pending and then gone. One listed before the run is refused by any
+   * screen, since its first list may come after the refusal.
    */
   inner class Hearing internal constructor() {
     private val pending = mutableSetOf<String>()
 
     /**
      * The quests whose recorded reservation the server newly refused, given the explorer's latest
-     * [reservations]: it was listed as pending, then vanished, e.g. because the quest was
-     * deactivated meanwhile. A reservation not listed yet is not refused, nor one that the venue
-     * answered or the explorer cancelled. Each refusal is reported once, and stays in
-     * [refusedQuests].
+     * [reservations]: listed as pending, then gone, e.g. as the quest was deactivated meanwhile.
+     * One not listed yet, answered or cancelled isn't refused. Each refusal is reported once and
+     * stays in [refusedQuests].
      */
     fun refusedIn(reservations: List<Reservation>): Set<String> {
       reservations.filter { it.status == ReservationStatus.PENDING }.mapTo(pending) { it.id }
