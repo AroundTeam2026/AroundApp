@@ -22,7 +22,10 @@ import com.github.aroundteam2026.aroundapp.testing.SETUP_TIMEOUT_MS
 import com.github.aroundteam2026.aroundapp.testing.TIMEOUT_MS
 import com.github.aroundteam2026.aroundapp.ui.visibility.VisibilityPreset
 import com.google.firebase.Firebase
+import com.google.firebase.Timestamp
 import com.google.firebase.auth.auth
+import com.google.firebase.firestore.FieldPath
+import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.firestore
 import com.kaspersky.kaspresso.testcases.api.testcase.TestCase
 import java.util.UUID
@@ -34,6 +37,7 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -49,13 +53,24 @@ private const val MESSAGE = "Hi Lena, shall we pick a quest together?"
 /** How long Lena stays visible: well past the whole journey. */
 private val LENA_VISIBLE_FOR = 2.hours
 
+// The collections and fields the server reads below go through, as `docs/firestore-schema.md`
+// names them. The repositories keep theirs private, and these reads must skip their cache anyway.
+private const val EXPLORER_PRESENCE = "explorer_presence"
+private const val DIRECT_CHATS = "direct_chats"
+private const val DIRECT_MESSAGES = "direct_messages"
+private const val MEMBER_UIDS = "memberUids"
+private const val CLOSES_AT = "closesAt"
+private const val SENDER_UID = "senderUid"
+private const val TEXT = "text"
+
 /**
  * The Friendship Finder, through the app as it ships on the Auth and Firestore emulators. Lena, an
  * explorer, is already visible near the device. A new explorer shows themself for an hour from the
  * "Meet explorers" card on their Profile, finds Lena among the map's nearby explorers, starts a
  * chat with her from her profile sheet and sends her a message, which the map's chat button counts
- * and "My chats" previews. Signing out hides them. Lena then signs in on the same device: the new
- * explorer is no longer around her, and their message waits for her in "My chats".
+ * and "My chats" previews. Signing out hides them. Lena then signs in on the same device: the
+ * server no longer has the new explorer's presence and lets her read their chat, the new explorer
+ * is no longer around her, and their message waits for her in "My chats".
  */
 @RunWith(AndroidJUnit4::class)
 class FriendshipFinderJourneyTest : TestCase() {
@@ -144,14 +159,22 @@ class FriendshipFinderJourneyTest : TestCase() {
       composeTestRule.onNodeWithTag(C.Tag.MY_CHATS_BACK).performClick()
       composeTestRule.signOut()
     }
-    step("Lena signs in: nobody else is around her any more") {
+    step("Lena signs in") {
       composeTestRule.signIn(lenaEmail, landsOn = C.Tag.NAV_BAR)
+      // The reads below run as whoever the app signed in, so it must be her
+      assertEquals(lenaUid, Firebase.auth.currentUser?.uid)
+    }
+    step("The server no longer has the explorer's presence") { assertThePresenceIsGone() }
+    step("Nobody else is around her any more") {
       whileReportingLocation(HERE) {
         composeTestRule.onNodeWithTag(C.Tag.MAP_TAB).performClick()
         composeTestRule.onNodeWithTag(C.Tag.MAP_MODE_EXPLORERS).performClick()
         // Only once the explorers loaded, none of them: Lena never lists herself
         composeTestRule.waitFor(hasTestTag(C.Tag.EXPLORERS_EMPTY))
       }
+    }
+    step("The server lets her read the chat and the explorer's message") {
+      assertLenaReadsTheMessageFromTheServer()
     }
     step("Her My chats has the chat, which shows the explorer's message") {
       composeTestRule.onNodeWithTag(C.Tag.MAP_CHATS_BUTTON).performClick()
@@ -203,6 +226,54 @@ class FriendshipFinderJourneyTest : TestCase() {
     composeTestRule.closeKeyboard()
     composeTestRule.onNodeWithTag(C.Tag.CHAT_SEND).assertIsEnabled().performClick()
     composeTestRule.waitFor(hasTestTag(C.Tag.CHAT_BUBBLE) and hasText(MESSAGE))
+  }
+
+  /**
+   * Looks the explorer's presence up on the server, as Lena: the explorers near her come from the
+   * same collection, so the map's empty list can't hide a presence that is still there. A query, as
+   * the rules refuse her a `get` of a document that doesn't exist.
+   */
+  private fun assertThePresenceIsGone() {
+    val left = runBlocking {
+      withTimeout(SETUP_TIMEOUT_MS) {
+        Firebase.firestore
+            .collection(EXPLORER_PRESENCE)
+            .whereEqualTo(FieldPath.documentId(), explorerUid)
+            .get(Source.SERVER)
+            .await()
+      }
+    }
+    assertTrue("The explorer is still visible after signing out", left.isEmpty)
+  }
+
+  /**
+   * Reads the chat and its messages from the server, skipping the cache, which still holds what the
+   * explorer wrote on this device: only the server's answer shows that the rules let Lena, as a
+   * member, read them. The messages are queried by the chat's `closesAt`, as the app queries them.
+   */
+  private fun assertLenaReadsTheMessageFromTheServer() {
+    val chat = runBlocking {
+      withTimeout(SETUP_TIMEOUT_MS) {
+        Firebase.firestore.collection(DIRECT_CHATS).document(chatId).get(Source.SERVER).await()
+      }
+    }
+    assertTrue("The chat isn't on the server", chat.exists())
+    assertEquals(listOf(explorerUid, lenaUid).sorted(), chat.get(MEMBER_UIDS))
+    val closesAt = chat.getTimestamp(CLOSES_AT)
+    assertNotNull(closesAt)
+    assertTrue(closesAt!! > Timestamp.now())
+    val messages = runBlocking {
+      withTimeout(SETUP_TIMEOUT_MS) {
+        chat.reference
+            .collection(DIRECT_MESSAGES)
+            .whereEqualTo(CLOSES_AT, closesAt)
+            .get(Source.SERVER)
+            .await()
+      }
+    }
+    val message = messages.documents.single()
+    assertEquals(explorerUid, message.getString(SENDER_UID))
+    assertEquals(MESSAGE, message.getString(TEXT))
   }
 
   /** Waits for "My chats" to list the chat, previewing [MESSAGE]. */
