@@ -402,15 +402,19 @@ class NearbyExplorersViewModelTest {
     assertEquals(1, presences.asked.size)
   }
 
-  // A second request while one is under way doesn't start another lookup
+  // While it looks again, the explorers stay listed, and a second request starts no other lookup
   @Test
-  fun aLookupUnderWayIsNotStartedTwice() = test {
+  fun aLookupUnderWayKeepsTheListAndIsNotStartedTwice() = test {
+    explorer("lea")
+    visible("lea", 300.0)
     located()
     location.gate = CompletableDeferred()
 
     viewModel.onListOpened()
     viewModel.onListOpened()
     runCurrent()
+    assertEquals(ExplorersStatus.LOADED, state.status)
+    assertEquals(listOf("lea"), state.explorers.map { it.uid })
     location.gate!!.complete(Unit)
     runCurrent()
 
