@@ -353,7 +353,8 @@ internal fun overviewRows(
   val venuesById = venues.associateBy { it.id }
   return booked.mapNotNull { (reservation, quest) ->
     venuesById[reservation.venueId]?.let { venue ->
-      // A safety net only: observeParties gives every party it is asked for
+      // A reservation with a pending write has no party yet (see listen()), so it counts as just
+      // the explorer
       val partySize = partySizes[reservation.id] ?: 1
       val status = rowStatus(reservation, proofs, queued)
       overviewRow(reservation, quest, venue, partySize, status)
