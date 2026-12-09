@@ -27,41 +27,63 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
  * margins.
  *
  * @param top the space above the content, which differs per screen.
+ * @param scrolls lets the column scroll when its content is taller than the screen, as in landscape
+ *   or with a large font, through [FullHeightScrollColumn]. Off for a screen whose middle scrolls
+ *   on its own, like the first-run pages' pager, which needs a fixed height to share.
  */
 @Composable
 fun FullScreenColumn(
     top: Dp,
     modifier: Modifier = Modifier,
     horizontalAlignment: Alignment.Horizontal = Alignment.Start,
+    scrolls: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
   Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-    Column(
-        Modifier.safeDrawingPadding()
-            .padding(
-                start = AroundSpacing.ScreenHorizontal,
-                end = AroundSpacing.ScreenHorizontal,
-                top = top,
-                bottom = AroundSpacing.ScreenBottom,
-            ),
-        horizontalAlignment = horizontalAlignment,
-        content = content,
-    )
+    val padding = screenPadding(top)
+    if (scrolls) {
+      FullHeightScrollColumn(
+          Modifier.safeDrawingPadding(),
+          contentPadding = padding,
+          horizontalAlignment = horizontalAlignment,
+          content = content,
+      )
+    } else {
+      Column(
+          Modifier.safeDrawingPadding().padding(padding),
+          horizontalAlignment = horizontalAlignment,
+          content = content,
+      )
+    }
   }
 }
 
 /**
- * A centred column at least as tall as the space it's given, so its content can be centred or
- * spread with weights, that scrolls when the content is taller, as in landscape or with a large
- * font.
+ * A full-screen step's padding: the screen's side and bottom margins, and [top], which differs per
+ * screen.
+ */
+fun screenPadding(top: Dp) =
+    PaddingValues(
+        start = AroundSpacing.ScreenHorizontal,
+        end = AroundSpacing.ScreenHorizontal,
+        top = top,
+        bottom = AroundSpacing.ScreenBottom,
+    )
+
+/**
+ * A column at least as tall as the space it's given, so its content can be centred or spread with
+ * weights, that scrolls when the content is taller, as in landscape or with a large font.
  *
  * @param contentPadding the space around the content, inside the scrolling area.
+ * @param horizontalAlignment where content narrower than the column goes. Unlike [Column] and
+ *   [FullScreenColumn], it centres by default, for a hero layout; a form passes [Alignment.Start].
  */
 @Composable
 fun FullHeightScrollColumn(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
     verticalArrangement: Arrangement.Vertical = Arrangement.Top,
+    horizontalAlignment: Alignment.Horizontal = Alignment.CenterHorizontally,
     content: @Composable ColumnScope.() -> Unit,
 ) {
   BoxWithConstraints(modifier) {
@@ -70,8 +92,8 @@ fun FullHeightScrollColumn(
             .verticalScroll(rememberScrollState())
             .heightIn(min = maxHeight)
             .padding(contentPadding),
-        horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = verticalArrangement,
+        horizontalAlignment = horizontalAlignment,
         content = content,
     )
   }

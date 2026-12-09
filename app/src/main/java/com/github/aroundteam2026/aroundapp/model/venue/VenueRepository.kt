@@ -12,12 +12,11 @@ interface VenueRepository {
   fun observeVenue(venueId: String): Flow<Venue?>
 
   /**
-   * Emits the venues among [venueIds] that exist, in unspecified order, and again whenever one of
-   * them changes. Emits an empty list at once for no ids.
+   * Emits the venues among [venueIds] that exist, in unspecified order, and again whenever one
+   * changes; an empty list at once for no ids.
    *
-   * The default watches each venue with [observeVenue], so implementations that only watch one at a
-   * time, such as other features' test doubles, still work. It costs a listener per venue: a
-   * backend repository should override it with a single query.
+   * The default uses one [observeVenue] listener per venue, so test doubles get it for free; a
+   * backend should override it with a query.
    */
   fun observeVenues(venueIds: Set<String>): Flow<List<Venue>> =
       if (venueIds.isEmpty()) flowOf(emptyList())
@@ -33,20 +32,14 @@ interface VenueRepository {
   suspend fun createVenue(venue: Venue): Result<Unit>
 
   /**
-   * Sets the area of the venue identified by [venueId]: replaces its [Venue.location],
-   * [Venue.radiusMeters] and [Venue.address] together and leaves every other field unchanged. A
-   * null [address] clears the saved one.
-   *
-   * The existence check and the write are one atomic step. Fails with [IllegalArgumentException] if
-   * the venue does not exist, without creating it.
-   *
-   * [radiusMeters] is not checked against [VenueLimits]; the ViewModel enforces the limits before
-   * calling.
+   * Replaces the [Venue.location], [Venue.radiusMeters] and [Venue.address] of [venueId] together.
+   * Fails with [IllegalArgumentException], creating nothing, if the venue doesn't exist. The
+   * ViewModel, not this, keeps [radiusMeters] within [VenueLimits].
    *
    * @param venueId Id of the venue to update.
    * @param location The marker the venue placed on the map.
    * @param radiusMeters Distance from [location] within which a visit counts.
-   * @param address The street address the venue picked for [location], or null for none.
+   * @param address The street address the venue picked for [location], or null to clear it.
    */
   suspend fun setArea(
       venueId: String,
@@ -56,14 +49,9 @@ interface VenueRepository {
   ): Result<Unit>
 
   /**
-   * Renames the venue identified by [venueId]: replaces its [Venue.name] and leaves every other
-   * field unchanged.
-   *
-   * The existence check and the write are one atomic step. Fails with [IllegalArgumentException] if
-   * the venue does not exist, without creating it.
-   *
-   * [name] is not checked against [VenueLimits]; the ViewModel validates and trims it before
-   * calling, as for venue setup.
+   * Replaces the [Venue.name] of [venueId]. Fails with [IllegalArgumentException], creating
+   * nothing, if the venue doesn't exist. The ViewModel, not this, trims [name] and checks it
+   * against [VenueLimits].
    *
    * @param venueId Id of the venue to rename.
    * @param name The venue's new name.
@@ -71,14 +59,11 @@ interface VenueRepository {
   suspend fun setName(venueId: String, name: String): Result<Unit>
 
   /**
-   * Sets the profile picture of the venue identified by [venueId]: replaces its [Venue.pictureUrl]
-   * and leaves every other field unchanged. A null [pictureUrl] removes the picture.
-   *
-   * The existence check and the write are one atomic step. Fails with [IllegalArgumentException] if
-   * the venue does not exist, without creating it.
+   * Replaces the [Venue.pictureUrl] of [venueId]. Fails with [IllegalArgumentException], creating
+   * nothing, if the venue doesn't exist.
    *
    * @param venueId Id of the venue to update.
-   * @param pictureUrl Where the venue's picture was uploaded, or null for none.
+   * @param pictureUrl Where the venue's picture was uploaded, or null to remove it.
    */
   suspend fun setPicture(venueId: String, pictureUrl: String?): Result<Unit>
 }

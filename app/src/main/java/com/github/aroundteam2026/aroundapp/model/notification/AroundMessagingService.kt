@@ -6,12 +6,13 @@ import android.util.Log
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 
-/**
- * Receives FCM's events: the ID the phone is registered under (#634), and the notifications
- * themselves (#637).
- */
 // Lint wants onNewToken(), but with firebase_messaging_installation_id_enabled on in the manifest,
 // FCM answers in onRegistered() instead, and onNewToken() is deprecated
+/**
+ * Receives FCM's events: the ID this phone is registered under, which [NotificationTokenRegistrar]
+ * saves for the signed-in user, and the notifications the Cloud Functions send, which
+ * [NotificationPoster] shows.
+ */
 @SuppressLint("MissingFirebaseInstanceTokenRefresh")
 class AroundMessagingService : FirebaseMessagingService() {
   override fun onRegistered(id: String) {
@@ -19,8 +20,8 @@ class AroundMessagingService : FirebaseMessagingService() {
   }
 
   /**
-   * Shows the notification [message] carries. The functions send data-only messages (#632), so this
-   * runs whether the app is open or not, and Android shows nothing by itself.
+   * Shows the notification [message] carries. The functions send data-only messages, so this runs
+   * whether the app is open or not, and Android shows nothing by itself.
    */
   override fun onMessageReceived(message: RemoteMessage) {
     val notification = AroundNotification.fromData(message.data)

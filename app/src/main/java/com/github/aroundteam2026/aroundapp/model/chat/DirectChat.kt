@@ -11,16 +11,15 @@ const val MAX_MESSAGE_LENGTH = 1000
 val CHAT_DURATION: Duration = 24.hours
 
 /**
- * A chat between two explorers. It is open for [CHAT_DURATION] after [createdAt].
- *
- * Each pair of explorers has one chat, under [directChatId]. Once it closes, starting a chat again
- * reopens it with new times and no messages.
+ * A chat between two explorers, open for [CHAT_DURATION] after [createdAt]. Each pair has one chat;
+ * starting it again once closed reopens it with new times and no messages.
  *
  * @property id The chat's id: [directChatId] of its two members.
  * @property memberUids The two explorers, sorted.
  * @property createdAt When the chat started or last reopened, in epoch milliseconds.
  * @property closesAt When the chat closes, in epoch milliseconds: [CHAT_DURATION] after
- *   [createdAt].
+ *   [createdAt], by the clock of the phone that started or last reopened it, which the rules let be
+ *   5 minutes off.
  */
 data class DirectChat(
     val id: String,
@@ -30,15 +29,14 @@ data class DirectChat(
 )
 
 /**
- * A message in a chat. Messages are never edited or deleted.
+ * A message in a chat. Messages are never edited; they are deleted only after their chat closes.
  *
  * @property id The message's id.
  * @property senderUid The explorer who sent it.
  * @property text Not blank, at most [MAX_MESSAGE_LENGTH] characters.
- * @property sentAt When it was sent, in epoch milliseconds. The server sets it; until the server
- *   has the message, it is the phone's time.
- * @property pendingWrite True while the server doesn't have the message yet, e.g. when it was sent
- *   offline.
+ * @property sentAt When it was sent, in epoch milliseconds: the server's time, or the phone's until
+ *   the server has the message.
+ * @property pendingWrite True until the server has the message, e.g. when it was sent offline.
  */
 data class ChatMessage(
     val id: String,
@@ -49,10 +47,9 @@ data class ChatMessage(
 )
 
 /**
- * The id of the chat between [uidA] and [uidB]. It is the same in either order, so both explorers
- * find the same chat.
+ * The id of the chat between [uidA] and [uidB], the same in either order.
  *
- * @throws IllegalArgumentException if both uids are the same.
+ * @throws IllegalArgumentException If both uids are the same.
  */
 fun directChatId(uidA: String, uidB: String): String {
   require(uidA != uidB) { "A chat needs two different explorers" }
@@ -65,7 +62,7 @@ fun DirectChat.isOpenAt(now: Long): Boolean = now < closesAt
 /**
  * The member of this chat who isn't [uid].
  *
- * @throws IllegalArgumentException if [uid] isn't a member.
+ * @throws IllegalArgumentException If [uid] isn't a member.
  */
 fun DirectChat.otherMemberOf(uid: String): String {
   require(uid in memberUids) { "$uid isn't a member of chat $id" }

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -559,7 +560,11 @@ private fun Actions(
           textAlign = TextAlign.Center,
       )
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(AroundSpacing.CompactGap)) {
+    // As tall as the taller button, so a label that wraps in one doesn't leave the pair uneven
+    Row(
+        Modifier.height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(AroundSpacing.CompactGap),
+    ) {
       if (!state.reviewed) {
         SecondaryButton(
             stringResource(R.string.review_proof_reject),

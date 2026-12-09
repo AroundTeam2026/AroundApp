@@ -9,22 +9,17 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 /**
- * Saves the ID FCM registers this phone under (its Firebase Installation ID) for whoever is signed
- * in, as a token of [NotificationTokenRepository]. Signed out, it saves nothing.
+ * Saves the ID FCM registers this phone under for whoever is signed in, as a token of
+ * [NotificationTokenRepository]. Each sign-in, restored ones included, calls
+ * [NotificationRegistration.register]; FCM answers through [onRegistered], which saves the ID for
+ * whoever is signed in by then, if anyone. Failures are only logged, without the ID: Firestore
+ * keeps an offline write, and the next sign-in registers again.
  *
- * Each sign-in, including a session restored at launch, asks FCM to
- * [NotificationRegistration.register] the phone, and FCM answers through [onRegistered], which
- * saves the ID for whoever is signed in by then. So a user who signs out before FCM answers gets
- * nothing saved.
- *
- * Failures aren't retried, only logged without the ID: Firestore keeps the write while offline, and
- * the next sign-in registers again.
- *
- * @param auth tells who is signed in.
- * @param tokens where the ID is saved.
- * @param registration asks FCM for the ID at each sign-in.
- * @param scope runs the registrations and saves; it should outlive any one screen, since FCM can
- *   answer while no activity is open.
+ * @param auth Tells who is signed in.
+ * @param tokens Where the ID is saved.
+ * @param registration Asks FCM for the ID at each sign-in.
+ * @param scope Runs the registrations and saves; it should outlive any screen, as FCM can answer
+ *   while no activity is open.
  */
 class NotificationTokenRegistrar(
     private val auth: AuthRepository,
@@ -53,10 +48,7 @@ class NotificationTokenRegistrar(
     }
   }
 
-  /**
-   * Saves [id], the ID FCM registered this phone under, for the signed-in user; signed out,
-   * nothing.
-   */
+  /** Saves the phone's [id] for the signed-in user, or nothing when signed out. */
   fun onRegistered(id: String) {
     val uid = auth.currentUserId.value ?: return
     scope.launch {

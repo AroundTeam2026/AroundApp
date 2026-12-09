@@ -8,25 +8,36 @@ import com.google.firebase.Timestamp
 import com.google.firebase.firestore.DocumentSnapshot
 
 /**
- * How memberships are stored in the Firestore `party_user` collection. Shared by
- * [PartyRepositoryFirestore] and the reservation repository, which creates the creator's membership
- * in the same batch as the reservation, so both write and read the same document.
+ * How memberships are stored in the Firestore `party_user` collection, shared with the reservation
+ * repository, which writes the creator's membership in the reservation's batch.
  *
- * Each reservation also stores its number of [PartyMemberStatus.JOINED] members in [JOINED_COUNT],
- * since the rules can't count documents: every write that adds or withdraws a membership moves it
- * in the same batch, and the rules cap it at the [partyCapacity] of the reservation's quest.
+ * Each reservation keeps its [PartyMemberStatus.JOINED] count in [JOINED_COUNT], since the rules
+ * can't count documents: every join or withdrawal moves it in the same write, and the rules cap it
+ * at the quest's [partyCapacity].
  */
 internal object PartyUserFirestore {
+  /** The collection of memberships, each under its [partyMemberId]. */
   const val COLLECTION = "party_user"
 
+  /** Field: the id of the reservation whose party it is, which a party's query filters on. */
   const val RESERVATION_ID = "reservationId"
+
+  /** Field: the member's uid. */
   const val UID = "uid"
+
+  /** Field: the name of the member's [PartyMemberStatus]. */
   const val STATUS = "status"
+
+  /** Field: when the member joined, as a Firestore timestamp. */
   const val JOINED_AT = "joinedAt"
+
+  /** Field: when the status last changed, as a Firestore timestamp; [JOINED_AT] until then. */
   const val UPDATED_AT = "updatedAt"
 
   /** The collection of the reservations, which hold [JOINED_COUNT]. */
   const val RESERVATIONS = "reservations"
+
+  /** Field of a reservation: how many members of its party are [PartyMemberStatus.JOINED]. */
   const val JOINED_COUNT = "joinedCount"
 
   private const val TAG = "PartyUserFirestore"

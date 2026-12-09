@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -55,6 +56,7 @@ import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.quest.Quest
 import com.github.aroundteam2026.aroundapp.model.quest.QuestStatus
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundButtonLabel
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundPillShape
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextButton
@@ -365,9 +367,11 @@ private fun NoQuests(onCreateQuest: () -> Unit) {
         onClick = onCreateQuest,
         shape = MaterialTheme.shapes.medium,
         modifier =
-            Modifier.fillMaxWidth().height(BUTTON_HEIGHT).testTag(C.Tag.VENUE_QUESTS_CREATE_FIRST),
+            Modifier.fillMaxWidth()
+                .heightIn(min = CREATE_FIRST_BUTTON_HEIGHT)
+                .testTag(C.Tag.VENUE_QUESTS_CREATE_FIRST),
     ) {
-      Text(stringResource(R.string.venue_quests_create_first), style = AroundTextStyles.Button)
+      AroundButtonLabel(stringResource(R.string.venue_quests_create_first))
     }
   }
 }
@@ -408,6 +412,6 @@ private val CARD_BORDER = 1.dp
 private val CARD_BUTTON_SIZE = 28.dp
 private val CARD_ICON_SIZE = 16.dp
 private val SENDING_ICON_SIZE = 12.dp
-private val BUTTON_HEIGHT = 52.dp
+internal val CREATE_FIRST_BUTTON_HEIGHT = 52.dp
 /** The width of the empty state's text and button in Figma. */
 private val EMPTY_STATE_WIDTH = 260.dp
