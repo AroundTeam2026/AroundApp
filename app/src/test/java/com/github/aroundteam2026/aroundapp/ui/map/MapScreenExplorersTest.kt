@@ -71,6 +71,8 @@ class MapScreenExplorersTest {
           FakeConnectivityRepository(),
       )
   private val presences = FakePresenceRepository()
+  /** Where the explorers' search finds the user. */
+  private val explorerLocations = FakeLocationRepository(here)
   private val users = FakeUserRepository()
   private val fakeChats = FakeDirectChatRepository()
 
@@ -82,7 +84,7 @@ class MapScreenExplorersTest {
   private val explorersViewModel by lazy {
     NearbyExplorersViewModel(
         explorerUid = "me",
-        locationRepository = FakeLocationRepository(here),
+        locationRepository = explorerLocations,
         presenceRepository = presences,
         userRepository = users,
         connectivityRepository = FakeConnectivityRepository(),
@@ -328,6 +330,21 @@ class MapScreenExplorersTest {
       )
       presences.show("lena", Location(46.5225, 6.6330), System.currentTimeMillis() + HOUR_MILLIS)
     }
+  }
+
+  // Opening the list after a trip lists who is around the new position (#914)
+  @Test
+  fun openingTheListAfterMovingListsTheExplorersAroundTheNewPosition() {
+    showLena()
+    show()
+    pickExplorers()
+    explorerLocations.location = Location(here.lat + 0.1, here.lng)
+
+    node(C.Tag.EXPLORERS_BUTTON).performClick()
+    composeTestRule.waitForIdle()
+
+    node(C.Tag.EXPLORER_CARD).assertDoesNotExist()
+    node(C.Tag.EXPLORERS_SHEET_EMPTY).assertIsDisplayed()
   }
 
   @Test
