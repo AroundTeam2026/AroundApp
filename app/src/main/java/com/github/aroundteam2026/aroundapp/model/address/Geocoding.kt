@@ -23,7 +23,7 @@ interface Geocoding {
    * Up to [maxResults] addresses matching [query], only within [within] when given. Bounds that
    * cross the antimeridian aren't supported.
    *
-   * @throws IOException when the lookup fails, as without a network connection.
+   * @throws IOException When the lookup fails, as without a network connection.
    */
   suspend fun fromName(query: String, maxResults: Int, within: GeoBounds?): List<Address>
 }

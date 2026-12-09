@@ -1,14 +1,11 @@
 // Co-authored-by: OpenAI Codex
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 
 package com.github.aroundteam2026.aroundapp.model.user
 
 import kotlinx.coroutines.flow.Flow
 
-/**
- * Repository for accessing and managing user profiles.
- *
- * A user's role can only be assigned once and cannot be changed afterward.
- */
+/** Reads and writes [User] profiles. A user's role can be assigned once and never changes. */
 interface UserRepository {
   /** Emits the current profile and subsequent changes, or null when [uid] does not exist. */
   fun observeUser(uid: String): Flow<User?>
@@ -23,10 +20,8 @@ interface UserRepository {
   suspend fun createUser(user: User): Result<Unit>
 
   /**
-   * Assigns [role] to the user identified by [uid].
-   *
-   * Fails with [IllegalArgumentException] if the user does not exist, or [IllegalStateException] if
-   * the user already has a role.
+   * Assigns [role] to [uid]. Fails with [IllegalArgumentException] if the user doesn't exist, or
+   * [IllegalStateException] if they already have a role.
    */
   suspend fun setRole(uid: String, role: Role): Result<Unit>
 

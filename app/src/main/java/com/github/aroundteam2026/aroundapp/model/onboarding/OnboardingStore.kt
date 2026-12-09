@@ -13,7 +13,7 @@ interface OnboardingStore {
   /**
    * Records that the explorer [uid] has seen the pages, and returns once that is on disk.
    *
-   * @throws java.io.IOException if it couldn't be written. The pages then show again next launch.
+   * @throws java.io.IOException If it couldn't be written. The pages then show again next launch.
    */
   suspend fun markSeen(uid: String)
 }

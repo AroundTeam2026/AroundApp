@@ -15,44 +15,38 @@ interface AuthRepository {
   val currentUserId: StateFlow<String?>
 
   /**
-   * Creates an account with [email] and [password] and signs it in.
+   * Creates an account with [email] and [password] and signs it in. Emails ignore case and
+   * surrounding spaces.
    *
-   * Emails are case-insensitive and surrounding spaces are ignored, so `" Ada@Test.com "` and
-   * `"ada@test.com"` are the same account.
-   *
-   * @return the new account's uid, or a failure with [AuthError.InvalidEmail] if [email] is
-   *   malformed, [AuthError.WeakPassword] if [password] is too short, [AuthError.EmailAlreadyInUse]
-   *   if an account already has this email, or [AuthError.Network] if Firebase can't be reached.
+   * @return The new account's uid, or a failure: [AuthError.InvalidEmail] for a malformed [email],
+   *   [AuthError.WeakPassword] for a too short [password], [AuthError.EmailAlreadyInUse] if the
+   *   email is taken, or [AuthError.Network] if Firebase can't be reached.
    */
   suspend fun signUpWithEmail(email: String, password: String): Result<String>
 
   /**
-   * Signs in to the existing account with [email] and [password].
+   * Signs in to the existing account with [email] and [password]. Emails ignore case and
+   * surrounding spaces; passwords are case-sensitive.
    *
-   * Emails are matched case-insensitively and surrounding spaces are ignored. Passwords are
-   * case-sensitive.
-   *
-   * @return the account's uid, or a failure with [AuthError.InvalidEmail] if [email] is malformed,
-   *   [AuthError.InvalidCredentials] if the password is wrong or no account has this email (the two
-   *   are deliberately not told apart), or [AuthError.Network] if Firebase can't be reached.
+   * @return The account's uid, or a failure: [AuthError.InvalidEmail] for a malformed [email],
+   *   [AuthError.InvalidCredentials] for a wrong password or unknown email (deliberately not told
+   *   apart), or [AuthError.Network] if Firebase can't be reached.
    */
   suspend fun signInWithEmail(email: String, password: String): Result<String>
 
   /**
-   * Signs in with a Google ID token obtained through Credential Manager in the UI layer, creating
-   * the account on first use.
+   * Signs in with a Google ID token from Credential Manager, creating the account on first use.
    *
-   * @return the account's uid, or a failure with [AuthError.InvalidCredentials] if the token is
+   * @return The account's uid, or a failure with [AuthError.InvalidCredentials] if the token is
    *   rejected, or [AuthError.Network] if Firebase can't be reached.
    */
   suspend fun signInWithGoogle(idToken: String): Result<String>
 
   /**
-   * Creates an account with a Google credential. An existing Google account is rejected without
-   * publishing a signed-in session; callers can direct its owner to [signInWithGoogle] instead. A
-   * blank token, an already signed-in session, or another sign-up in progress fails with
-   * [AuthError.InvalidCredentials]. An existing Google account fails with
-   * [AuthError.EmailAlreadyInUse].
+   * Creates an account with a Google credential. An existing account fails with
+   * [AuthError.EmailAlreadyInUse] without its session ever being published; send its owner to
+   * [signInWithGoogle]. A blank token, a signed-in session or another sign-up in progress fails
+   * with [AuthError.InvalidCredentials].
    */
   suspend fun signUpWithGoogle(idToken: String): Result<String>
 

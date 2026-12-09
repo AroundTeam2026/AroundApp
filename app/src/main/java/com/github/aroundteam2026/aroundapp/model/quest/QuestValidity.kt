@@ -2,9 +2,8 @@
 package com.github.aroundteam2026.aroundapp.model.quest
 
 /**
- * Whether explorers can take this quest at [now], in epoch milliseconds: it is
- * [QuestStatus.ACTIVE], and has no reward, a reward that never expires, or one that expires after
- * [now]. A reward stops being valid at its [Reward.expiresAt].
+ * Whether explorers can take this quest at [now], in epoch milliseconds: it is [QuestStatus.ACTIVE]
+ * and its reward, if any, never expires or has a [Reward.expiresAt] after [now].
  */
 fun Quest.isValidAt(now: Long): Boolean {
   val expiresAt = reward?.expiresAt

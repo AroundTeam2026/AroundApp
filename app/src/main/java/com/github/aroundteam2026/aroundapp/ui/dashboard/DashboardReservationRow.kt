@@ -11,12 +11,15 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -48,10 +51,12 @@ import com.github.aroundteam2026.aroundapp.ui.ProfilePhoto
 import com.github.aroundteam2026.aroundapp.ui.profileAvatarOutline
 import com.github.aroundteam2026.aroundapp.ui.quest.initialsOf
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundButtonLabel
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundPillShape
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
+import com.github.aroundteam2026.aroundapp.ui.theme.CompactButton
 import com.github.aroundteam2026.aroundapp.ui.theme.DISABLED_ALPHA
 import java.time.Clock
 import kotlinx.coroutines.delay
@@ -125,7 +130,11 @@ internal fun DashboardReservationRow(
       )
     }
     if (!reservation.approved) {
-      Row(horizontalArrangement = Arrangement.spacedBy(AroundSpacing.CompactGap)) {
+      // As tall as the taller button, so a label that wraps in one doesn't leave the pair uneven
+      Row(
+          Modifier.height(IntrinsicSize.Min),
+          horizontalArrangement = Arrangement.spacedBy(AroundSpacing.CompactGap),
+      ) {
         RowButton(
             R.string.dashboard_decline,
             R.drawable.ic_close,
@@ -421,8 +430,8 @@ private fun ApprovedPill() {
 }
 
 /**
- * One of the pending row's two buttons, sharing the row's width with the other. Disabled, it keeps
- * its colours, faded.
+ * One of the pending row's two buttons, sharing the row's width and height with the other.
+ * Disabled, it keeps its colours, faded.
  */
 @Composable
 private fun RowScope.RowButton(
@@ -434,27 +443,30 @@ private fun RowScope.RowButton(
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
-  Button(
-      onClick = onClick,
-      modifier = Modifier.weight(1f).height(BUTTON_HEIGHT).testTag(tag),
-      enabled = enabled,
-      shape = AroundPillShape,
-      colors =
-          ButtonDefaults.buttonColors(
-              containerColor = background,
-              contentColor = content,
-              disabledContainerColor = background.copy(alpha = DISABLED_ALPHA),
-              disabledContentColor = content.copy(alpha = DISABLED_ALPHA),
-          ),
-      contentPadding = PaddingValues(horizontal = AroundSpacing.Small),
-  ) {
-    Icon(painterResource(icon), contentDescription = null, Modifier.size(BUTTON_ICON_SIZE))
-    Text(
-        stringResource(label),
-        Modifier.padding(start = BUTTON_ICON_GAP),
-        style = AroundTextStyles.Subtitle,
-        maxLines = 1,
-    )
+  // 44 dp, as in Figma, rather than Material's 48 dp touch target, until a label wraps
+  CompactButton {
+    Button(
+        onClick = onClick,
+        modifier =
+            Modifier.weight(1f).fillMaxHeight().heightIn(min = ROW_BUTTON_HEIGHT).testTag(tag),
+        enabled = enabled,
+        shape = AroundPillShape,
+        colors =
+            ButtonDefaults.buttonColors(
+                containerColor = background,
+                contentColor = content,
+                disabledContainerColor = background.copy(alpha = DISABLED_ALPHA),
+                disabledContentColor = content.copy(alpha = DISABLED_ALPHA),
+            ),
+        contentPadding = PaddingValues(horizontal = AroundSpacing.Small),
+    ) {
+      Icon(painterResource(icon), contentDescription = null, Modifier.size(BUTTON_ICON_SIZE))
+      AroundButtonLabel(
+          stringResource(label),
+          Modifier.padding(start = BUTTON_ICON_GAP),
+          style = AroundTextStyles.Subtitle,
+      )
+    }
   }
 }
 
@@ -478,7 +490,7 @@ private val PILL_END = 11.dp
 private val PILL_VERTICAL = 5.dp
 private val PILL_ICON_GAP = 5.dp
 private val PILL_ICON_SIZE = 10.dp
-private val BUTTON_HEIGHT = 44.dp
+internal val ROW_BUTTON_HEIGHT = 44.dp
 private val BUTTON_ICON_SIZE = 12.dp
 private val BUTTON_ICON_GAP = 6.dp
 

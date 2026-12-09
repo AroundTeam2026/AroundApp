@@ -8,10 +8,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * [NotificationPromptStore] kept in the app's private SharedPreferences, like the pending role.
- *
- * The answer belongs to the phone, not the account: Android's permission is the app's, so a second
- * account signing in on the same phone finds it already granted or refused.
+ * [NotificationPromptStore] in the app's private SharedPreferences. The answer is per phone, not
+ * per account, as Android's permission is the app's: a second account finds it granted or refused.
  */
 class NotificationPromptStoreSharedPrefs(
     context: Context,

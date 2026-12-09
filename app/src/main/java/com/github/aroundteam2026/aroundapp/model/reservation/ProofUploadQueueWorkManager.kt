@@ -21,17 +21,13 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * A [ProofUploadQueue] backed by WorkManager: each proof is a [ProofUploadWorker] run, enqueued as
- * unique work per reservation, which WorkManager keeps across app restarts. A reservation is
- * [waiting] while its work hasn't finished, so it leaves once the proof is submitted, or once the
- * worker stops or is cancelled. It is [failed] while its work is in [WorkInfo.State.FAILED], until
- * WorkManager prunes finished works, about a day later.
+ * A [ProofUploadQueue] that runs each proof as a [ProofUploadWorker], unique work per reservation,
+ * which WorkManager keeps across app restarts. A proof stays in [failed] until WorkManager prunes
+ * its [WorkInfo.State.FAILED] work, about a day later. [enqueue], [retry], [cancel] and [cancelAll]
+ * run one at a time across every instance, so none acts on what another just replaced.
  *
- * [enqueue], [retry], [cancel] and [cancelAll] run one at a time, across every instance, so one
- * never acts on what another has just replaced.
- *
- * @param discard Deletes the copy of a proof that a newer one replaced or that was cancelled, since
- *   its work never runs again to delete it.
+ * @param discard Deletes the copy of a replaced or cancelled proof, whose work never runs again to
+ *   delete it.
  */
 class ProofUploadQueueWorkManager(
     private val workManager: WorkManager,
@@ -125,7 +121,7 @@ class ProofUploadQueueWorkManager(
   /**
    * Runs [cancelWorks] on the proofs in [works], then deletes the copies they kept.
    *
-   * @return success once they are cancelled, or the failure that kept them from being, in which
+   * @return Success once they are cancelled, or the failure that kept them from being, in which
    *   case no copy is deleted.
    */
   private suspend fun cancelAndDiscard(
@@ -181,10 +177,7 @@ class ProofUploadQueueWorkManager(
   private fun works(reservationId: String): Flow<List<WorkInfo>> =
       workManager.getWorkInfosForUniqueWorkFlow(ProofUploadWorker.uniqueWorkName(reservationId))
 
-  /**
-   * The copies [works] still keep, as they are now: a waiting one's, and a failed one's for
-   * [retry].
-   */
+  /** The copies [works] keep now: a waiting one's, and a failed one's for [retry]. */
   private suspend fun keptPhotos(works: Flow<List<WorkInfo>>): List<Uri> =
       works
           .first()
