@@ -347,6 +347,20 @@ class MapScreenExplorersTest {
     node(C.Tag.EXPLORERS_SHEET_EMPTY).assertIsDisplayed()
   }
 
+  // Only opening the list looks for the position again, not closing it
+  @Test
+  fun closingTheListDoesNotLookForThePositionAgain() {
+    show()
+    openExplorersList()
+    val lookups = explorerLocations.calls
+
+    composeTestRule.onNodeWithContentDescription(string(R.string.explorers_close)).performClick()
+    composeTestRule.waitForIdle()
+
+    node(C.Tag.EXPLORERS_BUTTON).assertIsDisplayed()
+    assertEquals(lookups, explorerLocations.calls)
+  }
+
   @Test
   fun tappingACardOpensThatExplorersProfileSheet() {
     showLena()

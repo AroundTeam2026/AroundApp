@@ -140,6 +140,11 @@ class NearbyExplorersViewModel(
   private val attempts = MutableStateFlow(0)
   private val filters = MutableStateFlow(ExplorerFilters())
   private var lookup: Job? = null
+
+  /** Whether a lookup of the user's position is under way. */
+  private val locating
+    get() = lookup?.isActive == true
+
   private var chatStart: Job? = null
   private val chat = MutableStateFlow(ChatStart())
   private val startedChats = MutableSharedFlow<String>(extraBufferCapacity = 1)
@@ -256,7 +261,7 @@ class NearbyExplorersViewModel(
     if (!granted) {
       lookup?.cancel()
       position.value = Position.Unknown
-    } else if (position.value !is Position.Known && lookup?.isActive != true) {
+    } else if (position.value !is Position.Known && !locating) {
       locate()
     } else {
       relocate()
@@ -316,7 +321,7 @@ class NearbyExplorersViewModel(
    */
   private fun relocate() {
     val from = (position.value as? Position.Known)?.location ?: return
-    if (lookup?.isActive == true) return
+    if (locating) return
     lookup = viewModelScope.launch {
       val now = locationRepository.currentLocation() ?: return@launch
       if (now.distanceTo(from) > MOVED_METERS) position.value = Position.Known(now)
