@@ -148,6 +148,7 @@ fun OverviewContent(
     }
     OverviewBody(
         state,
+        state.activeRows,
         onOpenQuest,
         onRetry,
         clock,
@@ -163,13 +164,14 @@ fun OverviewContent(
 
 /**
  * What [state] says can be shown below a title: a progress indicator, [failed] with "Try again",
- * the empty state saying [emptyTitle] and [emptyBody], or a card per row. Shared by the overview
- * and the quest history (#739), which shows the completed rows only, so has nothing to cancel or
- * send again.
+ * the empty state saying [emptyTitle] and [emptyBody], or a card per row of [rows]. Shared by the
+ * overview, which shows the active rows, and the quest history (#739), which shows the completed
+ * rows, so has nothing to cancel or send again.
  */
 @Composable
 internal fun OverviewBody(
     state: OverviewUiState,
+    rows: List<OverviewRow>,
     onOpenQuest: (venueId: String, questId: String) -> Unit,
     onRetry: () -> Unit,
     clock: Clock,
@@ -185,11 +187,11 @@ internal fun OverviewBody(
           Centered { CircularProgressIndicator(Modifier.testTag(C.Tag.OVERVIEW_LOADING)) }
       OverviewStatus.FAILED -> Centered { Failed(onRetry, failed) }
       OverviewStatus.LOADED ->
-          if (state.rows.isEmpty()) Centered { Empty(emptyTitle, emptyBody) }
-          else Rows(state, onOpenQuest, onCancel, onSendNewProof, onRetryProof, clock)
+          if (rows.isEmpty()) Centered { Empty(emptyTitle, emptyBody) }
+          else Rows(state, rows, onOpenQuest, onCancel, onSendNewProof, onRetryProof, clock)
     }
 
-/** "My quests", and how many there are once there are some, with the Join a party button. */
+/** "My quests", and how many are still to do once there are some, with the Join a party button. */
 @Composable
 private fun Title(state: OverviewUiState, onJoinParty: () -> Unit) {
   Row(
@@ -212,9 +214,10 @@ private fun Title(state: OverviewUiState, onJoinParty: () -> Unit) {
           color = MaterialTheme.colorScheme.onBackground,
           style = AroundTextStyles.PageTitle,
       )
-      if (state.status == OverviewStatus.LOADED && state.rows.isNotEmpty()) {
+      val count = state.activeRows.size
+      if (state.status == OverviewStatus.LOADED && count > 0) {
         Text(
-            pluralStringResource(R.plurals.overview_count, state.rows.size, state.rows.size),
+            pluralStringResource(R.plurals.overview_count, count, count),
             Modifier.testTag(C.Tag.OVERVIEW_COUNT),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = AroundTextStyles.InlineBody,
@@ -261,10 +264,11 @@ private fun JoinPartyButton(onClick: () -> Unit) {
   }
 }
 
-/** The accepted quests of [state], one card each, in the order of its rows. */
+/** The [rows] of [state], one card each, in their order. */
 @Composable
 private fun Rows(
     state: OverviewUiState,
+    rows: List<OverviewRow>,
     onOpenQuest: (venueId: String, questId: String) -> Unit,
     onCancel: (reservationId: String) -> Unit,
     onSendNewProof: (reservationId: String, venueName: String) -> Unit,
@@ -282,7 +286,7 @@ private fun Rows(
           ),
       verticalArrangement = Arrangement.spacedBy(AroundSpacing.Large),
   ) {
-    items(state.rows, key = { it.reservationId }) { row ->
+    items(rows, key = { it.reservationId }) { row ->
       OverviewQuestRow(
           row,
           onClick = { onOpenQuest(row.venueId, row.questId) },

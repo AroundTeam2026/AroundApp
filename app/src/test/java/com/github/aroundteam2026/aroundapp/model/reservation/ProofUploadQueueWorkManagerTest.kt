@@ -1,3 +1,4 @@
+// Co-authored-by: OpenAI Codex <noreply@openai.com>
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.model.reservation
 
@@ -180,16 +181,37 @@ class ProofUploadQueueWorkManagerTest {
 
   @Test
   fun keptPhotos_areTheCopiesOfWaitingAndFailedProofsOnly() = runWithTimeout {
-    queue.enqueue(RESERVATION_ID, VENUE_ID, EXPLORER_UID, PHOTO)
-    queue.enqueue(OTHER_RESERVATION_ID, VENUE_ID, EXPLORER_UID, RETAKE)
-    assertEquals(setOf(PHOTO, RETAKE), queue.keptPhotos().getOrThrow())
+    // Real absolute paths: /data/... fixtures lack a drive letter on Windows.
+    val photo = folder.newFile()
+    val retake = folder.newFile()
+    queue.enqueue(RESERVATION_ID, VENUE_ID, EXPLORER_UID, photo)
+    queue.enqueue(OTHER_RESERVATION_ID, VENUE_ID, EXPLORER_UID, retake)
+    assertEquals(setOf(photo, retake), queue.keptPhotos().getOrThrow())
 
     runOnline(RESERVATION_ID)
-    assertEquals(setOf(RETAKE), queue.keptPhotos().getOrThrow())
+    assertEquals(setOf(retake), queue.keptPhotos().getOrThrow())
 
     val failed = folder.newFile()
     failUpload(failed)
-    assertEquals(setOf(RETAKE, failed), queue.keptPhotos().getOrThrow())
+    assertEquals(setOf(retake, failed), queue.keptPhotos().getOrThrow())
+  }
+
+  @Test
+  fun keptPhotos_ignoreNonFileAndPathlessUrisWithoutLosingValidCopies() = runWithTimeout {
+    val photo = folder.newFile(PHOTO_WITH_SPACES)
+    val uris = listOf(Uri.fromFile(photo), Uri.parse(CONTENT_URI), Uri.parse(PATHLESS_FILE_URI))
+    val works = uris.map { uri ->
+      val request = ProofUploadWorker.buildRequest(RESERVATION_ID, VENUE_ID, EXPLORER_UID, uri)
+      WorkInfo(request.id, WorkInfo.State.ENQUEUED, request.tags)
+    }
+    val workManager =
+        mockk<WorkManager> {
+          every { getWorkInfosByTagFlow(ProofUploadWorker.TAG) } returns flowOf(works)
+        }
+
+    val kept = ProofUploadQueueWorkManager(workManager) { true }.keptPhotos().getOrThrow()
+
+    assertEquals(setOf(photo), kept)
   }
 
   @Test
@@ -572,6 +594,9 @@ class ProofUploadQueueWorkManagerTest {
     const val UNAVAILABLE = "WorkManager unavailable"
     const val CANCELLED = "screen closed"
     const val LOCATION = "gs://proofs/reservation-1.jpg"
+    const val PHOTO_WITH_SPACES = "proof with spaces.jpg"
+    const val CONTENT_URI = "content://proofs/not-a-file"
+    const val PATHLESS_FILE_URI = "file:"
     const val TIMEOUT_MS = 5_000L
   }
 }

@@ -128,13 +128,9 @@ class ProofJourneyTest : TestCase() {
       assertEquals(CompletionStatus.APPROVED, answeredProof().status)
       composeTestRule.signOut(C.Tag.VENUE_PROFILE_TAB)
     }
-    step("The explorer's Quests tab shows the quest completed") {
+    step("The explorer's quest history shows the quest completed") {
       composeTestRule.signIn(explorerEmail, landsOn = C.Tag.NAV_BAR)
-      composeTestRule.seeTheQuestsCard(
-          reservationId,
-          questTitle,
-          R.string.overview_status_completed,
-      )
+      composeTestRule.seeTheCompletedQuest(reservationId, questTitle)
     }
   }
 

@@ -78,6 +78,31 @@ class NotificationPosterTest {
     )
   }
 
+  // #944: the tap on an approved proof asks for the history, not the Quests tab
+  @Test
+  fun anApprovedProofOpensTheHistory() {
+    poster.post(
+        AroundNotification("Quest completed", "Approved.", "r1", NotificationChannelKind.PROOFS)
+    )
+    poster.post(
+        AroundNotification(
+            "Quest completed",
+            "Approved.",
+            "r2",
+            NotificationChannelKind.PROOFS,
+            opensHistory = true,
+        )
+    )
+
+    assertEquals(
+        setOf(NotificationRoutes.QUESTS, NotificationRoutes.HISTORY),
+        shown()
+            .map { shadowOf(it.contentIntent).savedIntent }
+            .map { it.getStringExtra(NotificationPoster.EXTRA_ROUTE) }
+            .toSet(),
+    )
+  }
+
   // Android tells PendingIntents apart without their extras: a shared one would carry one route
   @Test
   fun eachNotificationOpensItsOwnRoute() {

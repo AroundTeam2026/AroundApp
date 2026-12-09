@@ -150,7 +150,26 @@ class OverviewScreenTest {
     show(loaded())
 
     compose.onNodeWithTag(C.Tag.OVERVIEW_EMPTY).assertIsDisplayed()
-    compose.onNode(hasText("No quests yet")).assertIsDisplayed()
+    compose.onNode(hasText("No quests to do")).assertIsDisplayed()
+    compose.onNodeWithTag(C.Tag.OVERVIEW_COUNT).assertDoesNotExist()
+    compose.onNodeWithTag(C.Tag.OVERVIEW_LIST).assertDoesNotExist()
+  }
+
+  // The history lists the completed quests, so the tab keeps what is still to do (#944)
+  @Test
+  fun completedQuestsAreNeitherListedNorCounted() {
+    show(loaded(row(id = "todo"), row(id = "done", status = OverviewRowStatus.COMPLETED)))
+
+    compose.onNodeWithTag("${C.Tag.OVERVIEW_ROW}_todo").assertIsDisplayed()
+    compose.onNodeWithTag("${C.Tag.OVERVIEW_ROW}_done").assertDoesNotExist()
+    compose.onNodeWithTag(C.Tag.OVERVIEW_COUNT).assertTextEquals("1 accepted")
+  }
+
+  @Test
+  fun onlyCompletedQuestsShowTheEmptyState() {
+    show(loaded(row(id = "done", status = OverviewRowStatus.COMPLETED)))
+
+    compose.onNodeWithTag(C.Tag.OVERVIEW_EMPTY).assertIsDisplayed()
     compose.onNodeWithTag(C.Tag.OVERVIEW_COUNT).assertDoesNotExist()
     compose.onNodeWithTag(C.Tag.OVERVIEW_LIST).assertDoesNotExist()
   }
@@ -190,14 +209,13 @@ class OverviewScreenTest {
             row(id = "approved", status = OverviewRowStatus.APPROVED),
             row(id = "queued", status = OverviewRowStatus.UPLOAD_WAITING),
             row(id = "sent", status = OverviewRowStatus.PROOF_SENT),
-            row(id = "completed", status = OverviewRowStatus.COMPLETED),
             row(id = "rejected", status = OverviewRowStatus.PROOF_REJECTED),
         )
     )
 
     // A queued proof isn't sent yet, so its card can still be cancelled
     listOf("approved", "queued").forEach { buttonOf(C.Tag.CANCEL_RESERVATION, it).assertExists() }
-    listOf("sent", "completed", "rejected").forEach {
+    listOf("sent", "rejected").forEach {
       buttonOf(C.Tag.CANCEL_RESERVATION, it).assertDoesNotExist()
     }
   }
@@ -213,19 +231,17 @@ class OverviewScreenTest {
 
   // Until the venue approves a proof, the party can send a new one, as in the Figma frame
   @Test
-  fun aProofSentOrRejectedCanBeSentAgainButNotOnceApproved() {
+  fun aProofSentOrRejectedCanBeSentAgain() {
     show(
         loaded(
             row(id = "sent", status = OverviewRowStatus.PROOF_SENT),
             row(id = "rejected", status = OverviewRowStatus.PROOF_REJECTED),
-            row(id = "completed", status = OverviewRowStatus.COMPLETED),
         )
     )
 
     listOf("sent", "rejected").forEach {
       buttonOf(C.Tag.OVERVIEW_SEND_NEW_PROOF, it).assertExists()
     }
-    buttonOf(C.Tag.OVERVIEW_SEND_NEW_PROOF, "completed").assertDoesNotExist()
   }
 
   @Test

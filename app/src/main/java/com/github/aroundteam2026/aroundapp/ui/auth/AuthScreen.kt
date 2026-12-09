@@ -263,7 +263,7 @@ private fun AccountTypeChoice(
                   else R.string.auth_explorer
               ),
           description = stringResource(R.string.auth_explorer_description),
-          icon = R.drawable.auth_explorer_icon,
+          icon = R.drawable.ic_address_pin,
           highlighted = false,
           enabled = !state.isBusy,
           onClick = onExplorer,
@@ -276,7 +276,7 @@ private fun AccountTypeChoice(
                   else R.string.auth_business
               ),
           description = stringResource(R.string.auth_business_description),
-          icon = R.drawable.auth_business_icon,
+          icon = R.drawable.ic_storefront,
           highlighted = true,
           enabled = !state.isBusy,
           onClick = onBusiness,
@@ -341,10 +341,12 @@ private fun AccountTypeCard(
               ),
           contentAlignment = Alignment.Center,
       ) {
-        Image(
+        // Tinted from the theme, so it reads on the tile in both modes
+        Icon(
             painterResource(icon),
             contentDescription = null,
-            modifier = Modifier.size(AccountIconSize),
+            modifier = Modifier.size(AccountIconSize).testTag(C.Tag.AUTH_ACCOUNT_ICON),
+            tint = AroundTheme.colors.accentText,
         )
       }
       Spacer(Modifier.height(AroundSpacing.CompactGap))

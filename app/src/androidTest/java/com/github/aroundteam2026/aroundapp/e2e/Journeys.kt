@@ -10,6 +10,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.platform.app.InstrumentationRegistry
 import com.github.aroundteam2026.aroundapp.R
@@ -55,7 +56,7 @@ fun ComposeTestRule.openTheShownQuest(venueName: String, questTitle: String) {
 /**
  * Opens the explorer's Quests tab and waits for the card of the reservation [reservationId] to show
  * [questTitle] and the status [status], a string resource such as
- * `R.string.overview_status_waiting`.
+ * `R.string.overview_status_waiting`. A completed quest isn't there, but in the history (#944).
  */
 fun ComposeTestRule.seeTheQuestsCard(
     reservationId: String,
@@ -63,12 +64,36 @@ fun ComposeTestRule.seeTheQuestsCard(
     @StringRes status: Int,
 ) {
   onNodeWithTag(C.Tag.QUESTS_TAB).performClick()
-  // Only this reservation's card, whatever else the tab lists
+  seeTheCard(reservationId, questTitle, status, completed = false)
+}
+
+/**
+ * Opens the explorer's quest history from their Profile and waits for the card of the reservation
+ * [reservationId] to show [questTitle] as completed.
+ */
+fun ComposeTestRule.seeTheCompletedQuest(reservationId: String, questTitle: String) {
+  onNodeWithTag(C.Tag.PROFILE_TAB).performClick()
+  waitFor(hasTestTag(C.Tag.PROFILE_HISTORY))
+  onNodeWithTag(C.Tag.PROFILE_HISTORY).performScrollTo().performClick()
+  waitFor(hasTestTag(C.Tag.HISTORY_SCREEN))
+  seeTheCard(reservationId, questTitle, R.string.overview_status_completed, completed = true)
+}
+
+/**
+ * Waits for the card of the reservation [reservationId] to show [questTitle] and the status
+ * [status]. A [completed] card adds its day after its status (#739).
+ */
+private fun ComposeTestRule.seeTheCard(
+    reservationId: String,
+    questTitle: String,
+    @StringRes status: Int,
+    completed: Boolean,
+) {
+  // Only this reservation's card, whatever else the screen lists
   val inItsCard = hasAnyAncestor(hasTestTag("${C.Tag.OVERVIEW_ROW}_$reservationId"))
   waitFor(hasTestTag(C.Tag.OVERVIEW_ROW_TITLE) and hasText(questTitle) and inItsCard)
   val text = InstrumentationRegistry.getInstrumentation().targetContext.getString(status)
-  // The card shows its status in capitals; a completed one adds its day after it (#739)
-  val completed = status == R.string.overview_status_completed
+  // The card shows its status in capitals
   val itsStatus =
       hasText(text, substring = completed, ignoreCase = true) and
           hasAnyAncestor(hasTestTag(C.Tag.OVERVIEW_ROW_STATUS)) and
