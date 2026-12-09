@@ -128,6 +128,17 @@ class QuestMarkersTest {
     assertTrue(open.zIndex > closed.zIndex)
   }
 
+  // Bug #960: the Maps renderer drew a card under pins with negative z-indexes
+  @Test
+  fun noMarkerIsDrawnAtANegativeZIndex() {
+    val pins = listOf(pin, neighbour)
+
+    for (selected in listOf(null, pin.key, neighbour.key)) {
+      val zIndexes = markersFor(pins, selected).map { it.zIndex }
+      assertTrue("$zIndexes with $selected open", zIndexes.all { it >= 0f })
+    }
+  }
+
   // Bug #960: the pin's own marker, given the card's image, could stay blank
   @Test
   fun openingAPinReplacesItsMarkerAndClosingItBringsThePinBack() {

@@ -28,9 +28,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.mapNotNull
 
-/** Above the closed pins, so an open card covers its neighbours rather than the other way round. */
-private const val OPEN_CARD_Z_INDEX = 1f
-
 /**
  * Marks each of [pins] on the map: a pin, or the card of the pin keyed [selectedPinKey], over its
  * area. [onMarkerClick] reports the marker picked by the SDK so the screen can resolve the tap.
@@ -92,7 +89,7 @@ fun QuestMarkers(
  *
  * A pin and its card have different [key]s, so opening or closing a pin replaces its marker with a
  * new one, created with its image and [zIndex]. The Maps SDK doesn't reliably redraw a marker that
- * is given a new image and z-index: the card could stay blank, or under a neighbouring pin (#960).
+ * is given a new image: the card could stay blank (#960).
  */
 internal data class QuestMarker(val pin: VenuePin, val open: Boolean, val zIndex: Float) {
   /** Identifies the marker on the map: the pin's or its card's. */
@@ -103,11 +100,15 @@ internal data class QuestMarker(val pin: VenuePin, val open: Boolean, val zIndex
 /**
  * The marker of each of [pins]: the card of the pin keyed [selectedPinKey], above every pin, and a
  * pin for the others, drawn in list order from top to bottom, like the hit test.
+ *
+ * No z-index is negative: the Maps renderer drew a card under pins with negative z-indexes,
+ * whatever the card's own (#960). So the last pin is at 0, each earlier one a step above, and the
+ * card above them all.
  */
 internal fun markersFor(pins: List<VenuePin>, selectedPinKey: String?): List<QuestMarker> =
     pins.mapIndexed { index, pin ->
       val open = pin.key == selectedPinKey
-      QuestMarker(pin, open, if (open) OPEN_CARD_Z_INDEX else -index.toFloat())
+      QuestMarker(pin, open, if (open) pins.size.toFloat() else (pins.lastIndex - index).toFloat())
     }
 
 private const val PIN_KEY_PREFIX = "pin:"
