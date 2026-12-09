@@ -15,6 +15,7 @@ import com.github.aroundteam2026.aroundapp.model.chat.DirectChatRepositoryProvid
 import com.github.aroundteam2026.aroundapp.model.chat.isOpenAt
 import com.github.aroundteam2026.aroundapp.model.common.Location
 import com.github.aroundteam2026.aroundapp.model.common.boundsWithin
+import com.github.aroundteam2026.aroundapp.model.common.distanceTo
 import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepository
 import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.location.LocationRepository
@@ -101,9 +102,11 @@ data class NearbyExplorersUiState(
  * Holds the explorers the user [explorerUid] can meet around them.
  *
  * Once the user is located, it lists the explorers visible within [NEARBY_RADIUS_METERS], with the
- * names and pictures of their profiles, and keeps up as they show or hide themselves. An explorer
- * leaves the list when their time runs out, by [clock], without waiting for the repository: its
- * documents are only deleted later.
+ * names and pictures of their profiles, and keeps up as they show or hide themselves. The position
+ * is looked up again each time the map comes back, the Explorers mode is shown or the list is
+ * opened, and the explorers are listed again from it once the user moved more than [MOVED_METERS].
+ * An explorer leaves the list when their time runs out, by [clock], without waiting for the
+ * repository: its documents are only deleted later.
  *
  * Offline, it keeps the explorers last heard of and says it is offline. Back online, a listing that
  * failed loads again without [onRetry], as the map's quests do. It lists only those who pass the
@@ -137,6 +140,11 @@ class NearbyExplorersViewModel(
   private val attempts = MutableStateFlow(0)
   private val filters = MutableStateFlow(ExplorerFilters())
   private var lookup: Job? = null
+
+  /** Whether a lookup of the user's position is under way. */
+  private val locating
+    get() = lookup?.isActive == true
+
   private var chatStart: Job? = null
   private val chat = MutableStateFlow(ChatStart())
   private val startedChats = MutableSharedFlow<String>(extraBufferCapacity = 1)
@@ -230,21 +238,33 @@ class NearbyExplorersViewModel(
     }
   }
 
-  /** Called with whether the Explorers mode is shown, so the explorers' pictures load only then. */
+  /**
+   * Called with whether the Explorers mode is shown, so the explorers' pictures load only then.
+   * Showing it looks for the position again, as the user may have moved since.
+   */
   fun onExplorersShown(isShown: Boolean) {
     shown.value = isShown
+    if (isShown) relocate()
+  }
+
+  /** Called when the user opens the list of explorers; looks for the position again. */
+  fun onListOpened() {
+    relocate()
   }
 
   /**
    * Called with the answer to the location permission request, or with `true` when it was already
-   * granted. The user is located once: a later `true` keeps the position found.
+   * granted, which the map does each time it comes back. Locates the user, or once they are
+   * located, looks for their position again.
    */
   fun onLocationPermissionResult(granted: Boolean) {
     if (!granted) {
       lookup?.cancel()
       position.value = Position.Unknown
-    } else if (position.value !is Position.Known && lookup?.isActive != true) {
+    } else if (position.value !is Position.Known && !locating) {
       locate()
+    } else {
+      relocate()
     }
   }
 
@@ -291,6 +311,21 @@ class NearbyExplorersViewModel(
     chatStart?.cancel()
     chatStart = null
     chat.value = ChatStart()
+  }
+
+  /**
+   * Looks for the position of a user already located, keeping the explorers listed meanwhile. They
+   * are listed again from the new position only if it is more than [MOVED_METERS] from the one they
+   * were listed from, so a phone that hasn't moved doesn't restart the listing. A lookup that finds
+   * no position keeps the last one.
+   */
+  private fun relocate() {
+    val from = (position.value as? Position.Known)?.location ?: return
+    if (locating) return
+    lookup = viewModelScope.launch {
+      val now = locationRepository.currentLocation() ?: return@launch
+      if (now.distanceTo(from) > MOVED_METERS) position.value = Position.Known(now)
+    }
   }
 
   private fun locate() {
@@ -340,6 +375,9 @@ class NearbyExplorersViewModel(
   companion object {
     private const val TAG = "NearbyExplorersVM"
     private const val STOP_TIMEOUT_MS = 5_000L
+
+    /** How far the user moves before the explorers are listed again from their new position. */
+    internal const val MOVED_METERS = 100.0
 
     /** Builds the ViewModel of the explorer [explorerUid] on the app's repositories. */
     fun factory(explorerUid: String): ViewModelProvider.Factory = viewModelFactory {

@@ -46,6 +46,13 @@ export const GONE_TOKEN_ERRORS: ReadonlySet<string> = new Set([
 ]);
 
 /**
+ * The database region, shared by explicitly located Firestore and scheduled functions.
+ * A scheduled function otherwise defaults to us-central1. Moving a deployed function to
+ * another region requires deleting and deploying it again, so keep its region explicit.
+ */
+export const REGION = "europe-west1";
+
+/**
  * The status of a reservation, or of a proof, waiting for the venue's answer: the only one a
  * reservation is created with, and the one a proof has when it is sent.
  */
@@ -102,6 +109,10 @@ export async function textOf(path: string, field: string): Promise<string | unde
  * What every notification function sends: the text shown, and where a tap leads. A notification
  * is about a reservation, or for a chat message about a chat: the app shows the newest one per
  * reservation or chat.
+ *
+ * A reservation's chat (#870) is identified by its reservation, so its message carries the
+ * reservation id twice: as `chatId`, which the app reads to show it on the Messages channel, and as
+ * `reservationId`, which tells it apart from an explorers' chat (#737), whose message has none.
  */
 export interface NotificationMessage {
   title: string;
@@ -118,7 +129,7 @@ export interface NotificationMessage {
          */
         opens?: "history";
       }
-    | { kind: "message"; route: "chat"; chatId: string };
+    | { kind: "message"; route: "chat"; chatId: string; reservationId?: string };
 }
 
 /**

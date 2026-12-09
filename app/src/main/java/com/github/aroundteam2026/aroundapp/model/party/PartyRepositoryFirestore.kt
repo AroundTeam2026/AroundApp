@@ -19,18 +19,14 @@ import kotlinx.coroutines.withTimeoutOrNull
  * [PartyRepository] backed by the Firestore `party_user` collection, one document per membership
  * under its [partyMemberId].
  *
- * Documents that cannot be mapped back to a [PartyMember] are logged and skipped: [observeMembers]
- * leaves them out, and [withdraw] treats them as missing.
- *
- * The security rules let an explorer join a pending reservation as themselves while it has fewer
- * joined members than the [partyCapacity] of its quest, and only the member withdraw, as
- * [PartyRepository.withdraw] says. Joining and withdrawing move the reservation's joined count in
- * the same write, which is how the rules cap the party.
+ * Malformed documents are logged and skipped, so [withdraw] treats them as missing. Joining and
+ * withdrawing move the reservation's joined count in the same write, which is how the rules cap the
+ * party.
  *
  * @param db Firestore client to read from and write to.
- * @param confirmTimeoutMs How long [join] waits for the server to confirm the write, in
- *   milliseconds, before it returns success with the write still queued.
- * @param now Clock used for `joinedAt` and `updatedAt`, in epoch milliseconds.
+ * @param confirmTimeoutMs How long [join] waits for the server, in milliseconds, before it returns
+ *   [WriteConfirmation.QUEUED].
+ * @param now Clock for `joinedAt` and `updatedAt`, in epoch milliseconds.
  */
 class PartyRepositoryFirestore(
     private val db: FirebaseFirestore,
@@ -44,12 +40,10 @@ class PartyRepositoryFirestore(
       db.collection(PartyUserFirestore.RESERVATIONS).document(reservationId)
 
   /**
-   * Writes the membership and adds 1 to the reservation's joined count in one batch, and waits up
-   * to [confirmTimeoutMs] for the server's answer, like
-   * `ReservationRepositoryFirestore.createReservation`: a refusal in that time is returned as the
-   * Firestore exception (`PERMISSION_DENIED`), which is also what joining twice or a full party
-   * gives, since the second write is an update the rules refuse. Without an answer in time, e.g.
-   * while offline, it returns [WriteConfirmation.QUEUED] and the write stays queued.
+   * Writes the membership and increments the joined count in one batch, then waits up to
+   * [confirmTimeoutMs] for the server. A refusal in time fails with `PERMISSION_DENIED`, also for
+   * joining twice (the write becomes a refused update) or a full party; no answer in time, e.g.
+   * offline, returns [WriteConfirmation.QUEUED].
    */
   override suspend fun join(reservationId: String, uid: String): Result<WriteConfirmation> =
       try {
@@ -82,15 +76,11 @@ class PartyRepositoryFirestore(
       }
 
   /**
-   * Reads the membership and withdraws it in one transaction, so [canTransition] is checked against
-   * the stored status, and takes 1 off the reservation's joined count in the same transaction.
-   * Needs a connection: a transaction fails while the device is offline.
+   * Checks [canTransition] against the stored status and decrements the joined count in one
+   * transaction, so it fails offline.
    *
-   * Fails with [NoSuchElementException] if the membership is malformed, with
-   * [IllegalStateException] if it is already withdrawn, and with the Firestore exception if the
-   * rules refuse it, as for the creator or a member whose party sent its proof. A missing
-   * membership is refused too: the read rule cannot evaluate a missing document, so the server
-   * answers `PERMISSION_DENIED`.
+   * Fails with [NoSuchElementException] if the membership is malformed, [IllegalStateException] if
+   * it is already withdrawn, and `PERMISSION_DENIED` if the rules refuse, as for a missing one.
    */
   override suspend fun withdraw(reservationId: String, uid: String): Result<Unit> =
       try {

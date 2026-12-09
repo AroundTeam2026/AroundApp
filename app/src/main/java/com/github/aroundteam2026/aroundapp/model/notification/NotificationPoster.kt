@@ -14,16 +14,14 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.github.aroundteam2026.aroundapp.R
 
-/** Shows [AroundNotification]s, as in #631's frames: the text, under Around's globe in purple. */
+/** Shows [AroundNotification]s: the text, under Around's globe in purple. */
 class NotificationPoster(private val context: Context) {
   private val manager = NotificationManagerCompat.from(context)
 
   /**
-   * Shows [notification] on its channel, creating the channel the first time. A newer notification
-   * about the same reservation or chat, on the same channel, replaces it, silently on a channel
-   * that [NotificationChannelKind.alertsOnce].
-   *
-   * Shows nothing on Android 13 and later when the user hasn't allowed notifications (#635).
+   * Shows [notification] on its channel, creating the channel the first time; nothing on Android 13
+   * and later without the user's permission. A newer notification on the same subject and channel
+   * replaces it, silently on a channel that [NotificationChannelKind.alertsOnce].
    */
   fun post(notification: AroundNotification) {
     if (
@@ -56,23 +54,19 @@ class NotificationPoster(private val context: Context) {
   }
 
   /**
-   * Removes the shown notification about [subjectId] on [channel], if any, e.g. once the user has
-   * seen what it was about: the next one then alerts again, even on a channel that
-   * [NotificationChannelKind.alertsOnce].
+   * Removes the shown notification about [subjectId] on [channel], if any, so the next one alerts
+   * again, even on a channel that [NotificationChannelKind.alertsOnce].
    */
   fun dismiss(subjectId: String, channel: NotificationChannelKind) {
     manager.cancel(subjectId, channel.ordinal)
   }
 
   /**
-   * Brings the app back as the user left it, or opens it if it isn't running, and asks it to show
-   * [notification]'s screen, one of [NotificationRoutes] (#711). The task is no longer cleared, so
-   * a screen left open, such as a half-filled quest form, stays where it was.
-   *
-   * MainActivity reads the route as [EXTRA_ROUTE]: in onNewIntent when it was open, since CLEAR_TOP
-   * with SINGLE_TOP hands it the intent instead of starting another MainActivity, and in onCreate
-   * otherwise. Direct chats carry [EXTRA_CHAT_ID]; reservation-chat taps only open the app until
-   * their own navigation is available (#872, #874).
+   * Brings the app back as the user left it, or starts it, asking it to show [notification]'s
+   * screen. It doesn't clear the task, so a half-filled quest form stays. MainActivity reads
+   * [EXTRA_ROUTE] in onNewIntent if it was open (CLEAR_TOP with SINGLE_TOP reuses it), else in
+   * onCreate. A direct chat also carries [EXTRA_CHAT_ID]; a reservation-chat tap only opens the app
+   * until that chat has its own screen (#872).
    */
   private fun openApp(notification: AroundNotification): PendingIntent? {
     val route = notification.route

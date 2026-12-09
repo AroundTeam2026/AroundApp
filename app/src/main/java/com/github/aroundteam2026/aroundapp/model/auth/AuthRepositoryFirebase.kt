@@ -64,6 +64,11 @@ class AuthRepositoryFirebase(private val auth: FirebaseAuth = Firebase.auth) : A
     auth.signInWithCredential(credential).await().user?.uid
   }
 
+  /**
+   * Firebase can't only create a Google account, so this signs in and signs out again unless the
+   * account is new, holding back [currentUserId] until then so no screen sees a rejected session. A
+   * [signOut] meanwhile wins: the new account is signed out and the call fails.
+   */
   override suspend fun signUpWithGoogle(idToken: String): Result<String> {
     if (idToken.isBlank()) return Result.failure(AuthError.InvalidCredentials)
     val startingEpoch =

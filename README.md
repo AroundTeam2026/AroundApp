@@ -1,3 +1,4 @@
+<!-- Co-authored-by: OpenAI Codex <noreply@openai.com> -->
 <!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 <!-- Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com> -->
 # Around
@@ -153,9 +154,9 @@ The tests reach the emulators at `127.0.0.1` on the device, not `10.0.2.2`: Andr
 
 ### Cloud Functions
 
-`functions/` holds the Cloud Functions, in TypeScript, that send the notifications: each one runs when a reservation, a proof or a chat message changes, or on a schedule, and calls `sendToUser` (`functions/src/notify.ts`). They need Node 22.
+`functions/` holds the Cloud Functions, in TypeScript, that send notifications and maintain reservation-chat summaries. Notification functions call `sendToUser` (`functions/src/notify.ts`); the summary functions write `chats/{reservationId}`. They need Node 22.
 
-| Function | Runs when | Tells |
+| Function | Runs when | Tells or updates |
 |---|---|---|
 | `notifyVenueReservation` | a reservation is created | the venue: a new booking request |
 | `notifyVenueCancellation` | a reservation is cancelled by its party | the venue |
@@ -164,6 +165,9 @@ The tests reach the emulators at `127.0.0.1` on the device, not `10.0.2.2`: Andr
 | `notifyProofAnswered` | the venue approves or rejects a proof | every joined member |
 | `notifyChatMessage` | a message is sent in a chat between explorers | the other explorer, on the "Messages" channel |
 | `notifyChatClosing` | every 10 minutes, for each chat closing within the hour | both explorers, once per opening of the chat, on the "Messages" channel |
+| `notifyReservationChatMessage` | a message is sent in a reservation's chat between its party and the venue | every other joined member and the venue, on the "Messages" channel |
+| `updateReservationChatSummary` | a reservation-chat message is created | the chat’s summary: its last message, venue and closing time |
+| `closeReservationChat` | a reservation becomes cancelled | the chat’s summary: its closing time, set to the cancellation write’s server time |
 
 From `functions/`:
 
@@ -178,6 +182,8 @@ npm run test:emulator   # start the Firestore emulator, run the tests, stop it
 To add a function, write it in its own file under `functions/src/`, export it from `functions/src/index.ts`, and test it in `functions/test/` with Jest: call the function's `run(...)` with the event it handles (see `chatMessage.test.ts`), or, for a scheduled one, check its `__endpoint` too (see `chatClosing.test.ts`). Mock only `sendToUser` and keep the rest of `../src/notify` with `jest.requireActual`, take the setup and test data from `functions/test/fixtures.ts`, and check what the function passes to `sendToUser`. `npm run test:coverage` also checks the 90 % line and branch bar in `jest.config.js`; neither the CI nor Sonar measures `functions/`, so run it before opening a PR.
 
 `sendToUser` sends a data-only message (title, body, kind, route and the reservation or chat id all in FCM's `data`) to every token saved at `users/{uid}/tokens/{token}`, so the app builds the notification itself, even in the background. A token FCM refuses is logged and skipped.
+
+The two reservation-chat summary triggers run in `europe-west1` and retry failed events. Transactions prevent duplicate or out-of-order delivery from replacing a newer preview or reopening a cancelled chat. Chats without messages have no summary.
 
 Production only gets the functions when someone deploys them (the project is on the Blaze plan, which Cloud Functions need):
 

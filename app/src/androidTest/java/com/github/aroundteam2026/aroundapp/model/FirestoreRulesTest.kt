@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.github.aroundteam2026.aroundapp.model.chat.CHAT_DURATION
 import com.github.aroundteam2026.aroundapp.model.chat.MAX_MESSAGE_LENGTH
+import com.github.aroundteam2026.aroundapp.model.chat.RESERVATION_CHAT_DURATION
 import com.github.aroundteam2026.aroundapp.model.chat.directChatId
 import com.github.aroundteam2026.aroundapp.model.party.MAX_PARTY_CODE_LOOKUPS
 import com.github.aroundteam2026.aroundapp.model.party.MAX_PARTY_SIZE
@@ -1878,6 +1879,149 @@ class FirestoreRulesTest {
     assertDenied(reminder.delete(), "a member's delete")
   }
 
+  // ---- chats (reservation chats) ----
+
+  @Test
+  fun joinedMembersAndTheVenueReadAndSendInAReservationChatButNobodyElse() {
+    val venue = newUser(Role.VENUE)
+    val otherVenue = newUser(Role.VENUE)
+    val outsider = newUser(Role.EXPLORER)
+    val friend = newUser(Role.EXPLORER)
+    val leaver = newUser(Role.EXPLORER)
+    val explorer = newUser(Role.EXPLORER)
+    val reservation = approvedPartyOf(explorer, venue, friend, leaver)
+    signInAs(leaver)
+    assertSucceeds(withdraw(reservation.id, leaver))
+    val messages = reservationMessagesOf(reservation)
+
+    for ((sender, role) in listOf(explorer to "EXPLORER", friend to "EXPLORER", venue to "VENUE")) {
+      signInAs(sender)
+      assertSucceeds(messages.add(reservationMessage(sender, role)))
+      assertSucceeds(reservationChatOf(reservation).get(Source.SERVER))
+    }
+    assertEquals(3, assertSucceeds(messages.get(Source.SERVER)).size())
+
+    for ((intruder, role) in
+        listOf(leaver to "EXPLORER", outsider to "EXPLORER", otherVenue to "VENUE")) {
+      signInAs(intruder)
+      assertDenied(messages.get(Source.SERVER), "${intruder.uid}'s read of the messages")
+      assertDenied(messages.add(reservationMessage(intruder, role)), "${intruder.uid}'s message")
+      assertDenied(reservationChatOf(reservation).get(Source.SERVER), "${intruder.uid}'s get")
+    }
+  }
+
+  @Test
+  fun reservationMessageIsSentAsItsSenderWithTheirRoleAndNeverChanged() {
+    val venue = newUser(Role.VENUE)
+    val friend = newUser(Role.EXPLORER)
+    val explorer = newUser(Role.EXPLORER)
+    val reservation = approvedPartyOf(explorer, venue, friend)
+    val message = reservationMessagesOf(reservation).document()
+    val valid = reservationMessage(explorer, "EXPLORER", "a".repeat(MAX_MESSAGE_LENGTH))
+
+    assertOnlyValidWriteSucceeds(
+        message,
+        valid,
+        mapOf(
+            "as another member" to valid + ("senderUid" to friend.uid),
+            "as the venue" to valid + ("senderUid" to venue.uid) + ("senderRole" to "VENUE"),
+            "an explorer as VENUE" to valid + ("senderRole" to "VENUE"),
+            "no senderRole" to valid - "senderRole",
+            "a blank text" to valid + ("text" to "  "),
+            "a text over the limit" to valid + ("text" to "a".repeat(MAX_MESSAGE_LENGTH + 1)),
+            "a client sentAt" to valid + ("sentAt" to Timestamp.now()),
+            "an extra field" to valid + ("closesAt" to timeIn(1.hours)),
+        ),
+    )
+    assertDenied(message.update("text", "Edited"), "a message's update")
+    assertDenied(message.delete(), "a message's delete")
+
+    signInAs(venue)
+    val fromVenue = reservationMessagesOf(reservation).document()
+    val venueMessage = reservationMessage(venue, "VENUE")
+    assertOnlyValidWriteSucceeds(
+        fromVenue,
+        venueMessage,
+        mapOf("the venue as EXPLORER" to venueMessage + ("senderRole" to "EXPLORER")),
+    )
+    assertDenied(fromVenue.delete(), "the venue's delete")
+  }
+
+  @Test
+  fun reservationChatTakesMessagesOnlyWhileApprovedForLessThanItsDuration() {
+    val venue = newUser(Role.VENUE)
+    val explorer = newUser(Role.EXPLORER)
+    val pending = pendingReservationOf(explorer, venue)
+    val oldApproval = pendingReservationOf(explorer, venue)
+    // App versions up to v0.1.5 approve without approvedAt
+    writeBypassingRules("reservations/${oldApproval.id}", mapOf("status" to "APPROVED"), projectId)
+    val cancelled = approvedReservationOf(explorer, venue)
+    assertSucceeds(cancelled.update("status", "CANCELLED"))
+    val expired = approvedReservationOf(explorer, venue)
+    val expiredMessages = reservationMessagesOf(expired)
+    assertSucceeds(expiredMessages.add(reservationMessage(explorer, "EXPLORER")))
+    val approvedAt = timeIn(-RESERVATION_CHAT_DURATION - 1.minutes)
+    writeBypassingRules("reservations/${expired.id}", mapOf("approvedAt" to approvedAt), projectId)
+    val closingSoon = approvedReservationOf(explorer, venue)
+    writeBypassingRules(
+        "reservations/${closingSoon.id}",
+        mapOf("approvedAt" to timeIn(-RESERVATION_CHAT_DURATION + 1.minutes)),
+        projectId,
+    )
+
+    for ((why, reservation) in
+        mapOf(
+            "a pending reservation" to pending,
+            "an approval without approvedAt" to oldApproval,
+            "a cancelled reservation" to cancelled,
+            "a closed chat" to expired,
+        )) {
+      signInAs(explorer)
+      assertDenied(
+          reservationMessagesOf(reservation).add(reservationMessage(explorer, "EXPLORER")),
+          why,
+      )
+      signInAs(venue)
+      assertDenied(
+          reservationMessagesOf(reservation).add(reservationMessage(venue, "VENUE")),
+          "the venue in $why",
+      )
+    }
+    // A closed chat stays readable
+    assertEquals(1, assertSucceeds(expiredMessages.get(Source.SERVER)).size())
+    // Open until the last minute of RESERVATION_CHAT_DURATION, so the rule's hours match the app's
+    signInAs(explorer)
+    assertSucceeds(reservationMessagesOf(closingSoon).add(reservationMessage(explorer, "EXPLORER")))
+  }
+
+  @Test
+  fun noPhoneWritesAReservationChatSummaryAndOnlyItsVenueListsIt() {
+    val venue = newUser(Role.VENUE)
+    val otherVenue = newUser(Role.VENUE)
+    val explorer = newUser(Role.EXPLORER)
+    val reservation = approvedReservationOf(explorer, venue)
+    val chat = reservationChatOf(reservation)
+    val summary = reservationChatSummary(venue, explorer)
+    // Only the Cloud Function writes it, through the Admin SDK (#869)
+    writeBypassingRules("chats/${chat.id}", summary, projectId)
+
+    for (user in listOf(explorer, venue)) {
+      signInAs(user)
+      assertSucceeds(chat.get(Source.SERVER))
+      assertDenied(chat.set(summary), "${user.uid}'s set")
+      assertDenied(chat.update("lastMessageText", "Edited"), "${user.uid}'s update")
+      assertDenied(chat.delete(), "${user.uid}'s delete")
+    }
+    assertEquals(
+        listOf(chat.id),
+        assertSucceeds(openChatsOf(venue).get(Source.SERVER)).map { it.id },
+    )
+    signInAs(explorer)
+    assertDenied(openChatsOf(venue).get(Source.SERVER), "the explorer's list")
+    signInAs(otherVenue)
+    assertDenied(openChatsOf(venue).get(Source.SERVER), "another venue's list")
+  }
+
   // ---- explorer_presence ----
 
   @Test
@@ -2358,6 +2502,61 @@ class FirestoreRulesTest {
           "sentAt" to FieldValue.serverTimestamp(),
           "closesAt" to closesAt,
       )
+
+  private val projectId
+    get() = db.app.options.projectId!!
+
+  /**
+   * Has [creator] reserve a new active quest of [venue], [friends] join its party, and [venue]
+   * approve it, and returns the reservation. Leaves [creator] signed in.
+   */
+  private fun approvedPartyOf(
+      creator: TestUser,
+      venue: TestUser,
+      vararg friends: TestUser,
+  ): DocumentReference {
+    val reservation = pendingReservationOf(creator, venue)
+    joinAll(reservation, *friends)
+    signInAs(venue)
+    assertSucceeds(reservation.update(approvedNow()))
+    signInAs(creator)
+    return reservation
+  }
+
+  /** The chat summary of [reservation], under the reservation's id. */
+  private fun reservationChatOf(reservation: DocumentReference) =
+      db.collection("chats").document(reservation.id)
+
+  private fun reservationMessagesOf(reservation: DocumentReference) =
+      reservationChatOf(reservation).collection("messages")
+
+  /** A message from [sender] with [senderRole], as the app writes it. */
+  private fun reservationMessage(sender: TestUser, senderRole: String, text: String = "Late") =
+      mapOf(
+          "senderUid" to sender.uid,
+          "senderRole" to senderRole,
+          "text" to text,
+          "sentAt" to FieldValue.serverTimestamp(),
+      )
+
+  /**
+   * An open chat's summary of [venue], last written by [sender], as the Cloud Function keeps it.
+   */
+  private fun reservationChatSummary(venue: TestUser, sender: TestUser) =
+      mapOf(
+          "venueId" to venue.uid,
+          "lastMessageText" to "Late",
+          "lastSenderUid" to sender.uid,
+          "lastMessageAt" to Timestamp.now(),
+          "closesAt" to timeIn(RESERVATION_CHAT_DURATION),
+      )
+
+  /** The open chats of [venue], as the app queries them. */
+  private fun openChatsOf(venue: TestUser) =
+      db.collection("chats")
+          .whereEqualTo("venueId", venue.uid)
+          .whereGreaterThan("closesAt", Timestamp.now())
+          .orderBy("closesAt")
 
   private fun presences() = db.collection("explorer_presence")
 

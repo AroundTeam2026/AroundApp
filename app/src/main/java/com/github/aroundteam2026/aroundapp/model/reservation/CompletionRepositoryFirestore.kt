@@ -25,19 +25,12 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * [CompletionRepository] backed by the Firestore `completions` collection.
+ * [CompletionRepository] backed by the Firestore `completions` collection. Malformed documents are
+ * logged and skipped, so [approve] and [reject] treat them as missing.
  *
- * Documents that cannot be mapped back to a [Completion] are logged and skipped: the `observe*`
- * flows leave them out, and [approve] and [reject] treat them as missing.
- *
- * The security rules let any joined member of an approved reservation create its party's pending
- * completion, and replace it with a new proof while it is pending or rejected; the venue answers
- * it. A submission refused within [confirmTimeoutMs] comes back as a failure, and one refused later
- * is only logged. So when a member submits while offline and the venue approves the party's proof
- * meanwhile, the write that reaches the server afterwards is refused and dropped, while the
- * listeners show the approved one. Two members sending at once replace each other's proof while it
- * is pending; once the venue approved it, the later write is refused the same way. Until then,
- * their device's local copy holds their own write in place of the party's proof.
+ * A submission refused after [confirmTimeoutMs], e.g. sent offline while the venue approved the
+ * party's proof, is only logged and dropped. Members submitting at once replace each other's
+ * pending proof; until the server answers, each device shows its own write.
  *
  * @param db Firestore client to read from and write to.
  * @param confirmTimeoutMs How long [submit] waits for the server, in milliseconds, before it
@@ -51,14 +44,8 @@ class CompletionRepositoryFirestore(
     get() = db.collection(COMPLETIONS)
 
   /**
-   * Writes the completion under its [completionId] and waits up to [confirmTimeoutMs] for the
-   * server's answer.
-   *
-   * A refusal in that time is returned as the Firestore exception, or as an [IllegalStateException]
-   * if the completion is approved, which the rules never let a member replace. Without an answer in
-   * time, e.g. while offline, it returns [WriteConfirmation.QUEUED] and a later refusal is only
-   * logged; with one, [WriteConfirmation.CONFIRMED]. Errors while issuing the write are returned as
-   * a failure too.
+   * A refusal within [confirmTimeoutMs] is the Firestore exception, or an [IllegalStateException]
+   * if the server holds the completion approved.
    */
   override suspend fun submit(
       reservationId: String,
@@ -123,10 +110,7 @@ class CompletionRepositoryFirestore(
   override suspend fun approve(id: String): Result<Unit> =
       answer(id, CompletionStatus.APPROVED, rejectReason = null)
 
-  /**
-   * Answers the completion with [id]; see [answer]. A blank or oversized [reason] fails with
-   * [IllegalArgumentException] before any request reaches the backend.
-   */
+  /** Checks [reason], then answers the completion with [id]; see [answer]. */
   override suspend fun reject(id: String, reason: String): Result<Unit> {
     if (reason.isBlank()) {
       return Result.failure(IllegalArgumentException("A rejection needs a reason"))
@@ -155,15 +139,11 @@ class CompletionRepositoryFirestore(
       }
 
   /**
-   * Reads the completion and writes the venue's answer in one transaction, so the transition is
-   * checked against the stored status.
-   *
-   * Only [status] and [rejectReason] are written, which is all the rules let the venue change; a
-   * null [rejectReason] deletes the stored one. Needs a connection, as a transaction fails offline.
-   *
-   * Fails with [NoSuchElementException] if the completion is missing or malformed,
-   * [IllegalStateException] if [canTransition] forbids the change, and the Firestore exception if
-   * the rules refuse it.
+   * Writes the venue's answer in a transaction, so [canTransition] is checked against the stored
+   * status; fails offline. Only [status] and [rejectReason] change, as the rules require; a null
+   * [rejectReason] deletes the stored one. A missing or malformed completion is a
+   * [NoSuchElementException], a forbidden change an [IllegalStateException], and a refusal the
+   * Firestore exception.
    */
   private suspend fun answer(
       id: String,
@@ -200,10 +180,9 @@ class CompletionRepositoryFirestore(
       }
 
   /**
-   * Turns Firestore's callback-style listener into a Kotlin Flow of the completions, leaving out
-   * those it can't map, which ViewModels can collect. The flow ends with the Firestore exception if
-   * the backend stops the listener, e.g. when the rules refuse the query. With
-   * [MetadataChanges.INCLUDE] it also emits when only a write's confirmation changes.
+   * Listens to this query's completions, leaving out those it can't map; with
+   * [MetadataChanges.INCLUDE] it also emits when only a write's confirmation changes. The flow ends
+   * with the Firestore exception if the backend stops the listener, e.g. when the rules refuse.
    */
   private fun Query.observe(
       metadata: MetadataChanges = MetadataChanges.EXCLUDE
