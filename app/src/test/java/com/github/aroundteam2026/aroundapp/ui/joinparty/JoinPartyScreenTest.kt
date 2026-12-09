@@ -39,6 +39,9 @@ import com.github.aroundteam2026.aroundapp.ui.overview.OverviewRow
 import com.github.aroundteam2026.aroundapp.ui.overview.OverviewRowStatus
 import com.github.aroundteam2026.aroundapp.ui.quest.VenueAvatar
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
+import com.github.aroundteam2026.aroundapp.ui.theme.LARGE_FONT
+import com.github.aroundteam2026.aroundapp.ui.theme.NARROW_PHONE
+import com.github.aroundteam2026.aroundapp.ui.theme.assertButtonFitsAndCentresItsLabel
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -49,6 +52,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /**
  * Tests the Join a party screen: what each state of [JoinPartyUiState] shows, what the explorer's
@@ -165,6 +169,20 @@ class JoinPartyScreenTest {
     compose.onNodeWithTag("${C.Tag.OVERVIEW_ROW}_reservation-1").assertHasNoClickAction()
     compose.onNodeWithTag(C.Tag.JOIN_PARTY_CODE).assert(hasNoError)
     compose.onNodeWithTag(C.Tag.JOIN_PARTY_ERROR).assertDoesNotExist()
+  }
+
+  @Test
+  @Config(qualifiers = NARROW_PHONE, fontScale = LARGE_FONT)
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  fun onANarrowPhoneWithALargeFontTheSubmitButtonFitsAndCentresItsWrappedLabel() {
+    // Its longest label, after its icon
+    state = found(JoinPartyUiState.Join.SENDING)
+    show()
+
+    compose.assertButtonFitsAndCentresItsLabel(
+        C.Tag.JOIN_PARTY_SUBMIT,
+        text(R.string.waiting_to_send),
+    )
   }
 
   @Test
