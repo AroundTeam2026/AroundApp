@@ -66,16 +66,13 @@ class JoinPartyViewModelTest {
   private val parties = ScriptedParty(party)
   private val connectivity = FakeConnectivityRepository()
 
-  /** The reservations the server hasn't confirmed yet. */
-  private val unsent = MutableStateFlow(emptySet<String>())
-
   private val viewModel by lazy { newViewModel() }
 
   /** A view model on the test's repositories, opened with [code] filled in if given. */
   private fun newViewModel(code: String? = null) =
       JoinPartyViewModel(
           EXPLORER,
-          lookups.withUnsent(unsent),
+          lookups,
           questRepository,
           FakeVenueRepository(listOf(testVenue(id = VENUE_ID, name = "Café Lumen"))),
           parties,

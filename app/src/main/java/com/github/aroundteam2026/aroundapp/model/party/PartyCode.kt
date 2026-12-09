@@ -68,8 +68,8 @@ data class PartyCodeInText(val range: IntRange, val code: String)
  * never taken for a code; nor is part of a longer word or number.
  *
  * Ordinary capitals and numbers can look like a code too ("THE BAR", "345 678"), so a code needs a
- * letter, and written in two halves, a digit as well. A code without a digit, about 1 in 6, is
- * then only found as the copy button gives it, without the space.
+ * letter, and written in two halves, a digit as well. A code without a digit, about 1 in 6, is then
+ * only found as the copy button gives it, without the space.
  */
 fun partyCodesIn(text: String): List<PartyCodeInText> =
     PARTY_CODE_IN_TEXT.findAll(text)

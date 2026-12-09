@@ -45,7 +45,8 @@ import kotlinx.coroutines.launch
  * be joined. [join], the screen's button, joins the party found; with none found, it looks the
  * typed code up, which also retries a failed lookup. When a join is refused, it looks the party up
  * again to say why, e.g. that it filled up meanwhile. A join the server hasn't confirmed yet, e.g.
- * the device went offline, shows as [JoinPartyUiState.Join.SENDING] until it does.
+ * the device went offline, shows as [JoinPartyUiState.Join.SENDING] until it does, or until it
+ * refuses it, which shows why as a join refused at once does.
  *
  * @param code A party code the screen opens with, as when the explorer tapped one in a chat: it is
  *   filled in and looked up at once, as if typed. Null for an empty field.

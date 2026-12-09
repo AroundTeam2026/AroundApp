@@ -35,7 +35,6 @@ class JoinPartyOnFakes {
   fun viewModel(
       explorerUid: String = EXPLORER,
       partyRepository: PartyRepository = reservations.party,
-      unsent: Flow<Set<String>> = flowOf(emptySet()),
       code: String? = null,
   ) =
       JoinPartyViewModel(
