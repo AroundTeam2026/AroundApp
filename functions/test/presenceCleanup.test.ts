@@ -8,7 +8,7 @@ import {
   PRESENCE_CLEANUP_REGION,
   PRESENCE_CLEANUP_SCHEDULE,
 } from "../src/presenceCleanup";
-import { REMINDER_REGION } from "../src/chatClosing";
+import { REGION } from "../src/notify";
 import { initTestApp } from "./fixtures";
 
 const MINUTE_MS = 60 * 1000;
@@ -182,7 +182,7 @@ describe("cleanUpEndedPresences", () => {
       schedule: PRESENCE_CLEANUP_SCHEDULE,
     });
     expect(cleanUpEndedPresences.__endpoint.region).toEqual([PRESENCE_CLEANUP_REGION]);
-    expect(PRESENCE_CLEANUP_REGION).toBe(REMINDER_REGION);
+    expect(PRESENCE_CLEANUP_REGION).toBe(REGION);
   });
 
   it("deletes the presences that have ended by the time it runs", async () => {

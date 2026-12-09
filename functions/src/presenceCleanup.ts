@@ -2,7 +2,7 @@
 
 import { getFirestore, QueryDocumentSnapshot, Timestamp } from "firebase-admin/firestore";
 import { onSchedule } from "firebase-functions/v2/scheduler";
-import { REMINDER_REGION } from "./chatClosing";
+import { REGION } from "./notify";
 
 /**
  * How often [cleanUpEndedPresences] deletes the presences that have ended: an ended one can still
@@ -10,8 +10,8 @@ import { REMINDER_REGION } from "./chatClosing";
  */
 export const PRESENCE_CLEANUP_SCHEDULE = "every 5 minutes";
 
-/** Where [cleanUpEndedPresences] runs: with the other scheduled function, see [REMINDER_REGION]. */
-export const PRESENCE_CLEANUP_REGION = REMINDER_REGION;
+/** Where [cleanUpEndedPresences] runs: with the other scheduled function, see [REGION]. */
+export const PRESENCE_CLEANUP_REGION = REGION;
 
 /** How many presences one query reads and deletes: the most a single read of them should hold. */
 export const PRESENCE_CLEANUP_BATCH = 500;
