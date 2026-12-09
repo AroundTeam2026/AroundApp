@@ -16,6 +16,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -81,7 +82,11 @@ data class AuthUiState(
     val isLoading: Boolean = false,
     val error: AuthFormError? = null,
     val accountSetupComplete: Boolean = false,
-)
+) {
+  /** Whether a request is running or a saved choice is being handed to the router. */
+  val isBusy: Boolean
+    get() = isLoading || accountSetupComplete
+}
 
 /**
  * Holds the sign-in/sign-up form and talks to [AuthRepository].
@@ -211,7 +216,7 @@ class AuthViewModel(
    * Records an existing account's choice without authenticating again. The router owns finish().
    */
   fun completeRegistration(role: Role) {
-    if (_uiState.value.isLoading || _uiState.value.accountSetupComplete) return
+    if (_uiState.value.isBusy) return
     if (repository.currentUserId.value == null || registration == null) {
       _uiState.update { it.copy(error = AuthFormError.ACCOUNT_SETUP) }
       return
@@ -226,6 +231,27 @@ class AuthViewModel(
             error = if (result.isFailure) AuthFormError.ACCOUNT_SETUP else null,
         )
       }
+    }
+  }
+
+  /**
+   * Leaves an account without a role, as when the user signed in with the wrong Google account, so
+   * they aren't made to give it a role, which is final. Does nothing while a choice is being
+   * recorded or handed to the router. The form stays loading until the session ends, so no role can
+   * be chosen meanwhile.
+   *
+   * @param endSession Signs the user out, possibly after some cleanup, as
+   *   `ProfileViewModel.signOut` does.
+   */
+  fun signOut(endSession: () -> Unit) {
+    if (_uiState.value.isBusy) return
+    val uid = repository.currentUserId.value ?: return
+    _uiState.update { it.copy(isLoading = true, error = null) }
+    endSession()
+    viewModelScope.launch {
+      repository.currentUserId.first { it != uid }
+      // This ViewModel outlives the session, so the next account without a role gets a usable form
+      _uiState.update { it.copy(isLoading = false) }
     }
   }
 

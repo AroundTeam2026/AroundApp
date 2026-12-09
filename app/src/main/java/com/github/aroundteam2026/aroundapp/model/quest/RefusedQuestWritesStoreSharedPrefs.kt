@@ -1,15 +1,14 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.model.quest
 
 import android.content.Context
 import androidx.core.content.edit
 
 /**
- * [RefusedQuestWritesStore] kept in the app's private SharedPreferences, one entry per quest of the
- * venue [venueUid]: a second account signing in on the same phone has its own.
- *
- * It writes with `apply()`, which is on disk a moment later. Losing the last write to a crash only
- * means one refusal isn't reported, which is how it was before writes were remembered.
+ * [RefusedQuestWritesStore] in the app's private SharedPreferences, one entry per quest of the
+ * venue [venueUid], so a second account on the same phone has its own. It writes with `apply()`: a
+ * crash may lose the last write, which only means one refusal isn't reported.
  */
 class RefusedQuestWritesStoreSharedPrefs(context: Context, venueUid: String) :
     RefusedQuestWritesStore {

@@ -8,13 +8,9 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.tasks.await
 
 /**
- * [NotificationTokenRepository] backed by the Firestore subcollection `users/{uid}/tokens`.
- *
- * The token is the document's id, which is what the Cloud Functions read, and its only field is
- * `updatedAt`, the server's time of the last save, so stale tokens can be found later. The rules
- * let only the user write and delete their own tokens, and nobody read them from the app.
- *
- * Each call returns once the server has answered, so while offline it waits for the connection.
+ * [NotificationTokenRepository] backed by `users/{uid}/tokens`: the token is the document id, and
+ * its only field, `updatedAt`, the server time of the last save, so stale tokens can be found. The
+ * rules let only the user write and delete their own tokens, and nobody read them from the app.
  *
  * @param db Firestore client to write to.
  */
@@ -29,7 +25,7 @@ class NotificationTokenRepositoryFirestore(private val db: FirebaseFirestore) :
 
   /**
    * Runs [change] on the document of [token] under [uid], checking first that both are ids, so a
-   * slash can't point it at another document. Returns any exception as a failure.
+   * slash can't point it elsewhere. Returns any exception but a cancellation as a failure.
    */
   private suspend fun write(
       uid: String,

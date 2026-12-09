@@ -9,6 +9,7 @@ import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreSettings
+import com.google.firebase.firestore.LocalCacheSettings
 import com.google.firebase.firestore.MemoryCacheSettings
 import com.google.firebase.storage.FirebaseStorage
 import java.net.HttpURLConnection
@@ -52,7 +53,7 @@ fun withTimeoutBlocking(block: suspend CoroutineScope.() -> Unit) = runBlocking 
  *
  * The app is on the `demo-project` id and never the default app, so a test cannot reach the real
  * project. [FirebaseEmulator.connect] only configures the default app, so this reuses its host and
- * ports instead. The client caches in memory only and drops documents no listener or write needs.
+ * ports instead.
  *
  * Every call for the same name returns the same client until someone terminates it, so its
  * connection stays open from one test to the next: opening a new client and terminating it costs
@@ -60,17 +61,23 @@ fun withTimeoutBlocking(block: suspend CoroutineScope.() -> Unit) = runBlocking 
  * role it needs and signs a fresh user in on it with [signInNewUser], so tests never see each
  * other's data. A test that terminates a client on purpose uses a name of its own; the next call
  * for that name returns a new client.
+ *
+ * @param cacheSettings the cache of a new client; a client already returned keeps its own. By
+ *   default it caches in memory only and drops documents no listener or write needs. A test of the
+ *   app reopened offline passes a disk cache, as the app uses, so a new client after terminate()
+ *   finds what the previous one cached.
  */
-fun emulatorClient(appName: String): FirebaseFirestore {
+fun emulatorClient(
+    appName: String,
+    cacheSettings: LocalCacheSettings = MemoryCacheSettings.newBuilder().build(),
+): FirebaseFirestore {
   val db = FirebaseFirestore.getInstance(emulatorApp(appName))
   synchronized(configuredClients) {
     // A started client can't be configured again; after terminate(), getInstance returns a new one
     if (configuredClients.add(db)) {
       db.useEmulator(FirebaseEmulator.HOST, FirebaseEmulator.FIRESTORE_PORT)
       db.firestoreSettings =
-          FirebaseFirestoreSettings.Builder()
-              .setLocalCacheSettings(MemoryCacheSettings.newBuilder().build())
-              .build() // keep local cache in ram only
+          FirebaseFirestoreSettings.Builder().setLocalCacheSettings(cacheSettings).build()
     }
   }
   return db

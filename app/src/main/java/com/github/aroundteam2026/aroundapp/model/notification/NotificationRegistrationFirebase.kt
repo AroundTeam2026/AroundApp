@@ -9,11 +9,10 @@ import kotlinx.coroutines.tasks.await
 
 /**
  * [NotificationRegistration] backed by [FirebaseMessaging.register], which needs
- * `firebase_messaging_installation_id_enabled` in the manifest, and by [FirebaseInstallations] for
- * the ID FCM registers the phone under.
+ * `firebase_messaging_installation_id_enabled` in the manifest, and by [FirebaseInstallations].
  *
- * @param messaging the FCM client this phone receives notifications through.
- * @param installations gives this phone's Firebase Installation ID.
+ * @param messaging The FCM client this phone receives notifications through.
+ * @param installations Gives this phone's Firebase Installation ID.
  */
 class NotificationRegistrationFirebase(
     private val messaging: FirebaseMessaging,

@@ -15,8 +15,8 @@ const val PARTY_CODE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
 const val PARTY_CODE_LENGTH = 6
 
 /**
- * How many codes creating a reservation draws at most before giving up, each new one after the
- * previous was already taken. With about 887 million codes, a second draw is already rare.
+ * How many codes creating a reservation draws, each after the last was taken, before giving up.
+ * With about 887 million codes, a second draw is already rare.
  */
 const val MAX_PARTY_CODE_ATTEMPTS = 5
 
@@ -91,10 +91,9 @@ class PartyCodeNotFoundException(val code: String) :
     NoSuchElementException("No party has the code $code")
 
 /**
- * How many party codes an explorer may look up in one window, so nobody can find parties by trying
- * codes. A window lasts until it is full and an hour has passed since its first lookup, so that is
- * about this many an hour on average, and up to twice as many within an hour around a new window.
- * The same number as `maxPartyCodeLookups` in firestore.rules.
+ * How many party codes an explorer may look up per window, so nobody finds parties by guessing. A
+ * window ends once it is full and an hour has passed since its first lookup: about this many an
+ * hour, up to twice as many around a new window. Same as `maxPartyCodeLookups` in firestore.rules.
  */
 const val MAX_PARTY_CODE_LOOKUPS = 10
 

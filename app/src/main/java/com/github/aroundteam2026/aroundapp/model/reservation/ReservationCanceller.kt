@@ -5,10 +5,9 @@ import android.util.Log
 import com.github.aroundteam2026.aroundapp.model.party.PartyRepository
 
 /**
- * Cancels a reservation for the explorer, as both the Quests tab and the venue's page do: its
- * creator cancels it, anyone else who joined leaves its party instead. Once that succeeds, the
- * reservation's proof waiting in [proofUploadQueue], if any, is cancelled too, since the rules
- * would refuse its upload (#625).
+ * Cancels a reservation for the explorer, as the Quests tab and the venue's page do: its creator
+ * cancels it, any other member leaves its party. Then its proof waiting in [proofUploadQueue], if
+ * any, is cancelled too, since the rules would refuse its upload.
  */
 class ReservationCanceller(
     private val reservationRepository: ReservationRepository,
@@ -18,7 +17,7 @@ class ReservationCanceller(
   /**
    * Cancels [reservationId], or withdraws [explorerUid] from its party if [leaving].
    *
-   * @return success once the reservation is cancelled or left, even if its queued proof couldn't be
+   * @return Success once the reservation is cancelled or left, even if its queued proof couldn't be
    *   cancelled, since only a stale copy is left then; or the failure that kept it.
    */
   suspend fun cancel(reservationId: String, explorerUid: String, leaving: Boolean): Result<Unit> {

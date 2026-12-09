@@ -11,13 +11,9 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 
 /**
- * Searches addresses with a [Geocoding]. Around a known view, it looks within [BIAS_RADIUS_METERS]
- * of the view's centre and anywhere at the same time, then lists the nearby matches first, so a
- * nearby street comes first but an address in another town is still found. It lists at most
- * [MAX_SUGGESTIONS].
- *
- * Either lookup may fail on its own: the other's matches are still listed. The search fails only
- * when every lookup fails.
+ * Searches addresses with a [Geocoding], listing at most [MAX_SUGGESTIONS]. Around a known view it
+ * looks both within [BIAS_RADIUS_METERS] of its centre and anywhere, nearby matches first, so
+ * another town can still be found. It fails only when every lookup fails.
  */
 class GeocoderAddressRepository(private val geocoding: Geocoding) : AddressSearchRepository {
 
@@ -64,10 +60,9 @@ private fun biasArea(view: GeoBounds?): GeoBounds? {
 }
 
 /**
- * This address as a suggestion. A named place, such as "EPFL", shows its name above its street,
- * postcode and town; a street address shows its street and number above its postcode and town. An
- * address known only by its full line is split at its first comma. Null when it has no coordinates
- * or nothing to show.
+ * This address as a suggestion: a named place, such as "EPFL", above its street, postcode and town;
+ * a street and number above the postcode and town; or else its full line, split at the first comma.
+ * Null when it has no coordinates or nothing to show.
  */
 private fun Address.toSuggestion(): AddressSuggestion? {
   if (!hasLatitude() || !hasLongitude()) return null

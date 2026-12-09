@@ -4,13 +4,8 @@ package com.github.aroundteam2026.aroundapp.model.reservation
 import com.google.firebase.Firebase
 import com.google.firebase.firestore.firestore
 
-/**
- * Builds the app's [CompletionRepository], so ViewModels never depend on an implementation.
- *
- * Completions live in Firestore, so the venue sees the proof an explorer sends. Every screen shares
- * the one repository.
- */
+/** Builds the app's [CompletionRepository], so ViewModels never depend on an implementation. */
 object CompletionRepositoryProvider {
-  /** The app's completions, read from and written to Firestore. */
+  /** The Firestore repository, shared by every screen. */
   val repository: CompletionRepository by lazy { CompletionRepositoryFirestore(Firebase.firestore) }
 }
