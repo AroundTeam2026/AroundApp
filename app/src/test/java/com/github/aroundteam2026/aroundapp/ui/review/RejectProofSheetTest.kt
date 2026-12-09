@@ -34,6 +34,9 @@ import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.quest.ProofType
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
+import com.github.aroundteam2026.aroundapp.ui.theme.LARGE_FONT
+import com.github.aroundteam2026.aroundapp.ui.theme.NARROW_PHONE
+import com.github.aroundteam2026.aroundapp.ui.theme.assertSameHeight
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
@@ -43,6 +46,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /** Tests the sheet a venue rejects a proof from: the reason it sends, and when it sends none. */
 @RunWith(RobolectricTestRunner::class)
@@ -82,6 +86,17 @@ class RejectProofSheetTest {
   }
 
   private fun string(id: Int, vararg args: Any) = context.getString(id, *args)
+
+  @Test
+  @Config(qualifiers = NARROW_PHONE, fontScale = LARGE_FONT)
+  // Real text measurement, so "Reject proof" really wraps
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  fun onANarrowPhoneWithALargeFontBothButtonsAreAsTallAsEachOther() {
+    show()
+
+    // "Reject proof" wraps here and "Back" doesn't: the row keeps the pair even
+    compose.assertSameHeight(C.Tag.REJECT_PROOF_BACK, C.Tag.REJECT_PROOF_CONFIRM)
+  }
 
   private fun reason(reason: RejectReason) =
       compose.onNodeWithTag("${C.Tag.REJECT_PROOF_REASON}_${reason.name}")

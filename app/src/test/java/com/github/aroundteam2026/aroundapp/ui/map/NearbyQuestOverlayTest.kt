@@ -32,11 +32,16 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.map.marker.assertDpEquals
+import com.github.aroundteam2026.aroundapp.ui.theme.LARGE_FONT
+import com.github.aroundteam2026.aroundapp.ui.theme.VERY_NARROW_PHONE
+import com.github.aroundteam2026.aroundapp.ui.theme.assertButtonFitsAndCentresItsLabel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /**
  * Tests pulling the nearby quests sheet up and back down, alone over a screen-sized area, as the
@@ -351,6 +356,21 @@ class NearbyQuestOverlayTest {
 
     assertDpEquals("sheet", PULLED_UP_TOP, top(C.Tag.NEARBY_OVERLAY))
     node(C.Tag.NEARBY_SCRIM).assertIsDisplayed()
+  }
+
+  @Test
+  // The pill is as wide as its label, which needs a second line only on a very narrow screen
+  @Config(qualifiers = VERY_NARROW_PHONE, fontScale = LARGE_FONT)
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  fun onAVeryNarrowScreenWithALargeFontTheNearbyQuestsButtonFitsAndCentresItsWrappedLabel() {
+    composeTestRule.setContent { NearbyButton(onClick = {}) }
+
+    // The pill's Figma height
+    composeTestRule.assertButtonFitsAndCentresItsLabel(
+        C.Tag.NEARBY_BUTTON,
+        context.getString(R.string.map_nearby_title),
+        minHeight = NEARBY_BUTTON_HEIGHT,
+    )
   }
 
   private companion object {

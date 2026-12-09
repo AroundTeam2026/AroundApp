@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -43,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.reservation.CompletionStatus
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundButtonLabel
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundCorners
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundPillShape
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
@@ -164,9 +166,11 @@ fun ProofBar(
           enabled = onSendNewProof != null,
           shape = AroundPillShape,
           modifier =
-              Modifier.fillMaxWidth().height(BUTTON_HEIGHT).testTag(C.Tag.SEND_NEW_PROOF_BUTTON),
+              Modifier.fillMaxWidth()
+                  .heightIn(min = ACCEPT_BAR_BUTTON_HEIGHT)
+                  .testTag(C.Tag.SEND_NEW_PROOF_BUTTON),
       ) {
-        Text(stringResource(R.string.send_new_proof), style = AroundTextStyles.Button)
+        AroundButtonLabel(stringResource(R.string.send_new_proof))
       }
     }
     footer()
@@ -194,9 +198,12 @@ private fun SubmitProofButton(onSubmitProof: () -> Unit) {
   Button(
       onClick = onSubmitProof,
       shape = AroundPillShape,
-      modifier = Modifier.fillMaxWidth().height(BUTTON_HEIGHT).testTag(C.Tag.SUBMIT_PROOF_BUTTON),
+      modifier =
+          Modifier.fillMaxWidth()
+              .heightIn(min = ACCEPT_BAR_BUTTON_HEIGHT)
+              .testTag(C.Tag.SUBMIT_PROOF_BUTTON),
   ) {
-    Text(stringResource(R.string.submit_proof), style = AroundTextStyles.Button)
+    AroundButtonLabel(stringResource(R.string.submit_proof))
   }
 }
 
@@ -251,7 +258,7 @@ private fun AcceptButton(
           } else {
             ButtonDefaults.buttonColors()
           },
-      modifier = modifier.fillMaxWidth().height(BUTTON_HEIGHT).testTag(tag),
+      modifier = modifier.fillMaxWidth().heightIn(min = ACCEPT_BAR_BUTTON_HEIGHT).testTag(tag),
   ) {
     when (status) {
       AcceptStatus.ACCEPTED -> {
@@ -261,7 +268,7 @@ private fun AcceptButton(
             Modifier.size(CHECK_ICON_SIZE),
         )
         Spacer(Modifier.width(AroundSpacing.Small))
-        Text(stringResource(acceptedLabel), style = AroundTextStyles.Button)
+        AroundButtonLabel(stringResource(acceptedLabel))
       }
       AcceptStatus.SENDING -> {
         Icon(
@@ -270,12 +277,11 @@ private fun AcceptButton(
             Modifier.size(CHECK_ICON_SIZE),
         )
         Spacer(Modifier.width(AroundSpacing.Small))
-        Text(stringResource(R.string.waiting_to_send), style = AroundTextStyles.Button)
+        AroundButtonLabel(stringResource(R.string.waiting_to_send))
       }
       // Without a working button there is nothing to try again
-      AcceptStatus.FAILED if enabled ->
-          Text(stringResource(R.string.try_again), style = AroundTextStyles.Button)
-      else -> Text(stringResource(R.string.accept_quest), style = AroundTextStyles.Button)
+      AcceptStatus.FAILED if enabled -> AroundButtonLabel(stringResource(R.string.try_again))
+      else -> AroundButtonLabel(stringResource(R.string.accept_quest))
     }
   }
 }
@@ -297,7 +303,7 @@ private fun AcceptingSkeleton(description: String, modifier: Modifier, tag: Stri
   Box(
       modifier
           .fillMaxWidth()
-          .height(BUTTON_HEIGHT)
+          .height(ACCEPT_BAR_BUTTON_HEIGHT)
           .clip(AroundPillShape)
           .background(MaterialTheme.colorScheme.onSurface.copy(alpha = alpha))
           .testTag(tag)
@@ -325,7 +331,7 @@ private fun Note(
 }
 
 /** The popup's "Accept quest" button is 52 dp high. */
-private val BUTTON_HEIGHT = 52.dp
+internal val ACCEPT_BAR_BUTTON_HEIGHT = 52.dp
 private val CHECK_ICON_SIZE = 16.dp
 private const val SKELETON_PULSE_MS = 800
 private const val SKELETON_ALPHA_LOW = 0.14f
