@@ -36,7 +36,7 @@ internal fun RetryOrSignOut(
 ) {
   Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
     Column(
-        Modifier.safeDrawingPadding().padding(AroundSpacing.ExtraLarge),
+        Modifier.fillMaxSize().safeDrawingPadding().padding(AroundSpacing.ExtraLarge),
         verticalArrangement = Arrangement.spacedBy(AroundSpacing.Large, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
