@@ -198,9 +198,8 @@ class ProofUploadQueueWorkManagerTest {
 
   @Test
   fun keptPhotos_ignoreNonFileAndPathlessUrisWithoutLosingValidCopies() = runWithTimeout {
-    val photo = folder.newFile("proof with spaces.jpg")
-    val uris =
-        listOf(Uri.fromFile(photo), Uri.parse("content://proofs/not-a-file"), Uri.parse("file:"))
+    val photo = folder.newFile(PHOTO_WITH_SPACES)
+    val uris = listOf(Uri.fromFile(photo), Uri.parse(CONTENT_URI), Uri.parse(PATHLESS_FILE_URI))
     val works = uris.map { uri ->
       val request = ProofUploadWorker.buildRequest(RESERVATION_ID, VENUE_ID, EXPLORER_UID, uri)
       WorkInfo(request.id, WorkInfo.State.ENQUEUED, request.tags)
@@ -595,6 +594,9 @@ class ProofUploadQueueWorkManagerTest {
     const val UNAVAILABLE = "WorkManager unavailable"
     const val CANCELLED = "screen closed"
     const val LOCATION = "gs://proofs/reservation-1.jpg"
+    const val PHOTO_WITH_SPACES = "proof with spaces.jpg"
+    const val CONTENT_URI = "content://proofs/not-a-file"
+    const val PATHLESS_FILE_URI = "file:"
     const val TIMEOUT_MS = 5_000L
   }
 }
