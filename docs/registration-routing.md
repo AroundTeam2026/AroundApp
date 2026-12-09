@@ -42,7 +42,7 @@ the router reacts to the repository's user ID instead.
 
 ## Role-routing scaffold
 
-`RoleNavigation(authRepository, userRepository, pendingRoleStore,
+`RoleNavigation(authRepository, userRepository, pendingRoleStore, onSignOut,
 explorerScreen = {}, venueScreen = {})` implements the repository-interface
 handoff. Both home slots remain injectable; MainActivity supplies the existing Explorer
 tabs and `VenueEntry`. It reuses
@@ -82,7 +82,8 @@ persistence and recreation. `VenueEntryNavigationTest` covers the onboarding/hom
 handoff, root Back behavior and restoration through the shared venue destinations.
 `venueDestinations` from #225 registers the home and quest form, including safe form
 closing; this bridge does not introduce a second set of venue routes. Profile
-sign-out is dispatched through `ProfileViewModel` for both roles.
+sign-out is dispatched through `ProfileViewModel` for both roles, and so is "Sign
+out" on the role choice and on the profile error.
 
 The router observes missing profiles and unset roles until a role is saved.
 Roles are write-once, so that profile subscription then ends and the resolved

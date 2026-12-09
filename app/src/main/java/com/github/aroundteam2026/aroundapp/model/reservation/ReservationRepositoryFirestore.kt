@@ -259,8 +259,9 @@ class ReservationRepositoryFirestore(
           }
 
   /**
-   * Writes only `status`, all the rules let anyone change, in a transaction, so [canTransition] is
-   * checked against the stored status; it fails offline.
+   * Runs in a transaction, so [canTransition] is checked against the stored status; it fails
+   * offline. Writes only `status`, and on approval `approvedAt` with the server's time: all the
+   * rules let anyone change.
    *
    * Fails with [NoSuchElementException] if the reservation is missing or malformed,
    * [IllegalStateException] if the change is forbidden, or the Firestore exception if refused.
@@ -278,7 +279,7 @@ class ReservationRepositoryFirestore(
                     !canTransition(current.status, status) ->
                         IllegalStateException("${current.status} cannot become $status")
                     else -> {
-                      transaction.update(document, STATUS, status.name)
+                      transaction.update(document, statusChange(status))
                       null
                     }
                   }
@@ -290,6 +291,12 @@ class ReservationRepositoryFirestore(
       } catch (e: Exception) {
         Result.failure(e)
       }
+
+  /** The fields that move a reservation to [status]: approving also stores when. */
+  private fun statusChange(status: ReservationStatus): Map<String, Any> = buildMap {
+    put(STATUS, status.name)
+    if (status == ReservationStatus.APPROVED) put(APPROVED_AT, FieldValue.serverTimestamp())
+  }
 
   /**
    * Listens to this query, mapping documents with [read] and leaving out nulls. The flow ends with
@@ -359,6 +366,8 @@ class ReservationRepositoryFirestore(
           explorerName = getString(EXPLORER_NAME) ?: "",
           // Reservations made before party codes have none
           partyCode = getString(PARTY_CODE),
+          // Absent until approved, and if approved by an app version up to v0.1.5
+          approvedAt = getTimestamp(APPROVED_AT)?.toDate()?.time,
           pendingWrite = metadata.hasPendingWrites(),
       )
     } catch (e: Exception) {
@@ -392,5 +401,6 @@ class ReservationRepositoryFirestore(
     const val CREATED_AT = "createdAt"
     const val EXPLORER_NAME = "explorerName"
     const val PARTY_CODE = "partyCode"
+    const val APPROVED_AT = "approvedAt"
   }
 }

@@ -84,6 +84,7 @@ object C {
     const val AUTH_EXPLORER_CARD = "auth_explorer_card"
     const val AUTH_BUSINESS_CARD = "auth_business_card"
     const val AUTH_CHOICE_SIGN_IN = "auth_choice_sign_in"
+    const val AUTH_CHOICE_SIGN_OUT = "auth_choice_sign_out"
     const val AUTH_VENUE_LINK = "auth_venue_link"
     const val AUTH_EMAIL = "auth_email"
     const val AUTH_PASSWORD = "auth_password"

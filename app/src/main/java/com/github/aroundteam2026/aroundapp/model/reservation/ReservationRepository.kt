@@ -22,7 +22,8 @@ interface ReservationRepository {
    * an answer, e.g. offline, the write stays queued and this returns success, so a later refusal is
    * not reported.
    *
-   * @param reservation What to store; its `id`, `createdAt`, `status` and `partyCode` are ignored.
+   * @param reservation What to store; its `id`, `createdAt`, `status`, `partyCode` and `approvedAt`
+   *   are ignored.
    * @param creatorUid Uid of the explorer making the reservation, who joins its party.
    * @return The new reservation's id, or a failure if the write failed or was refused in time.
    */
@@ -73,9 +74,10 @@ interface ReservationRepository {
   fun observeForExplorer(uid: String): Flow<List<Reservation>>
 
   /**
-   * Moves a reservation to [status], changing nothing else. The rules let its venue make any change
-   * while it is pending, and its creator only cancel it until the party sends its proof; other
-   * members leave via [PartyRepository.withdraw]. The fake doesn't check who asks.
+   * Moves a reservation to [status]; approving it also sets [Reservation.approvedAt], and nothing
+   * else changes. The rules let its venue make any change while it is pending, and its creator only
+   * cancel it until the party sends its proof; other members leave via [PartyRepository.withdraw].
+   * The fake doesn't check who asks.
    *
    * @param id Id of the reservation.
    * @param status The new status, which [canTransition] must allow.

@@ -16,6 +16,8 @@ package com.github.aroundteam2026.aroundapp.model.reservation
  *   venue a read; not updated on rename. Empty for reservations made before it was stored.
  * @property partyCode Code the creator shares so friends can join, set by the repository on
  *   creation and never changed. Null for reservations made before party codes.
+ * @property approvedAt When the venue approved it, in epoch milliseconds, set by the repository and
+ *   kept if it is cancelled later. Null before approval and for those approved by v0.1.5 or older.
  * @property pendingWrite Whether this device wrote the reservation and the server hasn't confirmed
  *   it yet, e.g. offline. Only the explorer's per-reservation listeners update it; else false.
  */
@@ -28,6 +30,7 @@ data class Reservation(
     val createdAt: Long,
     val explorerName: String = "",
     val partyCode: String? = null,
+    val approvedAt: Long? = null,
     val pendingWrite: Boolean = false,
 )
 

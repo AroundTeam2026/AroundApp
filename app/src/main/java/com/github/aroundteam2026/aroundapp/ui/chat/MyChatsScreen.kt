@@ -24,11 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
@@ -44,10 +40,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.chat.CHAT_DURATION
-import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.RoundBackButton
-import com.github.aroundteam2026.aroundapp.ui.picture.ProfilePictures
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundPillShape
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
@@ -56,22 +50,18 @@ import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * "My chats" (#736), as the FF.1 frames (#720) draw it: the explorer's open chats in one card,
- * newest first, each with the other explorer's picture (from [pictures]), name, newest message and
- * time left. Without an open chat, it suggests finding explorers on the map.
+ * newest first, each with the other explorer's picture (from the [viewModel]'s pictures), name,
+ * newest message and time left. Without an open chat, it suggests finding explorers on the map.
  */
 @Composable
 fun MyChatsScreen(
     viewModel: MyChatsViewModel,
-    pictures: UserPictureRepository,
     onBack: () -> Unit,
     onOpenChat: (chatId: String) -> Unit,
     onFindExplorers: () -> Unit,
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
-  val scope = rememberCoroutineScope()
-  val loader = remember(pictures) { ProfilePictures(scope, pictures) }
-  LaunchedEffect(state.rows) { loader.load(state.rows.mapNotNull { it.otherPictureUrl }) }
-  val loaded by loader.pictures.collectAsState()
+  val loaded by viewModel.pictures.collectAsStateWithLifecycle()
   MyChatsContent(state, loaded, onBack, onOpenChat, onFindExplorers, viewModel::retry)
 }
 

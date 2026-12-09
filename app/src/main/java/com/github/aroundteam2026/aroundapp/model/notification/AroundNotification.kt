@@ -1,3 +1,4 @@
+// Co-authored-by: OpenAI Codex <noreply@openai.com>
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.model.notification
 
@@ -77,18 +78,22 @@ enum class NotificationChannelKind(
  * @property subjectId The reservation it is about, or for a chat message the chat. A newer
  *   notification on the same subject and channel replaces it, so a chat shows only its latest.
  * @property channel Where it is shown, picked by its kind and the role its route belongs to.
+ * @property reservationId For a reservation-chat message, its reservation, so its tap doesn't open
+ *   a direct chat; null otherwise.
  */
 data class AroundNotification(
     val title: String,
     val body: String,
     val subjectId: String,
     val channel: NotificationChannelKind,
+    val reservationId: String? = null,
 ) {
   companion object {
     /**
      * Reads the notification in [data], as `sendToUser` in functions/src/notify.ts writes it, or
-     * null if a field is missing or names an unknown kind or route. The route tells the role; a
-     * chat message carries its `chatId`, every other kind its `reservationId`.
+     * null if a field is missing or names an unknown kind or route. The route tells the role. A
+     * chat message carries its `chatId`, and a reservation-chat one also its `reservationId`; every
+     * other kind carries only its `reservationId`.
      */
     fun fromData(data: Map<String, String>): AroundNotification? {
       val channel = channelOf(data["kind"], data["route"]) ?: return null
@@ -98,6 +103,8 @@ data class AroundNotification(
           body = data["body"] ?: return null,
           subjectId = data[subject] ?: return null,
           channel = channel,
+          reservationId =
+              data["reservationId"].takeIf { channel == NotificationChannelKind.MESSAGES },
       )
     }
 
