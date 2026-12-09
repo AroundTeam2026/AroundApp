@@ -9,10 +9,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.core.app.ActivityCompat
-import com.github.aroundteam2026.aroundapp.ui.rememberSettingsOpener
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.location.LocationPermissions
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.rememberSettingsOpener
 
 /**
  * Says the location is off, so the map shows the quests around Lausanne rather than around the

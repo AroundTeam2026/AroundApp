@@ -22,8 +22,8 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import com.github.aroundteam2026.aroundapp.ui.rememberSettingsOpener
 import com.github.aroundteam2026.aroundapp.model.photo.PhotoFiles
+import com.github.aroundteam2026.aroundapp.ui.rememberSettingsOpener
 
 /**
  * The proof photo of a photo quest, as the Figma "Photo" box of `S4 · Submit proof`: "Take photo"

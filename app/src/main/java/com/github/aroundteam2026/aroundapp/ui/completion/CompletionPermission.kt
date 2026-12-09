@@ -19,8 +19,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import com.github.aroundteam2026.aroundapp.ui.rememberSettingsOpener
 import com.github.aroundteam2026.aroundapp.model.location.LocationPermissions
+import com.github.aroundteam2026.aroundapp.ui.rememberSettingsOpener
 
 /** Requests fine and coarse together; only a fine grant can continue a completion submission. */
 @Composable
@@ -39,8 +39,7 @@ internal fun rememberCompletionPermission(onSubmit: () -> Unit): CompletionPermi
   val continueWithLocation = {
     // Read again at the tap: services can change while this screen is open.
     servicesEnabled = locationManager.isLocationEnabled
-    if (servicesEnabled) currentSubmit()
-    else settings.openLocationSettings()
+    if (servicesEnabled) currentSubmit() else settings.openLocationSettings()
   }
   val launcher =
       rememberLauncherForActivityResult(RequestMultiplePermissions()) {
