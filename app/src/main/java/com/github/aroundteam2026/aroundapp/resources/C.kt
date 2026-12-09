@@ -213,6 +213,7 @@ object C {
     const val EXPLORERS_LIST = "explorers_list"
     const val EXPLORERS_SHEET_EMPTY = "explorers_sheet_empty"
     const val EXPLORERS_STATUS = "explorers_status"
+    const val EXPLORERS_RETRY = "explorers_retry"
     const val EXPLORER_CARD = "explorer_card"
     const val EXPLORER_CARD_PICTURE = "explorer_card_picture"
     const val EXPLORER_CARD_WALK_TIME = "explorer_card_walk_time"

@@ -234,6 +234,7 @@ fun MapScreen(
           onListOpenChange = { explorersListOpen = it },
           onFiltersChange = explorers.viewModel::onFiltersChange,
           onPick = { pickedExplorer = it.uid },
+          onRetry = explorers.viewModel::onRetry,
           pulledUpTop = maxOf(PULLED_UP_TOP, with(density) { bannersHeight.toDp() }),
           explorerPictures = explorerPictures,
       )

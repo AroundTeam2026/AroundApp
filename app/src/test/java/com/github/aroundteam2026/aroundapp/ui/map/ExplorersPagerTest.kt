@@ -39,6 +39,7 @@ class ExplorersPagerTest {
 
   private val opened = mutableListOf<String>()
   private var closings = 0
+  private var retries = 0
 
   private fun show(
       explorers: List<NearbyExplorer>,
@@ -56,6 +57,7 @@ class ExplorersPagerTest {
             pictures,
             onOpen = { opened += it.uid },
             onClose = { closings++ },
+            onRetry = { retries++ },
         )
       }
     }
@@ -163,6 +165,7 @@ class ExplorersPagerTest {
             emptyMap(),
             onOpen = {},
             onClose = {},
+            onRetry = {},
         )
       }
     }
@@ -174,6 +177,55 @@ class ExplorersPagerTest {
       compose.onNodeWithTag(C.Tag.EXPLORERS_STATUS).assertTextEquals(string(line))
       compose.onNodeWithTag(C.Tag.EXPLORERS_LIST).assertDoesNotExist()
       compose.onNodeWithTag(C.Tag.EXPLORERS_SHEET_EMPTY).assertDoesNotExist()
+    }
+  }
+
+  /** Shows the pager with no explorer, at the [status] a test can change. */
+  private fun showStatus(status: () -> ExplorersStatus) {
+    compose.setContent {
+      AroundAppTheme {
+        ExplorersPager(
+            status(),
+            emptyList(),
+            ExplorerFilters(),
+            onFiltersChange = {},
+            emptyMap(),
+            onOpen = {},
+            onClose = {},
+            onRetry = { retries++ },
+        )
+      }
+    }
+  }
+
+  // Nothing else loads them again while the phone stays online, nor finds a position turned on
+  // from the quick settings (#913)
+  @Test
+  fun aStuckSearchHasATryAgainButtonThatRetries() {
+    var status by mutableStateOf(ExplorersStatus.NO_LOCATION)
+    showStatus { status }
+
+    for ((stuck, tapped) in listOf(ExplorersStatus.NO_LOCATION to 1, ExplorersStatus.FAILED to 2)) {
+      status = stuck
+      compose.waitForIdle()
+
+      compose.onNodeWithTag(C.Tag.EXPLORERS_RETRY).assertTextEquals(string(R.string.try_again))
+      compose.onNodeWithTag(C.Tag.EXPLORERS_RETRY).performClick()
+
+      assertEquals("$stuck", tapped, retries)
+    }
+  }
+
+  @Test
+  fun aSearchUnderWayHasNoTryAgainButton() {
+    var status by mutableStateOf(ExplorersStatus.LOCATING)
+    showStatus { status }
+
+    for (underWay in listOf(ExplorersStatus.LOCATING, ExplorersStatus.LOADING)) {
+      status = underWay
+      compose.waitForIdle()
+
+      compose.onNodeWithTag(C.Tag.EXPLORERS_RETRY).assertDoesNotExist()
     }
   }
 
