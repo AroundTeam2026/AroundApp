@@ -37,8 +37,6 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundColors
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 import java.time.Clock
-import java.time.Instant
-import java.time.LocalDate
 import java.util.Date
 
 /**
@@ -173,32 +171,30 @@ private fun ReservationMessages(state: ReservationChatUiState, venueName: String
           textAlign = TextAlign.Center,
       )
     }
-    var previousDay: LocalDate? = null
-    for (message in state.messages) {
-      val day = Instant.ofEpochMilli(message.sentAt).atZone(clock.zone).toLocalDate()
-      if (day != previousDay) {
-        item(key = "day-$day") { DayChip(day, message.sentAt, clock, formats) }
-        previousDay = day
-      }
-      item(key = message.id) {
-        ChatBubble(
-            text = message.text,
-            time = formats.time.format(Date(message.sentAt)),
-            mine = message.mine,
-            pending = message.pending,
-            avatar = {
-              ChatAvatar(
-                  message.senderName,
-                  message.senderPicture,
-                  CHAT_BUBBLE_AVATAR_SIZE,
-                  AroundTextStyles.Label,
-                  color = AroundColors.Secondary,
-              )
-            },
-            sender = { Sender(message, venueName) },
-            fromVenue = message.fromVenue,
-        )
-      }
+    messagesByDay(
+        state.messages,
+        ReservationChatMessageItem::sentAt,
+        ReservationChatMessageItem::id,
+        clock,
+        formats,
+    ) { message ->
+      ChatBubble(
+          text = message.text,
+          time = formats.time.format(Date(message.sentAt)),
+          mine = message.mine,
+          pending = message.pending,
+          avatar = {
+            ChatAvatar(
+                message.senderName,
+                message.senderPicture,
+                CHAT_BUBBLE_AVATAR_SIZE,
+                AroundTextStyles.Label,
+                color = AroundColors.Secondary,
+            )
+          },
+          sender = { Sender(message, venueName) },
+          fromVenue = message.fromVenue,
+      )
     }
   }
 }

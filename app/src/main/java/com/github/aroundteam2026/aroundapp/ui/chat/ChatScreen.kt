@@ -255,29 +255,46 @@ private fun Messages(state: ChatUiState, clock: Clock, formats: SlotFormats) {
 
 /** Each message, after its day when it is that day's first. */
 private fun LazyListScope.messageItems(state: ChatUiState, clock: Clock, formats: SlotFormats) {
+  messagesByDay(state.messages, ChatMessageItem::sentAt, ChatMessageItem::id, clock, formats) {
+      message ->
+    ChatBubble(
+        text = message.text,
+        time = formats.time.format(Date(message.sentAt)),
+        mine = message.mine,
+        pending = message.pending,
+        avatar = {
+          ChatAvatar(
+              state.otherName,
+              state.otherPicture,
+              CHAT_BUBBLE_AVATAR_SIZE,
+              AroundTextStyles.Label,
+          )
+        },
+    )
+  }
+}
+
+/**
+ * One item per message, in [content], after a [DayChip] when it is that day's first. [sentAt] is in
+ * epoch milliseconds and [id] keys the item.
+ */
+internal fun <T> LazyListScope.messagesByDay(
+    messages: List<T>,
+    sentAt: (T) -> Long,
+    id: (T) -> String,
+    clock: Clock,
+    formats: SlotFormats,
+    content: @Composable (T) -> Unit,
+) {
   var previousDay: LocalDate? = null
-  for (message in state.messages) {
-    val day = Instant.ofEpochMilli(message.sentAt).atZone(clock.zone).toLocalDate()
+  for (message in messages) {
+    val time = sentAt(message)
+    val day = Instant.ofEpochMilli(time).atZone(clock.zone).toLocalDate()
     if (day != previousDay) {
-      item(key = "day-$day") { DayChip(day, message.sentAt, clock, formats) }
+      item(key = "day-$day") { DayChip(day, time, clock, formats) }
       previousDay = day
     }
-    item(key = message.id) {
-      ChatBubble(
-          text = message.text,
-          time = formats.time.format(Date(message.sentAt)),
-          mine = message.mine,
-          pending = message.pending,
-          avatar = {
-            ChatAvatar(
-                state.otherName,
-                state.otherPicture,
-                CHAT_BUBBLE_AVATAR_SIZE,
-                AroundTextStyles.Label,
-            )
-          },
-      )
-    }
+    item(key = id(message)) { content(message) }
   }
 }
 
