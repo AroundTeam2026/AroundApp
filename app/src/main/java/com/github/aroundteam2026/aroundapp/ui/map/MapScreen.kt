@@ -231,7 +231,10 @@ fun MapScreen(
             explorers.viewModel.clearChatStart()
           },
           listOpen = explorersListOpen,
-          onListOpenChange = { explorersListOpen = it },
+          onListOpenChange = {
+            explorersListOpen = it
+            if (it) explorers.viewModel.onListOpened()
+          },
           onFiltersChange = explorers.viewModel::onFiltersChange,
           onPick = { pickedExplorer = it.uid },
           onRetry = explorers.viewModel::onRetry,

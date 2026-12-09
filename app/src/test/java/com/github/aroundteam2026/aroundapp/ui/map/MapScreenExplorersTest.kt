@@ -371,6 +371,35 @@ class MapScreenExplorersTest {
     }
   }
 
+  // Opening the list after a trip lists who is around the new position (#914)
+  @Test
+  fun openingTheListAfterMovingListsTheExplorersAroundTheNewPosition() {
+    showLena()
+    show()
+    pickExplorers()
+    explorerLocations.location = Location(here.lat + 0.1, here.lng)
+
+    node(C.Tag.EXPLORERS_BUTTON).performClick()
+    composeTestRule.waitForIdle()
+
+    node(C.Tag.EXPLORER_CARD).assertDoesNotExist()
+    node(C.Tag.EXPLORERS_SHEET_EMPTY).assertIsDisplayed()
+  }
+
+  // Only opening the list looks for the position again, not closing it
+  @Test
+  fun closingTheListDoesNotLookForThePositionAgain() {
+    show()
+    openExplorersList()
+    val lookups = explorerLocations.calls
+
+    composeTestRule.onNodeWithContentDescription(string(R.string.explorers_close)).performClick()
+    composeTestRule.waitForIdle()
+
+    node(C.Tag.EXPLORERS_BUTTON).assertIsDisplayed()
+    assertEquals(lookups, explorerLocations.calls)
+  }
+
   @Test
   fun tappingACardOpensThatExplorersProfileSheet() {
     showLena()
