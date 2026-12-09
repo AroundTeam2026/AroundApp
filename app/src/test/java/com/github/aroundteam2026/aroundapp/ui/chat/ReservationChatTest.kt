@@ -1,12 +1,17 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.chat
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.aroundteam2026.aroundapp.model.auth.FakeAuthRepository
 import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.ME
@@ -119,5 +124,45 @@ class ReservationChatTest {
     compose.onNodeWithTag(C.Tag.CHAT_RETRY).performClick()
 
     compose.waitUntil { listens == 2 }
+  }
+
+  @Test
+  fun theRouteShowsTheChatOfItsReservation_onTheViewModelOfTheFactory() {
+    runBlocking {
+      reservations.updateStatus(reservationId, ReservationStatus.APPROVED).getOrThrow()
+      chats.putReservation(reservations.observeForVenue(VENUE_ID).first().single())
+      chats.currentUid = VENUE_ID
+      chats.send(reservationId, "See you Friday!")
+      chats.currentUid = ME
+    }
+    val viewModel = viewModel()
+    compose.setContent {
+      AroundAppTheme {
+        ReservationChatRoute(reservationId, viewModelFactory { initializer { viewModel } })
+      }
+    }
+    compose.waitUntil { viewModel.uiState.value.status == ChatStatus.LOADED }
+
+    compose.onNodeWithText("See you Friday!").assertIsDisplayed()
+  }
+
+  @Test
+  fun anotherReservation_getsAViewModelOfItsOwn() {
+    var built = 0
+    val factory = viewModelFactory {
+      initializer {
+        built++
+        viewModel()
+      }
+    }
+    var shown by mutableStateOf("reservation-a")
+    compose.setContent { AroundAppTheme { ReservationChatRoute(shown, factory) } }
+    compose.waitForIdle()
+    assertEquals(1, built)
+
+    shown = "reservation-b"
+    compose.waitForIdle()
+
+    assertEquals(2, built)
   }
 }

@@ -24,14 +24,14 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * [ExplorerReservationChat] builds its ViewModel on the app's repositories. The main dispatcher
- * stays paused, so the ViewModel never starts and never queries the real Firestore (see
+ * [explorerChatFactory] builds the explorer's ViewModel on the app's repositories. The main
+ * dispatcher stays paused, so the ViewModel never starts and never queries the real Firestore (see
  * [ChatViewModelFactoryTest]).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class ExplorerReservationChatTest {
+class ExplorerChatFactoryTest {
   @get:Rule val compose = createComposeRule()
 
   private val app = ApplicationProvider.getApplicationContext<Application>()
@@ -48,8 +48,10 @@ class ExplorerReservationChatTest {
   @After fun tearDown() = Dispatchers.resetMain()
 
   @Test
-  fun itShowsTheChatOfTheReservation_loadingUntilItIsRead() {
-    compose.setContent { AroundAppTheme { ExplorerReservationChat("reservation-1") } }
+  fun itBuildsTheChatOfTheReservation_loadingUntilItIsRead() {
+    compose.setContent {
+      AroundAppTheme { ReservationChatRoute("reservation-1", explorerChatFactory("reservation-1")) }
+    }
 
     compose.onNodeWithTag(C.Tag.CHAT_LOADING).assertIsDisplayed()
   }

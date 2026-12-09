@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.aroundteam2026.aroundapp.R
@@ -41,22 +42,25 @@ import java.time.Clock
 import java.util.Date
 
 /**
- * The chat of the approved reservation [reservationId] as the explorer who is in its party sees it,
- * on the app's repositories, to show in Quest details (#872). Its ViewModel is kept per
- * reservation, so showing another reservation never reuses it.
+ * The chat of the approved reservation [reservationId], to show in Quest details (#872). Its
+ * ViewModel is kept per reservation, so showing another reservation never reuses it.
+ *
+ * @param factory Builds the ViewModel: [explorerChatFactory] for the explorer in the app, a fake
+ *   one in tests, and the venue's role for its own screen.
  */
 @Composable
-fun ExplorerReservationChat(reservationId: String) =
-    ReservationChat(
-        viewModel(
-            key = reservationId,
-            factory =
-                ReservationChatViewModel.factory(
-                    reservationId,
-                    Role.EXPLORER,
-                    ReservationChatRepositoryProvider.repository,
-                ),
-        )
+fun ReservationChatRoute(reservationId: String, factory: ViewModelProvider.Factory) =
+    ReservationChat(viewModel(key = reservationId, factory = factory))
+
+/**
+ * The factory of the chat of [reservationId] for the explorer in its party, on the app's
+ * repositories.
+ */
+internal fun explorerChatFactory(reservationId: String) =
+    ReservationChatViewModel.factory(
+        reservationId,
+        Role.EXPLORER,
+        ReservationChatRepositoryProvider.repository,
     )
 
 /**

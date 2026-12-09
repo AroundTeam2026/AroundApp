@@ -10,7 +10,8 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
-import com.github.aroundteam2026.aroundapp.ui.chat.ExplorerReservationChat
+import com.github.aroundteam2026.aroundapp.ui.chat.ReservationChatRoute
+import com.github.aroundteam2026.aroundapp.ui.chat.explorerChatFactory
 import com.github.aroundteam2026.aroundapp.ui.navigation.Routes
 
 private const val TAG = "VenuePageDestination"
@@ -95,7 +96,7 @@ fun VenuePage(
         ),
         onBack,
         onSubmitProof,
-        chat = { ExplorerReservationChat(it) },
+        chat = { ReservationChatRoute(it, explorerChatFactory(it)) },
     )
 
 /**
