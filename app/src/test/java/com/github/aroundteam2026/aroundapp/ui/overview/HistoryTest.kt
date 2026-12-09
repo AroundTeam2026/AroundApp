@@ -3,8 +3,12 @@ package com.github.aroundteam2026.aroundapp.ui.overview
 
 import androidx.activity.ComponentActivity
 import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -14,6 +18,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.connectivity.FakeConnectivityRepository
+import com.github.aroundteam2026.aroundapp.model.notification.NotificationRoutes
 import com.github.aroundteam2026.aroundapp.model.party.FakePartyRepository
 import com.github.aroundteam2026.aroundapp.model.quest.FakeQuestRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.FakeCompletionRepository
@@ -25,6 +30,8 @@ import com.github.aroundteam2026.aroundapp.model.user.FakeUserRepository
 import com.github.aroundteam2026.aroundapp.model.venue.FakeVenueRepository
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.navigation.AroundApp
+import com.github.aroundteam2026.aroundapp.ui.navigation.LocalOpenedRoute
+import com.github.aroundteam2026.aroundapp.ui.navigation.OpenedRoute
 import com.github.aroundteam2026.aroundapp.ui.navigation.Routes
 import com.github.aroundteam2026.aroundapp.ui.navigation.Tab
 import com.github.aroundteam2026.aroundapp.ui.navigation.pressBack
@@ -37,6 +44,7 @@ import java.time.ZoneOffset
 import java.util.Date
 import java.util.Locale
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -75,25 +83,35 @@ class HistoryTest {
     val profile = profile()
     compose.setContent {
       navController = rememberNavController()
-      AroundApp(
-          explorerUid = EXPLORER,
-          onSignOut = {},
-          navController = navController,
-          overview = { onOpenQuest, onJoinParty -> OverviewOnFakes(onOpenQuest, onJoinParty) },
-          profileScreen = { ProfileScreen({}, profile, onOpenHistory = it) },
-          history = { close ->
-            HistoryContent(
-                OverviewUiState(OverviewStatus.LOADED, rows),
-                { repeat(closes) { close() } },
-                { _, _ -> },
-                {},
-                CLOCK,
-            )
-          },
-      )
+      CompositionLocalProvider(LocalOpenedRoute provides openedRoute) {
+        AppOnFakes(rows, closes, profile)
+      }
     }
     compose.onNodeWithTag(Tab.PROFILE.tabTag).performClick()
     compose.waitUntil(TIMEOUT_MS) { profile.destination.value == ProfileSetupDestination.HOME }
+  }
+
+  /** Stands in for MainActivity's: the route of a notification the test taps. */
+  private val openedRoute = OpenedRoute()
+
+  @Composable
+  private fun AppOnFakes(rows: List<OverviewRow>, closes: Int, profile: ProfileSetupViewModel) {
+    AroundApp(
+        explorerUid = EXPLORER,
+        onSignOut = {},
+        navController = navController,
+        overview = { onOpenQuest, onJoinParty -> OverviewOnFakes(onOpenQuest, onJoinParty) },
+        profileScreen = { ProfileScreen({}, profile, onOpenHistory = it) },
+        history = { close ->
+          HistoryContent(
+              OverviewUiState(OverviewStatus.LOADED, rows),
+              { repeat(closes) { close() } },
+              { _, _ -> },
+              {},
+              CLOCK,
+          )
+        },
+    )
   }
 
   private fun openHistory() {
@@ -117,7 +135,10 @@ class HistoryTest {
             completed("new", completedAt = TEST_SLOT + 1),
         )
 
-    assertEquals(listOf("new", "old"), completedRows(rows).map { it.reservationId })
+    assertEquals(
+        listOf("new", "old"),
+        OverviewUiState(OverviewStatus.LOADED, rows).completedRows.map { it.reservationId },
+    )
   }
 
   // Two quests completed at the same time keep one order, whatever order the overview gives
@@ -125,7 +146,10 @@ class HistoryTest {
   fun questsCompletedAtTheSameTimeGoBySmallestIdFirst() {
     val rows = listOf(completed("b"), completed("a"))
 
-    assertEquals(listOf("a", "b"), completedRows(rows).map { it.reservationId })
+    assertEquals(
+        listOf("a", "b"),
+        OverviewUiState(OverviewStatus.LOADED, rows).completedRows.map { it.reservationId },
+    )
   }
 
   @Test
@@ -181,6 +205,15 @@ class HistoryTest {
     )
 
     rowOf("on").assertDoesNotExist()
+    // Its proof was approved, so there is nothing to cancel or send again
+    listOf(C.Tag.CANCEL_RESERVATION, C.Tag.OVERVIEW_SEND_NEW_PROOF).forEach {
+      compose
+          .onNode(
+              hasTestTag(it) and hasAnyAncestor(hasTestTag("${C.Tag.OVERVIEW_ROW}_done")),
+              useUnmergedTree = true,
+          )
+          .assertDoesNotExist()
+    }
     rowOf("done").assertIsDisplayed().performClick()
     assertEquals(1, opened)
   }
@@ -202,6 +235,21 @@ class HistoryTest {
     compose.onNodeWithText(text(R.string.history_title)).assertIsDisplayed()
     rowOf(testOverviewRow().reservationId).assertIsDisplayed()
     compose.onNodeWithTag(Tab.PROFILE.tabTag).assertIsSelected()
+  }
+
+  // #944: the "Quest completed" notification opens the history, where the quest now is
+  @Test
+  fun anApprovedProofsNotificationOpensTheHistoryOnTheProfileTab() {
+    launchApp(listOf(completed(testOverviewRow().reservationId)))
+    compose.onNodeWithTag(Tab.QUESTS.tabTag).performClick()
+    compose.waitForIdle()
+
+    compose.runOnUiThread { openedRoute.open(NotificationRoutes.HISTORY) }
+    compose.waitForIdle()
+
+    rowOf(testOverviewRow().reservationId).assertIsDisplayed()
+    compose.onNodeWithTag(Tab.PROFILE.tabTag).assertIsSelected()
+    assertNull(openedRoute.route)
   }
 
   @Test

@@ -42,6 +42,25 @@ class AroundNotificationTest {
     }
   }
 
+  // #944: an approved proof's quest is in the history, and an older app ignores the field
+  @Test
+  fun anApprovedProofOpensTheHistory() {
+    val approved = AroundNotification.fromData(data("proof", "quests") + ("opens" to "history"))
+
+    assertEquals(true, approved?.opensHistory)
+    assertEquals(NotificationRoutes.HISTORY, approved?.route)
+  }
+
+  // Only the explorer's proofs have a history to open
+  @Test
+  fun onlyAnExplorersProofOpensTheHistory() {
+    listOf("reservation" to "quests", "proof" to "venue_dashboard").forEach { (kind, route) ->
+      val notification = AroundNotification.fromData(data(kind, route) + ("opens" to "history"))
+
+      assertEquals(route, notification?.route)
+    }
+  }
+
   // #737: a chat message is about its chat, which a newer message of the same chat replaces
   @Test
   fun readsAChatMessageWithItsChat() {

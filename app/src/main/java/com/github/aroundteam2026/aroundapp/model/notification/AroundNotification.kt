@@ -18,6 +18,12 @@ object NotificationRoutes {
 
   /** One of the explorer's chats. */
   const val CHAT = "chat"
+
+  /**
+   * The explorer's quest history (#944). The functions don't send it as a route but as the `opens`
+   * field of an approved proof's notification, so an app without it still opens the Quests tab.
+   */
+  const val HISTORY = "history"
 }
 
 /**
@@ -80,6 +86,8 @@ enum class NotificationChannelKind(
  * @property channel Where it is shown, picked by its kind and the role its route belongs to.
  * @property reservationId For a reservation-chat message, its reservation, so its tap doesn't open
  *   a direct chat; null otherwise.
+ * @property opensHistory Whether its tap opens the quest history rather than its channel's route:
+ *   an approved proof's quest is only there (#944).
  */
 data class AroundNotification(
     val title: String,
@@ -87,13 +95,19 @@ data class AroundNotification(
     val subjectId: String,
     val channel: NotificationChannelKind,
     val reservationId: String? = null,
+    val opensHistory: Boolean = false,
 ) {
+  /** The screen its tap shows, one of [NotificationRoutes]. */
+  val route: String
+    get() = if (opensHistory) NotificationRoutes.HISTORY else channel.route
+
   companion object {
     /**
      * Reads the notification in [data], as `sendToUser` in functions/src/notify.ts writes it, or
      * null if a field is missing or names an unknown kind or route. The route tells the role. A
      * chat message carries its `chatId`, and a reservation-chat one also its `reservationId`; every
-     * other kind carries only its `reservationId`.
+     * other kind carries only its `reservationId`. An approved proof's also carries `opens`:
+     * "history" (#944).
      */
     fun fromData(data: Map<String, String>): AroundNotification? {
       val channel = channelOf(data["kind"], data["route"]) ?: return null
@@ -105,6 +119,9 @@ data class AroundNotification(
           channel = channel,
           reservationId =
               data["reservationId"].takeIf { channel == NotificationChannelKind.MESSAGES },
+          opensHistory =
+              channel == NotificationChannelKind.PROOFS &&
+                  data["opens"] == NotificationRoutes.HISTORY,
       )
     }
 

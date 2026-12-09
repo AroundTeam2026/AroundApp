@@ -559,6 +559,19 @@ class OverviewViewModelTest {
     assertEquals(START, state.rows.single().completedAt)
   }
 
+  // The Quests tab keeps what is still to do, the history what is done (#944)
+  @Test
+  fun aCompletedQuestLeavesTheActiveRowsForTheCompletedOnes() = test {
+    val done = approvedReservation("fox")
+    val todo = approvedReservation("cake")
+    completions.approve(sendProof(done)).getOrThrow()
+    viewModel
+    runCurrent()
+
+    assertEquals(listOf(todo), state.activeRows.map { it.reservationId })
+    assertEquals(listOf(done), state.completedRows.map { it.reservationId })
+  }
+
   // One proof stands for the whole party, so another member's counts as the explorer's
   @Test
   fun aProofSentByAnotherMemberShowsAsSentAndCannotBeCancelled() = test {

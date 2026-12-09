@@ -69,7 +69,7 @@ class NotificationPoster(private val context: Context) {
    * until that chat has its own screen (#872).
    */
   private fun openApp(notification: AroundNotification): PendingIntent? {
-    val route = notification.channel.route
+    val route = notification.route
     val chatId =
         notification.subjectId.takeIf {
           route == NotificationRoutes.CHAT && notification.reservationId == null
