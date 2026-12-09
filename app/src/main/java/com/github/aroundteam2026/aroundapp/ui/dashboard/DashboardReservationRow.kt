@@ -137,7 +137,7 @@ internal fun DashboardReservationRow(
       ) {
         RowButton(
             R.string.dashboard_decline,
-            R.drawable.ic_close,
+            R.drawable.ic_decline,
             background = colors.background,
             content = colors.onSurface,
             tag = C.Tag.DASHBOARD_ROW_DECLINE,
