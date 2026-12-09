@@ -46,7 +46,7 @@ import java.util.Date
  * reservation, so showing another reservation never reuses it.
  */
 @Composable
-fun ExplorerReservationChat(reservationId: String, modifier: Modifier = Modifier) =
+fun ExplorerReservationChat(reservationId: String) =
     ReservationChat(
         viewModel(
             key = reservationId,
@@ -56,8 +56,7 @@ fun ExplorerReservationChat(reservationId: String, modifier: Modifier = Modifier
                     Role.EXPLORER,
                     ReservationChatRepositoryProvider.repository,
                 ),
-        ),
-        modifier,
+        )
     )
 
 /**
