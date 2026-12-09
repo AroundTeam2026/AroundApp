@@ -1,18 +1,15 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.map
 
-import android.content.Intent
-import android.net.Uri
-import android.provider.Settings
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.core.app.ActivityCompat
+import com.github.aroundteam2026.aroundapp.ui.rememberSettingsOpener
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.location.LocationPermissions
 import com.github.aroundteam2026.aroundapp.resources.C
@@ -45,7 +42,7 @@ fun LocationBanner(onTurnOn: () -> Unit, modifier: Modifier = Modifier) {
 @Composable
 internal fun rememberTurnOnLocation(onResult: (granted: Boolean) -> Unit): () -> Unit {
   val activity = LocalActivity.current
-  val context = LocalContext.current
+  val settings = rememberSettingsOpener()
   // A dismissed dialog answers with no grants at all, which counts as a refusal
   val launcher =
       rememberLauncherForActivityResult(RequestMultiplePermissions()) { grants ->
@@ -60,12 +57,7 @@ internal fun rememberTurnOnLocation(onResult: (granted: Boolean) -> Unit): () ->
     if (canAsk) {
       launcher.launch(LocationPermissions.ALL)
     } else {
-      context.startActivity(
-          Intent(
-              Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-              Uri.fromParts("package", context.packageName, null),
-          )
-      )
+      settings.openAppDetails()
     }
   }
 }

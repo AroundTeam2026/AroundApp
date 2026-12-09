@@ -5,10 +5,8 @@ package com.github.aroundteam2026.aroundapp.ui.completion
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
-import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
@@ -24,6 +22,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.github.aroundteam2026.aroundapp.ui.rememberSettingsOpener
 import com.github.aroundteam2026.aroundapp.model.photo.PhotoFiles
 
 /**
@@ -56,6 +55,7 @@ fun ProofPhotoPicker(
     questTitle: String = "",
 ) {
   val context = LocalContext.current
+  val settings = rememberSettingsOpener()
   val state = rememberProofPhotoPickerState(photos)
   val camera =
       rememberLauncherForActivityResult(TakePicture()) { taken ->
@@ -104,12 +104,7 @@ fun ProofPhotoPicker(
       },
       onOpenSettings = {
         try {
-          context.startActivity(
-              Intent(
-                  Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                  Uri.fromParts("package", context.packageName, null),
-              )
-          )
+          settings.openAppDetails()
         } catch (_: ActivityNotFoundException) {
           // As for a missing camera app, the gallery stays the way out
           state.noSettings()
