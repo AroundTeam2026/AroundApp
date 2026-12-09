@@ -483,5 +483,8 @@ object C {
     const val CHAT_FAILED = "chat_failed"
     const val CHAT_RETRY = "chat_retry"
     const val CHAT_EXPLORE_QUESTS = "chat_explore_quests"
+    const val RESERVATION_CHAT_APPROVED = "reservation_chat_approved"
+    const val QUEST_DETAIL_TAB_DETAILS = "quest_detail_tab_details"
+    const val QUEST_DETAIL_TAB_MESSAGES = "quest_detail_tab_messages"
   }
 }

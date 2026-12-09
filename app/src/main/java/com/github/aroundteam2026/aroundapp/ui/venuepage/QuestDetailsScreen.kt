@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
@@ -61,6 +62,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.github.aroundteam2026.aroundapp.R
@@ -117,6 +119,9 @@ import java.util.Date
  * @param showOfflineBanner Shows the offline banner under the top bar, as the shell says the device
  *   is offline. Offline with a reservation to cancel, that slot says instead that cancelling, or
  *   leaving the party, needs a connection, so the explorer sees one offline card, not two.
+ * @param chat Shows the chat of the approved reservation with the given id (#872). Once the venue
+ *   approved the reservation, a Details | Messages switch appears under the top bar, and Messages
+ *   shows this in place of the details. Null, as until the chat has a repository, no switch.
  */
 @Composable
 fun QuestDetailsScreen(
@@ -130,8 +135,11 @@ fun QuestDetailsScreen(
     onSubmitProof: (reservationId: String) -> Unit = {},
     onRetryProofPhoto: () -> Unit = {},
     showOfflineBanner: Boolean = false,
+    chat: (@Composable (reservationId: String) -> Unit)? = null,
 ) {
   BackHandler(onBack = onBack)
+  val chatReservationId = state.chatReservationId.takeIf { chat != null }
+  var tab by rememberSaveable(chatReservationId) { mutableStateOf(QuestDetailsTab.DETAILS) }
   Column(
       modifier
           .fillMaxSize()
@@ -139,7 +147,12 @@ fun QuestDetailsScreen(
           .testTag(C.Tag.QUEST_DETAIL_SCREEN)
   ) {
     VenuePageTopBar(onBack, R.string.quest_detail_title)
+    if (chatReservationId != null) QuestDetailsTabs(tab) { tab = it }
     OfflineCard(state, showOfflineBanner)
+    if (chatReservationId != null && tab == QuestDetailsTab.MESSAGES) {
+      Box(Modifier.weight(1f).fillMaxWidth()) { chat?.invoke(chatReservationId) }
+      return@Column
+    }
     Column(
         Modifier.weight(1f)
             .fillMaxWidth()
@@ -193,6 +206,48 @@ fun QuestDetailsScreen(
         // Without the explorer's membership, neither cancelling nor leaving is known to be safe
         footer = cancelAction.takeIf { state.leavesParty != null },
     )
+  }
+}
+
+/** The two parts of Quest details once its reservation is approved: the quest, and its chat. */
+private enum class QuestDetailsTab {
+  DETAILS,
+  MESSAGES,
+}
+
+/** The Details | Messages switch of the Figma frames: a pill, the picked half filled purple. */
+@Composable
+private fun QuestDetailsTabs(selected: QuestDetailsTab, onSelect: (QuestDetailsTab) -> Unit) {
+  Row(
+      Modifier.fillMaxWidth()
+          .padding(horizontal = AroundSpacing.ScreenHorizontal)
+          .background(AroundTheme.colors.panel, AroundPillShape)
+  ) {
+    QuestDetailsTab.entries.forEach { tab ->
+      val picked = tab == selected
+      Text(
+          stringResource(
+              if (tab == QuestDetailsTab.DETAILS) R.string.quest_detail_tab_details
+              else R.string.quest_detail_tab_messages
+          ),
+          Modifier.weight(1f)
+              .background(
+                  if (picked) MaterialTheme.colorScheme.primary else Color.Transparent,
+                  AroundPillShape,
+              )
+              .selectable(picked, role = Role.Tab, onClick = { onSelect(tab) })
+              .padding(vertical = AroundSpacing.Medium)
+              .testTag(
+                  if (tab == QuestDetailsTab.DETAILS) C.Tag.QUEST_DETAIL_TAB_DETAILS
+                  else C.Tag.QUEST_DETAIL_TAB_MESSAGES
+              ),
+          color =
+              if (picked) MaterialTheme.colorScheme.onPrimary
+              else MaterialTheme.colorScheme.onSurface,
+          style = AroundTextStyles.Button,
+          textAlign = TextAlign.Center,
+      )
+    }
   }
 }
 

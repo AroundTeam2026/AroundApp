@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.chat
 
 import androidx.compose.foundation.background
@@ -46,6 +47,9 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
  *
  * @param time When it was sent, already formatted for the phone's locale and clock setting.
  * @param avatar The sender's avatar, shown before the other person's messages only.
+ * @param sender Who wrote it, above the bubble, when the chat has several senders (E42); none by
+ *   default.
+ * @param fromVenue Whether the venue wrote it, which tints the bubble lilac as in Figma.
  */
 @Composable
 internal fun ChatBubble(
@@ -55,6 +59,8 @@ internal fun ChatBubble(
     pending: Boolean,
     avatar: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    sender: (@Composable () -> Unit)? = null,
+    fromVenue: Boolean = false,
 ) {
   val colors = MaterialTheme.colorScheme
   Row(
@@ -68,12 +74,19 @@ internal fun ChatBubble(
         horizontalAlignment = if (mine) Alignment.End else Alignment.Start,
         verticalArrangement = Arrangement.spacedBy(AroundSpacing.ExtraSmall),
     ) {
+      if (!mine) sender?.invoke()
       Text(
           text,
           // Faded first, so the bubble fades with its text
           Modifier.alpha(if (pending) PENDING_ALPHA else 1f)
               .clip(if (mine) MINE_SHAPE else THEIRS_SHAPE)
-              .background(if (mine) colors.primary else AroundTheme.colors.panel)
+              .background(
+                  when {
+                    mine -> colors.primary
+                    fromVenue -> AroundTheme.colors.lavender
+                    else -> AroundTheme.colors.panel
+                  }
+              )
               .padding(horizontal = AroundSpacing.InsetPadding, vertical = AroundSpacing.CompactGap)
               .widthIn(max = TEXT_MAX_WIDTH)
               .testTag(C.Tag.CHAT_BUBBLE),

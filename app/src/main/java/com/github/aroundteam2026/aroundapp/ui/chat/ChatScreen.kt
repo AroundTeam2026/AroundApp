@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.chat
 
 import androidx.annotation.StringRes
@@ -297,7 +298,7 @@ private fun WindowLine(state: ChatUiState, closesAt: Long, clock: Clock, formats
 
 /** "Today", "Yesterday" or a date such as "Mon, Nov 30", in a chip centred above the day. */
 @Composable
-private fun DayChip(day: LocalDate, sentAt: Long, clock: Clock, formats: SlotFormats) {
+internal fun DayChip(day: LocalDate, sentAt: Long, clock: Clock, formats: SlotFormats) {
   val today = LocalDate.now(clock)
   val label =
       when (day) {

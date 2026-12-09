@@ -92,6 +92,8 @@ typealias VenuePageQuestRow =
  *   [QuestActionBar] that accepts through [viewModel] unless replaced.
  * @param showOfflineBanner Shows the offline banner under the top bar; by default, while the shell
  *   says the device is offline.
+ * @param chat Shows the chat of an approved reservation in a Messages tab of the quest's details
+ *   (#872); none, no tab.
  */
 @Composable
 fun VenuePageScreen(
@@ -166,6 +168,7 @@ fun VenuePageContent(
     onRetryProofPhoto: () -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     showOfflineBanner: Boolean = false,
+    chat: (@Composable (reservationId: String) -> Unit)? = null,
 ) {
   // Out here, so that the list is back where it was when the details close
   val listState = rememberLazyListState()
@@ -181,6 +184,7 @@ fun VenuePageContent(
         onSubmitProof = onSubmitProof,
         onRetryProofPhoto = onRetryProofPhoto,
         showOfflineBanner = showOfflineBanner,
+        chat = chat,
     )
     return
   }

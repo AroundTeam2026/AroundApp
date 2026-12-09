@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.chat
 
 import androidx.compose.foundation.background
@@ -42,6 +43,8 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
  * chat (E42) can reuse it.
  *
  * @param text The message being written; each edit calls [onTextChange].
+ * @param enabled Whether the field takes text; off, e.g. while offline, it shows [hint] instead.
+ * @param hint What the empty field says; by default "Message".
  */
 @Composable
 internal fun ChatComposer(
@@ -50,9 +53,10 @@ internal fun ChatComposer(
     canSend: Boolean,
     onSend: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    hint: String = stringResource(R.string.chat_message_hint),
 ) {
   val colors = MaterialTheme.colorScheme
-  val hint = stringResource(R.string.chat_message_hint)
   BottomBar(colors.background, modifier) {
     Row(
         Modifier.padding(horizontal = AroundSpacing.Large, vertical = AroundSpacing.CompactGap),
@@ -63,6 +67,7 @@ internal fun ChatComposer(
           text,
           onTextChange,
           Modifier.weight(1f).semantics { contentDescription = hint }.testTag(C.Tag.CHAT_INPUT),
+          enabled = enabled,
           textStyle = AroundTextStyles.Body.copy(color = colors.onSurface),
           cursorBrush = SolidColor(colors.primary),
           maxLines = FIELD_MAX_LINES,
@@ -85,7 +90,7 @@ internal fun ChatComposer(
       IconButton(
           onSend,
           Modifier.size(SEND_SIZE).testTag(C.Tag.CHAT_SEND),
-          enabled = canSend,
+          enabled = canSend && enabled,
           colors =
               IconButtonDefaults.iconButtonColors(
                   containerColor = colors.primary,
