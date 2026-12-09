@@ -1,3 +1,4 @@
+// Co-authored-by: OpenAI Codex <noreply@openai.com>
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.model.notification
 
@@ -73,21 +74,25 @@ enum class NotificationChannelKind(
  *   notification about the same one, on the same channel, replaces this one, so a chat shows only
  *   its latest message.
  * @property channel where it is shown, picked by its kind and the role its route belongs to.
+ * @property reservationId Present for reservation-chat messages, so their taps cannot be mistaken
+ *   for a direct chat before reservation-chat navigation is available (#872, #874).
  */
 data class AroundNotification(
     val title: String,
     val body: String,
     val subjectId: String,
     val channel: NotificationChannelKind,
+    val reservationId: String? = null,
 ) {
   companion object {
     /**
      * Reads the notification in [data], as `sendToUser` in functions/src/notify.ts writes it, or
      * returns null when a field is missing or names a kind or route the app doesn't know.
      *
-     * The route tells the role: "quests" is the explorer's tab, "venue_dashboard" the venue's, and
-     * "chat" an explorer's chat. A chat message carries its `chatId`, every other kind its
-     * `reservationId`.
+     * "quests" names the explorer's tab, "venue_dashboard" the venue's, and "chat" the Messages
+     * channel. A direct message carries `chatId`; a reservation-chat message also carries
+     * `reservationId`, which keeps its tap out of direct-chat navigation. Other kinds carry only
+     * their `reservationId`.
      */
     fun fromData(data: Map<String, String>): AroundNotification? {
       val channel = channelOf(data["kind"], data["route"]) ?: return null
@@ -97,6 +102,8 @@ data class AroundNotification(
           body = data["body"] ?: return null,
           subjectId = data[subject] ?: return null,
           channel = channel,
+          reservationId =
+              data["reservationId"].takeIf { channel == NotificationChannelKind.MESSAGES },
       )
     }
 

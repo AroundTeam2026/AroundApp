@@ -1,3 +1,4 @@
+// Co-authored-by: OpenAI Codex <noreply@openai.com>
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 
@@ -13,4 +14,6 @@ export { notifyReservationAnswered } from "./reservationAnswered";
 export { notifyProofAnswered } from "./proofAnswered";
 export { notifyChatMessage } from "./chatMessage";
 export { notifyChatClosing } from "./chatClosing";
+export { updateReservationChatSummary } from "./reservationChatSummary";
+export { closeReservationChat } from "./reservationChatClosing";
 export { cleanUpEndedPresences } from "./presenceCleanup";
