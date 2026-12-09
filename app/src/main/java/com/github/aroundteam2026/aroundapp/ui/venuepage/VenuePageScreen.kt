@@ -104,6 +104,7 @@ fun VenuePageScreen(
     questRow: VenuePageQuestRow = DefaultQuestRow,
     bottomBar: (@Composable (selectedQuest: VenuePageQuest?) -> Unit)? = null,
     showOfflineBanner: Boolean = LocalShowOfflineBanner.current,
+    chat: (@Composable (reservationId: String) -> Unit)? = null,
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
   val snackbarHostState = remember { SnackbarHostState() }
@@ -137,6 +138,7 @@ fun VenuePageScreen(
       onRetryProofPhoto = viewModel::onRetryProofPhoto,
       snackbarHostState = snackbarHostState,
       showOfflineBanner = showOfflineBanner,
+      chat = chat,
   )
 }
 

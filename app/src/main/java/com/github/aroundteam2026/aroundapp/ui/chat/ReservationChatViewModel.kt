@@ -254,8 +254,8 @@ class ReservationChatViewModel(
      * Builds the ViewModel of the chat of [reservationId] on the app's repositories, for a member
      * of the party or, if [role] is [Role.VENUE], for the venue.
      *
-     * @param chatRepository The reservations' chats, until their Firestore repository has a
-     *   provider (#868).
+     * @param chatRepository The reservations' chats: the app's
+     *   `ReservationChatRepositoryProvider`'s, or a fake in tests.
      */
     fun factory(
         reservationId: String,

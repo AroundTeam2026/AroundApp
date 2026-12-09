@@ -27,7 +27,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.aroundteam2026.aroundapp.R
+import com.github.aroundteam2026.aroundapp.model.chat.ReservationChatRepositoryProvider
+import com.github.aroundteam2026.aroundapp.model.user.Role
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.navigation.LocalShowOfflineBanner
 import com.github.aroundteam2026.aroundapp.ui.overview.rememberSlotFormats
@@ -36,6 +39,26 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 import java.time.Clock
 import java.util.Date
+
+/**
+ * The chat of the approved reservation [reservationId] as the explorer who is in its party sees it,
+ * on the app's repositories, to show in Quest details (#872). Its ViewModel is kept per
+ * reservation, so showing another reservation never reuses it.
+ */
+@Composable
+fun ExplorerReservationChat(reservationId: String, modifier: Modifier = Modifier) =
+    ReservationChat(
+        viewModel(
+            key = reservationId,
+            factory =
+                ReservationChatViewModel.factory(
+                    reservationId,
+                    Role.EXPLORER,
+                    ReservationChatRepositoryProvider.repository,
+                ),
+        ),
+        modifier,
+    )
 
 /**
  * The reservation chat of [viewModel], to show in Quest details (#872): see
