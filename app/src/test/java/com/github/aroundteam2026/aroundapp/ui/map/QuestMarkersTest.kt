@@ -20,7 +20,10 @@ import com.github.aroundteam2026.aroundapp.ui.map.marker.MarkerDefaults
 import com.github.aroundteam2026.aroundapp.ui.quest.VenueAvatar
 import com.google.android.gms.maps.model.LatLng
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -103,6 +106,39 @@ class QuestMarkersTest {
     assertEquals(pin, hits.find(NEIGHBOUR_FLAG, pins, pin.key, pin, ::project))
     hits.recordCardSize(pin.key, OPEN_CARD_SIZE)
     assertEquals(neighbour, hits.find(NEIGHBOUR_FLAG, pins, pin.key, pin, ::project))
+  }
+
+  @Test
+  fun withNoPinOpenEveryPinIsDrawnInListOrderFromTopToBottom() {
+    val markers = questMarkers(listOf(pin, neighbour), selectedPinKey = null)
+
+    assertEquals(listOf(false, false), markers.map { it.open })
+    assertTrue(markers[0].zIndex > markers[1].zIndex)
+  }
+
+  @Test
+  fun theOpenPinIsDrawnAsItsCardAboveEveryPin() {
+    val markers = questMarkers(listOf(pin, neighbour), selectedPinKey = neighbour.key)
+
+    val (closed, open) = markers
+    assertEquals(pin, closed.pin)
+    assertFalse(closed.open)
+    assertEquals(neighbour, open.pin)
+    assertTrue(open.open)
+    assertTrue(open.zIndex > closed.zIndex)
+  }
+
+  // Bug #960: the pin's own marker, given the card's image, could stay blank
+  @Test
+  fun openingAPinReplacesItsMarkerAndClosingItBringsThePinBack() {
+    val pins = listOf(pin, neighbour)
+    val closed = questMarkers(pins, selectedPinKey = null)
+    val opened = questMarkers(pins, selectedPinKey = pin.key)
+
+    // Only the opened pin's marker changes, so the map draws its card as a new marker
+    assertNotEquals(closed[0].key, opened[0].key)
+    assertEquals(closed[1].key, opened[1].key)
+    assertEquals(closed, questMarkers(pins, selectedPinKey = "gone"))
   }
 
   @Test

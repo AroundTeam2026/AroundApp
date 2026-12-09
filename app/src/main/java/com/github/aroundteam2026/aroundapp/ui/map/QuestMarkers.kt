@@ -37,7 +37,8 @@ private const val OPEN_CARD_Z_INDEX = 1f
  * [onCardSize] reports the open card's measured size for hit testing.
  *
  * Each marker is drawn as an image, which is redrawn only when what it shows changes: a pin's icon
- * or [style], or for a card, its whole pin.
+ * or [style], or for a card, its whole pin. Opening or closing a pin replaces its marker with a new
+ * one (see [QuestMarker]).
  */
 @Composable
 @GoogleMapComposable
@@ -48,9 +49,9 @@ fun QuestMarkers(
     onMarkerClick: (VenuePin) -> Unit,
     onCardSize: (key: String, IntSize) -> Unit,
 ) {
-  pins.forEachIndexed { index, pin ->
+  questMarkers(pins, selectedPinKey).forEach { marker ->
+    val pin = marker.pin
     key(pin.key) {
-      val open = pin.key == selectedPinKey
       // Real metres on the ground, so the area grows as the explorer zooms in
       val area = pin.area(style)
       Circle(
@@ -59,22 +60,24 @@ fun QuestMarkers(
           fillColor = area.fill,
           strokeWidth = 0f,
       )
+    }
+    // A new marker each time the pin opens or closes, rather than the same one changed
+    key(marker.key) {
       // Keyed on what the image shows: a pin's icon, or the whole pin for its card
-      val keys: Array<Any> = if (open) arrayOf(pin, style) else arrayOf(pin.icon, style)
+      val keys: Array<Any> = if (marker.open) arrayOf(pin, style) else arrayOf(pin.icon, style)
       MarkerComposable(
           *keys,
           state = rememberUpdatedMarkerState(pin.location.toLatLng()),
           contentDescription = pin.description(),
           anchor = QuestMarkerAnchor,
-          // Closed pins draw in list order from top to bottom, like the hit test.
-          zIndex = if (open) OPEN_CARD_Z_INDEX else -index.toFloat(),
+          zIndex = marker.zIndex,
           onClick = {
             onMarkerClick(pin)
             // Handled: no info window, and the camera stays put
             true
           },
       ) {
-        if (open) {
+        if (marker.open) {
           QuestCard(pin, Modifier.onSizeChanged { onCardSize(pin.key, it) }, style)
         } else {
           QuestPin(pin.icon, style = style)
@@ -83,6 +86,32 @@ fun QuestMarkers(
     }
   }
 }
+
+/**
+ * What the map draws for [pin]: its pin, or its card while it is [open], at [zIndex].
+ *
+ * A pin and its card have different [key]s, so opening or closing a pin replaces its marker with a
+ * new one, created with its image and [zIndex]. The Maps SDK doesn't reliably redraw a marker that
+ * is given a new image and z-index: the card could stay blank, or under a neighbouring pin (#960).
+ */
+internal data class QuestMarker(val pin: VenuePin, val open: Boolean, val zIndex: Float) {
+  /** Identifies the marker on the map: the pin's or its card's. */
+  val key: String
+    get() = "${if (open) CARD_KEY_PREFIX else PIN_KEY_PREFIX}${pin.key}"
+}
+
+/**
+ * The marker of each of [pins]: the card of the pin keyed [selectedPinKey], above every pin, and a
+ * pin for the others, drawn in list order from top to bottom, like the hit test.
+ */
+internal fun questMarkers(pins: List<VenuePin>, selectedPinKey: String?): List<QuestMarker> =
+    pins.mapIndexed { index, pin ->
+      val open = pin.key == selectedPinKey
+      QuestMarker(pin, open, if (open) OPEN_CARD_Z_INDEX else -index.toFloat())
+    }
+
+private const val PIN_KEY_PREFIX = "pin:"
+private const val CARD_KEY_PREFIX = "card:"
 
 /**
  * A pin's area on the map: a circle of [radiusMeters] on the ground around [center], filled with
