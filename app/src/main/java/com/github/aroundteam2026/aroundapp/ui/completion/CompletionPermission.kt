@@ -3,11 +3,8 @@
 package com.github.aroundteam2026.aroundapp.ui.completion
 
 import android.Manifest.permission.ACCESS_FINE_LOCATION
-import android.content.Intent
 import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.location.LocationManager
-import android.net.Uri
-import android.provider.Settings
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
@@ -23,11 +20,13 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.github.aroundteam2026.aroundapp.model.location.LocationPermissions
+import com.github.aroundteam2026.aroundapp.ui.rememberSettingsOpener
 
 /** Requests fine and coarse together; only a fine grant can continue a completion submission. */
 @Composable
 internal fun rememberCompletionPermission(onSubmit: () -> Unit): CompletionPermission {
   val context = LocalContext.current
+  val settings = rememberSettingsOpener()
   val activity = LocalActivity.current
   val locationManager = remember(context) { context.getSystemService(LocationManager::class.java) }
   var servicesEnabled by remember { mutableStateOf(locationManager.isLocationEnabled) }
@@ -40,8 +39,7 @@ internal fun rememberCompletionPermission(onSubmit: () -> Unit): CompletionPermi
   val continueWithLocation = {
     // Read again at the tap: services can change while this screen is open.
     servicesEnabled = locationManager.isLocationEnabled
-    if (servicesEnabled) currentSubmit()
-    else context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+    if (servicesEnabled) currentSubmit() else settings.openLocationSettings()
   }
   val launcher =
       rememberLauncherForActivityResult(RequestMultiplePermissions()) {
@@ -66,8 +64,7 @@ internal fun rememberCompletionPermission(onSubmit: () -> Unit): CompletionPermi
       request = {
         servicesEnabled = locationManager.isLocationEnabled
         when {
-          !servicesEnabled ->
-              context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+          !servicesEnabled -> settings.openLocationSettings()
           fineGranted() -> currentSubmit()
           refused &&
               requested &&
@@ -77,12 +74,7 @@ internal fun rememberCompletionPermission(onSubmit: () -> Unit): CompletionPermi
                       ACCESS_FINE_LOCATION,
                   )) ->
               // Only use settings once Android will no longer show its permission dialog.
-              context.startActivity(
-                  Intent(
-                      Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                      Uri.fromParts("package", context.packageName, null),
-                  )
-              )
+              settings.openAppDetails()
           else -> {
             requested = true
             launcher.launch(LocationPermissions.ALL)

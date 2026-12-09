@@ -19,12 +19,14 @@ import com.github.aroundteam2026.aroundapp.model.user.FakeUserRepository
 import com.github.aroundteam2026.aroundapp.model.user.Role
 import com.github.aroundteam2026.aroundapp.model.user.User
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.SettingsOpener
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import com.github.aroundteam2026.aroundapp.ui.venue.VenueProfileContent
 import com.github.aroundteam2026.aroundapp.ui.venue.VenueProfileStatus
 import com.github.aroundteam2026.aroundapp.ui.venue.VenueProfileUiState
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -56,6 +58,19 @@ class ProfileNotificationsTest {
     assertEquals(compose.activity.packageName, opened.getStringExtra(Settings.EXTRA_APP_PACKAGE))
   }
 
+  // Two fast taps opened two settings screens, one on top of the other
+  @Test
+  fun aFastDoubleTapOpensTheSettingsOnce() {
+    compose.setContent { AroundAppTheme { NotificationsCard() } }
+
+    compose.onNodeWithTag(C.Tag.PROFILE_NOTIFICATIONS).performClick()
+    compose.onNodeWithTag(C.Tag.PROFILE_NOTIFICATIONS).performClick()
+
+    val app = shadowOf(compose.activity)
+    assertEquals(Settings.ACTION_APP_NOTIFICATION_SETTINGS, app.nextStartedActivity.action)
+    assertNull(app.nextStartedActivity)
+  }
+
   @Test
   fun withoutThatScreenItOpensTheAppsDetails() {
     val opened = mutableListOf<Intent>()
@@ -69,7 +84,7 @@ class ProfileNotificationsTest {
           }
         }
 
-    openNotificationSettings(phone)
+    SettingsOpener(phone).openNotificationSettings()
 
     assertEquals(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, opened.single().action)
     assertEquals(Uri.fromParts("package", phone.packageName, null), opened.single().data)
