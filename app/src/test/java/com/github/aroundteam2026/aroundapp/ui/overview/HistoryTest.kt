@@ -5,6 +5,8 @@ import androidx.activity.ComponentActivity
 import androidx.annotation.StringRes
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -187,6 +189,15 @@ class HistoryTest {
     )
 
     rowOf("on").assertDoesNotExist()
+    // Its proof was approved, so there is nothing to cancel or send again
+    listOf(C.Tag.CANCEL_RESERVATION, C.Tag.OVERVIEW_SEND_NEW_PROOF).forEach {
+      compose
+          .onNode(
+              hasTestTag(it) and hasAnyAncestor(hasTestTag("${C.Tag.OVERVIEW_ROW}_done")),
+              useUnmergedTree = true,
+          )
+          .assertDoesNotExist()
+    }
     rowOf("done").assertIsDisplayed().performClick()
     assertEquals(1, opened)
   }
