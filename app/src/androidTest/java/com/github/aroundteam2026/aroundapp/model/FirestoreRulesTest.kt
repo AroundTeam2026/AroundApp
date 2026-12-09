@@ -360,6 +360,7 @@ class FirestoreRulesTest {
             .whereEqualTo("status", "ACTIVE")
             .get(Source.SERVER)
     )
+    assertDenied(quests.whereEqualTo("status", "DRAFT").get(Source.SERVER), "the drafts")
     assertDenied(quests.get(Source.SERVER), "every quest, drafts included")
   }
 
