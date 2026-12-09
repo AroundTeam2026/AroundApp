@@ -1,4 +1,5 @@
 // Co-authored-by: OpenAI Codex <noreply@openai.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.navigation
 
 import androidx.lifecycle.viewmodel.CreationExtras
@@ -211,7 +212,7 @@ class RoleRoutingViewModelTest {
         val vm = router(auth, failing)
         advanceUntilIdle()
         assertEquals(RoleSessionState.ProfileUnavailable("user"), vm.uiState.value)
-        vm.signOut()
+        auth.signOut()
         advanceUntilIdle()
         assertEquals(null, auth.currentUserId.value)
         assertEquals(RoleSessionState.SignedOut, vm.uiState.value)

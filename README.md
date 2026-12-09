@@ -1,3 +1,4 @@
+<!-- Co-authored-by: OpenAI Codex <noreply@openai.com> -->
 <!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 <!-- Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com> -->
 # Around
@@ -153,9 +154,9 @@ The tests reach the emulators at `127.0.0.1` on the device, not `10.0.2.2`: Andr
 
 ### Cloud Functions
 
-`functions/` holds the Cloud Functions, in TypeScript, that send the notifications: each one runs when a reservation, a proof or a chat message changes, or on a schedule, and calls `sendToUser` (`functions/src/notify.ts`). They need Node 22.
+`functions/` holds the Cloud Functions, in TypeScript, that send notifications and maintain reservation-chat summaries. Notification functions call `sendToUser` (`functions/src/notify.ts`); the summary functions write `chats/{reservationId}`. They need Node 22.
 
-| Function | Runs when | Tells |
+| Function | Runs when | Tells or updates |
 |---|---|---|
 | `notifyVenueReservation` | a reservation is created | the venue: a new booking request |
 | `notifyVenueCancellation` | a reservation is cancelled by its party | the venue |
@@ -165,6 +166,8 @@ The tests reach the emulators at `127.0.0.1` on the device, not `10.0.2.2`: Andr
 | `notifyChatMessage` | a message is sent in a chat between explorers | the other explorer, on the "Messages" channel |
 | `notifyChatClosing` | every 10 minutes, for each chat closing within the hour | both explorers, once per opening of the chat, on the "Messages" channel |
 | `notifyReservationChatMessage` | a message is sent in a reservation's chat between its party and the venue | every other joined member and the venue, on the "Messages" channel |
+| `updateReservationChatSummary` | a reservation-chat message is created | the chat’s summary: its last message, venue and closing time |
+| `closeReservationChat` | a reservation becomes cancelled | the chat’s summary: its closing time, set to the cancellation write’s server time |
 
 From `functions/`:
 
@@ -176,9 +179,11 @@ npm run test:emulator   # start the Firestore emulator, run the tests, stop it
 
 `npm test` runs the tests alone, against Firestore emulators you already started (port 8080, `demo-project`). The tests never reach the real project. The CI's `functions` job runs all three.
 
-To add a function, write it in its own file under `functions/src/`, export it from `functions/src/index.ts`, and test it in `functions/test/` with [firebase-functions-test](https://firebase.google.com/docs/functions/unit-testing). Mock `../src/notify` with `jest.mock` and check what the function passes to `sendToUser`.
+To add a function, write it in its own file under `functions/src/`, export it from `functions/src/index.ts`, and test it in `functions/test/` with Jest: call the function's `run(...)` with the event it handles (see `chatMessage.test.ts`), or, for a scheduled one, check its `__endpoint` too (see `chatClosing.test.ts`). Mock only `sendToUser` and keep the rest of `../src/notify` with `jest.requireActual`, take the setup and test data from `functions/test/fixtures.ts`, and check what the function passes to `sendToUser`. `npm run test:coverage` also checks the 90 % line and branch bar in `jest.config.js`; neither the CI nor Sonar measures `functions/`, so run it before opening a PR.
 
 `sendToUser` sends a data-only message (title, body, kind, route and the reservation or chat id all in FCM's `data`) to every token saved at `users/{uid}/tokens/{token}`, so the app builds the notification itself, even in the background. A token FCM refuses is logged and skipped.
+
+The two reservation-chat summary triggers run in `europe-west1` and retry failed events. Transactions prevent duplicate or out-of-order delivery from replacing a newer preview or reopening a cancelled chat. Chats without messages have no summary.
 
 Production only gets the functions when someone deploys them (the project is on the Blaze plan, which Cloud Functions need):
 
@@ -188,7 +193,7 @@ npm --prefix functions ci   # the build before the deploy needs the functions' d
 firebase deploy --only functions --project around-67942
 ```
 
-- **Who:** a team member with the Owner or Editor role on the `around-67942` Firebase project.
+- **Who:** a team member with the Owner or Editor role on the `around-67942` Firebase project, except for a scheduled function such as `notifyChatClosing`. Its deploy also sets who may invoke it, which needs permission to change IAM policies: Owner has it, Editor doesn't, so with Editor that function's deploy fails while the others succeed.
 - **When:** right after a PR that changes `functions/` is merged, from an up-to-date `main`. Announce it in the team channel, then check the Functions page and its logs in the Firebase console.
 - **First deploy:** the CLI asks how many days to keep the built container images; 1 is enough and avoids Artifact Registry storage costs. The first deploy of Firestore-triggered functions can fail once while Google sets up Eventarc's permissions: retry after a few minutes. `notifyChatClosing` runs on Cloud Scheduler, so its first deploy may also ask to enable the Cloud Scheduler API: answer yes.
 
@@ -203,6 +208,7 @@ firebase deploy --only firestore:rules,storage --project around-67942
 
 - **Who:** a team member with the Owner or Editor role on the `around-67942` Firebase project.
 - **When:** right after a PR that changes `firestore.rules` or `storage.rules` is merged, from an up-to-date `main`. Announce it in the team channel, then check the Rules tabs of Firestore and Storage in the Firebase console.
+- **Before a release:** check that the rules on `main` are deployed. The next release after v0.1.5 needs those of #866: it stores `approvedAt` when a venue approves a reservation, which the older rules refuse, so venues couldn't approve.
 
 ### Useful commands
 
@@ -211,6 +217,18 @@ firebase deploy --only firestore:rules,storage --project around-67942
 ./gradlew ktfmtFormat     # auto-format Kotlin sources
 ./gradlew connectedCheck  # instrumented tests (needs an Android emulator and the Firebase emulators running)
 ```
+
+## Contributing
+
+[`AGENTS.md`](AGENTS.md) has the rules for everyone who writes code here, people and AI agents: architecture, tests, commits and code style. Read it before your first change. The [wiki](https://github.com/AroundTeam2026/AroundApp/wiki) explains how the team works, including [how we use AI agents](https://github.com/AroundTeam2026/AroundApp/wiki/Agentic-pipeline).
+
+1. **Pick an issue** from the [Scrum board](https://github.com/orgs/AroundTeam2026/projects/1), or open one with a template. Its "Done when" list says what the change must do. Assign it to yourself.
+2. **Create a branch** from an up-to-date `main`, named `<type>/<what-it-does>`, with type one of `feature`, `fix`, `refactor`, `test`, `docs` or `chore`. The issue number is optional: `feature/chat-screen` and `feature/735-chat-route` are both fine.
+3. **Make one reviewable change**, with its tests. Split it if it covers unrelated things.
+4. **Check it** with `./gradlew ktfmtCheck check`. Changes covered by device tests (in `androidTest/`, e.g. the map, the Firestore repositories and the security rules) also need `./gradlew connectedDebugAndroidTest` (see [Firebase emulators](#firebase-emulators)), and changes to `functions/` need their own tests (see [Cloud Functions](#cloud-functions)).
+5. **Commit** with [Conventional Commits](https://www.conventionalcommits.org), e.g. `feat(auth): add user authentication`, and credit any AI help with a `Co-authored-by` line.
+6. **Open a pull request**, assign it to yourself and fill in the [template](.github/pull_request_template.md), with `Closes #<issue>` to link its issue. The [PR checklist](.github/skills/pr-review/SKILL.md) is what reviewers go through, so check your own diff against it first: you own every line you submit, even those an AI wrote (see ["Your role"](AGENTS.md#your-role)).
+7. **Get it reviewed.** Merging into `main` needs a green CI and one approval, and a new push dismisses earlier approvals. A large change (over about 15 files, shared architecture, or renames and moves) gets the `large-change` label and two reviewers, with the exception in the template. New code should have at least 95% line coverage on SonarCloud. Answer every comment before merging.
 
 ## Design
 

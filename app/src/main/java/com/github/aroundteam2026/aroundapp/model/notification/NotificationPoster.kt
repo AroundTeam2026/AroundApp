@@ -1,3 +1,4 @@
+// Co-authored-by: OpenAI Codex <noreply@openai.com>
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.model.notification
 
@@ -47,7 +48,7 @@ class NotificationPoster(private val context: Context) {
             .setContentText(notification.body)
             // A long body wraps when the notification is expanded, rather than being cut
             .setStyle(NotificationCompat.BigTextStyle().bigText(notification.body))
-            .setContentIntent(openApp(channel.route))
+            .setContentIntent(openApp(notification))
             .setAutoCancel(true)
             .setOnlyAlertOnce(channel.alertsOnce)
             .build()
@@ -65,14 +66,20 @@ class NotificationPoster(private val context: Context) {
 
   /**
    * Brings the app back as the user left it, or opens it if it isn't running, and asks it to show
-   * [route]'s screen, one of [NotificationRoutes] (#711). The task is no longer cleared, so a
-   * screen left open, such as a half-filled quest form, stays where it was.
+   * [notification]'s screen, one of [NotificationRoutes] (#711). The task is no longer cleared, so
+   * a screen left open, such as a half-filled quest form, stays where it was.
    *
    * MainActivity reads the route as [EXTRA_ROUTE]: in onNewIntent when it was open, since CLEAR_TOP
    * with SINGLE_TOP hands it the intent instead of starting another MainActivity, and in onCreate
-   * otherwise.
+   * otherwise. Direct chats carry [EXTRA_CHAT_ID]; reservation-chat taps only open the app until
+   * their own navigation is available (#872, #874).
    */
-  private fun openApp(route: String): PendingIntent? {
+  private fun openApp(notification: AroundNotification): PendingIntent? {
+    val route = notification.channel.route
+    val chatId =
+        notification.subjectId.takeIf {
+          route == NotificationRoutes.CHAT && notification.reservationId == null
+        }
     val intent =
         context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return null
     intent
@@ -82,11 +89,13 @@ class NotificationPoster(private val context: Context) {
                 Intent.FLAG_ACTIVITY_SINGLE_TOP
         )
         .putExtra(EXTRA_ROUTE, route)
-    // One PendingIntent per route: Android tells intents apart without their extras, so
-    // notifications sharing one would all open the route of the first one posted
+    if (chatId != null) intent.putExtra(EXTRA_CHAT_ID, chatId)
+    // Leave the launcher's filter fields unchanged: data would affect Android's task reuse.
+    // Request codes distinguish routes and chats; a hash collision can still alias two chats.
+    val requestCode = if (chatId == null) route.hashCode() else "$route/$chatId".hashCode()
     return PendingIntent.getActivity(
         context,
-        route.hashCode(),
+        requestCode,
         intent,
         PendingIntent.FLAG_IMMUTABLE,
     )
@@ -95,5 +104,8 @@ class NotificationPoster(private val context: Context) {
   companion object {
     /** The extra holding the route a tapped notification asks MainActivity to show. */
     const val EXTRA_ROUTE = "com.github.aroundteam2026.aroundapp.extra.ROUTE"
+
+    /** The chat to open when [EXTRA_ROUTE] is [NotificationRoutes.CHAT]. */
+    const val EXTRA_CHAT_ID = "com.github.aroundteam2026.aroundapp.extra.CHAT_ID"
   }
 }

@@ -102,6 +102,56 @@ class RegistrationViewModelTest {
         assertEquals(AuthUiState(), viewModel.uiState.value)
       }
 
+  // Signing out then would leave the choice half made, for an account no longer signed in
+  @Test
+  fun signOutWaitsWhileAChoiceIsRecordedAndHandedToTheRouter() =
+      runTest(dispatcher) {
+        val uid = fakeAuth.signUpWithEmail(EMAIL, PASSWORD).getOrThrow()
+
+        viewModel.completeRegistration(Role.VENUE)
+        assertTrue(viewModel.uiState.value.isLoading)
+        viewModel.signOut(fakeAuth::signOut)
+        assertEquals(uid, fakeAuth.currentUserId.value)
+
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.accountSetupComplete)
+        viewModel.signOut(fakeAuth::signOut)
+        assertEquals(uid, fakeAuth.currentUserId.value)
+
+        viewModel.onAccountSetupHandled()
+        viewModel.signOut(fakeAuth::signOut)
+        assertNull(fakeAuth.currentUserId.value)
+      }
+
+  // Offline, deleting the phone's notification ID holds the sign-out for a moment
+  @Test
+  fun noRoleCanBeChosenUntilTheSignOutEndsTheSession() =
+      runTest(dispatcher) {
+        fakeAuth.signUpWithEmail(EMAIL, PASSWORD).getOrThrow()
+        var signOuts = 0
+
+        viewModel.signOut { signOuts++ }
+        viewModel.signOut { signOuts++ }
+        viewModel.completeRegistration(Role.VENUE)
+        advanceUntilIdle()
+
+        assertEquals(1, signOuts)
+        assertTrue(viewModel.uiState.value.isLoading)
+        assertNull(pending.pending)
+
+        fakeAuth.signOut()
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.isLoading)
+      }
+
+  @Test
+  fun signOutDoesNothingWhenNobodyIsSignedIn() =
+      runTest(dispatcher) {
+        viewModel.signOut { error("Nobody to sign out") }
+
+        assertFalse(viewModel.uiState.value.isLoading)
+      }
+
   @Test
   fun invalidRegistrationDoesNotReplaceAPendingChoice() =
       runTest(dispatcher) {

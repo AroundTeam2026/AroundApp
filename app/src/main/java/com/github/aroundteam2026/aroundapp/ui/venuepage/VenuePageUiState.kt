@@ -26,15 +26,17 @@ import com.github.aroundteam2026.aroundapp.ui.review.ProofPhoto
  * @property avatar What the header shows for the venue, or null until the venue is loaded.
  * @property address The venue's street address, or null if it gave none.
  * @property venueLocation Where the venue is, or null until it confirms its marker on the map.
- * @property quests The venue's valid quests, in the order the page lists them.
+ * @property quests The venue's valid quests and those the explorer holds, in the order the page
+ *   lists them.
  * @property selectedQuestId Id of the quest the explorer picked to accept, or null when none is
  *   picked.
  * @property detailQuestId Id of the quest whose details are open, or null when none is.
  * @property arrivalQuestId Id of the quest whose details the page opened as it arrived, as from a
  *   card on the Quests tab, while they are open: closing them leaves the page instead of showing
  *   its list, since the explorer never saw that list. Null otherwise.
- * @property arrivalMissed The page was to arrive at a quest it doesn't list, such as one whose
- *   reward expired, and shows its list instead; true until the page has said so once.
+ * @property arrivalMissed The page was to arrive at a quest it doesn't list, such as one that
+ *   expired and the explorer doesn't hold, and shows its list instead; true until the page has said
+ *   so once.
  * @property focusQuestId Id of the quest the page scrolls to as it arrives, as from a card on the
  *   map, until it has; null otherwise.
  * @property pickBeforeDetails What closing the details picks: the pick from before they opened, or
@@ -232,9 +234,9 @@ data class VenuePageUiState(
   /**
    * This page arriving at the details of the quest [questId], as from a card on the Quests tab:
    * they open as with [withQuestDetails], and count as the [arrivalQuestId]. A quest it doesn't
-   * list, such as one whose reward has expired, leaves its list shown, with [arrivalMissed] set so
-   * that the page says why. A page that isn't loaded, e.g. because the venue is gone, says so
-   * itself and changes nothing.
+   * list, such as one that expired and the explorer doesn't hold, leaves its list shown, with
+   * [arrivalMissed] set so that the page says why. A page that isn't loaded, e.g. because the venue
+   * is gone, says so itself and changes nothing.
    */
   fun arrivingAt(questId: String): VenuePageUiState =
       when {

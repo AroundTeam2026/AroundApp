@@ -1,3 +1,4 @@
+// Co-authored-by: OpenAI Codex <noreply@openai.com>
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.model.notification
 
@@ -45,6 +46,13 @@ class AroundNotificationTest {
   @Test
   fun readsAChatMessageWithItsChat() {
     assertEquals(CHAT_MESSAGE, AroundNotification.fromData(CHAT_MESSAGE_DATA))
+  }
+
+  @Test
+  fun aReservationChatKeepsItsDiscriminatorOnTheMessagesChannel() {
+    val notification = AroundNotification.fromData(CHAT_MESSAGE_DATA + ("reservationId" to "r1"))
+
+    assertEquals(CHAT_MESSAGE.copy(reservationId = "r1"), notification)
   }
 
   @Test
