@@ -15,6 +15,8 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
  * Opens Android's settings screens, one at a time: once one is open, later calls do nothing until
  * the screen that opened it is back in front. Without it, the second tap of a fast double tap opens
  * a second copy on top of the first, and the user has to press Back twice.
+ * `Intent.FLAG_ACTIVITY_SINGLE_TOP` can't prevent it: it only applies when the same activity is
+ * already on top of the same task, which each phone's Settings app decides, so the guard is here.
  *
  * Get one with [rememberSettingsOpener].
  */

@@ -15,6 +15,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 
 /** Opening Android's settings once per visit, whatever the screen asks for. */
 @RunWith(RobolectricTestRunner::class)
@@ -51,9 +52,12 @@ class SettingsOpenerTest {
 
     compose.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
     compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
-    compose.waitForIdle()
+    compose.runOnIdle { settings.openAppDetails() }
 
-    compose.runOnIdle { assertEquals(false, settings.opened) }
+    // Robolectric hands back the latest screen first
+    val app = shadowOf(compose.activity)
+    assertEquals(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app.nextStartedActivity.action)
+    assertEquals(Settings.ACTION_LOCATION_SOURCE_SETTINGS, app.nextStartedActivity.action)
   }
 
   @Test
