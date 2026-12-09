@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -107,6 +108,8 @@ internal fun ChatBubble(
  * either it shows "?".
  *
  * @param initialsStyle The initials' text style, which grows with [size].
+ * @param color The circle's colour: purple, as in the explorers' chat, unless the chat's frames say
+ *   otherwise (the party and venue chat's are teal).
  */
 @Composable
 internal fun ChatAvatar(
@@ -115,15 +118,12 @@ internal fun ChatAvatar(
     size: Dp,
     initialsStyle: TextStyle,
     modifier: Modifier = Modifier,
+    color: Color = AroundColors.DarkPurple,
 ) {
   Box(
-      modifier
-          .size(size)
-          .clip(AroundPillShape)
-          .background(AroundColors.DarkPurple)
-          .clearAndSetSemantics {
-            testTag = if (picture != null) C.Tag.CHAT_AVATAR_PICTURE else C.Tag.CHAT_AVATAR_INITIALS
-          },
+      modifier.size(size).clip(AroundPillShape).background(color).clearAndSetSemantics {
+        testTag = if (picture != null) C.Tag.CHAT_AVATAR_PICTURE else C.Tag.CHAT_AVATAR_INITIALS
+      },
       contentAlignment = Alignment.Center,
   ) {
     if (picture != null) {

@@ -2,11 +2,15 @@
 package com.github.aroundteam2026.aroundapp.ui.chat
 
 import android.content.Context
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -17,6 +21,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundColors
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
@@ -107,6 +112,18 @@ class ReservationChatContentTest {
     compose.onNodeWithText("Yusuf S.").assertIsDisplayed()
     // My own messages carry no name
     compose.onAllNodesWithText("Lena M.").assertCountEquals(0)
+  }
+
+  // Teal in the M3 frames, unlike the explorers' chat
+  @Test
+  fun theSendersAvatarsAreTeal() {
+    show(loaded(venueMessage))
+
+    val avatar = compose.onAllNodesWithTag(C.Tag.CHAT_AVATAR_INITIALS)[0].captureToImage()
+    assertEquals(
+        AroundColors.Secondary.toArgb(),
+        avatar.asAndroidBitmap().getPixel(avatar.width / 2, 2),
+    )
   }
 
   @Test

@@ -192,6 +192,7 @@ private fun ReservationMessages(state: ReservationChatUiState, venueName: String
                   message.senderPicture,
                   CHAT_BUBBLE_AVATAR_SIZE,
                   AroundTextStyles.Label,
+                  color = AroundColors.Secondary,
               )
             },
             sender = { Sender(message, venueName) },
