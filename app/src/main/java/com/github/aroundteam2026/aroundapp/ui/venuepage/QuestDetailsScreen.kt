@@ -73,6 +73,8 @@ import com.github.aroundteam2026.aroundapp.model.reservation.CompletionStatus
 import com.github.aroundteam2026.aroundapp.model.reservation.Proof
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.OfflineHint
+import com.github.aroundteam2026.aroundapp.ui.SegmentedSwitch
+import com.github.aroundteam2026.aroundapp.ui.SwitchSegment
 import com.github.aroundteam2026.aroundapp.ui.navigation.OfflineBanner
 import com.github.aroundteam2026.aroundapp.ui.overview.slotFormat
 import com.github.aroundteam2026.aroundapp.ui.proof.ProofPhotoViewer
@@ -117,6 +119,9 @@ import java.util.Date
  * @param showOfflineBanner Shows the offline banner under the top bar, as the shell says the device
  *   is offline. Offline with a reservation to cancel, that slot says instead that cancelling, or
  *   leaving the party, needs a connection, so the explorer sees one offline card, not two.
+ * @param chat Shows the chat of the approved reservation with the given id (#872). Once the venue
+ *   approved the reservation, a Details | Messages switch appears under the top bar, and Messages
+ *   shows this in place of the details. Null, as until the chat has a repository, no switch.
  */
 @Composable
 fun QuestDetailsScreen(
@@ -130,8 +135,12 @@ fun QuestDetailsScreen(
     onSubmitProof: (reservationId: String) -> Unit = {},
     onRetryProofPhoto: () -> Unit = {},
     showOfflineBanner: Boolean = false,
+    chat: (@Composable (reservationId: String) -> Unit)? = null,
 ) {
-  BackHandler(onBack = onBack)
+  val chatReservationId = state.chatReservationId.takeIf { chat != null }
+  var tab by rememberSaveable(chatReservationId) { mutableStateOf(QuestDetailsTab.DETAILS) }
+  // Back from Messages goes to Details first, as from a screen of its own
+  BackHandler { if (tab == QuestDetailsTab.MESSAGES) tab = QuestDetailsTab.DETAILS else onBack() }
   Column(
       modifier
           .fillMaxSize()
@@ -139,7 +148,12 @@ fun QuestDetailsScreen(
           .testTag(C.Tag.QUEST_DETAIL_SCREEN)
   ) {
     VenuePageTopBar(onBack, R.string.quest_detail_title)
+    if (chatReservationId != null) QuestDetailsTabs(tab) { tab = it }
     OfflineCard(state, showOfflineBanner)
+    if (chatReservationId != null && tab == QuestDetailsTab.MESSAGES) {
+      Box(Modifier.weight(1f).fillMaxWidth()) { chat?.invoke(chatReservationId) }
+      return@Column
+    }
     Column(
         Modifier.weight(1f)
             .fillMaxWidth()
@@ -194,6 +208,42 @@ fun QuestDetailsScreen(
         footer = cancelAction.takeIf { state.leavesParty != null },
     )
   }
+}
+
+/** The two parts of Quest details once its reservation is approved: the quest, and its chat. */
+private enum class QuestDetailsTab {
+  DETAILS,
+  MESSAGES,
+}
+
+/** The Details | Messages switch of the Figma frames: a pill, the picked half filled purple. */
+@Composable
+private fun QuestDetailsTabs(selected: QuestDetailsTab, onSelect: (QuestDetailsTab) -> Unit) {
+  SegmentedSwitch(
+      listOf(
+          SwitchSegment(
+              QuestDetailsTab.DETAILS,
+              R.string.quest_detail_tab_details,
+              C.Tag.QUEST_DETAIL_TAB_DETAILS,
+          ),
+          SwitchSegment(
+              QuestDetailsTab.MESSAGES,
+              R.string.quest_detail_tab_messages,
+              C.Tag.QUEST_DETAIL_TAB_MESSAGES,
+          ),
+      ),
+      selected,
+      onSelect,
+      AroundTextStyles.Button,
+      verticalPadding = AroundSpacing.Medium,
+      horizontalPadding = AroundSpacing.Small,
+      modifier =
+          Modifier.fillMaxWidth()
+              .padding(horizontal = AroundSpacing.ScreenHorizontal)
+              .background(AroundTheme.colors.panel, AroundPillShape)
+              .padding(AroundSpacing.ExtraSmall),
+      fillWidth = true,
+  )
 }
 
 /**

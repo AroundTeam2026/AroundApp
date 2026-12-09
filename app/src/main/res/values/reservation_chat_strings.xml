@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com> -->
+<resources>
+    <!-- The tag beside the venue's name on its messages in a reservation's chat -->
+    <string name="reservation_chat_venue_tag">Venue</string>
+    <!-- The venue's name in the chat when it can't be read -->
+    <string name="reservation_chat_unknown_venue">The venue</string>
+    <!-- Above the messages. %1$s: the venue's name -->
+    <string name="reservation_chat_approved">%1$s approved your reservation. Your party and the venue can chat here.</string>
+    <!-- A reservation's chat with no message yet. %1$s: the venue's name -->
+    <string name="reservation_chat_empty_title">Say hi to %1$s</string>
+    <string name="reservation_chat_empty_body">Ask the venue anything about your visit. Everyone in your party sees these messages.</string>
+    <!-- The message field's text while the phone is offline, when it can't send -->
+    <!-- The switch at the top of Quest details once the venue approved the reservation -->
+    <string name="quest_detail_tab_details">Details</string>
+    <string name="quest_detail_tab_messages">Messages</string>
+</resources>

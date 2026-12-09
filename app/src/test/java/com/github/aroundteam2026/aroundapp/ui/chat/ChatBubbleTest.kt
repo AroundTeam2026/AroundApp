@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.chat
 
 import android.content.Context
@@ -6,8 +7,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -18,7 +23,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundColors
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -101,6 +108,37 @@ class ChatBubbleTest {
 
     compose.onNodeWithText(context.getString(R.string.waiting_to_send)).assertIsDisplayed()
     compose.onNodeWithText(TIME).assertDoesNotExist()
+  }
+
+  /** The avatar's colour just inside its top edge, clear of the initials in the middle. */
+  private fun avatarColor(color: Color?): Int {
+    compose.setContent {
+      AroundAppTheme {
+        if (color == null) TestAvatar(name = "Lena M.", picture = null)
+        else
+            ChatAvatar(
+                "Lena M.",
+                null,
+                CHAT_BUBBLE_AVATAR_SIZE,
+                AroundTextStyles.Label,
+                color = color,
+            )
+      }
+    }
+    val bitmap =
+        compose.onNodeWithTag(C.Tag.CHAT_AVATAR_INITIALS).captureToImage().asAndroidBitmap()
+    return bitmap.getPixel(bitmap.width / 2, 2)
+  }
+
+  @Test
+  fun avatar_isPurpleUnlessGivenAnotherColour() {
+    assertEquals(AroundColors.DarkPurple.toArgb(), avatarColor(null))
+    compose.waitForIdle()
+  }
+
+  @Test
+  fun avatar_takesTheColourItIsGiven() {
+    assertEquals(AroundColors.Secondary.toArgb(), avatarColor(AroundColors.Secondary))
   }
 
   @Test
