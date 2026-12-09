@@ -39,6 +39,10 @@ import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.completion.FakeActivityResults
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import com.github.aroundteam2026.aroundapp.ui.theme.DarkColorScheme
+import com.github.aroundteam2026.aroundapp.ui.theme.LARGE_FONT
+import com.github.aroundteam2026.aroundapp.ui.theme.NARROW_PHONE
+import com.github.aroundteam2026.aroundapp.ui.theme.assertButtonFitsAndCentresItsLabel
+import com.github.aroundteam2026.aroundapp.ui.theme.assertTakesHeight
 import java.io.File
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
@@ -280,6 +284,29 @@ class ProfileSetupScreenTest {
     assertEquals("Ada", saved?.displayName)
     assertTrue(saved?.pictureUrl.orEmpty().contains("user-pictures/explorer/"))
     compose.onNodeWithTag(C.Tag.APP).assertIsDisplayed()
+  }
+
+  @Test
+  fun theAddPhotoButtonTakesItsFigmaHeight() {
+    newExplorer()
+    showSetup()
+
+    // Not padded to Material's 48 dp touch target, which would move the fields below it
+    compose.assertTakesHeight(C.Tag.PICTURE_PICK, PHOTO_BUTTON_HEIGHT)
+  }
+
+  @Test
+  @Config(qualifiers = NARROW_PHONE, fontScale = LARGE_FONT)
+  fun onANarrowPhoneWithALargeFontTheAddPhotoButtonFitsAndCentresItsWrappedLabel() {
+    newExplorer()
+    showSetup()
+
+    // The button's Figma height
+    compose.assertButtonFitsAndCentresItsLabel(
+        C.Tag.PICTURE_PICK,
+        compose.activity.getString(R.string.profile_setup_add_photo),
+        minHeight = PHOTO_BUTTON_HEIGHT,
+    )
   }
 
   @Test

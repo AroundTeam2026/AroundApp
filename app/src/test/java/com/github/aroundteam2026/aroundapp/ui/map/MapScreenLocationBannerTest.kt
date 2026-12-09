@@ -26,6 +26,7 @@ import com.github.aroundteam2026.aroundapp.model.quest.FakeQuestRepository
 import com.github.aroundteam2026.aroundapp.model.venue.FakeVenueRepository
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.map.marker.assertDpEquals
+import com.github.aroundteam2026.aroundapp.ui.theme.assertTakesHeight
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -91,6 +92,8 @@ class MapScreenLocationBannerTest {
 
     val button = node(C.Tag.LOCATION_TURN_ON).getBoundsInRoot()
     assertDpEquals("button height", 44.dp, button.bottom - button.top)
+    // And no more in the banner's layout, without Material's 48 dp touch-target padding
+    composeTestRule.assertTakesHeight(C.Tag.LOCATION_TURN_ON, 44.dp)
   }
 
   @Test

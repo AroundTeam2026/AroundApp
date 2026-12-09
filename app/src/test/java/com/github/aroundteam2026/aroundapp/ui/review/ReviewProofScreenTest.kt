@@ -31,6 +31,11 @@ import com.github.aroundteam2026.aroundapp.model.reservation.Proof
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundColors
+import com.github.aroundteam2026.aroundapp.ui.theme.LARGE_FONT
+import com.github.aroundteam2026.aroundapp.ui.theme.NARROW_PHONE
+import com.github.aroundteam2026.aroundapp.ui.theme.VERY_NARROW_PHONE
+import com.github.aroundteam2026.aroundapp.ui.theme.assertButtonFitsAndCentresItsLabel
+import com.github.aroundteam2026.aroundapp.ui.theme.assertSameHeight
 import java.io.ByteArrayOutputStream
 import java.time.Clock
 import java.time.Instant
@@ -124,6 +129,22 @@ class ReviewProofScreenTest {
     )
     compose.onNodeWithTag(C.Tag.REVIEW_PROOF_APPROVE).assertIsEnabled()
     compose.onNodeWithTag(C.Tag.REVIEW_PROOF_REJECT).assertIsEnabled()
+  }
+
+  @Test
+  // Each button has half the width, but its label needs a second line only on a very narrow screen
+  @Config(qualifiers = VERY_NARROW_PHONE, fontScale = LARGE_FONT)
+  fun onAVeryNarrowScreenWithALargeFontTheRejectAndApproveButtonsFitAndCentreTheirWrappedLabels() {
+    show(PHOTO)
+
+    compose.assertButtonFitsAndCentresItsLabel(
+        C.Tag.REVIEW_PROOF_REJECT,
+        string(R.string.review_proof_reject),
+    )
+    compose.assertButtonFitsAndCentresItsLabel(
+        C.Tag.REVIEW_PROOF_APPROVE,
+        string(R.string.review_proof_approve),
+    )
   }
 
   @Test
@@ -307,6 +328,19 @@ class ReviewProofScreenTest {
 
     assertEquals(1, approvals)
     assertEquals(1, backs)
+  }
+
+  @Test
+  @Config(qualifiers = NARROW_PHONE, fontScale = LARGE_FONT)
+  fun whileAnApprovalIsSavedOnANarrowPhoneWithALargeFontBothButtonsAreAsTallAsEachOther() {
+    show(PHOTO)
+    compose.onNodeWithTag(C.Tag.REVIEW_PROOF_APPROVE).performClick()
+
+    state = PHOTO.copy(saving = true)
+    compose.waitForIdle()
+
+    // The spinner and "Approving…" wrap here and "Reject" doesn't: the row keeps the pair even
+    compose.assertSameHeight(C.Tag.REVIEW_PROOF_REJECT, C.Tag.REVIEW_PROOF_APPROVE)
   }
 
   @Test

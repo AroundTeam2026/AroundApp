@@ -11,7 +11,6 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
-import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
 import com.github.aroundteam2026.aroundapp.model.auth.AuthRepository
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationRoutes
@@ -68,7 +67,7 @@ fun VenueEntryNavigation(
     navController: NavHostController = rememberNavController(),
 ) {
   val profile: ProfileViewModel = viewModel(factory = signOutFactory)
-  NavHost(
+  AroundNavHost(
       navController,
       startDestination =
           if (start == VenueEntryStart.Home) Routes.VENUE_HOME

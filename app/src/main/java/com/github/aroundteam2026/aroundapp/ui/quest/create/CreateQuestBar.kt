@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -40,6 +40,8 @@ import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.quest.ProofType
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.SaveState
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundButtonHeight
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundButtonLabel
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextButton
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
@@ -138,14 +140,14 @@ internal fun CreateQuestBar(
             } else ButtonDefaults.buttonColors(),
         modifier =
             Modifier.fillMaxWidth()
-                .height(BUTTON_HEIGHT)
+                .heightIn(min = AroundButtonHeight)
                 .testTag(C.Tag.CREATE_QUEST_SUBMIT)
                 // On the button, not the spinner: the spinner's semantics aren't merged into the
                 // button, so TalkBack would read an unlabelled button while it has no text
                 .semantics { if (saving && !state.editing) contentDescription = savingLabel },
     ) {
       if (saving && state.editing) {
-        Text(stringResource(R.string.edit_quest_saving), style = AroundTextStyles.Button)
+        AroundButtonLabel(stringResource(R.string.edit_quest_saving))
       } else if (saving) {
         CircularProgressIndicator(
             color = LocalContentColor.current,
@@ -153,11 +155,10 @@ internal fun CreateQuestBar(
             modifier = Modifier.size(PROGRESS_SIZE),
         )
       } else {
-        Text(
+        AroundButtonLabel(
             stringResource(
                 if (state.editing) R.string.edit_quest_submit else R.string.create_quest_submit
-            ),
-            style = AroundTextStyles.Button,
+            )
         )
       }
     }
@@ -227,7 +228,6 @@ private fun questSummary(state: CreateQuestUiState): String {
 /** Separates the rules in the summary above the button. */
 private const val SUMMARY_SEPARATOR = " · "
 
-private val BUTTON_HEIGHT = 54.dp
 /** How opaque the button is while a quest's changes are saved, from Figma. */
 private const val SAVING_BUTTON_ALPHA = 0.6f
 private val PROGRESS_SIZE = 22.dp

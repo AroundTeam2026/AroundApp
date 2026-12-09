@@ -15,14 +15,13 @@ private const val TAG = "ObserveProfiles"
  * change; at once an empty map without uids. A profile only names someone, so one that is missing
  * or fails to load is null, and the failure is only logged.
  */
-// NOSONAR below: Sonar's S1874 takes Flow.catch for deprecated code, but it isn't deprecated
 fun UserRepository.observeProfiles(uids: Collection<String>): Flow<Map<String, User?>> {
   val ids = uids.distinct()
   if (ids.isEmpty()) return flowOf(emptyMap())
   return combine(
       ids.map { uid ->
         observeUser(uid)
-            .catch { // NOSONAR
+            .catch { // NOSONAR: Sonar's S1874 wrongly takes Flow.catch for deprecated code
               Log.w(TAG, "Listening to the profile of $uid failed", it)
               emit(null)
             }

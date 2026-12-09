@@ -64,6 +64,8 @@ import com.github.aroundteam2026.aroundapp.ui.SaveState
 import com.github.aroundteam2026.aroundapp.ui.navigation.OfflineBanner
 import com.github.aroundteam2026.aroundapp.ui.quest.initialsOf
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundButtonHeight
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundButtonLabel
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundCorners
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundPillShape
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
@@ -233,7 +235,7 @@ private fun CompletionSubmitButton(state: CompletionUiState, onSubmit: () -> Uni
       shape = MaterialTheme.shapes.medium,
       modifier =
           Modifier.fillMaxWidth()
-              .heightIn(min = SUBMIT_MIN_HEIGHT)
+              .heightIn(min = AroundButtonHeight)
               .testTag(C.Tag.COMPLETION_SUBMIT),
   ) {
     if (state.saveState == SaveState.Saving) {
@@ -252,7 +254,7 @@ private fun CompletionSubmitButton(state: CompletionUiState, onSubmit: () -> Uni
       )
       Spacer(Modifier.width(AroundSpacing.Small))
     }
-    Text(stringResource(submitLabel(state)), style = AroundTextStyles.Button)
+    AroundButtonLabel(stringResource(submitLabel(state)))
   }
 }
 
@@ -455,7 +457,6 @@ private fun CompletionSaveError() {
 }
 
 private val HEADER_CONTROL_SIZE = 44.dp
-private val SUBMIT_MIN_HEIGHT = 54.dp
 private val ANSWER_MIN_HEIGHT = 150.dp
 private val PROGRESS_SIZE = 20.dp
 private val PROGRESS_STROKE = 2.dp

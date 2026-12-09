@@ -25,14 +25,11 @@ import kotlinx.coroutines.tasks.await
 
 /**
  * [PresenceRepository] backed by the Firestore `explorer_presence` collection, one document per
- * explorer under their uid, as `docs/firestore-schema.md` describes.
+ * explorer under their uid (see `docs/firestore-schema.md`).
  *
- * [observeNearby] asks Firestore for the latitude band of the bounds only, since a query can range
- * over one field, and keeps the longitudes and the presences still available in the app, so it
- * needs no composite index. A TTL policy on `availableUntil` deletes ended presences, up to a day
- * late, which keeps the band small. Documents that can't be mapped are logged and skipped. The
- * flows end with the Firestore exception if the backend stops their listener, e.g. when the rules
- * refuse it.
+ * A TTL policy on `availableUntil` deletes ended presences, up to a day late, which keeps
+ * [nearbyQuery] small. Malformed documents are logged and skipped. Flows fail with the Firestore
+ * exception if the backend stops their listener, e.g. when the rules refuse it.
  *
  * @param db Firestore client to read from and write to.
  */
@@ -78,10 +75,9 @@ class PresenceRepositoryFirestore(private val db: FirebaseFirestore) : PresenceR
           .distinctUntilChanged()
 
   /**
-   * The presences in the latitude band of [bounds], whatever their longitude, so a phone downloads
-   * only those. Firestore orders geopoints by latitude first, so the range from ([GeoBounds.south],
-   * -180) to ([GeoBounds.north], 180) is that band. Internal so the emulator test can check what it
-   * leaves out.
+   * The presences in the latitude band of [bounds], whatever their longitude: Firestore orders
+   * geopoints by latitude first, and one range on `location` needs no composite index. Internal for
+   * the emulator test.
    */
   internal fun nearbyQuery(bounds: GeoBounds): Query =
       presences

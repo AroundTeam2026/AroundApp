@@ -1,8 +1,9 @@
+// Co-authored-by: OpenAI Codex <noreply@openai.com>
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 
 import { getFirestore, QueryDocumentSnapshot, Timestamp } from "firebase-admin/firestore";
 import { onSchedule } from "firebase-functions/v2/scheduler";
-import { NotificationMessage, textOf, UNNAMED_LEADER } from "./notify";
+import { NotificationMessage, REGION, textOf, UNNAMED_LEADER } from "./notify";
 import { sendToMembers } from "./party";
 
 /** How long before a chat closes its two explorers are reminded: 1 hour, as the survey asked (#811). */
@@ -78,16 +79,9 @@ async function remind(uid: string, otherUid: string, chatId: string): Promise<vo
   await sendToMembers("notifyChatClosing", [uid], reminder);
 }
 
-/**
- * Where [notifyChatClosing] runs: with the other functions and the database. A Firestore-triggered
- * function follows the database's region, but a scheduled one would default to us-central1, and
- * moving a deployed function means deleting and deploying it again.
- */
-export const REMINDER_REGION = "europe-west1";
-
 /** Runs [remindClosingChats] on [REMINDER_SCHEDULE], at the time Cloud Scheduler calls it. */
 export const notifyChatClosing = onSchedule(
-  { schedule: REMINDER_SCHEDULE, region: REMINDER_REGION },
+  { schedule: REMINDER_SCHEDULE, region: REGION },
   async () => {
     await remindClosingChats(new Date());
   },

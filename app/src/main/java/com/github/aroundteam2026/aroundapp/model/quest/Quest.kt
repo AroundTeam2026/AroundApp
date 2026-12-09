@@ -4,35 +4,26 @@ package com.github.aroundteam2026.aroundapp.model.quest
 import com.github.aroundteam2026.aroundapp.model.common.Location
 
 /**
- * A quest offered by a venue, which explorers complete by visiting it and submitting proof.
+ * A quest a venue offers, which explorers complete by visiting it and submitting proof.
  *
- * The repository assigns [Quest.id], [Quest.createdAt] and [Quest.updatedAt]; any values the caller
- * sets for them are overwritten. An update also keeps the stored [Quest.venueId].
+ * The repository sets [Quest.id], [Quest.createdAt] and [Quest.updatedAt], overwriting the caller's
+ * values; an update also keeps the stored [Quest.venueId]. [QuestLimits] holds the field limits.
  *
  * @property venueId Id of the owning venue, equal to the venue owner's uid.
- * @property radiusMeters Distance from the quest's location (its own, or else the venue's) within
- *   which a visit counts, between [QuestLimits.MIN_RADIUS_METERS] and
- *   [QuestLimits.MAX_RADIUS_METERS].
- * @property title Short name shown on the map, at most [QuestLimits.TITLE_MAX_LENGTH] characters.
- * @property description What the quest is about, at most [QuestLimits.DESCRIPTION_MAX_LENGTH]
- *   characters.
- * @property requirements What explorers must do to complete it, at most
- *   [QuestLimits.REQUIREMENTS_MAX_LENGTH] characters.
+ * @property radiusMeters How close to [location], or else the venue, a visit counts.
+ * @property title Short name shown on the map.
+ * @property description What the quest is about.
+ * @property requirements What explorers must do to complete it.
  * @property proofType The kind of proof explorers submit.
- * @property minPartySize Smallest party allowed to take the quest; defaults to a solo visit.
- * @property exactPartySize Whether the party must have exactly [minPartySize] people rather than at
- *   least that many; defaults to at least.
- * @property location Where explorers go for this quest, or null to use the venue's location, which
- *   then also moves with the venue. Set for a quest that takes place away from the venue itself.
- * @property reward What explorers get on completion, or null if there is none.
- * @property status Lifecycle state; only [QuestStatus.ACTIVE] quests are visible to explorers.
- * @property createdAt Creation time, in epoch milliseconds. Set by [QuestRepository.createQuest].
- * @property updatedAt Last modification time, in epoch milliseconds. Set by
- *   [QuestRepository.createQuest] and [QuestRepository.updateQuest].
- * @property pendingWrite Whether the venue wrote this quest and the server hasn't confirmed it yet,
- *   as when it was saved offline: Firestore sends it once the device is back online. Only
- *   [QuestRepository.observeQuestsByVenue] keeps it up to date; it is false elsewhere. Writes
- *   ignore it.
+ * @property minPartySize Smallest party allowed; defaults to a solo visit.
+ * @property exactPartySize Whether the party must have exactly [minPartySize] people, not more.
+ * @property location Where explorers go, or null for the venue's location, even after it moves.
+ * @property reward What explorers get on completion, or null if nothing.
+ * @property status Lifecycle state; explorers only see [QuestStatus.ACTIVE] quests.
+ * @property createdAt Creation time, in epoch milliseconds.
+ * @property updatedAt Last modification time, in epoch milliseconds.
+ * @property pendingWrite Whether the server hasn't confirmed the venue's last write yet, e.g. one
+ *   saved offline. Only [QuestRepository.observeQuestsByVenue] sets it; writes ignore it.
  */
 data class Quest(
     val id: String,
@@ -52,20 +43,15 @@ data class Quest(
     val pendingWrite: Boolean = false,
 )
 
-/**
- * What an explorer gets for completing a quest: a [Discount], a [FreeItem] or [Other].
- *
- * @property expiresAt When the reward stops being valid, in epoch milliseconds, or null if never.
- */
+/** What an explorer gets for completing a quest: a [Discount], a [FreeItem] or [Other]. */
 sealed interface Reward {
+  /** When the reward stops being valid, in epoch milliseconds, or null if never. */
   val expiresAt: Long?
 
   /**
    * A discount, e.g. 10 % or 5 CHF off.
    *
-   * @property amount Size of the discount, in [unit], at least [QuestLimits.MIN_DISCOUNT_AMOUNT],
-   *   at most [QuestLimits.maxDiscountAmount] of [unit], with at most
-   *   [QuestLimits.MAX_DISCOUNT_DECIMALS] decimals.
+   * @property amount Size of the discount in [unit], within the [QuestLimits] discount limits.
    * @property specifics What the discount applies to, or null if not specified.
    */
   data class Discount(

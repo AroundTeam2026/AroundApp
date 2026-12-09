@@ -23,14 +23,11 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.tasks.await
 
 /**
- * [UserRepository] backed by the Firestore `users` collection.
+ * [UserRepository] backed by the Firestore `users` collection, one document per uid.
  *
- * Firestore types stay inside this class. [User.createdAt] is stored as a `Timestamp` and the role
- * as its enum name, omitted while null. The uid is the document id rather than a stored field.
- * Documents that cannot be mapped back to a [User] are logged and read as missing.
- *
- * Signed-in users can get profiles by uid for names and pictures, but cannot list all users. Only
- * the owner can write one, and the role, once set, never changes.
+ * The role is stored as its enum name, omitted while null; malformed documents are logged and read
+ * as missing. The rules let any signed-in user get a profile by uid, but not list them, and only
+ * its owner write it.
  *
  * @param db Firestore client to read from and write to.
  */
@@ -63,10 +60,9 @@ class UserRepositoryFirestore(private val db: FirebaseFirestore) : UserRepositor
       }
 
   /**
-   * Checks the stored role and writes only `role` in one transaction, so of two devices choosing at
-   * once only one succeeds and the other fails with [IllegalStateException]. The stored role is
-   * read on its own, so a profile whose other fields are malformed still keeps its role. Needs a
-   * connection: a transaction fails while the device is offline.
+   * Checks the stored role and writes only `role` in one transaction, so of two devices only one
+   * succeeds; it fails offline. The role is read on its own, so a profile with other malformed
+   * fields still keeps it.
    */
   override suspend fun setRole(uid: String, role: Role): Result<Unit> =
       write(
@@ -104,14 +100,11 @@ class UserRepositoryFirestore(private val db: FirebaseFirestore) : UserRepositor
       }
 
   /**
-   * Reads the profile of [uid] and, unless [refusal] returns a reason to refuse, writes it with
-   * [apply], in one transaction. The caller gets [refusal]'s exception as it is, rather than one
-   * wrapped by Firestore, and any other exception as a failure.
+   * Reads [uid]'s profile and writes it with [apply] in one transaction, unless [refusal] returns
+   * an exception, which the caller then gets unwrapped.
    *
-   * A write that lost a race can be refused by the rules rather than retried: the server checks the
-   * rules against the winner's profile, which e.g. no longer lets the role change, and answers
-   * `PERMISSION_DENIED`. The profile is then read again, and if [refusal] now refuses it, that
-   * reason is returned instead, so the loser learns what the winner did.
+   * A write that lost a race may get `PERMISSION_DENIED` rather than a retry, as the rules check
+   * the winner's profile; the profile is then read again and [refusal]'s reason returned, if any.
    */
   private suspend fun write(
       uid: String,

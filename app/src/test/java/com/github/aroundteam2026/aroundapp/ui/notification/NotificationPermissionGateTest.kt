@@ -12,6 +12,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.github.aroundteam2026.aroundapp.model.notification.FakeNotificationPromptStore
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationPromptStore
 import com.github.aroundteam2026.aroundapp.model.user.Role
@@ -49,6 +50,18 @@ class NotificationPermissionGateTest {
       }
     }
     compose.waitForIdle()
+  }
+
+  @Test
+  @Config(qualifiers = "w640dp-h360dp-mdpi")
+  fun onAShortScreenTheExplanationScrollsToItsButtons() {
+    // The venue's explanation is the longer one: three kinds of notification
+    show(Role.VENUE)
+
+    compose.onNodeWithTag(C.Tag.NOTIFICATION_PROMPT_NOT_NOW).performScrollTo().performClick()
+    compose.waitForIdle()
+
+    compose.onNodeWithText(HomeProbe.TEXT).assertIsDisplayed()
   }
 
   @Test

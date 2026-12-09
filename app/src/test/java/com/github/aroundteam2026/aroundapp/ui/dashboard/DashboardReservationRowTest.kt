@@ -6,6 +6,7 @@ import android.text.format.DateUtils
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -17,6 +18,10 @@ import androidx.test.core.app.ApplicationProvider
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
+import com.github.aroundteam2026.aroundapp.ui.theme.LARGE_FONT
+import com.github.aroundteam2026.aroundapp.ui.theme.NARROW_PHONE
+import com.github.aroundteam2026.aroundapp.ui.theme.assertButtonFitsAndCentresItsLabel
+import com.github.aroundteam2026.aroundapp.ui.theme.assertSameHeight
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDateTime
@@ -73,6 +78,39 @@ class DashboardReservationRowTest {
       compose.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().size
 
   private fun members(vararg names: String) = names.map { DashboardMember(it) }
+
+  @Test
+  fun bothButtonsKeepTheirFigmaHeight() {
+    show(pending())
+
+    // Not padded to Material's 48 dp touch target
+    listOf(C.Tag.DASHBOARD_ROW_DECLINE, C.Tag.DASHBOARD_ROW_APPROVE).forEach {
+      compose.onNodeWithTag(it, useUnmergedTree = true).assertHeightIsEqualTo(ROW_BUTTON_HEIGHT)
+    }
+  }
+
+  @Test
+  @Config(qualifiers = NARROW_PHONE, fontScale = LARGE_FONT)
+  fun onANarrowPhoneWithALargeFontTheApproveButtonFitsAndCentresItsWrappedLabel() {
+    show(pending())
+
+    // Half the row: with a 2x font "Approve" needs two lines, where a fixed 44 dp (Figma) cut it
+    // off
+    compose.assertButtonFitsAndCentresItsLabel(
+        C.Tag.DASHBOARD_ROW_APPROVE,
+        string(R.string.dashboard_approve),
+        minHeight = ROW_BUTTON_HEIGHT,
+    )
+  }
+
+  @Test
+  @Config(qualifiers = NARROW_PHONE, fontScale = LARGE_FONT)
+  fun onANarrowPhoneWithALargeFontBothButtonsAreAsTallAsEachOther() {
+    show(pending())
+
+    // "Approve" wraps here and "Decline" doesn't: the row keeps the pair even
+    compose.assertSameHeight(C.Tag.DASHBOARD_ROW_DECLINE, C.Tag.DASHBOARD_ROW_APPROVE)
+  }
 
   @Test
   fun aPendingRowShowsItsQuestPartyAndButtons() {

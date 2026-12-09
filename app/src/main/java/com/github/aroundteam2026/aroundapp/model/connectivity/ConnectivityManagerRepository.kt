@@ -11,11 +11,10 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 /**
- * A [ConnectivityRepository] backed by Android's [ConnectivityManager]. The device is online when
- * its default network has internet access that the system has validated, so a Wi-Fi behind a
- * captive portal, connected but not signed in yet, counts as offline. So does a handover to a
- * network the system hasn't validated yet, until it is: a screen may wait a moment before saying
- * the device is offline.
+ * [ConnectivityRepository] backed by Android's [ConnectivityManager]. Online means the default
+ * network has internet access the system validated, so a Wi-Fi behind a captive portal counts as
+ * offline, as does a handover until the new network is validated: a screen may wait a moment before
+ * saying the device is offline.
  */
 class ConnectivityManagerRepository(context: Context) : ConnectivityRepository {
   private val manager = context.applicationContext.getSystemService(ConnectivityManager::class.java)

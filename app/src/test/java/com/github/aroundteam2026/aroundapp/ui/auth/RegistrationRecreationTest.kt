@@ -68,7 +68,7 @@ class RegistrationRecreationTest {
       }
       AroundAppTheme {
         if (ready != null) Text("Ready: $ready")
-        else RegistrationFlow(auth, setup, onAccountSetupComplete = {})
+        else RegistrationFlow(auth, setup, onAccountSetupComplete = {}, onSignOut = {})
       }
     }
     val controller = Robolectric.buildActivity(RegistrationRecreationActivity::class.java)

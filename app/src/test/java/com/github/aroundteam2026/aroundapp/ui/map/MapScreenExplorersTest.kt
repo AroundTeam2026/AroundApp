@@ -71,6 +71,8 @@ class MapScreenExplorersTest {
           FakeConnectivityRepository(),
       )
   private val presences = FakePresenceRepository()
+  /** Where the explorers' search finds the user. */
+  private val explorerLocations = FakeLocationRepository(here)
   private val users = FakeUserRepository()
   private val fakeChats = FakeDirectChatRepository()
 
@@ -82,7 +84,7 @@ class MapScreenExplorersTest {
   private val explorersViewModel by lazy {
     NearbyExplorersViewModel(
         explorerUid = "me",
-        locationRepository = FakeLocationRepository(here),
+        locationRepository = explorerLocations,
         presenceRepository = presences,
         userRepository = users,
         connectivityRepository = FakeConnectivityRepository(),
@@ -92,6 +94,8 @@ class MapScreenExplorersTest {
   }
   private val openedChats = mutableListOf<String>()
   private var hoistedMode: MutableState<MapMode>? = null
+  /** Whether the map is in the composition; false stands for the explorer having switched tabs. */
+  private val showMap = mutableStateOf(true)
   private var chatsButton: MapChats? = null
   private val explorers by lazy {
     MapExplorers(explorersViewModel, onChatStarted = { openedChats += it })
@@ -105,6 +109,7 @@ class MapScreenExplorersTest {
     AroundAppTheme {
       CompositionLocalProvider(LocalActivityResultRegistryOwner provides dialog) {
         val mode = hoistedMode
+        if (!showMap.value) return@CompositionLocalProvider
         if (mode == null) {
           MapScreen(
               mapViewModel,
@@ -327,6 +332,35 @@ class MapScreenExplorersTest {
     }
   }
 
+  // Opening the list after a trip lists who is around the new position (#914)
+  @Test
+  fun openingTheListAfterMovingListsTheExplorersAroundTheNewPosition() {
+    showLena()
+    show()
+    pickExplorers()
+    explorerLocations.location = Location(here.lat + 0.1, here.lng)
+
+    node(C.Tag.EXPLORERS_BUTTON).performClick()
+    composeTestRule.waitForIdle()
+
+    node(C.Tag.EXPLORER_CARD).assertDoesNotExist()
+    node(C.Tag.EXPLORERS_SHEET_EMPTY).assertIsDisplayed()
+  }
+
+  // Only opening the list looks for the position again, not closing it
+  @Test
+  fun closingTheListDoesNotLookForThePositionAgain() {
+    show()
+    openExplorersList()
+    val lookups = explorerLocations.calls
+
+    composeTestRule.onNodeWithContentDescription(string(R.string.explorers_close)).performClick()
+    composeTestRule.waitForIdle()
+
+    node(C.Tag.EXPLORERS_BUTTON).assertIsDisplayed()
+    assertEquals(lookups, explorerLocations.calls)
+  }
+
   @Test
   fun tappingACardOpensThatExplorersProfileSheet() {
     showLena()
@@ -509,12 +543,38 @@ class MapScreenExplorersTest {
     assertEquals(emptyList<String>(), downloads)
   }
 
+  // #861: the ViewModel outlives the map (the tabs screen owns it), so leaving the map must stop
+  // the explorers' pictures from downloading off-screen, and coming back must start them again
+  @Test
+  fun leavingTheMapStopsDownloadingExplorersPictures() {
+    val downloads = countDownloads()
+    // Held above the map, as the tabs screen holds it, so coming back keeps Explorers mode
+    hoistedMode = mutableStateOf(MapMode.EXPLORERS)
+    show()
+
+    composeTestRule.runOnUiThread { showMap.value = false }
+    composeTestRule.waitForIdle()
+    showLena(PICTURE)
+    composeTestRule.waitForIdle()
+    assertEquals(emptyList<String>(), downloads)
+
+    composeTestRule.runOnUiThread { showMap.value = true }
+    composeTestRule.waitForIdle()
+    assertEquals(listOf(PICTURE), downloads)
+  }
+
   /** Lena shows herself with a picture that can't be downloaded; the locations asked for. */
   private fun seedAnExplorerWithAPicture(): List<String> {
-    // Nothing was uploaded there, so the fake fails to download it
+    val downloads = countDownloads()
+    showLena(PICTURE)
+    return downloads
+  }
+
+  /** Pictures come from an empty repository; the locations asked for. */
+  private fun countDownloads(): List<String> {
+    // Nothing was uploaded there, so the fake fails to download any picture
     val empty = FakeUserPictureRepository()
     pictures = empty
-    showLena(PICTURE)
     return empty.downloads
   }
 

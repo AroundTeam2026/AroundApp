@@ -6,10 +6,8 @@ import java.io.IOException
 
 /**
  * Writes this edit to disk before returning, and throws an [IOException] with [message] if that
- * failed.
- *
- * The stores kept in SharedPreferences use it instead of the KTX `edit {}` or `apply()`, which drop
- * `commit()`'s result: the only sign that a write failed.
+ * failed. For stores whose writes must not be lost: KTX `edit {}` and `apply()` drop `commit()`'s
+ * result, the only sign of a failure.
  */
 internal fun SharedPreferences.Editor.commitOrThrow(message: String) {
   if (!commit()) throw IOException(message)

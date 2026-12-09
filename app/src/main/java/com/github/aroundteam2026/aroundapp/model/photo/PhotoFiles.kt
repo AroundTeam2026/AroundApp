@@ -22,28 +22,20 @@ import kotlinx.coroutines.withContext
 class PhotoTooBigException : IOException("The photo is still too big once shrunk")
 
 /**
- * Prepares photos on the phone, for proofs and profile pictures, in the app's private storage: a
- * file the camera app writes a new photo into, a smaller JPEG copy of a taken or picked photo, and
- * a preview to show it.
+ * Prepares proof and profile photos in the app's private storage: a file for the camera app to
+ * write into, a smaller JPEG copy of a taken or picked photo, and a preview.
  *
- * Unlike the cache, which the system may clear at any time, app storage keeps the copy readable
- * until its proof is uploaded: while its screen is open for now, and as groundwork for uploading it
- * later (#413). It is never cleared for the app, so a copy is deleted with [discard] once its proof
- * is submitted, and [discardStale] deletes the ones left behind. A screen that uploads at once, as
- * the profile does, passes the cache as [root] instead, which the system clears.
- *
- * The copy keeps uploads under the [PROOF_PHOTO_LIMIT_BYTES] that `storage.rules` allow, and fast
- * on mobile data: a full-resolution photo from the camera or the gallery can be bigger than that.
+ * Unlike the cache, the system never clears app storage, so a copy survives the app closing until
+ * `ProofUploadWorker` submits its proof; [discard] then deletes it, [discardStale] any left behind.
+ * Copies stay under the [PROOF_PHOTO_LIMIT_BYTES] that `storage.rules` allow.
  *
  * @param context Reads the photos.
- * @param root Holds the photos' folder: app storage by default. The FileProvider only shares camera
- *   targets there, so another [root], such as the cache, is for screens that don't use the camera.
+ * @param root Holds the photos' folder: app storage, the only one the FileProvider shares, or the
+ *   cache for a screen that uploads at once without the camera, as the profile does.
  * @param io Where photos are decoded and written, off the main thread.
  * @param limitBytes A copy of this many bytes or more fails with [PhotoTooBigException].
- * @param share Turns a file of the photos' folder into the [Uri] the camera app writes to; the
- *   app's FileProvider unless a test needs a plain file.
- * @param compress Writes a bitmap as a JPEG and tells whether it could; [Bitmap.compress] unless a
- *   test needs it to fail.
+ * @param share Turns a file there into the [Uri] the camera app writes to; FileProvider by default.
+ * @param compress Writes a bitmap as a JPEG and says if it could; [Bitmap.compress] by default.
  */
 class PhotoFiles(
     private val context: Context,
@@ -67,15 +59,13 @@ class PhotoFiles(
   fun newCameraTarget(): Uri = share(File(folder, "camera-${UUID.randomUUID()}.jpg"))
 
   /**
-   * Writes a JPEG copy of [source] whose longer side is at most [MAX_EDGE] pixels, turned upright
-   * if the photo says it was taken on its side. A smaller photo keeps its size.
+   * Writes an upright JPEG copy of [source], scaled down to at most [MAX_EDGE] pixels on its longer
+   * side; nothing on failure.
    *
-   * @return the copy, a `file://` [Uri] in the app's storage. Its file name is unique per copy:
-   *   `ProofUploadWorker` uses it as the proof's id (#766), so keep it unique, or a new proof would
-   *   look like a retry of the last one and its venue would never be told.
-   * @throws PhotoTooBigException if the copy is still too big to upload; nothing is written.
-   * @throws IOException if [source] can't be read or isn't an image, or the copy can't be
-   *   compressed; nothing is written.
+   * @return The copy's `file://` [Uri]. `ProofUploadWorker` uses its file name as the proof's id,
+   *   so it must stay unique.
+   * @throws PhotoTooBigException If the copy is still too big to upload.
+   * @throws IOException If [source] isn't a readable image, or the copy can't be compressed.
    */
   suspend fun shrink(source: Uri): Uri =
       withContext(io) {
@@ -98,19 +88,17 @@ class PhotoFiles(
 
   /**
    * [photo], at most [PREVIEW_EDGE] pixels on its longer side, to show on screen. A plain [Bitmap],
-   * so this class needs no UI library: screens turn it into an `ImageBitmap`.
+   * so this class needs no UI library.
    *
-   * @throws IOException if [photo] can't be read or isn't an image.
+   * @throws IOException If [photo] isn't a readable image.
    */
   suspend fun preview(photo: Uri): Bitmap = withContext(io) { decode(photo, PREVIEW_EDGE) }
 
   /**
-   * Deletes [photo] if it is one of this folder's files: a camera target or a shrunk copy. Anything
-   * else, such as a photo from the gallery, is left alone. Runs on [io], off the main thread, as
-   * deleting touches the disk.
+   * Deletes [photo] if it is a camera target or copy in this folder; anything else, such as a
+   * gallery photo, is left alone. Runs on [io].
    *
-   * @return whether a file was deleted; false too when [photo]'s path can't even be resolved, as a
-   *   cleanup that fails must not crash the screen.
+   * @return Whether a file was deleted; false, rather than a crash, if the path can't be resolved.
    */
   suspend fun discard(photo: Uri): Boolean =
       withContext(io) {
@@ -130,12 +118,10 @@ class PhotoFiles(
       }
 
   /**
-   * Deletes the camera targets and copies last written more than [STALE_AFTER_MILLIS] before [now]:
-   * ones the app was closed on, or that a crash left behind. A photo still being used is younger,
-   * and one in [keep], such as a copy queued to upload, stays however old it is (#615). Runs on
-   * [io]; a file that can't be deleted is left for next time.
+   * Deletes camera targets and copies last written over [STALE_AFTER_MILLIS] before [now], except
+   * those in [keep], such as copies queued to upload (#615). Runs on [io].
    *
-   * @return how many files were deleted.
+   * @return How many files were deleted; one that can't be is left for next time.
    */
   suspend fun discardStale(
       keep: Set<File> = emptySet(),
@@ -172,10 +158,7 @@ class PhotoFiles(
     /** The longest side of the photo shown on screen, in pixels. */
     const val PREVIEW_EDGE = 1024
 
-    /**
-     * How long a camera target or copy is kept before [discardStale] deletes it, 7 days. A copy
-     * queued to upload is kept for as long as it is queued, however long that is (#615).
-     */
+    /** How long [discardStale] keeps a camera target or copy not in its `keep` set: 7 days. */
     const val STALE_AFTER_MILLIS = 7L * 24 * 60 * 60 * 1000
 
     private const val JPEG_QUALITY = 85

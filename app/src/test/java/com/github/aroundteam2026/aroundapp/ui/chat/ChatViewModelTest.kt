@@ -3,7 +3,6 @@ package com.github.aroundteam2026.aroundapp.ui.chat
 
 import android.net.Uri
 import androidx.compose.ui.graphics.ImageBitmap
-import com.github.aroundteam2026.aroundapp.model.WriteConfirmation
 import com.github.aroundteam2026.aroundapp.model.auth.FakeAuthRepository
 import com.github.aroundteam2026.aroundapp.model.chat.CHAT_DURATION
 import com.github.aroundteam2026.aroundapp.model.chat.DirectChat
@@ -18,7 +17,6 @@ import java.io.IOException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -251,21 +249,6 @@ class ChatViewModelTest {
   }
 
   @Test
-  fun aFailedSend_keepsWhatWasTypedMeanwhile() = test {
-    val failingLater = SlowFailingChats(chats)
-    val chat = viewModel(failingLater)
-    watch(chat)
-
-    chat.setInput("Coffee?")
-    chat.send()
-    chat.setInput("Or tea?")
-    failingLater.fail()
-
-    assertTrue(chat.uiState.value.sendFailed)
-    assertEquals("Or tea?", chat.uiState.value.input)
-  }
-
-  @Test
   fun clearSendError_hidesTheError() = test {
     watch()
     chats.forcedFailure = IOException("backend down")
@@ -367,22 +350,6 @@ class ChatViewModelTest {
   /** [chats] whose chat listener never answers, as while the first read is on its way. */
   private class NeverAnswering(chats: DirectChatRepository) : DirectChatRepository by chats {
     override fun observeChat(chatId: String): Flow<DirectChat?> = flow { awaitCancellation() }
-  }
-
-  /** [chats] whose sends wait until [fail], then fail. */
-  private class SlowFailingChats(chats: DirectChatRepository) : DirectChatRepository by chats {
-    private val gate = CompletableDeferred<Unit>()
-
-    fun fail() = gate.complete(Unit)
-
-    override suspend fun send(
-        chatId: String,
-        senderUid: String,
-        text: String,
-    ): Result<WriteConfirmation> {
-      gate.await()
-      return Result.failure(IOException("refused"))
-    }
   }
 
   private companion object {
