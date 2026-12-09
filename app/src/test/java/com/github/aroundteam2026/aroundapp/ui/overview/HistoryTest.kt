@@ -83,7 +83,9 @@ class HistoryTest {
     val profile = profile()
     compose.setContent {
       navController = rememberNavController()
-      CompositionLocalProvider(LocalOpenedRoute provides openedRoute) { app(rows, closes, profile) }
+      CompositionLocalProvider(LocalOpenedRoute provides openedRoute) {
+        AppOnFakes(rows, closes, profile)
+      }
     }
     compose.onNodeWithTag(Tab.PROFILE.tabTag).performClick()
     compose.waitUntil(TIMEOUT_MS) { profile.destination.value == ProfileSetupDestination.HOME }
@@ -93,7 +95,7 @@ class HistoryTest {
   private val openedRoute = OpenedRoute()
 
   @Composable
-  private fun app(rows: List<OverviewRow>, closes: Int, profile: ProfileSetupViewModel) {
+  private fun AppOnFakes(rows: List<OverviewRow>, closes: Int, profile: ProfileSetupViewModel) {
     AroundApp(
         explorerUid = EXPLORER,
         onSignOut = {},
