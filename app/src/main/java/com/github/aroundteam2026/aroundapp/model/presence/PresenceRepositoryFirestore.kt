@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.model.presence
 
 import android.util.Log
@@ -27,9 +28,10 @@ import kotlinx.coroutines.tasks.await
  * [PresenceRepository] backed by the Firestore `explorer_presence` collection, one document per
  * explorer under their uid (see `docs/firestore-schema.md`).
  *
- * A TTL policy on `availableUntil` deletes ended presences, up to a day late, which keeps
- * [nearbyQuery] small. Malformed documents are logged and skipped. Flows fail with the Firestore
- * exception if the backend stops their listener, e.g. when the rules refuse it.
+ * The `cleanUpEndedPresences` Cloud Function deletes ended presences within 5 minutes, and a TTL
+ * policy on `availableUntil` does so up to a day late, which keeps [nearbyQuery] small. Malformed
+ * documents are logged and skipped. Flows fail with the Firestore exception if the backend stops
+ * their listener, e.g. when the rules refuse it.
  *
  * @param db Firestore client to read from and write to.
  */
