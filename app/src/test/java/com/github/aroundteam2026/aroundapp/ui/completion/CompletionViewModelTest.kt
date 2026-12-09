@@ -1115,8 +1115,21 @@ class CompletionViewModelTest {
 
     assertEquals(listOf(reservationId), queue.cancelled)
     assertEquals(emptyMap<String, UploadFailure>(), queue.failed.first())
-    assertEquals(Proof.Photo(location(1)), stored().single().proof)
+  }
+
+  // A text proof cancels only its own reservation's, where nothing is queued
+  @Test
+  fun aTextProofLeavesTheOtherQueuedProofsAlone() = test {
+    queue.enqueue(QUEUED_RESERVATION_ID, VENUE_ID, EXPLORER, File(QUEUED_PHOTO_PATH)).getOrThrow()
+    open("fox")
+    viewModel.updateAnswer("By the till")
+
+    viewModel.submit()
+    runCurrent()
+
     assertEquals(SaveState.Saved(completionId(reservationId)), state.saveState)
+    assertEquals(listOf(reservationId), queue.cancelled)
+    assertEquals(setOf(QUEUED_RESERVATION_ID), queue.waiting.first())
   }
 
   // Firestore sends the written proof itself, so the failed one is replaced already

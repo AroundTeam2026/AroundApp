@@ -70,7 +70,7 @@ import kotlinx.coroutines.launch
  * the app's copy of the photo is deleted with [discardPhoto], `PhotoFiles.discard` in the app.
  * Offline, a photo proof is queued in [proofUploadQueue] instead, which sends it once online. A
  * proof written online cancels the queue's proof that failed to upload, so retrying that one can't
- * replace it (#911).
+ * replace it.
  *
  * On opening, the photos an earlier visit left behind are deleted with [discardStalePhotos],
  * `PhotoFiles.discardStale` in the app, except the copies [proofUploadQueue] still needs; if those
