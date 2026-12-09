@@ -104,7 +104,8 @@ private val INLINE_BANNER_TABS = setOf(Tab.QUESTS, Tab.MAP)
  *   the code filled in; tests pass their own so the chat doesn't read Firestore.
  * @param mapMode the mode of the map, which "Explore quests" sets back to Quests.
  * @param joinParty draws the screen where the explorer joins a party by its code, given the code it
- *   opens with, if any, and what closes it; tests pass their own so it doesn't read Firestore.
+ *   opens with, if any, what closes it, and what to call once the party is joined, which shows the
+ *   Quests tab; tests pass their own so it doesn't read Firestore.
  * @param completion draws the screen where the explorer completes a reservation's quest, given the
  *   reservation's id, the venue's name and what closes it; tests pass their own so it doesn't read
  *   Firestore.
@@ -167,9 +168,10 @@ fun AroundApp(
               onFindExplorers,
           )
         },
-    joinParty: @Composable (code: String?, close: () -> Unit) -> Unit = { code, close ->
-      JoinParty(close, JoinPartyViewModel.factory(explorerUid, code))
-    },
+    joinParty: @Composable (code: String?, close: () -> Unit, joined: () -> Unit) -> Unit =
+        { code, close, joined ->
+          JoinParty(close, joined, JoinPartyViewModel.factory(explorerUid, code))
+        },
     overview:
         @Composable
         (
@@ -226,7 +228,13 @@ fun AroundApp(
         page = venuePage,
     )
     completionDestination(navController, screen = completion)
-    joinPartyDestination(navController, screen = joinParty)
+    // A party joined from a chat shows the Quests tab, where its quest now is, as one joined from
+    // there does; Back still returns to the chat
+    joinPartyDestination(
+        navController,
+        onJoined = { navController.openTab(Tab.QUESTS, Tab.entries, START_TAB) },
+        screen = joinParty,
+    )
     historyDestination(navController, screen = history)
     // Opened from the map, whose tab stays selected; "Find explorers" shows them there
     myChatsDestination(navController) { close ->

@@ -83,10 +83,11 @@ class JoinPartyNavigationTest {
                 onSendNewProof = { _, _ -> },
             )
           },
-          joinParty = { code, close ->
+          joinParty = { code, close, joined ->
             closeScreen = close
             JoinParty(
                 close,
+                joined,
                 viewModelFactory { initializer { fakes.viewModel(code = code) } },
             )
           },
@@ -172,16 +173,20 @@ class JoinPartyNavigationTest {
     assertBackOnTheOverview()
   }
 
+  /** Opens the chat and taps the party code in its message, until the party it leads to shows. */
+  private fun tapTheCodeInAChat() {
+    composeTestRule.runOnUiThread { navController.navigateToChat("friend_explorer") }
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag(C.Tag.CHAT_BUBBLE).performFirstLinkClick()
+    composeTestRule.waitUntil(WAIT_MS) { shown(C.Tag.JOIN_PARTY_FOUND) }
+  }
+
   // Native graphics lay the text out for real, so the link has bounds to tap
   @Test
   @GraphicsMode(GraphicsMode.Mode.NATIVE)
   fun aPartyCodeTappedInAChatOpensTheScreenWithItFilledInAndBackReturnsToTheChat() {
     launch()
-    composeTestRule.runOnUiThread { navController.navigateToChat("friend_explorer") }
-    composeTestRule.waitForIdle()
-
-    composeTestRule.onNodeWithTag(C.Tag.CHAT_BUBBLE).performFirstLinkClick()
-    composeTestRule.waitUntil(WAIT_MS) { shown(C.Tag.JOIN_PARTY_FOUND) }
+    tapTheCodeInAChat()
 
     val field = composeTestRule.onNodeWithTag(C.Tag.JOIN_PARTY_CODE).fetchSemanticsNode()
     assertEquals(JoinPartyOnFakes.CODE, field.config[SemanticsProperties.EditableText].text)
@@ -189,6 +194,21 @@ class JoinPartyNavigationTest {
     composeTestRule.waitForIdle()
     composeTestRule.onNodeWithTag(C.Tag.CHAT_BUBBLE).assertIsDisplayed()
     assertFalse(shown(C.Tag.JOIN_PARTY_SCREEN))
+  }
+
+  // Back returns to the chat, but nothing there would say the join worked
+  @Test
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  fun joiningAPartyFromACodeInAChatShowsItsQuestOnTheQuestsTab() {
+    launch()
+    tapTheCodeInAChat()
+
+    composeTestRule.onNodeWithTag(C.Tag.JOIN_PARTY_SUBMIT).performClick()
+    composeTestRule.waitUntil(WAIT_MS) { !shown(C.Tag.JOIN_PARTY_SCREEN) }
+    composeTestRule.waitUntil(WAIT_MS) { shown("${C.Tag.OVERVIEW_ROW}_reservation-1") }
+
+    assertBackOnTheOverview()
+    assertFalse(shown(C.Tag.CHAT_BUBBLE))
   }
 
   @Test

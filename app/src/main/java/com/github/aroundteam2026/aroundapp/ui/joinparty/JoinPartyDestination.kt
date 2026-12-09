@@ -17,17 +17,20 @@ import com.github.aroundteam2026.aroundapp.ui.navigation.Routes
  * Registers the Join a party screen, which opens from the Quests tab, or from a party code tapped
  * in a chat with that code as [Routes.PARTY_CODE].
  *
- * Its back arrow, system back and a joined party all close it, back to the screen that opened it.
- * Each closes only this screen, and only once: a second call, such as the joined party showing
+ * Its back arrow and system back close it, back to the screen that opened it, such as the chat. A
+ * joined party closes it too, then calls [onJoined], which shows the Quests tab where its quest now
+ * is. Each closes only this screen, and only once: a second call, such as the joined party showing
  * again as the screen leaves, does nothing, so it never closes the screen below too.
  *
  * @param navController The explorer's NavHost controller, which the screen is closed through.
- * @param screen Draws the screen, given the code it opens with, if any, and the action that closes
- *   it.
+ * @param onJoined Called once the screen is closed after a party is joined.
+ * @param screen Draws the screen, given the code it opens with, if any, the action that closes it
+ *   and the one to call once the party is joined.
  */
 fun NavGraphBuilder.joinPartyDestination(
     navController: NavController,
-    screen: @Composable (code: String?, close: () -> Unit) -> Unit,
+    onJoined: () -> Unit,
+    screen: @Composable (code: String?, close: () -> Unit, joined: () -> Unit) -> Unit,
 ) {
   composable(
       Routes.JOIN_PARTY,
@@ -40,25 +43,32 @@ fun NavGraphBuilder.joinPartyDestination(
               }
           ),
   ) { entry ->
-    screen(entry.arguments?.getString(Routes.PARTY_CODE)) { navController.close(entry) }
+    screen(
+        entry.arguments?.getString(Routes.PARTY_CODE),
+        { navController.close(entry) },
+        { if (navController.close(entry)) onJoined() },
+    )
   }
 }
 
-/** Pops [entry], unless it isn't the screen on top any more because it was closed already. */
-private fun NavController.close(entry: NavBackStackEntry) {
-  if (currentBackStackEntry?.id == entry.id) popBackStack()
+/** Closes [entry] if it is still the screen shown; returns whether it did. */
+private fun NavController.close(entry: NavBackStackEntry): Boolean {
+  if (currentBackStackEntry?.id != entry.id) return false
+  popBackStack()
+  return true
 }
 
 /**
  * The Join a party screen.
  *
- * @param close Closes the screen, on its back arrow, system back, or once the party is joined.
+ * @param close Closes the screen, on its back arrow or system back.
+ * @param onJoined Called once the party is joined, to close the screen.
  * @param factory Builds the screen's ViewModel: [JoinPartyViewModel.factory] in the app, fakes in
  *   tests.
  */
 @Composable
-fun JoinParty(close: () -> Unit, factory: ViewModelProvider.Factory) =
-    JoinPartyScreen(viewModel(factory = factory), onBack = close, onJoined = close)
+fun JoinParty(close: () -> Unit, onJoined: () -> Unit, factory: ViewModelProvider.Factory) =
+    JoinPartyScreen(viewModel(factory = factory), onBack = close, onJoined = onJoined)
 
 /**
  * Opens the Join a party screen, with [code] filled in if given. A tap that arrives once the screen

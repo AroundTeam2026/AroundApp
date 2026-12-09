@@ -63,16 +63,26 @@ data class PartyCodeInText(val range: IntRange, val code: String)
 
 /**
  * The party codes written in [text], e.g. a chat message, from first to last: [PARTY_CODE_LENGTH]
- * characters of [PARTY_CODE_ALPHABET], with or without one space between their halves, as the app
- * shows a code ("7KQ M42"). Only capitals are read, so that words such as "thanks" are never taken
- * for a code; nor is part of a longer word or number.
+ * characters of [PARTY_CODE_ALPHABET], as the copy button gives a code ("7KQM42") or as the app
+ * shows it, in two halves ("7KQ M42"). Only capitals are read, so that words such as "thanks" are
+ * never taken for a code; nor is part of a longer word or number.
+ *
+ * Ordinary capitals and numbers can look like a code too ("THE BAR", "345 678"), so a code needs a
+ * letter, and written in two halves, a digit as well. A code without a digit, about 1 in 6, is
+ * then only found as the copy button gives it, without the space.
  */
 fun partyCodesIn(text: String): List<PartyCodeInText> =
     PARTY_CODE_IN_TEXT.findAll(text)
+        .filter { looksLikeACode(it.value) }
         .map { PartyCodeInText(it.range, it.value.filterNot(Char::isWhitespace)) }
         .toList()
 
-private const val PARTY_CODE_HALF = PARTY_CODE_LENGTH / 2
+/** Whether [written], a match of [PARTY_CODE_IN_TEXT], is likely a code rather than words. */
+private fun looksLikeACode(written: String): Boolean =
+    written.any(Char::isLetter) && (' ' !in written || written.any(Char::isDigit))
+
+/** The length of each half of a code as the app shows it, e.g. "7KQ M42". */
+internal const val PARTY_CODE_HALF = PARTY_CODE_LENGTH / 2
 
 /** Two halves of a code, maybe a space apart, with no letter or digit right before or after. */
 private val PARTY_CODE_IN_TEXT =
@@ -83,9 +93,8 @@ private val PARTY_CODE_IN_TEXT =
     )
 
 /**
- * No reservation has the party code [code]: the code as stored, or the text as typed if it is not a
- * party code at all. A [NoSuchElementException], which also means a missing reservation elsewhere
- * (e.g. `ReservationRepository.updateStatus`), so catch this type first to tell the two apart.
+ * No reservation has the party code [code]: the code as stored, or the typed text if it isn't one.
+ * Catch it before [NoSuchElementException], which elsewhere means a missing reservation.
  */
 class PartyCodeNotFoundException(val code: String) :
     NoSuchElementException("No party has the code $code")

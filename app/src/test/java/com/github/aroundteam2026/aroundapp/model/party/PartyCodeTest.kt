@@ -51,12 +51,35 @@ class PartyCodeTest {
   /** Bug: a code in a message isn't found where it is, or its space is kept in the code. */
   @Test
   fun partyCodesIn_findsEachCodeWithOrWithoutTheSpace() {
-    val text = "Join us with $SHOWN, or ABC234!"
+    val text = "Join us with $SHOWN, or ABC234! Mine is $NO_DIGIT"
 
     val found = partyCodesIn(text)
 
-    assertEquals(listOf(STORED, "ABC234"), found.map { it.code })
-    assertEquals(listOf(SHOWN, "ABC234"), found.map { text.substring(it.range) })
+    assertEquals(listOf(STORED, "ABC234", NO_DIGIT), found.map { it.code })
+    assertEquals(listOf(SHOWN, "ABC234", NO_DIGIT), found.map { text.substring(it.range) })
+  }
+
+  /** Bug: words in capitals or a number in two groups become links to codes that don't exist. */
+  @Test
+  fun partyCodesIn_ignoresCapitalsAndNumbersInTwoGroups() {
+    val messages =
+        listOf(
+            "THE BAR NEAR EPFL",
+            "YES SEE YOU AT 8",
+            "call 079 345 678",
+            "the code is 234567",
+            NO_DIGIT.chunked(3).joinToString(" "),
+        )
+
+    for (text in messages) {
+      assertEquals(text, emptyList<String>(), partyCodesIn(text).map { it.code })
+    }
+  }
+
+  /** Bug: words written next to a code take its first half, so the code itself isn't found. */
+  @Test
+  fun partyCodesIn_findsACodeAfterWordsInCapitals() {
+    assertEquals(listOf(STORED), partyCodesIn("THE BAR $SHOWN").map { it.code })
   }
 
   /** Bug: an ordinary word, part of a longer word or number, or a lookalike is taken for a code. */
@@ -90,6 +113,9 @@ class PartyCodeTest {
 
     /** [STORED] as the app shows it, in two groups. */
     const val SHOWN = "7KQ M42"
+
+    /** A code without a digit, as about 1 in 6 are. */
+    const val NO_DIGIT = "ABCDEF"
 
     /** [STORED] as an explorer may type it: in lower case and in two groups. */
     const val TYPED = "7kq m42"
