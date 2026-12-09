@@ -89,6 +89,10 @@ class ReservationChatRepositoryFirestore(
    * Queries the venue's chats that close after now, ordered by `closesAt` as Firestore requires of
    * the range field, and sorts them by their latest message, newest first. The query needs the
    * composite index on `venueId` and `closesAt` in `firestore.indexes.json`.
+   *
+   * "Now" is fixed when the flow starts, so a chat that closes or is cancelled later stays in the
+   * list until the flow is collected again: the caller drops the chats whose `closesAt` has passed,
+   * with [ReservationChatSummary.isOpenAt].
    */
   override fun observeOpenChatsOf(venueId: String): Flow<List<ReservationChatSummary>> =
       chats
