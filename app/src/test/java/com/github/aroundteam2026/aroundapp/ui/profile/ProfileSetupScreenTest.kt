@@ -42,6 +42,7 @@ import com.github.aroundteam2026.aroundapp.ui.theme.DarkColorScheme
 import com.github.aroundteam2026.aroundapp.ui.theme.LARGE_FONT
 import com.github.aroundteam2026.aroundapp.ui.theme.NARROW_PHONE
 import com.github.aroundteam2026.aroundapp.ui.theme.assertButtonFitsAndCentresItsLabel
+import com.github.aroundteam2026.aroundapp.ui.theme.assertTakesHeight
 import java.io.File
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
@@ -283,6 +284,15 @@ class ProfileSetupScreenTest {
     assertEquals("Ada", saved?.displayName)
     assertTrue(saved?.pictureUrl.orEmpty().contains("user-pictures/explorer/"))
     compose.onNodeWithTag(C.Tag.APP).assertIsDisplayed()
+  }
+
+  @Test
+  fun theAddPhotoButtonTakesItsFigmaHeight() {
+    newExplorer()
+    showSetup()
+
+    // Not padded to Material's 48 dp touch target, which would move the fields below it
+    compose.assertTakesHeight(C.Tag.PICTURE_PICK, PHOTO_BUTTON_HEIGHT)
   }
 
   @Test

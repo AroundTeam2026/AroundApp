@@ -57,6 +57,20 @@ fun ComposeTestRule.assertSameHeight(first: String, second: String) {
   assertEquals("$first and $second should be as tall as each other", heights[0], heights[1], 0.5f)
 }
 
+/**
+ * Checks that the button tagged [tag] takes [height] in its parent's layout. Its own bounds can't
+ * show that: Material puts its 48 dp touch-target padding around them, in the layout node.
+ */
+fun ComposeTestRule.assertTakesHeight(tag: String, height: Dp) {
+  val taken = onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().layoutInfo.height
+  assertEquals(
+      "$tag should take $height in its parent",
+      with(density) { height.toPx() },
+      taken.toFloat(),
+      0.5f,
+  )
+}
+
 private fun ComposeTestRule.height(tag: String) =
     onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.height
 
