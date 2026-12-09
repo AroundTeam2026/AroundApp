@@ -318,6 +318,58 @@ class FirestoreRulesTest {
   }
 
   @Test
+  fun onlyItsVenueReadsADraftQuest() {
+    val venue = newUser(Role.VENUE)
+    val otherVenue = newUser(Role.VENUE)
+    val explorer = newUser(Role.EXPLORER)
+    val draft = db.collection("quests").document(questOf(venue, status = "DRAFT"))
+    val venuesQuests = db.collection("quests").whereEqualTo("venueId", venue.uid)
+    assertSucceeds(draft.get(Source.SERVER))
+    assertSucceeds(venuesQuests.get(Source.SERVER))
+
+    for ((reader, who) in listOf(explorer to "an explorer", otherVenue to "another venue")) {
+      signInAs(reader)
+      assertDenied(draft.get(Source.SERVER), "$who's get")
+      assertDenied(venuesQuests.get(Source.SERVER), "$who's list of the venue's quests")
+    }
+  }
+
+  @Test
+  fun anyoneSignedInReadsAnArchivedQuest() {
+    val venue = newUser(Role.VENUE)
+    val explorer = newUser(Role.EXPLORER)
+    val archived = db.collection("quests").document(questOf(venue, status = "ARCHIVED"))
+
+    signInAs(explorer)
+    assertSucceeds(archived.get(Source.SERVER))
+  }
+
+  @Test
+  fun othersListQuestsOnlyByTheirStatus() {
+    val venue = newUser(Role.VENUE)
+    val explorer = newUser(Role.EXPLORER)
+    questOf(venue)
+    val quests = db.collection("quests")
+
+    signInAs(explorer)
+    // The map's query and a venue page's
+    assertSucceeds(quests.whereEqualTo("status", "ACTIVE").get(Source.SERVER))
+    assertSucceeds(
+        quests
+            .whereEqualTo("venueId", venue.uid)
+            .whereEqualTo("status", "ACTIVE")
+            .get(Source.SERVER)
+    )
+    assertDenied(quests.get(Source.SERVER), "every quest, drafts included")
+  }
+
+  @Test
+  fun anyoneSignedInFindsThatAQuestIsMissing() {
+    signInAs(newUser(Role.EXPLORER))
+    assertFalse(assertSucceeds(newQuest().get(Source.SERVER)).exists())
+  }
+
+  @Test
   fun onlyTheOwningVenueEditsAQuestAndCannotReassignIt() {
     val venue = newUser(Role.VENUE)
     val other = newUser(Role.VENUE)
