@@ -49,6 +49,7 @@ class ReservationChatContentTest {
   private var inputs = mutableListOf<String>()
   private var sends = 0
   private var retries = 0
+  private var errorsShown = 0
 
   private fun message(
       id: String,
@@ -83,7 +84,7 @@ class ReservationChatContentTest {
             onInputChange = { inputs += it },
             onSend = { sends++ },
             onRetry = { retries++ },
-            onSendErrorShown = {},
+            onSendErrorShown = { errorsShown++ },
             clock = clock,
             offline = offline,
         )
@@ -218,5 +219,40 @@ class ReservationChatContentTest {
     compose
         .onNodeWithText(context.getString(R.string.reservation_chat_offline_hint))
         .assertIsDisplayed()
+  }
+
+  @Test
+  fun aFieldWithNothingWritten_cannotSend() {
+    show(loaded(venueMessage))
+
+    compose.onNodeWithTag(C.Tag.CHAT_INPUT).assertIsEnabled()
+    compose.onNodeWithTag(C.Tag.CHAT_SEND).assertIsNotEnabled()
+  }
+
+  @Test
+  fun aClosedChatWithoutMessages_saysItClosed_ratherThanInvitingToSayHi() {
+    show(loaded(closed = true))
+
+    compose.onNodeWithTag(C.Tag.CHAT_CLOSED).assertIsDisplayed()
+    compose.onNodeWithTag(C.Tag.CHAT_EMPTY).assertDoesNotExist()
+  }
+
+  @Test
+  fun aFailedSend_isSaidInASnackbar_thenMarkedShown() {
+    show(loaded(venueMessage).copy(sendFailed = true))
+
+    compose.onNodeWithText(context.getString(R.string.chat_send_failed)).assertIsDisplayed()
+    assertEquals(0, errorsShown)
+
+    // Once the snackbar has gone, the error is marked shown
+    compose.mainClock.advanceTimeBy(SNACKBAR_SHORT_MS)
+    compose.waitForIdle()
+
+    assertEquals(1, errorsShown)
+  }
+
+  private companion object {
+    /** Longer than the short snackbar lasts */
+    const val SNACKBAR_SHORT_MS = 5_000L
   }
 }
