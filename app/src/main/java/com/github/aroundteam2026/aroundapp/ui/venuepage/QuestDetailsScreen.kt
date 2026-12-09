@@ -904,7 +904,6 @@ private val PARTY_CODE_CORNER = 16.dp
 private val PARTY_CODE_BORDER = 1.dp
 private val PARTY_CODE_COPY_ICON_SIZE = 20.dp
 private val PARTY_CODE_SHARE_ICON_SIZE = 18.dp
-/** How many characters each half of a shown party code has. */
 private const val SAMPLE_QUEST_ID = "quest"
 private const val SAMPLE_RESERVATION_ID = "reservation"
 private const val SAMPLE_PHOTO_WIDTH = 400
