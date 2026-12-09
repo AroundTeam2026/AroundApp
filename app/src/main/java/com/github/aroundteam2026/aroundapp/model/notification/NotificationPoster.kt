@@ -75,7 +75,7 @@ class NotificationPoster(private val context: Context) {
    * their own navigation is available (#872, #874).
    */
   private fun openApp(notification: AroundNotification): PendingIntent? {
-    val route = notification.channel.route
+    val route = notification.route
     val chatId =
         notification.subjectId.takeIf {
           route == NotificationRoutes.CHAT && notification.reservationId == null

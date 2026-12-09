@@ -18,6 +18,12 @@ object NotificationRoutes {
 
   /** One of the explorer's chats. */
   const val CHAT = "chat"
+
+  /**
+   * The explorer's quest history (#944). The functions don't send it as a route but as the `opens`
+   * field of an approved proof's notification, so an app without it still opens the Quests tab.
+   */
+  const val HISTORY = "history"
 }
 
 /**
@@ -76,6 +82,8 @@ enum class NotificationChannelKind(
  * @property channel where it is shown, picked by its kind and the role its route belongs to.
  * @property reservationId Present for reservation-chat messages, so their taps cannot be mistaken
  *   for a direct chat before reservation-chat navigation is available (#872, #874).
+ * @property opensHistory Whether its tap opens the quest history rather than its channel's route:
+ *   an approved proof's quest is only there (#944).
  */
 data class AroundNotification(
     val title: String,
@@ -83,7 +91,12 @@ data class AroundNotification(
     val subjectId: String,
     val channel: NotificationChannelKind,
     val reservationId: String? = null,
+    val opensHistory: Boolean = false,
 ) {
+  /** The screen its tap shows, one of [NotificationRoutes]. */
+  val route: String
+    get() = if (opensHistory) NotificationRoutes.HISTORY else channel.route
+
   companion object {
     /**
      * Reads the notification in [data], as `sendToUser` in functions/src/notify.ts writes it, or
@@ -92,7 +105,7 @@ data class AroundNotification(
      * "quests" names the explorer's tab, "venue_dashboard" the venue's, and "chat" the Messages
      * channel. A direct message carries `chatId`; a reservation-chat message also carries
      * `reservationId`, which keeps its tap out of direct-chat navigation. Other kinds carry only
-     * their `reservationId`.
+     * their `reservationId`. An approved proof's also carries `opens`: "history" (#944).
      */
     fun fromData(data: Map<String, String>): AroundNotification? {
       val channel = channelOf(data["kind"], data["route"]) ?: return null
@@ -104,6 +117,9 @@ data class AroundNotification(
           channel = channel,
           reservationId =
               data["reservationId"].takeIf { channel == NotificationChannelKind.MESSAGES },
+          opensHistory =
+              channel == NotificationChannelKind.PROOFS &&
+                  data["opens"] == NotificationRoutes.HISTORY,
       )
     }
 

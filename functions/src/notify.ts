@@ -111,6 +111,12 @@ export interface NotificationMessage {
         kind: Exclude<NotificationKind, "message">;
         route: Exclude<NotificationRoute, "chat">;
         reservationId: string;
+        /**
+         * Asks the app to open the explorer's quest history rather than the Quests tab (#944), as
+         * an approved proof's quest is only there. An extra field rather than a route, so an app
+         * that doesn't know it still reads the notification, and opens the Quests tab.
+         */
+        opens?: "history";
       }
     | { kind: "message"; route: "chat"; chatId: string };
 }

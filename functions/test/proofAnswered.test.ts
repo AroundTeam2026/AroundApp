@@ -135,7 +135,8 @@ describe("notifyProofAnswered", () => {
     expect(theMessage()).toEqual({
       title: FIGMA.approvedTitle,
       body: FIGMA.approvedBody,
-      data: { kind: "proof", route: "quests", reservationId: ref.id },
+      // The completed quest is in the history, not the Quests tab (#944)
+      data: { kind: "proof", route: "quests", reservationId: ref.id, opens: "history" },
     });
   });
 
