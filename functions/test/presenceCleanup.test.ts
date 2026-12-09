@@ -3,15 +3,18 @@
 import { randomUUID } from "node:crypto";
 import { DocumentReference, getFirestore, Query, Timestamp } from "firebase-admin/firestore";
 import {
-  endEndedPresences,
   cleanUpEndedPresences,
-  PRESENCE_CLEANUP_REGION,
+  deleteEndedPresences,
+  NOT_FOUND,
   PRESENCE_CLEANUP_SCHEDULE,
 } from "../src/presenceCleanup";
 import { REGION } from "../src/notify";
 import { initTestApp } from "./fixtures";
 
 const MINUTE_MS = 60 * 1000;
+
+/** Firestore's code for a service that is down, which a cleanup must not swallow. */
+const UNAVAILABLE = 14;
 
 /** The time the cleanups run at; the explorers' presences are set around it. */
 const NOW = new Date(Date.UTC(2100, 0, 1));
@@ -44,12 +47,12 @@ beforeEach(async () => {
   await getFirestore().recursiveDelete(presences());
 });
 
-describe("endEndedPresences", () => {
+describe("deleteEndedPresences", () => {
   it("deletes a presence that has ended", async () => {
     const now = NOW;
     const uid = await presenceUntil(new Date(now.getTime() - MINUTE_MS));
 
-    await endEndedPresences(now);
+    await deleteEndedPresences(now);
 
     expect(await exists(uid)).toBe(false);
   });
@@ -58,17 +61,17 @@ describe("endEndedPresences", () => {
     const now = NOW;
     const uid = await presenceUntil(now);
 
-    await endEndedPresences(now);
+    await deleteEndedPresences(now);
 
     expect(await exists(uid)).toBe(false);
   });
 
-  it("keeps a presence that is still available, with what it stored", async () => {
+  it("keeps an available presence, with what it stored, and counts none", async () => {
     const now = NOW;
     const until = new Date(now.getTime() + MINUTE_MS);
     const uid = await presenceUntil(until);
 
-    await endEndedPresences(now);
+    expect(await deleteEndedPresences(now)).toBe(0);
 
     const kept = await presences().doc(uid).get();
     expect(kept.get("availableUntil")).toEqual(Timestamp.fromDate(until));
@@ -83,7 +86,7 @@ describe("endEndedPresences", () => {
     ];
     const available = await presenceUntil(new Date(now.getTime() + MINUTE_MS));
 
-    const deleted = await endEndedPresences(now);
+    const deleted = await deleteEndedPresences(now);
 
     expect(deleted).toBe(2);
     expect(await Promise.all(ended.map(exists))).toEqual([false, false]);
@@ -96,18 +99,10 @@ describe("endEndedPresences", () => {
       [1, 2, 3, 4, 5].map((minutes) => presenceUntil(new Date(now.getTime() - minutes * MINUTE_MS))),
     );
 
-    const deleted = await endEndedPresences(now, 2);
+    const deleted = await deleteEndedPresences(now, 2);
 
     expect(deleted).toBe(5);
     expect(await Promise.all(ended.map(exists))).toEqual([false, false, false, false, false]);
-  });
-
-  it("deletes nothing when no presence has ended", async () => {
-    const now = NOW;
-    const uid = await presenceUntil(new Date(now.getTime() + MINUTE_MS));
-
-    expect(await endEndedPresences(now)).toBe(0);
-    expect(await exists(uid)).toBe(true);
   });
 
   it("keeps an explorer who showed themselves again while it ran", async () => {
@@ -124,7 +119,7 @@ describe("endEndedPresences", () => {
       return snapshot;
     });
 
-    const deleted = await endEndedPresences(now);
+    const deleted = await deleteEndedPresences(now);
     spy.mockRestore();
 
     expect(deleted).toBe(0);
@@ -143,7 +138,7 @@ describe("endEndedPresences", () => {
       return snapshot;
     });
 
-    const deleted = await endEndedPresences(now);
+    const deleted = await deleteEndedPresences(now);
     spy.mockRestore();
 
     expect(deleted).toBe(0);
@@ -156,9 +151,9 @@ describe("endEndedPresences", () => {
     await presenceUntil(new Date(now.getTime() - MINUTE_MS));
     const spy = jest
       .spyOn(DocumentReference.prototype, "delete")
-      .mockRejectedValueOnce(Object.assign(new Error("not found"), { code: 5 }));
+      .mockRejectedValueOnce(Object.assign(new Error("not found"), { code: NOT_FOUND }));
 
-    const deleted = await endEndedPresences(now);
+    const deleted = await deleteEndedPresences(now);
     spy.mockRestore();
 
     expect(deleted).toBe(0);
@@ -169,20 +164,19 @@ describe("endEndedPresences", () => {
     await presenceUntil(new Date(now.getTime() - MINUTE_MS));
     const spy = jest
       .spyOn(DocumentReference.prototype, "delete")
-      .mockRejectedValueOnce(Object.assign(new Error("unavailable"), { code: 14 }));
+      .mockRejectedValueOnce(Object.assign(new Error("unavailable"), { code: UNAVAILABLE }));
 
-    await expect(endEndedPresences(now)).rejects.toThrow("unavailable");
+    await expect(deleteEndedPresences(now)).rejects.toThrow("unavailable");
     spy.mockRestore();
   });
 });
 
 describe("cleanUpEndedPresences", () => {
-  it(`runs ${PRESENCE_CLEANUP_SCHEDULE}, in ${PRESENCE_CLEANUP_REGION} with the other functions`, () => {
+  it(`runs ${PRESENCE_CLEANUP_SCHEDULE}, in ${REGION} with the other functions`, () => {
     expect(cleanUpEndedPresences.__endpoint.scheduleTrigger).toMatchObject({
       schedule: PRESENCE_CLEANUP_SCHEDULE,
     });
-    expect(cleanUpEndedPresences.__endpoint.region).toEqual([PRESENCE_CLEANUP_REGION]);
-    expect(PRESENCE_CLEANUP_REGION).toBe(REGION);
+    expect(cleanUpEndedPresences.__endpoint.region).toEqual([REGION]);
   });
 
   it("deletes the presences that have ended by the time it runs", async () => {

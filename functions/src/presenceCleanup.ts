@@ -10,14 +10,11 @@ import { REGION } from "./notify";
  */
 export const PRESENCE_CLEANUP_SCHEDULE = "every 5 minutes";
 
-/** Where [cleanUpEndedPresences] runs: with the other scheduled function, see [REGION]. */
-export const PRESENCE_CLEANUP_REGION = REGION;
-
 /** How many presences one query reads and deletes: the most a single read of them should hold. */
 export const PRESENCE_CLEANUP_BATCH = 500;
 
 /** Firestore's codes for a document that changed or was already deleted since it was read. */
-const NOT_FOUND = 5;
+export const NOT_FOUND = 5;
 const FAILED_PRECONDITION = 9;
 
 /**
@@ -34,7 +31,7 @@ const FAILED_PRECONDITION = 9;
  * @param batchSize How many presences to read and delete at once; it goes on until one read is
  *   not full.
  */
-export async function endEndedPresences(
+export async function deleteEndedPresences(
   now: Date,
   batchSize: number = PRESENCE_CLEANUP_BATCH,
 ): Promise<number> {
@@ -63,10 +60,10 @@ async function deleteUnchanged(presence: QueryDocumentSnapshot): Promise<boolean
   }
 }
 
-/** Runs [endEndedPresences] on [PRESENCE_CLEANUP_SCHEDULE], at the time Cloud Scheduler calls it. */
+/** Runs [deleteEndedPresences] on [PRESENCE_CLEANUP_SCHEDULE], when Cloud Scheduler calls it. */
 export const cleanUpEndedPresences = onSchedule(
-  { schedule: PRESENCE_CLEANUP_SCHEDULE, region: PRESENCE_CLEANUP_REGION },
+  { schedule: PRESENCE_CLEANUP_SCHEDULE, region: REGION },
   async () => {
-    await endEndedPresences(new Date());
+    await deleteEndedPresences(new Date());
   },
 );
