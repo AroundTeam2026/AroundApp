@@ -98,6 +98,11 @@ service cloud.firestore {
           && data.updatedAt is timestamp;
     }
 
+    // Every quest but a draft, which only its venue reads.
+    function isReadableQuest(quest) {
+      return quest.status != 'DRAFT' || isUser(quest.venueId);
+    }
+
     // A reward holds its type, that type's fields and an optional expiry.
     function isValidReward(reward) {
       return reward is map
@@ -533,8 +538,13 @@ service cloud.firestore {
     }
 
     // venueId is the owning venue's uid and can't be reassigned; createdAt can't change either.
+    // Anyone signed in reads an active or archived quest, archived since an explorer still opens a
+    // quest they booked (#904), but only its venue reads a draft (#954). So a list must filter on
+    // the status or on the venue's own id. Anyone signed in may find that an id has no quest, as
+    // the app does for a deleted one.
     match /quests/{questId} {
-      allow read: if signedIn();
+      allow get: if signedIn() && (resource == null || isReadableQuest(resource.data));
+      allow list: if signedIn() && isReadableQuest(resource.data);
       allow create: if isUser(request.resource.data.venueId)
           && hasRole('VENUE')
           && isValidQuest(request.resource.data);

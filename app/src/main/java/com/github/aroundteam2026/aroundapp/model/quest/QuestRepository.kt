@@ -16,7 +16,8 @@ interface QuestRepository {
 
   /**
    * Observes all of one venue's quests, drafts included, on collection and on every change, also
-   * when the backend confirms a write, which only changes [Quest.pendingWrite].
+   * when the backend confirms a write, which only changes [Quest.pendingWrite]. Only that venue may
+   * observe them, since the backend shows a draft to its venue alone.
    *
    * @param venueId The venue's id.
    * @return The quests in no particular order, with [Quest.pendingWrite] set while unconfirmed.
@@ -39,6 +40,7 @@ interface QuestRepository {
    *
    * @param questId The quest's id.
    * @return The quest, or null if no quest has this id.
+   * @throws Exception If the backend refuses the read, as it does another venue's draft.
    */
   suspend fun getQuest(questId: String): Quest?
 
