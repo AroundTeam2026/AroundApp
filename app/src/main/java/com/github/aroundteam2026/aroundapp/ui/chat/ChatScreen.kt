@@ -316,13 +316,13 @@ private fun WindowLine(state: ChatUiState, closesAt: Long, clock: Clock, formats
 /** "Today", "Yesterday" or a date such as "Mon, Nov 30", in a chip centred above the day. */
 @Composable
 internal fun DayChip(day: LocalDate, sentAt: Long, clock: Clock, formats: SlotFormats) {
-  val today = LocalDate.now(clock)
   val label =
-      when (day) {
-        today -> stringResource(R.string.overview_slot_today)
-        today.minusDays(1) -> stringResource(R.string.chat_yesterday)
-        else -> formats.day.format(Date(sentAt))
-      }
+      dayLabel(
+          day,
+          LocalDate.now(clock),
+          stringResource(R.string.overview_slot_today),
+          formats.day.format(Date(sentAt)),
+      )
   Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
     Text(
         label,
@@ -334,6 +334,23 @@ internal fun DayChip(day: LocalDate, sentAt: Long, clock: Clock, formats: SlotFo
     )
   }
 }
+
+/**
+ * How a day is named in a chat, relative to [today]: [ifToday] for today, "Yesterday" for the day
+ * before, and [ifEarlier] for any other day.
+ *
+ * Only "Today" and the earlier days are parameters, because they differ between the chats:
+ * [DayChip] says "Today" and gives a date, while the venue's list shows the time of day for today
+ * and the weekday for earlier days. "Yesterday" is the same everywhere, so it is read here, from
+ * one string, which is why this is a composable.
+ */
+@Composable
+internal fun dayLabel(day: LocalDate, today: LocalDate, ifToday: String, ifEarlier: String) =
+    when (day) {
+      today -> ifToday
+      today.minusDays(1) -> stringResource(R.string.chat_yesterday)
+      else -> ifEarlier
+    }
 
 /**
  * A chat screen with nothing to list (#720): the chat icon on a round tile, [title], [body] if any,

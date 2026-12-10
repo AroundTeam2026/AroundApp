@@ -3,7 +3,9 @@ package com.github.aroundteam2026.aroundapp.model.party
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
@@ -14,7 +16,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Tests [observeParties] and [isJoined] on a [FakePartyRepository]. */
+/** Tests [observeParties], [observeJoinedMembers] and [isJoined] on a [FakePartyRepository]. */
 class ObservePartiesTest {
   private var time = 0L
   private val party = FakePartyRepository { ++time }
@@ -77,6 +79,37 @@ class ObservePartiesTest {
     assertTrue(members.getValue("ada").isJoined)
     assertFalse(members.getValue("bea").isJoined)
   }
+
+  @Test
+  fun joinedMembersLeavesOutTheWithdrawn() = runBlocking {
+    party.join("r1", "ada").getOrThrow()
+    party.join("r1", "bea").getOrThrow()
+    party.withdraw("r1", "bea").getOrThrow()
+
+    val joined = withTimeout(TIMEOUT_MS) { party.observeJoinedMembers(flowOf(setOf("r1"))).first() }
+
+    assertEquals(mapOf("r1" to listOf("ada")), joined.mapValues { (_, m) -> m.map { it.uid } })
+  }
+
+  @Test
+  fun joinedMembersFollowTheIdsAndDropTheOldOnes() =
+      runBlocking<Unit> {
+        party.join("r1", "ada").getOrThrow()
+        party.join("r2", "cleo").getOrThrow()
+        val ids = MutableStateFlow(setOf("r1"))
+        val subscribed = CompletableDeferred<Unit>()
+        val emissions = async {
+          party.observeJoinedMembers(ids).onEach { subscribed.complete(Unit) }.take(2).toList()
+        }
+        withTimeout(TIMEOUT_MS) { subscribed.await() }
+
+        ids.value = setOf("r2")
+
+        assertEquals(
+            listOf(setOf("r1"), setOf("r2")),
+            withTimeout(TIMEOUT_MS) { emissions.await() }.map { it.keys },
+        )
+      }
 
   private companion object {
     const val TIMEOUT_MS = 5_000L
