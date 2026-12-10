@@ -466,6 +466,7 @@ object C {
     const val CHAT_AVATAR_INITIALS = "chat_avatar_initials"
     const val CHAT_INPUT = "chat_input"
     const val CHAT_SEND = "chat_send"
+    const val CHAT_TOO_LONG = "chat_too_long"
     const val CHAT_CLOSED = "chat_closed"
     const val CHAT_SCREEN = "chat_screen"
     const val CHAT_BACK = "chat_back"

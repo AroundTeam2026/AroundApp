@@ -9,15 +9,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.aroundteam2026.aroundapp.R
+import com.github.aroundteam2026.aroundapp.model.chat.MAX_MESSAGE_LENGTH
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import org.junit.Assert.assertEquals
@@ -91,6 +94,37 @@ class ChatComposerTest {
     compose.onNodeWithTag(C.Tag.CHAT_SEND).performClick()
 
     assertEquals(0, sends)
+  }
+
+  @Test
+  fun aTooLongMessage_givesTheLimitUntilItFits() {
+    compose.setContent {
+      var text by remember { mutableStateOf("a".repeat(MAX_MESSAGE_LENGTH + 1)) }
+      val state = ChatUiState(status = ChatStatus.LOADED, input = text)
+      AroundAppTheme {
+        ChatComposer(
+            text = text,
+            onTextChange = { text = it },
+            canSend = state.canSend,
+            onSend = {},
+            tooLong = state.inputTooLong,
+        )
+      }
+    }
+    val limit =
+        context.resources.getQuantityString(
+            R.plurals.chat_message_too_long,
+            MAX_MESSAGE_LENGTH,
+            MAX_MESSAGE_LENGTH,
+        )
+
+    compose.onNodeWithTag(C.Tag.CHAT_TOO_LONG).assertTextEquals(limit)
+    compose.onNodeWithTag(C.Tag.CHAT_SEND).assertIsNotEnabled()
+
+    compose.onNodeWithTag(C.Tag.CHAT_INPUT).performTextReplacement("a".repeat(MAX_MESSAGE_LENGTH))
+
+    compose.onNodeWithTag(C.Tag.CHAT_TOO_LONG).assertDoesNotExist()
+    compose.onNodeWithTag(C.Tag.CHAT_SEND).assertIsEnabled()
   }
 
   @Test

@@ -70,5 +70,7 @@ fun DirectChat.otherMemberOf(uid: String): String {
 }
 
 /** Whether [text] can be sent: not blank and at most [MAX_MESSAGE_LENGTH] characters. */
-fun isValidMessageText(text: String): Boolean =
-    text.isNotBlank() && text.length <= MAX_MESSAGE_LENGTH
+fun isValidMessageText(text: String): Boolean = text.isNotBlank() && !isMessageTooLong(text)
+
+/** Whether [text] is over [MAX_MESSAGE_LENGTH] characters, so it can't be sent. */
+fun isMessageTooLong(text: String): Boolean = text.length > MAX_MESSAGE_LENGTH

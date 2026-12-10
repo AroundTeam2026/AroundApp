@@ -165,7 +165,13 @@ internal fun ChatContent(
     if (state.status == ChatStatus.LOADED && state.closed) {
       ChatClosedBar()
     } else {
-      ChatComposer(state.input, actions.onInputChange, state.canSend, actions.onSend)
+      ChatComposer(
+          state.input,
+          actions.onInputChange,
+          state.canSend,
+          actions.onSend,
+          tooLong = state.inputTooLong,
+      )
     }
   }
 }
