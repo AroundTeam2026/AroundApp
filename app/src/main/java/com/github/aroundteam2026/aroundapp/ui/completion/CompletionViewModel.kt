@@ -68,7 +68,9 @@ import kotlinx.coroutines.launch
  * usable, as the repository refuses to replace an approved one. A photo is uploaded through
  * [proofPhotoRepository] first, and not again when only the submit failed. Once its proof is saved,
  * the app's copy of the photo is deleted with [discardPhoto], `PhotoFiles.discard` in the app.
- * Offline, a photo proof is queued in [proofUploadQueue] instead, which sends it once online.
+ * Offline, a photo proof is queued in [proofUploadQueue] instead, which sends it once online. A
+ * proof written online cancels the queue's proof that failed to upload, so retrying that one can't
+ * replace it.
  *
  * On opening, the photos an earlier visit left behind are deleted with [discardStalePhotos],
  * `PhotoFiles.discardStale` in the app, except the copies [proofUploadQueue] still needs; if those
@@ -198,6 +200,7 @@ class CompletionViewModel(
             ?.let { completionRepository.submit(reservationId, venueId, explorerUid, it) }
             ?.fold(
                 { confirmation ->
+                  dropReplacedUpload()
                   when (confirmation) {
                     WriteConfirmation.CONFIRMED -> {
                       // The photo is uploaded and its proof saved: the app's copy isn't needed.
@@ -219,6 +222,18 @@ class CompletionViewModel(
         Log.w(TAG, "Invalid proof for $reservationId", e)
         Submitted(SaveState.Failed)
       }
+
+  /**
+   * Cancels the proof of this reservation that failed to upload from [proofUploadQueue], once a new
+   * one is written, even before the server confirms it: Firestore sends a written proof itself, and
+   * retrying the old photo would replace the new proof. A cancel that fails is only logged, as the
+   * new proof is written all the same.
+   */
+  private suspend fun dropReplacedUpload() {
+    proofUploadQueue.cancel(reservationId).onFailure {
+      Log.w(TAG, "Cancelling the replaced proof upload of $reservationId failed", it)
+    }
+  }
 
   /** Where a submit left the form: its [saveState], and whether it is [sendingLater]. */
   private data class Submitted(val saveState: SaveState, val sendingLater: Boolean = false)
