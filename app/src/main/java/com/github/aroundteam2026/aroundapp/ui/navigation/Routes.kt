@@ -37,7 +37,10 @@ object Routes {
   const val VENUE_PAGE =
       "$VENUE_PAGE_PREFIX/{$VENUE_ID}?$QUEST_ID={$QUEST_ID}&$FOCUS_QUEST_ID={$FOCUS_QUEST_ID}"
 
-  /** Argument of [COMPLETE_QUEST]: the id of the reservation whose quest the explorer completes. */
+  /**
+   * Argument of [COMPLETE_QUEST]: the id of the reservation whose quest the explorer completes; and
+   * of [VENUE_CHAT]: the id of the reservation whose chat the venue reads.
+   */
   const val RESERVATION_ID = "reservationId"
 
   /** Argument of [COMPLETE_QUEST]: the name of the quest's venue, which the screen shows. */
@@ -99,6 +102,14 @@ object Routes {
   /** The venue's open chats, reached from the Dashboard within [VENUE_HOME]'s tabs. */
   const val VENUE_MESSAGES = "venue_messages"
 
+  private const val VENUE_CHAT_PREFIX = "venue_chat"
+
+  /**
+   * The chat of the approved reservation [RESERVATION_ID], as the venue sees it (#874), within
+   * [VENUE_HOME]'s tabs. Build the route to one reservation with [venueChat].
+   */
+  const val VENUE_CHAT = "$VENUE_CHAT_PREFIX/{$RESERVATION_ID}"
+
   /** Argument of [REVIEW_PROOF]: the id of the completion whose proof the venue reviews. */
   const val COMPLETION_ID = "completionId"
 
@@ -111,7 +122,16 @@ object Routes {
   val EXPLORER = listOf(VENUE_PAGE, COMPLETE_QUEST, JOIN_PARTY, HISTORY, CHAT, MY_CHATS)
 
   /** Routes of the venue's screens, for the venue's own NavHost. */
-  val VENUE = listOf(VENUE_HOME, CREATE_QUEST, EDIT_QUEST, DASHBOARD, VENUE_MESSAGES, REVIEW_PROOF)
+  val VENUE =
+      listOf(
+          VENUE_HOME,
+          CREATE_QUEST,
+          EDIT_QUEST,
+          DASHBOARD,
+          VENUE_MESSAGES,
+          VENUE_CHAT,
+          REVIEW_PROOF,
+      )
 
   /** Every route above. */
   val ALL = EXPLORER + VENUE
@@ -169,6 +189,18 @@ object Routes {
   fun chat(chatId: String): String {
     require(chatId.isNotBlank()) { "A chat needs an id" }
     return "$CHAT_PREFIX/${Uri.encode(chatId)}"
+  }
+
+  /**
+   * The route to the venue's chat of one reservation.
+   *
+   * @param reservationId id of the approved reservation; it is encoded, so it may contain any
+   *   character.
+   * @throws IllegalArgumentException if [reservationId] is blank, which no route could match.
+   */
+  fun venueChat(reservationId: String): String {
+    require(reservationId.isNotBlank()) { "A venue's chat needs a reservation id" }
+    return "$VENUE_CHAT_PREFIX/${Uri.encode(reservationId)}"
   }
 
   /**

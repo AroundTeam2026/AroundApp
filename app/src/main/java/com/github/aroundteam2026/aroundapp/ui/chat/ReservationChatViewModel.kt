@@ -17,6 +17,10 @@ import com.github.aroundteam2026.aroundapp.model.chat.chatClosesAt
 import com.github.aroundteam2026.aroundapp.model.chat.isChatOpenAt
 import com.github.aroundteam2026.aroundapp.model.party.PartyRepository
 import com.github.aroundteam2026.aroundapp.model.party.PartyRepositoryProvider
+import com.github.aroundteam2026.aroundapp.model.party.creatorFirst
+import com.github.aroundteam2026.aroundapp.model.party.isJoined
+import com.github.aroundteam2026.aroundapp.model.quest.QuestRepository
+import com.github.aroundteam2026.aroundapp.model.quest.QuestRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.reservation.Reservation
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationRepositoryProvider
@@ -44,6 +48,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
@@ -58,8 +63,13 @@ import kotlinx.coroutines.flow.update
  * The chat closes by itself, as [ChatViewModel]'s does, and at once when the reservation is
  * cancelled. It also shows as closed, without messages, when the reservation isn't among the
  * user's, e.g. after they left the party. A failing listener of the reservation or the messages, or
- * nobody signed in, gives [ChatStatus.FAILED] until [retry]. A name or picture that can't be read
- * is only left out.
+ * nobody signed in, gives [ChatStatus.FAILED] until [retry]. A name, picture or quest title that
+ * can't be read is only left out.
+ *
+ * The venue also gets what its screen's header shows (#874): the quest's title, read again only
+ * when the reservation changes, and the party's leader, named as in the venue's Messages, its size
+ * and the slot. A member of the party sees the chat in Quest details, under the quest, so their
+ * state leaves the title out and the quest is never read for them.
  *
  * Sending works as in [ChatViewModel]: see [ChatDraft].
  */
@@ -73,6 +83,7 @@ class ReservationChatViewModel(
     private val partyRepository: PartyRepository,
     private val userRepository: UserRepository,
     private val venueRepository: VenueRepository,
+    private val questRepository: QuestRepository,
     pictureRepository: UserPictureRepository,
     private val clock: () -> Long = System::currentTimeMillis,
     decode: suspend (ByteArray) -> ImageBitmap? = { decodeAvatar(it) },
@@ -99,7 +110,9 @@ class ReservationChatViewModel(
               draft.text,
               draft.sendFailed,
           ) { heard, pictures, input, sendFailed ->
-            heard.toUiState(pictures).copy(input = input, sendFailed = sendFailed)
+            heard
+                .toUiState(pictures, forVenue = role == Role.VENUE)
+                .copy(input = input, sendFailed = sendFailed)
           }
           .stateIn(
               viewModelScope,
@@ -137,10 +150,19 @@ class ReservationChatViewModel(
             else
                 combine(
                         chatRepository.observeMessages(reservationId),
-                        partyProfiles(),
+                        partyOf(reservation),
                         venueOf(reservation),
-                    ) { messages, party, venue ->
-                      Heard(ChatStatus.LOADED, uid, reservation, messages, party, venue)
+                        questTitleOf(reservation),
+                    ) { messages, party, venue, questTitle ->
+                      Heard(
+                          ChatStatus.LOADED,
+                          uid,
+                          reservation,
+                          messages,
+                          party,
+                          venue,
+                          questTitle,
+                      )
                     }
                     // Here too, so the reservation is still watched: for a member who leaves the
                     // party, the messages can fail before the reservation goes, which closes the
@@ -172,19 +194,41 @@ class ReservationChatViewModel(
   }
 
   /**
-   * The profiles of everyone who was ever in the party, by uid: a member who left may have written
-   * messages. Empty if the party can't be read.
+   * The profiles of everyone who was ever in [reservation]'s party, by uid, since a member who left
+   * may have written messages, how many are in it now, and who made it. Empty if the party can't be
+   * read.
    */
-  private fun partyProfiles(): Flow<Map<String, User?>> =
+  private fun partyOf(reservation: Reservation): Flow<Party> =
       partyRepository
           .observeMembers(reservationId)
-          .map { members -> members.map { it.uid }.toSet() }
+          .map { members ->
+            Members(
+                uids = members.map { it.uid }.toSet(),
+                joined = members.count { it.isJoined },
+                leaderUid = members.creatorFirst(reservation).firstOrNull()?.uid,
+            )
+          }
           .distinctUntilChanged()
-          .flatMapLatest { userRepository.observeProfiles(it) }
+          .flatMapLatest { (uids, joined, leaderUid) ->
+            userRepository.observeProfiles(uids).map { Party(it, joined, leaderUid) }
+          }
           .catch {
             Log.w(TAG, "Listening to the party of $reservationId failed", it)
-            emit(emptyMap())
+            emit(Party())
           }
+
+  /**
+   * The title of [reservation]'s quest for the venue, read again only when the reservation changes;
+   * null for a member, or if the quest is gone or can't be read.
+   */
+  private fun questTitleOf(reservation: Reservation): Flow<String?> =
+      if (role != Role.VENUE) flowOf(null)
+      else
+          flow { emit(questRepository.getQuest(reservation.questId)?.title) }
+              .catch {
+                Log.w(TAG, "Reading the quest ${reservation.questId} failed", it)
+                emit(null)
+              }
 
   /** The venue of [reservation], or null if it can't be read. */
   // NOSONAR below: Sonar's S1874 takes Flow.catch for deprecated code, but it isn't deprecated
@@ -194,24 +238,49 @@ class ReservationChatViewModel(
         emit(null)
       }
 
+  /** Who was ever in the party, how many are [joined] now, and the uid of who made it, if known. */
+  private data class Members(val uids: Set<String>, val joined: Int, val leaderUid: String?)
+
+  /**
+   * The [profiles] of everyone who was ever in the party, by uid, the [joined] count, and the uid
+   * of its leader, who made the reservation.
+   */
+  private data class Party(
+      val profiles: Map<String, User?> = emptyMap(),
+      val joined: Int = 0,
+      val leaderUid: String? = null,
+  )
+
   /** What was heard about the chat at [now], in epoch milliseconds, as [myUid]. */
   private data class Heard(
       val status: ChatStatus,
       val myUid: String? = null,
       val reservation: Reservation? = null,
       val messages: List<ReservationChatMessage> = emptyList(),
-      val party: Map<String, User?> = emptyMap(),
+      val party: Party = Party(),
       val venue: Venue? = null,
+      val questTitle: String? = null,
       val now: Long = 0,
   ) {
     /** Where the pictures of the party and the venue are. */
     val pictureUrls: List<String>
-      get() = party.values.mapNotNull { it?.pictureUrl } + listOfNotNull(venue?.pictureUrl)
+      get() = party.profiles.values.mapNotNull { it?.pictureUrl } + listOfNotNull(venue?.pictureUrl)
 
     private val venueName = venue?.name?.ifBlank { null }
 
-    /** The state the screen shows, with the downloaded [pictures] keyed by location. */
-    fun toUiState(pictures: Map<String, ImageBitmap>): ReservationChatUiState {
+    /**
+     * The leader's name as their profile says now, as the venue's Messages show it, or else as
+     * stored with the reservation, e.g. while the profiles are still loading.
+     */
+    private val leaderName =
+        party.leaderUid?.let(party.profiles::get)?.displayName?.ifBlank { null }
+            ?: reservation?.explorerName?.ifBlank { null }
+
+    /**
+     * The state the screen shows, with the downloaded [pictures] keyed by location, to the venue if
+     * [forVenue].
+     */
+    fun toUiState(pictures: Map<String, ImageBitmap>, forVenue: Boolean): ReservationChatUiState {
       if (status != ChatStatus.LOADED) return ReservationChatUiState(status = status)
       val closesAt = reservation?.chatClosesAt
       val open = reservation?.isChatOpenAt(now) == true
@@ -222,6 +291,11 @@ class ReservationChatViewModel(
           timeLeft = if (open && closesAt != null) (closesAt - now).milliseconds else Duration.ZERO,
           closesAt = closesAt,
           closed = !open,
+          forVenue = forVenue,
+          questTitle = questTitle?.ifBlank { null },
+          leaderName = leaderName,
+          partySize = party.joined,
+          slotStart = reservation?.slotStart,
       )
     }
 
@@ -229,7 +303,7 @@ class ReservationChatViewModel(
         pictures: Map<String, ImageBitmap>
     ): ReservationChatMessageItem {
       val fromVenue = senderRole == Role.VENUE
-      val member = party[senderUid]
+      val member = party.profiles[senderUid]
       val pictureUrl = if (fromVenue) venue?.pictureUrl else member?.pictureUrl
       return ReservationChatMessageItem(
           id = id,
@@ -272,6 +346,7 @@ class ReservationChatViewModel(
             PartyRepositoryProvider.repository,
             UserRepositoryProvider.repository,
             VenueRepositoryProvider.repository,
+            QuestRepositoryProvider.repository,
             UserPictureRepositoryProvider.repository(this[APPLICATION_KEY]!!),
         )
       }
