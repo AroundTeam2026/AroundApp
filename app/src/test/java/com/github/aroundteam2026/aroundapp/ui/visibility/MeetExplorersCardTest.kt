@@ -42,6 +42,7 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -222,6 +223,18 @@ class MeetExplorersCardTest {
     compose.onNodeWithTag(C.Tag.VISIBILITY_CUSTOM).assertIsDisplayed()
     compose.onNodeWithTag(C.Tag.VISIBILITY_PICKER).assertDoesNotExist()
     assertTrue(calls.isEmpty())
+  }
+
+  @Test
+  fun thePickerCentresTheTypedTimeFields() {
+    show(HIDDEN)
+    compose.onNodeWithTag(C.Tag.VISIBILITY_CUSTOM).performClick()
+
+    val dialog = compose.onNodeWithTag(C.Tag.VISIBILITY_PICKER).getUnclippedBoundsInRoot()
+    val fields = compose.onNodeWithTag(C.Tag.VISIBILITY_PICKER_TIME).getUnclippedBoundsInRoot()
+    val leftGap = fields.left - dialog.left
+    val rightGap = dialog.right - fields.right
+    assertTrue("left $leftGap, right $rightGap", abs(leftGap.value - rightGap.value) <= 1f)
   }
 
   @Test

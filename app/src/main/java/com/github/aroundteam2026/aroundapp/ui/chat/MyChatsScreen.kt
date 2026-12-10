@@ -80,17 +80,14 @@ internal fun MyChatsContent(
   }
 }
 
-/** The chats in one card, then the line saying how they are ordered and how long they last. */
+/** The chats in one card, newest first. Each row says how long it has left, so no footer. */
 @Composable
 private fun Chats(
     state: MyChatsUiState,
     loaded: Map<String, ImageBitmap>,
     onOpenChat: (chatId: String) -> Unit,
 ) {
-  ChatList(
-      C.Tag.MY_CHATS_LIST,
-      stringResource(R.string.my_chats_footer, CHAT_DURATION.inWholeHours),
-  ) {
+  ChatList(C.Tag.MY_CHATS_LIST) {
     state.rows.forEach { row -> ChatRow(row, state.now, loaded, onOpenChat) }
   }
 }

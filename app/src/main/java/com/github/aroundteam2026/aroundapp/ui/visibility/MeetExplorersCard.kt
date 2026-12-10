@@ -399,7 +399,11 @@ private fun EndTimePicker(
         )
         // The typed field's outline takes the theme's primary colour; Figma draws it in the accent
         MaterialTheme(colorScheme = MaterialTheme.colorScheme.copy(primary = accent)) {
-          if (typing) TimeInput(time, colors = colors) else TimePicker(time, colors = colors)
+          Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            val tagged = Modifier.testTag(C.Tag.VISIBILITY_PICKER_TIME)
+            if (typing) TimeInput(time, tagged, colors = colors)
+            else TimePicker(time, tagged, colors = colors)
+          }
         }
         Text(
             stringResource(R.string.visibility_picker_limit, MAX_PRESENCE_HOURS),

@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.chat
 
 import androidx.compose.foundation.clickable
@@ -67,14 +68,14 @@ internal fun ChatListHeader(
 }
 
 /**
- * The chats' rows in one card, then the [footer] line saying how they are ordered. The card's tag
- * is [listTag]; its rows are [ChatRowFrame]s. [modifier] is applied to the scrolling column that
- * holds the card and the footer.
+ * The chats' rows in one card, then the [footer] line saying how they are ordered, if there is one.
+ * The card's tag is [listTag]; its rows are [ChatRowFrame]s. [modifier] is applied to the scrolling
+ * column that holds the card and the footer.
  */
 @Composable
 internal fun ChatList(
     listTag: String,
-    footer: String,
+    footer: String? = null,
     modifier: Modifier = Modifier,
     rows: @Composable ColumnScope.() -> Unit,
 ) {
@@ -95,11 +96,13 @@ internal fun ChatList(
     ) {
       Column(content = rows)
     }
-    Text(
-        footer,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        style = AroundTextStyles.Caption,
-    )
+    if (footer != null) {
+      Text(
+          footer,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          style = AroundTextStyles.Caption,
+      )
+    }
   }
 }
 
