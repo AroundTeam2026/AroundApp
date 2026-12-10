@@ -39,6 +39,8 @@ const val APPROVED_RESERVATION_ID = "reservation-1"
  * @param arrivalQuestId A quest whose details the page opens at once, as the route asks; none if
  *   null.
  * @param connectivity Tells the page whether the device is online.
+ * @param chat Shows the chat of an approved reservation in the Messages tab, as the page's; none,
+ *   no tab.
  */
 @Composable
 fun VenuePageOnFakes(
@@ -48,6 +50,7 @@ fun VenuePageOnFakes(
     approvedQuestId: String? = null,
     arrivalQuestId: String? = null,
     connectivity: ConnectivityRepository = FakeConnectivityRepository(),
+    chat: (@Composable (reservationId: String) -> Unit)? = null,
 ) {
   val viewModel =
       remember(venueId, arrivalQuestId) {
@@ -86,5 +89,5 @@ fun VenuePageOnFakes(
             refusedWrites = fakeRefusedWrites(),
         )
       }
-  VenuePageScreen(viewModel, onBack, onSubmitProof)
+  VenuePageScreen(viewModel, onBack, onSubmitProof, chat = chat)
 }
