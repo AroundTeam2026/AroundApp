@@ -211,6 +211,27 @@ class OverviewQuestRowTest {
     status(app.getString(R.string.overview_status_proof_sent).uppercase()).assertIsDisplayed()
   }
 
+  // #852: once the day it was completed is known, it takes the slot's place, which would repeat it
+  @Test
+  fun aCompletedCardShowsItsDayInPlaceOfTheSlot() {
+    var completedAt by mutableStateOf<Long?>(null)
+    compose.setContent {
+      AroundAppTheme {
+        OverviewQuestRow(
+            row(status = OverviewRowStatus.COMPLETED).copy(completedAt = completedAt),
+            onClick = {},
+            clock = CLOCK,
+        )
+      }
+    }
+    status("COMPLETED").assertIsDisplayed()
+    part(C.Tag.OVERVIEW_ROW_SLOT).assertIsDisplayed()
+
+    completedAt = SLOT
+    status("COMPLETED ON JAN 15, 2027").assertIsDisplayed()
+    part(C.Tag.OVERVIEW_ROW_SLOT).assertDoesNotExist()
+  }
+
   @Test
   fun aSlotOnAnotherDayShowsItsWeekdayAndDate() {
     val later = SLOT + 2 * DAY

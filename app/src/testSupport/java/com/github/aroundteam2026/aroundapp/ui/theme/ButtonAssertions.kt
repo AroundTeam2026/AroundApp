@@ -52,6 +52,23 @@ fun ComposeTestRule.assertButtonFitsAndCentresItsLabel(
 }
 
 /**
+ * Checks that [text], inside the node tagged [tag], shows whole: neither cut off with an ellipsis
+ * nor overflowing. The test needs native graphics, so that the text is really measured.
+ */
+fun ComposeTestRule.assertShowsWhole(tag: String, text: String) {
+  val layout = labelLayout(tag, text)
+  val needed = layout.multiParagraph.intrinsics.maxIntrinsicWidth
+  val widths = "needs $needed px, got ${layout.size.width} px"
+  assertFalse("\"$text\" is ellipsized: $widths", layout.isLineEllipsized(0))
+  // Not didOverflowWidth: a text sized to itself can "overflow" by a rounding error (#852)
+  assertTrue("\"$text\" is too wide: $widths", needed <= layout.size.width + WIDTH_TOLERANCE_PX)
+  assertFalse("\"$text\" overflows its height: $widths", layout.didOverflowHeight)
+}
+
+/** How far a text's measured width may pass its box's whole pixels, from rounding alone. */
+private const val WIDTH_TOLERANCE_PX = 1f
+
+/**
  * Checks that the buttons tagged [first] and [second], side by side, are as tall as each other,
  * even when only one of their labels wraps.
  */
@@ -77,10 +94,10 @@ fun ComposeTestRule.assertTakesHeight(tag: String, height: Dp) {
 private fun ComposeTestRule.height(tag: String) =
     onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.height
 
-/** The text layout of [label] inside the button tagged [tag], read from the label's own node. */
+/** The text layout of [label] inside the node tagged [tag], read from the label's own node. */
 private fun ComposeTestRule.labelLayout(tag: String, label: String): TextLayoutResult {
   val layouts = mutableListOf<TextLayoutResult>()
-  // The unmerged tree: on the merged one the label's node would be the button itself
+  // The unmerged tree: on the merged one the label's node would be the tagged node itself
   onNode(hasText(label) and hasAnyAncestor(hasTestTag(tag)), useUnmergedTree = true)
       .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
   return layouts.single()
