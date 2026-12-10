@@ -75,8 +75,8 @@ internal fun ChatListHeader(
 @Composable
 internal fun ChatList(
     listTag: String,
-    footer: String? = null,
     modifier: Modifier = Modifier,
+    footer: String? = null,
     rows: @Composable ColumnScope.() -> Unit,
 ) {
   Column(
