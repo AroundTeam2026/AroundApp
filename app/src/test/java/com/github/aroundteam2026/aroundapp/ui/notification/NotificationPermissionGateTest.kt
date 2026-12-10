@@ -20,6 +20,7 @@ import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.HomeProbe
 import com.github.aroundteam2026.aroundapp.ui.completion.FakeActivityResults
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
+import com.github.aroundteam2026.aroundapp.ui.theme.LANDSCAPE_PHONE
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -53,7 +54,7 @@ class NotificationPermissionGateTest {
   }
 
   @Test
-  @Config(qualifiers = "w640dp-h360dp-mdpi")
+  @Config(qualifiers = LANDSCAPE_PHONE)
   fun onAShortScreenTheExplanationScrollsToItsButtons() {
     // The venue's explanation is the longer one: three kinds of notification
     show(Role.VENUE)

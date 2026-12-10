@@ -20,6 +20,9 @@ const val NARROW_PHONE = "en-w320dp-h917dp-mdpi"
 /** A very narrow screen, for labels that still fit on one line on [NARROW_PHONE]. */
 const val VERY_NARROW_PHONE = "en-w240dp-h917dp-mdpi"
 
+/** A phone turned to landscape, for `@Config(qualifiers = …)`: a full-screen form doesn't fit. */
+const val LANDSCAPE_PHONE = "w640dp-h360dp-mdpi"
+
 /** The largest font scale, for `@Config(fontScale = …)`: most labels then need a second line. */
 const val LARGE_FONT = 2f
 
