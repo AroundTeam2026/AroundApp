@@ -72,10 +72,11 @@ import java.util.TimeZone
 
 /**
  * One accepted quest in the overview, as the Figma card `Overview/Quest card` (after the active
- * quest card of F3): where the reservation stands and its slot, then the venue's avatar, the
- * quest's title, the venue's name and address, the party size and the reward chip. Tapping it opens
- * the venue's page. With [onCancel], it ends with a button to cancel the reservation, or to leave
- * the party on an [OverviewRow.leave] row, and with [onSendNewProof], with one to send a new proof.
+ * quest card of F3): where the reservation stands and its slot, or on a completed card the day it
+ * was completed in place of the slot, then the venue's avatar, the quest's title, the venue's name
+ * and address, the party size and the reward chip. Tapping it opens the venue's page. With
+ * [onCancel], it ends with a button to cancel the reservation, or to leave the party on an
+ * [OverviewRow.leave] row, and with [onSendNewProof], with one to send a new proof.
  *
  * @param row The accepted quest to draw.
  * @param onClick Opens the venue's page, or null for a card that can't be tapped.
@@ -129,8 +130,11 @@ fun OverviewQuestRow(
         horizontalArrangement = Arrangement.spacedBy(AroundSpacing.Small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-      Status(row.status, row.proofSender, Modifier.weight(1f), completedOn(row, clock))
-      Slot(row.slotStart, clock)
+      val completedOn = completedOn(row, clock)
+      Status(row.status, row.proofSender, Modifier.weight(1f), completedOn)
+      // A completed card says on which day instead: the slot would repeat it and, on a narrow
+      // phone, cut it off (#852)
+      if (completedOn == null) Slot(row.slotStart, clock)
     }
     Row(
         horizontalArrangement = Arrangement.spacedBy(AroundSpacing.Medium),

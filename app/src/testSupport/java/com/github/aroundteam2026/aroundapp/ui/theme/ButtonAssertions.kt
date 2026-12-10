@@ -49,6 +49,15 @@ fun ComposeTestRule.assertButtonFitsAndCentresItsLabel(
 }
 
 /**
+ * Checks that [text], inside the node tagged [tag], shows whole: neither cut off with an ellipsis
+ * nor overflowing. The test needs native graphics, so that the text is really measured.
+ */
+fun ComposeTestRule.assertShowsWhole(tag: String, text: String) {
+  val layout = labelLayout(tag, text)
+  assertFalse("\"$text\" is cut off", layout.hasVisualOverflow || layout.isLineEllipsized(0))
+}
+
+/**
  * Checks that the buttons tagged [first] and [second], side by side, are as tall as each other,
  * even when only one of their labels wraps.
  */
@@ -74,10 +83,10 @@ fun ComposeTestRule.assertTakesHeight(tag: String, height: Dp) {
 private fun ComposeTestRule.height(tag: String) =
     onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.height
 
-/** The text layout of [label] inside the button tagged [tag], read from the label's own node. */
+/** The text layout of [label] inside the node tagged [tag], read from the label's own node. */
 private fun ComposeTestRule.labelLayout(tag: String, label: String): TextLayoutResult {
   val layouts = mutableListOf<TextLayoutResult>()
-  // The unmerged tree: on the merged one the label's node would be the button itself
+  // The unmerged tree: on the merged one the label's node would be the tagged node itself
   onNode(hasText(label) and hasAnyAncestor(hasTestTag(tag)), useUnmergedTree = true)
       .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
   return layouts.single()
