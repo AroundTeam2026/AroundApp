@@ -23,8 +23,10 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import androidx.core.view.WindowCompat
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.connectivity.FakeConnectivityRepository
 import com.github.aroundteam2026.aroundapp.model.user.FakeUserPictureRepository
@@ -35,16 +37,21 @@ import com.github.aroundteam2026.aroundapp.model.user.UserRepository
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.OFFLINE_HINT_DELAY_MS
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
+import com.github.aroundteam2026.aroundapp.ui.theme.LANDSCAPE_PHONE
 import java.io.ByteArrayOutputStream
 import java.time.Duration
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -79,12 +86,13 @@ class ProfileEditScreenTest {
       repository: UserRepository = users,
       pictureUrl: String? = null,
       createdAt: Long = 1L,
+      darkTheme: Boolean = false,
   ): ProfileSetupViewModel {
     runBlocking {
       users.createUser(User("explorer", "Ada", Role.EXPLORER, createdAt, pictureUrl)).getOrThrow()
     }
     val model = ProfileSetupViewModel("explorer", repository, pictures, connectivity)
-    compose.setContent { AroundAppTheme { ProfileScreen({}, model) } }
+    compose.setContent { AroundAppTheme(darkTheme = darkTheme) { ProfileScreen({}, model) } }
     compose.waitUntil(5_000) { model.destination.value == ProfileSetupDestination.HOME }
     return model
   }
@@ -117,6 +125,46 @@ class ProfileEditScreenTest {
     compose.runOnIdle { connectivity.online.value = true }
     compose.onNodeWithTag(C.Tag.OFFLINE_HINT).assertDoesNotExist()
     save.assertIsEnabled()
+  }
+
+  /** The status bar icons of the "Edit account" dialog: whether they're dark, for a light theme. */
+  private fun editDialogHasDarkIcons(): Boolean {
+    compose.onNodeWithTag(C.Tag.PROFILE_EDIT_ACTION).performScrollTo().performClick()
+    compose.waitForIdle()
+    val window = checkNotNull(ShadowDialog.getLatestDialog().window)
+    val controller = WindowCompat.getInsetsController(window, window.decorView)
+    assertEquals(controller.isAppearanceLightStatusBars, controller.isAppearanceLightNavigationBars)
+    return controller.isAppearanceLightStatusBars
+  }
+
+  // The dialog draws under the status bar, so it must pick icons that show on the form (#990)
+  @Test
+  fun inTheLightThemeTheEditDialogHasDarkSystemBarIcons() {
+    launch()
+
+    assertTrue(editDialogHasDarkIcons())
+  }
+
+  @Test
+  fun inTheDarkThemeTheEditDialogHasLightSystemBarIcons() {
+    launch(darkTheme = true)
+
+    assertFalse(editDialogHasDarkIcons())
+  }
+
+  // "Edit account" shows the same form in a dialog, which must scroll in landscape too (#898)
+  @Test
+  @Config(qualifiers = LANDSCAPE_PHONE)
+  fun inLandscapeEditScrollsToTheNameAndSaveChanges() {
+    launch()
+    compose.onNodeWithTag(C.Tag.PROFILE_EDIT_ACTION).performScrollTo().performClick()
+
+    compose.onNodeWithTag(C.Tag.PROFILE_SETUP_NAME).performScrollTo().performTextClearance()
+    compose.onNodeWithTag(C.Tag.PROFILE_SETUP_NAME).performTextInput("Bea")
+    compose.onNodeWithTag(C.Tag.PROFILE_SETUP_CONTINUE).performScrollTo().performClick()
+
+    compose.onNodeWithTag(C.Tag.PROFILE_SETUP_NAME).assertDoesNotExist()
+    assertEquals("Bea", runBlocking { users.getUser("explorer")?.displayName })
   }
 
   @Test

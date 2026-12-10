@@ -23,6 +23,9 @@
     <string name="visibility_no_location">Couldn\'t get your precise location.</string>
     <string name="visibility_show_failed">Couldn\'t show you to explorers.</string>
     <string name="visibility_hide_failed">Couldn\'t hide you.</string>
+    <!-- Shown when the explorer refused precise location, which showing them needs -->
+    <string name="visibility_precise_required">Precise location is needed to show you to explorers.</string>
+    <string name="visibility_allow_location">Allow</string>
     <!-- The dialog where the explorer picks when they stop being visible -->
     <string name="visibility_picker_title">Visible until</string>
     <!-- %1$d: the most hours ahead, MAX_PRESENCE_HOURS -->

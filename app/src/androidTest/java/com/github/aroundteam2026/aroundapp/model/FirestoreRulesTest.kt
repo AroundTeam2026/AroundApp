@@ -418,6 +418,19 @@ class FirestoreRulesTest {
   }
 
   @Test
+  fun onlyADraftQuestStaysADraft() {
+    val venue = newUser(Role.VENUE)
+    for (status in listOf("ACTIVE", "ARCHIVED")) {
+      val quest = db.collection("quests").document(questOf(venue, status = status))
+      assertDenied(quest.update("status", "DRAFT"), "an $status quest back to DRAFT")
+    }
+
+    val draft = db.collection("quests").document(questOf(venue, status = "DRAFT"))
+    assertSucceeds(draft.update("title", "Still a draft"))
+    assertSucceeds(draft.update("status", "ACTIVE"))
+  }
+
+  @Test
   fun questMustFollowTheSchema() {
     val venue = newUser(Role.VENUE)
     val valid = questData(venue)

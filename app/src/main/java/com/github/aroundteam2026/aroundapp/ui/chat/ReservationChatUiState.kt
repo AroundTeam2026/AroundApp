@@ -37,6 +37,15 @@ data class ReservationChatMessageItem(
  *   and for a chat that never opened. A cancelled reservation's chat closes before it.
  * @property closed Whether the chat is read-only: its time is up, or its reservation isn't approved
  *   or is no longer the user's.
+ * @property forVenue Whether the venue is the one reading, which changes the intro line and the
+ *   empty chat's invitation.
+ * @property questTitle The title of the reservation's quest, for the venue's header; null for a
+ *   member of the party, until read, or if it can't be.
+ * @property leaderName The name of the party's leader, who made the reservation, or null if
+ *   unknown.
+ * @property partySize How many are in the party now.
+ * @property slotStart When the party comes, in epoch milliseconds; null until the reservation is
+ *   read or when it isn't the user's.
  * @property input The message being written.
  * @property sendFailed Whether the last send failed. Its text is back in [input] to send again.
  */
@@ -47,6 +56,11 @@ data class ReservationChatUiState(
     val timeLeft: Duration = Duration.ZERO,
     val closesAt: Long? = null,
     val closed: Boolean = false,
+    val forVenue: Boolean = false,
+    val questTitle: String? = null,
+    val leaderName: String? = null,
+    val partySize: Int = 0,
+    val slotStart: Long? = null,
     val input: String = "",
     val sendFailed: Boolean = false,
 ) {

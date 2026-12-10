@@ -44,7 +44,9 @@ class FakeProofPhotoRepository(private val read: (Uri) -> ByteArray = { ByteArra
    */
   override suspend fun upload(reservationId: String, photo: Uri): Result<String> {
     if (reservationId.isBlank() || '/' in reservationId) {
-      return Result.failure(IllegalArgumentException("Invalid reservation id \"$reservationId\""))
+      return Result.failure(
+          IllegalArgumentException("Invalid id \"$reservationId\" for a proof photo")
+      )
     }
     val bytes = read(photo)
     if (bytes.size >= PROOF_PHOTO_LIMIT_BYTES) {

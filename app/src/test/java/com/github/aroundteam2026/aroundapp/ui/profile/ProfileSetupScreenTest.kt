@@ -4,6 +4,7 @@ package com.github.aroundteam2026.aroundapp.ui.profile
 
 import android.graphics.Bitmap
 import android.net.Uri
+import android.view.ViewGroup
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.compose.material3.Text
@@ -19,6 +20,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
@@ -27,7 +29,12 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.dp
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.connectivity.FakeConnectivityRepository
 import com.github.aroundteam2026.aroundapp.model.user.FakeUserPictureRepository
@@ -39,6 +46,7 @@ import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.completion.FakeActivityResults
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import com.github.aroundteam2026.aroundapp.ui.theme.DarkColorScheme
+import com.github.aroundteam2026.aroundapp.ui.theme.LANDSCAPE_PHONE
 import com.github.aroundteam2026.aroundapp.ui.theme.LARGE_FONT
 import com.github.aroundteam2026.aroundapp.ui.theme.NARROW_PHONE
 import com.github.aroundteam2026.aroundapp.ui.theme.assertButtonFitsAndCentresItsLabel
@@ -327,6 +335,53 @@ class ProfileSetupScreenTest {
     compose.onNodeWithTag(C.Tag.PROFILE_SETUP_CONTINUE).assertIsEnabled()
   }
 
+  // In landscape the form is taller than the screen, so it must scroll to "Continue" (#898)
+  @Test
+  @Config(qualifiers = LANDSCAPE_PHONE)
+  fun inLandscapeTheFormScrollsToTheNameAndContinue() {
+    newExplorer()
+    showSetup()
+
+    compose.onNodeWithTag(C.Tag.PROFILE_SETUP_NAME).performScrollTo().performTextInput("Ada")
+    compose.onNodeWithTag(C.Tag.PROFILE_SETUP_CONTINUE).performScrollTo().performClick()
+
+    compose.onNodeWithTag(C.Tag.APP).assertIsDisplayed()
+    assertEquals("Ada", runBlocking { users.getUser("explorer")?.displayName })
+  }
+
+  // The keyboard leaves the form less room, so "Continue" scrolls up above it (#898)
+  @Test
+  fun withTheKeyboardOpenContinueScrollsAboveIt() {
+    newExplorer()
+    showSetup()
+    openKeyboardOverTheForm()
+
+    compose.onNodeWithTag(C.Tag.PROFILE_SETUP_CONTINUE).performScrollTo()
+
+    val screen = compose.onNodeWithTag(C.Tag.PROFILE_SETUP_SCREEN).getUnclippedBoundsInRoot()
+    val button = compose.onNodeWithTag(C.Tag.PROFILE_SETUP_CONTINUE).getUnclippedBoundsInRoot()
+    assertTrue(
+        "Continue ends at ${button.bottom}",
+        button.bottom <= screen.bottom - KEYBOARD_HEIGHT.dp,
+    )
+  }
+
+  /**
+   * Gives the window a keyboard [KEYBOARD_HEIGHT] pixels tall, as Android does for a focused field.
+   */
+  private fun openKeyboardOverTheForm() {
+    val keyboard =
+        WindowInsetsCompat.Builder()
+            .setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, KEYBOARD_HEIGHT))
+            .setVisible(WindowInsetsCompat.Type.ime(), true)
+            .build()
+    compose.runOnUiThread {
+      val content = compose.activity.findViewById<ViewGroup>(android.R.id.content)
+      ViewCompat.dispatchApplyWindowInsets(content.getChildAt(0), keyboard)
+    }
+    compose.waitForIdle()
+  }
+
   @Test
   fun firstTimeSetupUsesTheDarkThemeBackground() {
     runBlocking { users.createUser(User("explorer", "", Role.EXPLORER, 1L)).getOrThrow() }
@@ -343,5 +398,10 @@ class ProfileSetupScreenTest {
     }
     val screen = compose.onNodeWithTag(C.Tag.PROFILE_SETUP_SCREEN).captureToImage()
     assertEquals(DarkColorScheme.background, screen.toPixelMap()[0, 0])
+  }
+
+  private companion object {
+    /** The keyboard's height, in pixels; dp too, at the tests' mdpi density. */
+    const val KEYBOARD_HEIGHT = 300
   }
 }

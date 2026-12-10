@@ -7,7 +7,9 @@ import com.github.aroundteam2026.aroundapp.model.auth.FakeAuthRepository
 import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.LENA
 import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.LENA_NAME
 import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.ME
+import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.MINUTE
 import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.NOW
+import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.QUEST_ID
 import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.approvedReservation
 import com.github.aroundteam2026.aroundapp.model.chat.FakeReservationChatRepository
 import com.github.aroundteam2026.aroundapp.model.chat.MAX_MESSAGE_LENGTH
@@ -16,11 +18,15 @@ import com.github.aroundteam2026.aroundapp.model.chat.ReservationChatMessage
 import com.github.aroundteam2026.aroundapp.model.chat.ReservationChatRepository
 import com.github.aroundteam2026.aroundapp.model.party.PartyMember
 import com.github.aroundteam2026.aroundapp.model.party.PartyRepository
+import com.github.aroundteam2026.aroundapp.model.quest.FakeQuestRepository
+import com.github.aroundteam2026.aroundapp.model.quest.QuestRepository
+import com.github.aroundteam2026.aroundapp.model.quest.ScriptedQuestRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.FakeReservationRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.Reservation
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.VENUE_ID
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationStatus
+import com.github.aroundteam2026.aroundapp.model.testQuest
 import com.github.aroundteam2026.aroundapp.model.testVenue
 import com.github.aroundteam2026.aroundapp.model.user.FakeUserPictureRepository
 import com.github.aroundteam2026.aroundapp.model.user.FakeUserRepository
@@ -39,6 +45,7 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestScope
@@ -75,10 +82,17 @@ class ReservationChatViewModelTest {
   private val users = FakeUserRepository()
   private val venues = FakeVenueRepository(listOf(testVenue(VENUE_ID, VENUE_NAME)))
   private val auth = FakeAuthRepository(ME)
+  private val questRepository =
+      FakeQuestRepository(
+          initialQuests = listOf(testQuest(QUEST_ID, VENUE_ID, title = QUEST_TITLE))
+      )
   private val pictures = FakeUserPictureRepository { byteArrayOf(1, 2, 3) }
   private val decoded = ImageBitmap(2, 2)
   private val reservationId = runBlocking {
-    val id = reservations.createReservation(approvedReservation(), ME).getOrThrow()
+    val id =
+        reservations
+            .createReservation(approvedReservation().copy(explorerName = MY_NAME), ME)
+            .getOrThrow()
     reservations.party.join(id, LENA).getOrThrow()
     id
   }
@@ -95,6 +109,7 @@ class ReservationChatViewModelTest {
       reservationRepository: ReservationRepository = reservations,
       partyRepository: PartyRepository = reservations.party,
       venueRepository: VenueRepository = venues,
+      quests: QuestRepository = questRepository,
   ) =
       ReservationChatViewModel(
           reservationId,
@@ -105,6 +120,7 @@ class ReservationChatViewModelTest {
           partyRepository,
           users,
           venueRepository,
+          quests,
           pictures,
           clock,
           decode = { decoded },
@@ -186,6 +202,114 @@ class ReservationChatViewModelTest {
     assertEquals(listOf(true, false), messages.map { it.fromVenue })
     assertEquals(LENA_NAME, messages.last().senderName)
     assertFalse(chat.uiState.value.closed)
+  }
+
+  // The venue's header (#874): the quest, the party's leader and size, and the slot
+  @Test
+  fun theVenueGetsTheQuestTitleAndTheParty_andTheSizeFollowsJoinsAndLeaves() = test {
+    val chat = viewModel(VENUE_ID, Role.VENUE)
+    watch(chat)
+
+    val header = chat.uiState.value
+    assertTrue(header.forVenue)
+    assertEquals(QUEST_TITLE, header.questTitle)
+    assertEquals(MY_NAME, header.leaderName)
+    assertEquals(2, header.partySize)
+    assertEquals(approvedReservation().slotStart, header.slotStart)
+
+    reservations.party.join(reservationId, NORA).getOrThrow()
+
+    assertEquals(3, chat.uiState.value.partySize)
+
+    reservations.party.withdraw(reservationId, NORA).getOrThrow()
+
+    assertEquals(2, chat.uiState.value.partySize)
+  }
+
+  // As the venue's Messages name the leader, so a rename shows the same name in both
+  @Test
+  fun theLeaderIsNamedByTheirProfile_ratherThanAsStoredWithTheReservation() = test {
+    users.createUser(User(ME, RENAMED, Role.EXPLORER, 0L)).getOrThrow()
+    // Lena joined at the instant the reservation was made, like its creator, which only happens on
+    // the fakes' clock: here she joins a minute later, so only the creator leads
+    val lenaLater =
+        object : PartyRepository by reservations.party {
+          override fun observeMembers(reservationId: String): Flow<List<PartyMember>> =
+              reservations.party.observeMembers(reservationId).map { members ->
+                members.map { if (it.uid == LENA) it.copy(joinedAt = it.joinedAt + MINUTE) else it }
+              }
+        }
+    val chat = viewModel(VENUE_ID, Role.VENUE, partyRepository = lenaLater)
+    watch(chat)
+
+    assertEquals(RENAMED, chat.uiState.value.leaderName)
+  }
+
+  @Test
+  fun aPartyThatCannotBeRead_countsNobody_andNamesTheLeaderAsStored() = test {
+    val noParty =
+        object : PartyRepository by reservations.party {
+          override fun observeMembers(reservationId: String): Flow<List<PartyMember>> = failing()
+        }
+    val chat = viewModel(VENUE_ID, Role.VENUE, partyRepository = noParty)
+    watch(chat)
+
+    assertEquals(ChatStatus.LOADED, chat.uiState.value.status)
+    assertEquals(0, chat.uiState.value.partySize)
+    assertEquals(MY_NAME, chat.uiState.value.leaderName)
+  }
+
+  // A member reads the chat under the quest in Quest details, so its title is no use there
+  @Test
+  fun aMemberGetsNoQuestTitle_andTheQuestIsNeverRead() = test {
+    var reads = 0
+    val chat =
+        viewModel(
+            quests =
+                ScriptedQuestRepository(
+                    quest = {
+                      reads++
+                      null
+                    }
+                )
+        )
+    watch(chat)
+
+    assertFalse(chat.uiState.value.forVenue)
+    assertNull(chat.uiState.value.questTitle)
+    assertEquals(0, reads)
+  }
+
+  @Test
+  fun aQuestThatCannotBeRead_leavesTheTitleOut_andTheChatStillLoads() = test {
+    sendAs(LENA, "Great!")
+    val quests = ScriptedQuestRepository(quest = { throw IOException("offline") })
+    val chat = viewModel(VENUE_ID, Role.VENUE, quests = quests)
+    watch(chat)
+
+    assertEquals(ChatStatus.LOADED, chat.uiState.value.status)
+    assertNull(chat.uiState.value.questTitle)
+    assertEquals(listOf("Great!"), chat.uiState.value.messages.map { it.text })
+  }
+
+  // A deleted quest reads as none, and the screen then says the quest is unavailable
+  @Test
+  fun aDeletedQuest_leavesTheTitleOut() = test {
+    val chat = viewModel(VENUE_ID, Role.VENUE, quests = ScriptedQuestRepository(quest = { null }))
+    watch(chat)
+
+    assertEquals(ChatStatus.LOADED, chat.uiState.value.status)
+    assertNull(chat.uiState.value.questTitle)
+  }
+
+  @Test
+  fun aBlankQuestTitle_isLeftOut() = test {
+    val untitled = testQuest(QUEST_ID, VENUE_ID, title = " ")
+    val chat =
+        viewModel(VENUE_ID, Role.VENUE, quests = ScriptedQuestRepository(quest = { untitled }))
+    watch(chat)
+
+    assertNull(chat.uiState.value.questTitle)
   }
 
   @Test
@@ -444,6 +568,10 @@ class ReservationChatViewModelTest {
 
   private companion object {
     const val VENUE_NAME = "Café Lumen"
+    const val QUEST_TITLE = "Find the hidden fox"
+    const val MY_NAME = "Camille D."
+    const val RENAMED = "Camille Dupont"
+    const val NORA = "nora"
 
     /** A listener the backend stops. */
     fun <T> failing(): Flow<T> = flow { throw IOException("listener stopped") }
