@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextButton
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 
 /**
@@ -37,7 +38,8 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
  *
  * Before the explorers are [ExplorersStatus.LOADED], a line says where the search stands instead of
  * the list. With none to list, an empty state replaces it. The filter button opens the
- * [ExplorerFilterPanel] and shows a dot while a filter is on.
+ * [ExplorerFilterPanel] and shows a dot while a filter is on. While the position is unknown or the
+ * explorers failed to load, a "Try again" button under the line calls [onRetry].
  *
  * @param status Where the search for explorers stands.
  * @param explorers The explorers to list, already ordered and passing [filters].
@@ -47,6 +49,7 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
  *   them.
  * @param onOpen Called with a card's explorer when the user taps the card.
  * @param onClose Called when the user taps the close button.
+ * @param onRetry Called when the user taps "Try again"; see [NearbyExplorersViewModel.onRetry].
  * @param listExtraHeight How much taller than [LIST_MAX_HEIGHT] the list may grow, e.g. while the
  *   sheet is pulled up.
  */
@@ -59,6 +62,7 @@ internal fun ExplorersPager(
     pictures: Map<String, ImageBitmap>,
     onOpen: (NearbyExplorer) -> Unit,
     onClose: () -> Unit,
+    onRetry: () -> Unit,
     modifier: Modifier = Modifier,
     listExtraHeight: Dp = 0.dp,
 ) {
@@ -104,13 +108,28 @@ internal fun ExplorersPager(
             }
           }
       status == ExplorersStatus.LOADED -> EmptyState(filters.isActive)
-      else ->
-          Text(
-              stringResource(statusText(status)),
-              Modifier.testTag(C.Tag.EXPLORERS_STATUS),
-              color = MaterialTheme.colorScheme.onSurfaceVariant,
-              style = AroundTextStyles.BodyMedium,
-          )
+      else -> SearchStatus(status, onRetry)
+    }
+  }
+}
+
+/**
+ * The line saying where the search for explorers stands, with a "Try again" button calling
+ * [onRetry] when it is stuck: the position is unknown, or the explorers failed to load.
+ */
+@Composable
+private fun SearchStatus(status: ExplorersStatus, onRetry: () -> Unit) {
+  Column {
+    Text(
+        stringResource(statusText(status)),
+        Modifier.testTag(C.Tag.EXPLORERS_STATUS),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = AroundTextStyles.BodyMedium,
+    )
+    if (status == ExplorersStatus.NO_LOCATION || status == ExplorersStatus.FAILED) {
+      AroundTextButton(onRetry, Modifier.testTag(C.Tag.EXPLORERS_RETRY)) {
+        Text(stringResource(R.string.try_again), style = AroundTextStyles.Button)
+      }
     }
   }
 }

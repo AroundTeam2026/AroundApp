@@ -213,6 +213,7 @@ object C {
     const val EXPLORERS_EMPTY = "explorers_empty"
     const val EXPLORERS_BUTTON = "explorers_button"
     const val EXPLORERS_LIST = "explorers_list"
+    const val EXPLORERS_RETRY = "explorers_retry"
     const val EXPLORERS_SHEET_EMPTY = "explorers_sheet_empty"
     const val EXPLORERS_STATUS = "explorers_status"
     const val EXPLORER_CARD = "explorer_card"
