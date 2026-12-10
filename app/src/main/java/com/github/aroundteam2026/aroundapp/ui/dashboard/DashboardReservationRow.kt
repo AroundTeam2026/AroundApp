@@ -90,8 +90,8 @@ internal fun DashboardReservationRow(
     reservation: DashboardReservation,
     onDecline: () -> Unit,
     onApprove: () -> Unit,
-    onMessageParty: () -> Unit,
     modifier: Modifier = Modifier,
+    onMessageParty: () -> Unit = {},
     saving: Boolean = false,
     offline: Boolean = false,
     clock: Clock = Clock.systemDefaultZone(),
@@ -559,7 +559,6 @@ private fun DashboardReservationRowPreview() {
           ),
           onDecline = {},
           onApprove = {},
-          onMessageParty = {},
       )
       DashboardReservationRow(
           DashboardReservation(
@@ -575,7 +574,6 @@ private fun DashboardReservationRowPreview() {
           ),
           onDecline = {},
           onApprove = {},
-          onMessageParty = {},
       )
       DashboardReservationRow(
           DashboardReservation(
@@ -590,7 +588,6 @@ private fun DashboardReservationRowPreview() {
           ),
           onDecline = {},
           onApprove = {},
-          onMessageParty = {},
       )
     }
   }
