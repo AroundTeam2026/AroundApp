@@ -218,10 +218,8 @@ class ProofPhotoRepositoryStorageUnitTest {
 
   @Test
   fun download_missingPhoto_failsWithNoSuchElementNamingTheKind() = runTest {
-    val notFound =
-        mockk<StorageException> {
-          every { errorCode } returns StorageException.ERROR_OBJECT_NOT_FOUND
-        }
+    // A real exception: the error's handling reads more of it than a mock would answer
+    val notFound = checkNotNull(StorageException.fromExceptionAndHttpCode(null, HTTP_NOT_FOUND))
     every { storage.getReferenceFromUrl(PICTURE_LOCATION) } returns photoReference
     every { photoReference.getBytes(any()) } returns
         TaskCompletionSource<ByteArray>().apply { setException(notFound) }.task
@@ -275,6 +273,7 @@ class ProofPhotoRepositoryStorageUnitTest {
     const val OTHER_BUCKET_LOCATION = "gs://other-$BUCKET/proofs/$RESERVATION_ID/p1"
     const val HTTPS_LOCATION = "https://$BUCKET/proofs/$RESERVATION_ID/p1"
     const val PNG = "image/png"
+    const val HTTP_NOT_FOUND = 404
     const val FOLDER = "user-pictures"
     const val KIND = "profile picture"
     const val OWNER_ID = "u1"
