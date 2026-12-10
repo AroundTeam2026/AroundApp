@@ -381,7 +381,9 @@ class CompletionViewModel(
    * [explorerUid] sent it, or as [CompletionUiState.sentByTeammate] if another member did. A
    * completion still waiting or rejected doesn't lock the form: a new proof replaces it. A form
    * waiting to send ([CompletionUiState.sendingLater]) ends once the server has the explorer's
-   * proof: as saved, or unlocked if the venue already rejected it.
+   * proof: as saved, or unlocked if the venue already rejected it. If listening fails, the failure
+   * is only logged and the form stays usable, as the repository refuses to replace an approved
+   * completion.
    */
   private suspend fun listenToCompletions() {
     val id = completionId(reservationId)
