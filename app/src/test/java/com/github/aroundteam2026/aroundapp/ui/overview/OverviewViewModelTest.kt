@@ -703,6 +703,41 @@ class OverviewViewModelTest {
     )
   }
 
+  // Joining offline: the rules refuse listening to the party until the server has the membership,
+  // whose batch also writes the reservation, so the reservation shows a pending write until then
+  @Test
+  fun aPartyJoinedOfflineStaysLoadedAndShowsItsSizeOnceSent() = test {
+    val unsent = MutableStateFlow(emptySet<String>())
+    val id = book("fox", creator = FRIEND, friends = listOf(EXPLORER))
+    unsent.value = setOf(id)
+    val refusing =
+        object : PartyRepository by party {
+          override fun observeMembers(reservationId: String): Flow<List<PartyMember>> =
+              if (reservationId in unsent.value) flow { throw IOException("denied") }
+              else party.observeMembers(reservationId)
+        }
+    val viewModel =
+        OverviewViewModel(
+            EXPLORER,
+            listener.withUnsent(unsent),
+            questRepository,
+            venues,
+            refusing,
+            completions,
+            users,
+            connectivity,
+            uploads,
+        )
+    runCurrent()
+    assertEquals(OverviewStatus.LOADED, viewModel.uiState.value.status)
+    assertEquals(1, viewModel.uiState.value.rows.single().partySize)
+
+    unsent.value = emptySet()
+    runCurrent()
+    assertEquals(OverviewStatus.LOADED, viewModel.uiState.value.status)
+    assertEquals(2, viewModel.uiState.value.rows.single().partySize)
+  }
+
   // A profile can take a while offline: the rows show at once, and name the sender once it arrives
   @Test
   fun theRowsDontWaitForTheSendersProfile() = test {

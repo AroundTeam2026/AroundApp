@@ -214,12 +214,16 @@ class OverviewViewModel(
           }
           .flatMapLatest { booked ->
             val reservations = booked.map { (reservation, _) -> reservation }
-            // Only an approved party has a proof. The rules may also refuse listening to a party
-            // just joined, until the server has the membership, which an approved one always has
+            // The rules refuse listening to a party until the server has the explorer's
+            // membership. Joining or creating a party writes its reservation in the same batch, so
+            // a reservation without a pending write has it; one with a pending write counts as just
+            // the explorer, and this starts over once the server confirms the write. Only an
+            // approved party has a proof, and an approved one always has the membership.
+            val confirmed = reservations.filterNot { it.pendingWrite }
             val approved = reservations.filter { it.status == ReservationStatus.APPROVED }
             combine(
                 venueRepository.observeVenues(reservations.map { it.venueId }.toSet()),
-                partyRepository.observeParties(reservations.map { it.id }),
+                partyRepository.observeParties(confirmed.map { it.id }),
                 completionRepository.observeForReservations(approved.map { it.id }).flatMapLatest {
                     completions ->
                   proofSenders.observe(completions).map { completions to it }
@@ -349,7 +353,8 @@ internal fun overviewRows(
   val venuesById = venues.associateBy { it.id }
   return booked.mapNotNull { (reservation, quest) ->
     venuesById[reservation.venueId]?.let { venue ->
-      // A safety net only: observeParties gives every party it is asked for
+      // A reservation with a pending write has no party yet (see listen()), so it counts as just
+      // the explorer
       val partySize = partySizes[reservation.id] ?: 1
       val status = rowStatus(reservation, proofs, queued)
       overviewRow(reservation, quest, venue, partySize, status)
