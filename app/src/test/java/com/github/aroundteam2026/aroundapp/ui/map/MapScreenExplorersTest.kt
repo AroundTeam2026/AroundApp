@@ -665,7 +665,7 @@ class MapScreenExplorersTest {
       composeTestRule.onAllNodes(hasTestTag(C.Tag.EXPLORER_CARD)).fetchSemanticsNodes().isNotEmpty()
     }
     composeTestRule.onNodeWithContentDescription(string(R.string.explorers_filters)).performClick()
-    composeTestRule.onNodeWithText(string(R.string.explorers_filter_2_h)).performClick()
+    composeTestRule.onNodeWithText(string(R.string.explorers_filter_3_h)).performClick()
 
     restoration.emulateSavedInstanceStateRestore()
     composeTestRule.waitForIdle()

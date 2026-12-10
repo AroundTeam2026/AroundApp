@@ -27,5 +27,5 @@
     <string name="explorers_filter_20_min">20 min</string>
     <string name="explorers_filter_30_min">30 min</string>
     <string name="explorers_filter_1_h">1 h</string>
-    <string name="explorers_filter_2_h">2 h</string>
+    <string name="explorers_filter_3_h">3 h</string>
 </resources>
