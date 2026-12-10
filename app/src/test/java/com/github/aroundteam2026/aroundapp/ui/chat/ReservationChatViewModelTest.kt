@@ -253,6 +253,26 @@ class ReservationChatViewModelTest {
     assertEquals(listOf("Great!"), chat.uiState.value.messages.map { it.text })
   }
 
+  // A deleted quest reads as none, and the screen then says the quest is unavailable
+  @Test
+  fun aDeletedQuest_leavesTheTitleOut() = test {
+    val chat = viewModel(VENUE_ID, Role.VENUE, quests = ScriptedQuestRepository(quest = { null }))
+    watch(chat)
+
+    assertEquals(ChatStatus.LOADED, chat.uiState.value.status)
+    assertNull(chat.uiState.value.questTitle)
+  }
+
+  @Test
+  fun aBlankQuestTitle_isLeftOut() = test {
+    val untitled = testQuest(QUEST_ID, VENUE_ID, title = " ")
+    val chat =
+        viewModel(VENUE_ID, Role.VENUE, quests = ScriptedQuestRepository(quest = { untitled }))
+    watch(chat)
+
+    assertNull(chat.uiState.value.questTitle)
+  }
+
   @Test
   fun eachSenderHasTheirPicture() = test {
     sendWithPictures()
