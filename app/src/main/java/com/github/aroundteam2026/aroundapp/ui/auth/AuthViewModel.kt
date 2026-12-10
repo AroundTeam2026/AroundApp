@@ -195,9 +195,9 @@ class AuthViewModel(
 
   /**
    * Handles the credential outcome, recording the selected signup role or clearing an abandoned
-   * choice for sign-in. The role router owns profile completion. A cancel or failure while offline
-   * shows [AuthFormError.NETWORK]: Google's page ends that way when it can't connect. A cancel
-   * while online is the user closing the chooser, so it shows nothing.
+   * choice for sign-in. The role router owns profile completion. A cancel, failure or missing
+   * account while offline shows [AuthFormError.NETWORK]: Google's page ends that way when it can't
+   * connect. A cancel while online is the user closing the chooser, so it shows nothing.
    */
   fun onGoogleCredential(result: GoogleCredentialResult) {
     if (!awaitingGoogleCredential) return
@@ -223,10 +223,9 @@ class AuthViewModel(
       GoogleCredentialResult.Cancelled ->
           if (online.value) _uiState.update { it.copy(isLoading = false) }
           else fail(AuthFormError.NETWORK)
-      GoogleCredentialResult.Unavailable -> fail(AuthFormError.GOOGLE_UNAVAILABLE)
+      GoogleCredentialResult.Unavailable -> failOrOffline(AuthFormError.GOOGLE_UNAVAILABLE)
       GoogleCredentialResult.Misconfigured -> fail(AuthFormError.GOOGLE_CONFIGURATION)
-      GoogleCredentialResult.Failed ->
-          fail(if (online.value) AuthFormError.UNKNOWN else AuthFormError.NETWORK)
+      GoogleCredentialResult.Failed -> failOrOffline(AuthFormError.UNKNOWN)
     }
   }
 
@@ -295,6 +294,10 @@ class AuthViewModel(
   private fun fail(error: AuthFormError) = _uiState.update {
     it.copy(isLoading = false, error = error)
   }
+
+  /** Shows [error], or [AuthFormError.NETWORK] while offline, the likelier cause then. */
+  private fun failOrOffline(error: AuthFormError) =
+      fail(if (online.value) error else AuthFormError.NETWORK)
 
   private fun authenticate(
       prepare: suspend () -> Result<Unit>,

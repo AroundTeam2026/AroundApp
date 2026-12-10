@@ -459,23 +459,31 @@ class AuthViewModelTest {
           vm.onModeChange()
           assertFalse(role.toString(), vm.beginGoogleSignIn(role))
           assertEquals(role.toString(), AuthFormError.NETWORK, vm.uiState.value.error)
-          assertFalse(vm.uiState.value.isLoading)
+          // Nothing waits for Google, so a late result is ignored
+          vm.onGoogleCredential(GoogleCredentialResult.Token("token"))
+          advanceUntilIdle()
+          assertNull(repo.currentUserId.value)
         }
       }
 
   @Test
   fun googleChooserEndingAfterTheConnectionDropsShowsTheNetworkError() =
       runTest(dispatcher) {
-        listOf(GoogleCredentialResult.Cancelled, GoogleCredentialResult.Failed).forEach { result ->
-          connectivity.online.value = true
-          runCurrent()
-          assertTrue(vm.beginGoogleSignIn())
-          connectivity.online.value = false
-          runCurrent()
-          vm.onGoogleCredential(result)
-          assertEquals(result.toString(), AuthFormError.NETWORK, vm.uiState.value.error)
-          assertFalse(vm.uiState.value.isLoading)
-        }
+        listOf(
+                GoogleCredentialResult.Cancelled,
+                GoogleCredentialResult.Unavailable,
+                GoogleCredentialResult.Failed,
+            )
+            .forEach { result ->
+              connectivity.online.value = true
+              runCurrent()
+              assertTrue(vm.beginGoogleSignIn())
+              connectivity.online.value = false
+              runCurrent()
+              vm.onGoogleCredential(result)
+              assertEquals(result.toString(), AuthFormError.NETWORK, vm.uiState.value.error)
+              assertFalse(vm.uiState.value.isLoading)
+            }
       }
 
   @Test

@@ -25,6 +25,7 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -87,7 +88,7 @@ class GoogleAuthScreenTest {
     compose
         .onNodeWithTag(C.Tag.AUTH_ERROR)
         .assertTextEquals("Could not connect. Check your connection and try again.")
-    compose.runOnIdle { assertEquals(false, requested) }
+    compose.runOnIdle { assertFalse(requested) }
   }
 
   @Test
