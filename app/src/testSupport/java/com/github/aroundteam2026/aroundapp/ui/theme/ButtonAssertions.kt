@@ -54,13 +54,16 @@ fun ComposeTestRule.assertButtonFitsAndCentresItsLabel(
  */
 fun ComposeTestRule.assertShowsWhole(tag: String, text: String) {
   val layout = labelLayout(tag, text)
-  // Each check says which one failed, with the width the text needs and the width it got
-  val widths =
-      "needs ${layout.multiParagraph.intrinsics.maxIntrinsicWidth} px, got ${layout.size.width} px"
+  val needed = layout.multiParagraph.intrinsics.maxIntrinsicWidth
+  val widths = "needs $needed px, got ${layout.size.width} px"
   assertFalse("\"$text\" is ellipsized: $widths", layout.isLineEllipsized(0))
-  assertFalse("\"$text\" overflows its width: $widths", layout.didOverflowWidth)
+  // Not didOverflowWidth: a text sized to itself can "overflow" by a rounding error (#852)
+  assertTrue("\"$text\" is too wide: $widths", needed <= layout.size.width + WIDTH_TOLERANCE_PX)
   assertFalse("\"$text\" overflows its height: $widths", layout.didOverflowHeight)
 }
+
+/** How far a text's measured width may pass its box's whole pixels, from rounding alone. */
+private const val WIDTH_TOLERANCE_PX = 1f
 
 /**
  * Checks that the buttons tagged [first] and [second], side by side, are as tall as each other,
