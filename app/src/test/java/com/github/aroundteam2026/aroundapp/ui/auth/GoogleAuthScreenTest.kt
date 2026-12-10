@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import com.github.aroundteam2026.aroundapp.model.auth.FakeAuthRepository
+import com.github.aroundteam2026.aroundapp.model.connectivity.FakeConnectivityRepository
 import com.github.aroundteam2026.aroundapp.model.user.FakePendingRoleStore
 import com.github.aroundteam2026.aroundapp.model.user.FakeUserRepository
 import com.github.aroundteam2026.aroundapp.model.user.PendingRole
@@ -37,7 +38,8 @@ class GoogleAuthScreenTest {
   private val auth = FakeAuthRepository()
   private val users = FakeUserRepository()
   private val pending = FakePendingRoleStore()
-  private val vm = AuthViewModel(auth, ProfileSetup(auth, users, pending))
+  private val connectivity = FakeConnectivityRepository()
+  private val vm = AuthViewModel(auth, connectivity, ProfileSetup(auth, users, pending))
 
   /** Shows the screen and opens the form whose Welcome button is tagged [form]. */
   private fun show(
@@ -68,6 +70,24 @@ class GoogleAuthScreenTest {
       val uid = requireNotNull(auth.currentUserId.value)
       assertNull(runBlocking { users.getUser(uid) })
     }
+  }
+
+  @Test
+  fun offlineGoogleShowsTheNetworkErrorWithoutOpeningGoogle() {
+    connectivity.online.value = false
+    var requested = false
+    show(
+        form = C.Tag.AUTH_WELCOME_CREATE_ACCOUNT,
+        result = {
+          requested = true
+          GoogleCredentialResult.Cancelled
+        },
+    )
+    click(C.Tag.AUTH_GOOGLE)
+    compose
+        .onNodeWithTag(C.Tag.AUTH_ERROR)
+        .assertTextEquals("Could not connect. Check your connection and try again.")
+    compose.runOnIdle { assertEquals(false, requested) }
   }
 
   @Test

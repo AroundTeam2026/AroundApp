@@ -10,8 +10,10 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.github.aroundteam2026.aroundapp.model.auth.AuthError
 import com.github.aroundteam2026.aroundapp.model.auth.AuthInputValidation
 import com.github.aroundteam2026.aroundapp.model.auth.AuthRepository
+import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepository
 import com.github.aroundteam2026.aroundapp.model.user.RegistrationChoice
 import com.github.aroundteam2026.aroundapp.model.user.Role
+import com.github.aroundteam2026.aroundapp.ui.observeOnlineNow
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -93,12 +95,17 @@ data class AuthUiState(
  *
  * Input is checked locally first, so obviously invalid forms never reach the repository. While a
  * request runs, further submits are ignored. Success clears the form state; the repository's
- * `currentUserId` updates, and navigation reacts to that.
+ * `currentUserId` updates, and navigation reacts to that. Google sign-in reports
+ * [AuthFormError.NETWORK] while the device is offline, since Google's own page only says so outside
+ * the app.
  */
 class AuthViewModel(
     private val repository: AuthRepository,
+    connectivity: ConnectivityRepository,
     private val registration: RegistrationChoice? = null,
 ) : ViewModel() {
+
+  private val online = connectivity.observeOnlineNow(viewModelScope, TAG)
 
   private var awaitingGoogleCredential = false
   private var googleRegistrationRole: Role? = null
@@ -160,12 +167,18 @@ class AuthViewModel(
       )
 
   /**
-   * Reserves the form while the UI opens the Google chooser.
+   * Reserves the form while the UI opens the Google chooser. Offline, shows [AuthFormError.NETWORK]
+   * instead, so the chooser never opens.
    *
    * @param role the selected signup role, or null for ordinary sign-in.
+   * @return whether the UI should open the chooser.
    */
   fun beginGoogleSignIn(role: Role? = null): Boolean {
     if (_uiState.value.isLoading) return false
+    if (!online.value) {
+      fail(AuthFormError.NETWORK)
+      return false
+    }
     googleRegistrationRole = role
     awaitingGoogleCredential = true
     _uiState.update { it.copy(isLoading = true, error = null) }
@@ -182,7 +195,9 @@ class AuthViewModel(
 
   /**
    * Handles the credential outcome, recording the selected signup role or clearing an abandoned
-   * choice for sign-in. The role router owns profile completion.
+   * choice for sign-in. The role router owns profile completion. A cancel or failure while offline
+   * shows [AuthFormError.NETWORK]: Google's page ends that way when it can't connect. A cancel
+   * while online is the user closing the chooser, so it shows nothing.
    */
   fun onGoogleCredential(result: GoogleCredentialResult) {
     if (!awaitingGoogleCredential) return
@@ -205,10 +220,13 @@ class AuthViewModel(
               },
               onFailure = { if (role != null) registration?.discardChoice() },
           )
-      GoogleCredentialResult.Cancelled -> _uiState.update { it.copy(isLoading = false) }
+      GoogleCredentialResult.Cancelled ->
+          if (online.value) _uiState.update { it.copy(isLoading = false) }
+          else fail(AuthFormError.NETWORK)
       GoogleCredentialResult.Unavailable -> fail(AuthFormError.GOOGLE_UNAVAILABLE)
       GoogleCredentialResult.Misconfigured -> fail(AuthFormError.GOOGLE_CONFIGURATION)
-      GoogleCredentialResult.Failed -> fail(AuthFormError.UNKNOWN)
+      GoogleCredentialResult.Failed ->
+          fail(if (online.value) AuthFormError.UNKNOWN else AuthFormError.NETWORK)
     }
   }
 
@@ -308,6 +326,8 @@ class AuthViewModel(
   }
 
   companion object {
+    private const val TAG = "AuthViewModel"
+
     private fun toFormError(error: Throwable): AuthFormError =
         when (error) {
           AuthError.InvalidEmail -> AuthFormError.INVALID_EMAIL
@@ -318,12 +338,13 @@ class AuthViewModel(
           else -> AuthFormError.UNKNOWN
         }
 
-    /** Builds the ViewModel with its repository, for `viewModel(factory = ...)` in Compose. */
+    /** Builds the ViewModel with its repositories, for `viewModel(factory = ...)` in Compose. */
     fun factory(
         repository: AuthRepository,
+        connectivity: ConnectivityRepository,
         registration: RegistrationChoice? = null,
     ): ViewModelProvider.Factory = viewModelFactory {
-      initializer { AuthViewModel(repository, registration) }
+      initializer { AuthViewModel(repository, connectivity, registration) }
     }
   }
 }
