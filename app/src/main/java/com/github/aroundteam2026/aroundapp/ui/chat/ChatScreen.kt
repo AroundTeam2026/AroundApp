@@ -465,7 +465,10 @@ private fun ExploreQuests(onClick: () -> Unit) {
   }
 }
 
-/** "today at 14:20", "tomorrow at 14:20", or "Wed, Dec 2 at 14:20" further away. */
+/**
+ * "today at 14:20", "tomorrow at 14:20", "yesterday at 14:20" for a chat that closed yesterday, or
+ * "Wed, Dec 2 at 14:20" further away.
+ */
 @Composable
 private fun untilText(closesAt: Long, clock: Clock, formats: SlotFormats): String {
   val time = formats.time.format(Date(closesAt))
@@ -473,6 +476,7 @@ private fun untilText(closesAt: Long, clock: Clock, formats: SlotFormats): Strin
   return when (Instant.ofEpochMilli(closesAt).atZone(clock.zone).toLocalDate()) {
     today -> stringResource(R.string.chat_until_today, time)
     today.plusDays(1) -> stringResource(R.string.chat_until_tomorrow, time)
+    today.minusDays(1) -> stringResource(R.string.chat_until_yesterday, time)
     else -> stringResource(R.string.chat_until_date, formats.day.format(Date(closesAt)), time)
   }
 }
