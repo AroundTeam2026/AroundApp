@@ -46,9 +46,10 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 import com.github.aroundteam2026.aroundapp.ui.venuepage.venueAvatarStyle
 
 /**
- * The venue's Profile tab: the venue's avatar, name and address in a card, then "Sign out", in the
- * same cards as the explorer's profile. Sign-out stays reachable while the venue loads, can't be
- * read, or is missing.
+ * The venue's Profile tab: the venue's avatar, name and address in a card, "Edit details" once the
+ * venue loaded, then "Notifications" and "Sign out", in the same cards as the explorer's profile.
+ * "Notifications" and "Sign out" stay reachable while the venue loads, can't be read, or is
+ * missing.
  *
  * @param viewModel Holds the signed-in venue's profile.
  * @param onSignOut Ends the current session.
@@ -143,7 +144,8 @@ private fun VenueCard(name: String, address: String?, picture: ImageBitmap?) {
 }
 
 /**
- * "Edit details", which opens the form for the venue's name and address, as the explorer's card.
+ * "Edit details", which opens the form for the venue's picture and name, and then its address, in
+ * the same card as the explorer's profile.
  */
 @Composable
 private fun EditDetailsCard(onEditDetails: () -> Unit) {
