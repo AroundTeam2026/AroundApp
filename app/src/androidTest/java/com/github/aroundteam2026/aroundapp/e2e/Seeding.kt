@@ -3,6 +3,7 @@ package com.github.aroundteam2026.aroundapp.e2e
 
 import androidx.test.platform.app.InstrumentationRegistry
 import com.github.aroundteam2026.aroundapp.model.common.Location
+import com.github.aroundteam2026.aroundapp.model.presence.PresenceRepositoryFirestore
 import com.github.aroundteam2026.aroundapp.model.quest.ProofType
 import com.github.aroundteam2026.aroundapp.model.quest.Quest
 import com.github.aroundteam2026.aroundapp.model.quest.QuestLimits
@@ -24,6 +25,12 @@ import kotlinx.coroutines.tasks.await
 
 /** The name of the Firebase app tests seed data through; see [seedApp]. */
 private const val SEED_APP = "e2e-seed"
+
+/**
+ * Where the device is during the journeys, and where what they seed is: EPFL. Shared, so every
+ * journey puts the device and its data at the same place.
+ */
+val HERE = Location(46.5191, 6.5668)
 
 /**
  * A second Firebase app on the app's own project, so its data reaches the app, and on the
@@ -86,4 +93,29 @@ suspend fun seedVenueAndQuest(
   db.waitForPendingWrites().await()
   auth.signOut()
   return SeededQuest(uid, questId)
+}
+
+/**
+ * Creates the explorer account [email] named [name] through [app], as a fresh explorer account
+ * would, and shows them to the explorers near [location] until [availableUntil], as the "Meet
+ * explorers" card would. Showing waits for the server, which is where other explorers find them,
+ * and [app] is left signed out.
+ *
+ * @return the explorer's uid.
+ */
+suspend fun seedVisibleExplorer(
+    app: FirebaseApp,
+    email: String,
+    name: String,
+    location: Location,
+    availableUntil: Long,
+): String {
+  val auth = Firebase.auth(app)
+  val db = Firebase.firestore(app)
+  val uid = auth.createUserWithEmailAndPassword(email, E2E_PASSWORD).await().user!!.uid
+  // The rules let only an account with the EXPLORER role show itself
+  UserRepositoryFirestore(db).createUser(User(uid, name, Role.EXPLORER, 0L)).getOrThrow()
+  PresenceRepositoryFirestore(db).show(uid, location, availableUntil).getOrThrow()
+  auth.signOut()
+  return uid
 }

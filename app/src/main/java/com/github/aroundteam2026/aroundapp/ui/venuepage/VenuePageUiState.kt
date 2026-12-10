@@ -158,6 +158,13 @@ data class VenuePageUiState(
       it in approvedIds && proofsAvailable && it !in completions
     }
 
+  /**
+   * The picked quest's reservation once the venue approved it, whose chat with the venue the
+   * explorer can open (#872); null otherwise, so a pending, rejected or cancelled one has no chat.
+   */
+  val chatReservationId: String?
+    get() = selectedQuestId?.let(reservationIds::get)?.takeIf { it in approvedIds }
+
   /** The party's proof for the picked quest, or null when there is none. */
   val proof: Completion?
     get() = selectedQuestId?.let(reservationIds::get)?.let(completions::get)

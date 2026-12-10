@@ -30,6 +30,7 @@ object C {
     const val HISTORY_BACK = "history_back"
     const val PROFILE_EDIT_BACK = "profile_edit_back"
     const val ROLE_PROFILE_ERROR = "role_profile_error"
+    const val RETRY_OR_SIGN_OUT_MESSAGE = "retry_or_sign_out_message"
     const val RETRY_OR_SIGN_OUT_RETRY = "retry_or_sign_out_retry"
     const val RETRY_OR_SIGN_OUT_SIGN_OUT = "retry_or_sign_out_sign_out"
     const val APP_LOADING = "app_loading"
@@ -83,6 +84,7 @@ object C {
     const val AUTH_ACCOUNT_TYPE_TITLE = "auth_account_type_title"
     const val AUTH_EXPLORER_CARD = "auth_explorer_card"
     const val AUTH_BUSINESS_CARD = "auth_business_card"
+    const val AUTH_ACCOUNT_ICON = "auth_account_icon"
     const val AUTH_CHOICE_SIGN_IN = "auth_choice_sign_in"
     const val AUTH_CHOICE_SIGN_OUT = "auth_choice_sign_out"
     const val AUTH_VENUE_LINK = "auth_venue_link"
@@ -211,6 +213,7 @@ object C {
     const val EXPLORERS_EMPTY = "explorers_empty"
     const val EXPLORERS_BUTTON = "explorers_button"
     const val EXPLORERS_LIST = "explorers_list"
+    const val EXPLORERS_RETRY = "explorers_retry"
     const val EXPLORERS_SHEET_EMPTY = "explorers_sheet_empty"
     const val EXPLORERS_STATUS = "explorers_status"
     const val EXPLORER_CARD = "explorer_card"
@@ -483,5 +486,8 @@ object C {
     const val CHAT_FAILED = "chat_failed"
     const val CHAT_RETRY = "chat_retry"
     const val CHAT_EXPLORE_QUESTS = "chat_explore_quests"
+    const val RESERVATION_CHAT_APPROVED = "reservation_chat_approved"
+    const val QUEST_DETAIL_TAB_DETAILS = "quest_detail_tab_details"
+    const val QUEST_DETAIL_TAB_MESSAGES = "quest_detail_tab_messages"
   }
 }

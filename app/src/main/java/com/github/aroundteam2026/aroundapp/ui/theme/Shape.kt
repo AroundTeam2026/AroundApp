@@ -23,6 +23,10 @@ val AroundPillShape = CircleShape
 /** The corners the shared Material shapes don't cover: inset fields, options, cards and sheets. */
 object AroundCorners {
   val ProgressSegment = RoundedCornerShape(2.dp)
+
+  /** The small label after a name, such as the venue's tag in a chat. */
+  val Tag = RoundedCornerShape(4.dp)
+
   val InsetField = RoundedCornerShape(12.dp)
   val SegmentedOption = RoundedCornerShape(9.dp)
   val FilterOption = RoundedCornerShape(10.dp)

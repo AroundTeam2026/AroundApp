@@ -78,6 +78,7 @@ export const PROOF_REJECTED = "Your proof was rejected";
  * The notification for the venue's answer [after] to the proof of the reservation
  * [reservationId], with the texts of #631's Figma ("Proofs" channel):
  * - approved: "Quest completed: {quest}" / "{venue} approved your proof. Your reward: {reward}."
+ *   Its tap opens the quest history, where the completed quest is (#944).
  * - rejected: "{venue} rejected your proof" / "“{reason}” You can send a new one from the Quests
  *   tab."
  *
@@ -111,7 +112,7 @@ export async function proofAnswerMessage(
   return {
     title: questTitle ? `Quest completed: ${questTitle}` : QUEST_COMPLETED,
     body: reward ? `${approval} Your reward: ${sentence(reward)}` : approval,
-    data,
+    data: { ...data, opens: "history" },
   };
 }
 

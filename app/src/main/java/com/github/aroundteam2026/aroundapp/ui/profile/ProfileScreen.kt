@@ -2,11 +2,6 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.profile
 
-import android.content.ActivityNotFoundException
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
-import android.provider.Settings
 import android.text.format.DateFormat
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -34,7 +29,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -45,6 +39,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.rememberSettingsOpener
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundShapes
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
@@ -180,13 +175,13 @@ private fun ExplorerProfile(
  */
 @Composable
 internal fun NotificationsCard() {
-  val context = LocalContext.current
+  val settings = rememberSettingsOpener()
   ActionCard(
       C.Tag.PROFILE_NOTIFICATIONS,
       R.drawable.ic_notifications,
       R.string.profile_notifications_title,
       R.string.profile_notifications_subtitle,
-      onClick = { openNotificationSettings(context) },
+      onClick = settings::openNotificationSettings,
   ) {
     Icon(painterResource(R.drawable.ic_open_in_new), null, Modifier.size(ROW_ICON_SIZE))
   }
@@ -216,26 +211,6 @@ private fun ActionCard(
       )
     }
     trailing()
-  }
-}
-
-/**
- * Opens Android's notification settings for this app, or, on a phone without that screen, the app's
- * details, which link to them.
- */
-internal fun openNotificationSettings(context: Context) {
-  try {
-    context.startActivity(
-        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-    )
-  } catch (_: ActivityNotFoundException) {
-    context.startActivity(
-        Intent(
-            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-            Uri.fromParts("package", context.packageName, null),
-        )
-    )
   }
 }
 

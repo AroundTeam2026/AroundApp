@@ -114,7 +114,7 @@ class QuestRepositoryFirestoreTest {
     assertEquals(GeoPoint(QUEST_LOCATION.lat, QUEST_LOCATION.lng), full.get("location"))
     assertTrue(full.get("createdAt") is Timestamp)
     assertTrue(full.get("updatedAt") is Timestamp)
-    assertEquals("DRAFT", full.get("status"))
+    assertEquals("ARCHIVED", full.get("status"))
     assertEquals("TEXT", full.get("proofType"))
     assertEquals(true, full.get("exactPartySize"))
     val reward = full.get("reward") as Map<*, *>
@@ -583,7 +583,8 @@ class QuestRepositoryFirestoreTest {
                   "On drinks",
                   expiresAt = REWARD_EXPIRES_AT,
               ),
-          status = QuestStatus.DRAFT,
+          // Not DRAFT: other accounts read it from the server, and only its venue reads a draft
+          status = QuestStatus.ARCHIVED,
           createdAt = 1L,
           updatedAt = 2L,
       )

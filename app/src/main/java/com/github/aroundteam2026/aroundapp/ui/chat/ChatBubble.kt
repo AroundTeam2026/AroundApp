@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.chat
 
 import androidx.compose.foundation.background
@@ -20,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -53,11 +55,15 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
  * Under the bubble is [time], or "Waiting to send" while the message is [pending], with the bubble
  * faded. Built on its own so the party and venue chat (E42) can reuse it.
  *
- * A party code in [text] is underlined and can be tapped (#742).
+ * A party code in [text] is underlined and can be tapped, when [onPartyCode] is given (#742).
  *
  * @param time When it was sent, already formatted for the phone's locale and clock setting.
  * @param avatar The sender's avatar, shown before the other person's messages only.
- * @param onPartyCode Called with the code as stored when a party code in [text] is tapped.
+ * @param sender Who wrote it, above the bubble, when the chat has several senders (E42); none by
+ *   default.
+ * @param fromVenue Whether the venue wrote it, which tints the bubble lilac as in Figma.
+ * @param onPartyCode Called with the code as stored when a party code in [text] is tapped; without
+ *   it, as in the reservation chat, codes aren't links.
  */
 @Composable
 internal fun ChatBubble(
@@ -66,8 +72,10 @@ internal fun ChatBubble(
     mine: Boolean,
     pending: Boolean,
     avatar: @Composable () -> Unit,
-    onPartyCode: (code: String) -> Unit,
     modifier: Modifier = Modifier,
+    sender: (@Composable () -> Unit)? = null,
+    fromVenue: Boolean = false,
+    onPartyCode: ((code: String) -> Unit)? = null,
 ) {
   val linked = remember(text, onPartyCode) { withPartyCodeLinks(text, onPartyCode) }
   val colors = MaterialTheme.colorScheme
@@ -82,12 +90,19 @@ internal fun ChatBubble(
         horizontalAlignment = if (mine) Alignment.End else Alignment.Start,
         verticalArrangement = Arrangement.spacedBy(AroundSpacing.ExtraSmall),
     ) {
+      if (!mine) sender?.invoke()
       Text(
           linked,
           // Faded first, so the bubble fades with its text
           Modifier.alpha(if (pending) PENDING_ALPHA else 1f)
               .clip(if (mine) MINE_SHAPE else THEIRS_SHAPE)
-              .background(if (mine) colors.primary else AroundTheme.colors.panel)
+              .background(
+                  when {
+                    mine -> colors.primary
+                    fromVenue -> AroundTheme.colors.lavender
+                    else -> AroundTheme.colors.panel
+                  }
+              )
               .padding(horizontal = AroundSpacing.InsetPadding, vertical = AroundSpacing.CompactGap)
               .widthIn(max = TEXT_MAX_WIDTH)
               .testTag(C.Tag.CHAT_BUBBLE),
@@ -108,6 +123,8 @@ internal fun ChatBubble(
  * either it shows "?".
  *
  * @param initialsStyle The initials' text style, which grows with [size].
+ * @param color The circle's colour: purple, as in the explorers' chat, unless the chat's frames say
+ *   otherwise (the party and venue chat's are teal).
  */
 @Composable
 internal fun ChatAvatar(
@@ -116,15 +133,12 @@ internal fun ChatAvatar(
     size: Dp,
     initialsStyle: TextStyle,
     modifier: Modifier = Modifier,
+    color: Color = AroundColors.DarkPurple,
 ) {
   Box(
-      modifier
-          .size(size)
-          .clip(AroundPillShape)
-          .background(AroundColors.DarkPurple)
-          .clearAndSetSemantics {
-            testTag = if (picture != null) C.Tag.CHAT_AVATAR_PICTURE else C.Tag.CHAT_AVATAR_INITIALS
-          },
+      modifier.size(size).clip(AroundPillShape).background(color).clearAndSetSemantics {
+        testTag = if (picture != null) C.Tag.CHAT_AVATAR_PICTURE else C.Tag.CHAT_AVATAR_INITIALS
+      },
       contentAlignment = Alignment.Center,
   ) {
     if (picture != null) {
@@ -140,12 +154,16 @@ internal fun ChatAvatar(
   }
 }
 
-/** [text] with each party code in it a link that calls [onPartyCode] with the code as stored. */
+/**
+ * [text] with each party code in it a link that calls [onPartyCode] with the code as stored; with
+ * no [onPartyCode], plain [text].
+ */
 private fun withPartyCodeLinks(
     text: String,
-    onPartyCode: (code: String) -> Unit,
+    onPartyCode: ((code: String) -> Unit)?,
 ): AnnotatedString = buildAnnotatedString {
   append(text)
+  if (onPartyCode == null) return@buildAnnotatedString
   for (found in partyCodesIn(text)) {
     val link = LinkAnnotation.Clickable(found.code, PARTY_CODE_LINK) { onPartyCode(found.code) }
     addLink(link, found.range.first, found.range.last + 1)

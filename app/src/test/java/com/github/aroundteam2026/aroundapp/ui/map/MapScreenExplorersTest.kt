@@ -18,6 +18,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -31,10 +32,13 @@ import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.chat.FakeDirectChatRepository
 import com.github.aroundteam2026.aroundapp.model.chat.GatedDirectChats
 import com.github.aroundteam2026.aroundapp.model.chat.directChatId
+import com.github.aroundteam2026.aroundapp.model.common.GeoBounds
 import com.github.aroundteam2026.aroundapp.model.common.Location
 import com.github.aroundteam2026.aroundapp.model.connectivity.FakeConnectivityRepository
 import com.github.aroundteam2026.aroundapp.model.location.FakeLocationRepository
+import com.github.aroundteam2026.aroundapp.model.presence.ExplorerPresence
 import com.github.aroundteam2026.aroundapp.model.presence.FakePresenceRepository
+import com.github.aroundteam2026.aroundapp.model.presence.PresenceRepository
 import com.github.aroundteam2026.aroundapp.model.quest.ScriptedQuestRepository
 import com.github.aroundteam2026.aroundapp.model.testQuest
 import com.github.aroundteam2026.aroundapp.model.testVenue
@@ -48,7 +52,10 @@ import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -71,7 +78,8 @@ class MapScreenExplorersTest {
           FakeConnectivityRepository(),
       )
   private val presences = FakePresenceRepository()
-  /** Where the explorers' search finds the user. */
+  private val listings = RefusableListings(presences)
+  /** Where the explorers' search finds the user; null while the position is unknown. */
   private val explorerLocations = FakeLocationRepository(here)
   private val users = FakeUserRepository()
   private val fakeChats = FakeDirectChatRepository()
@@ -85,7 +93,7 @@ class MapScreenExplorersTest {
     NearbyExplorersViewModel(
         explorerUid = "me",
         locationRepository = explorerLocations,
-        presenceRepository = presences,
+        presenceRepository = listings,
         userRepository = users,
         connectivityRepository = FakeConnectivityRepository(),
         chatRepository = chats,
@@ -320,6 +328,37 @@ class MapScreenExplorersTest {
     pickExplorers()
 
     node(C.Tag.EXPLORERS_SHEET_EMPTY).assertIsDisplayed()
+  }
+
+  // The listing was refused once while online: only "Try again" loads it again (#913)
+  @Test
+  fun tryAgainLoadsTheExplorersAgainAfterAFailure() {
+    listings.refusals = 1
+    show()
+    openExplorersList()
+    node(C.Tag.EXPLORERS_STATUS).assertTextEquals(string(R.string.explorers_failed))
+
+    node(C.Tag.EXPLORERS_RETRY).performClick()
+    composeTestRule.waitForIdle()
+
+    node(C.Tag.EXPLORERS_SHEET_EMPTY).assertIsDisplayed()
+    node(C.Tag.EXPLORERS_RETRY).assertDoesNotExist()
+  }
+
+  // Location turned on from the quick settings doesn't leave the app: only "Try again" finds it
+  @Test
+  fun tryAgainFindsThePositionOnceItIsKnown() {
+    explorerLocations.location = null
+    show()
+    openExplorersList()
+    node(C.Tag.EXPLORERS_STATUS).assertTextEquals(string(R.string.explorers_no_location))
+
+    explorerLocations.location = here
+    node(C.Tag.EXPLORERS_RETRY).performClick()
+    composeTestRule.waitForIdle()
+
+    node(C.Tag.EXPLORERS_SHEET_EMPTY).assertIsDisplayed()
+    node(C.Tag.EXPLORERS_RETRY).assertDoesNotExist()
   }
 
   /** Lena, an explorer, shows herself near the user, with the picture at [pictureUrl] if given. */
@@ -658,5 +697,19 @@ class MapScreenExplorersTest {
     const val HOUR_MILLIS = 60 * 60 * 1000L
     const val PICTURE = "gs://bucket/user-pictures/lena/1"
     const val WAIT_MILLIS = 5_000L
+  }
+}
+
+/** Delegates to [inner], refusing the next [refusals] listings of the explorers nearby. */
+private class RefusableListings(private val inner: PresenceRepository) :
+    PresenceRepository by inner {
+  var refusals = 0
+
+  override fun observeNearby(bounds: GeoBounds, now: Long): Flow<List<ExplorerPresence>> = flow {
+    if (refusals > 0) {
+      refusals--
+      throw IOException("PERMISSION_DENIED")
+    }
+    emitAll(inner.observeNearby(bounds, now))
   }
 }

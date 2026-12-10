@@ -32,16 +32,6 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 import java.time.Clock
 
-/**
- * The rows the quest history shows (#739): the quests whose proof the venue approved, the most
- * recently completed first, ties going to the smallest id. The overview already knows them, so the
- * history is a view of it.
- */
-internal fun completedRows(rows: List<OverviewRow>): List<OverviewRow> =
-    rows
-        .filter { it.status == OverviewRowStatus.COMPLETED }
-        .sortedWith(compareByDescending<OverviewRow> { it.completedAt }.thenBy { it.reservationId })
-
 /** The quest history showing what [viewModel] holds; see [HistoryContent]. */
 @Composable
 fun HistoryScreen(
@@ -55,7 +45,8 @@ fun HistoryScreen(
 
 /**
  * The explorer's completed quests, opened from their Profile: a back arrow, the title, then the
- * [completedRows] of [state], as cards of the Quests tab.
+ * [OverviewUiState.completedRows] of [state], as cards of the Quests tab. The overview already
+ * knows them, so the history is a view of it.
  *
  * @param onBack Returns to the Profile.
  * @param onOpenQuest Opens the details of this quest on its venue's page, when its card is tapped.
@@ -101,7 +92,8 @@ fun HistoryContent(
       )
     }
     OverviewBody(
-        state.copy(rows = completedRows(state.rows)),
+        state,
+        state.completedRows,
         onOpenQuest,
         onRetry,
         clock,

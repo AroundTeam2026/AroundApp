@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.chat
 
 import androidx.annotation.StringRes
@@ -269,30 +270,47 @@ private fun LazyListScope.messageItems(
     formats: SlotFormats,
     onPartyCode: (code: String) -> Unit,
 ) {
+  messagesByDay(state.messages, ChatMessageItem::sentAt, ChatMessageItem::id, clock, formats) {
+      message ->
+    ChatBubble(
+        text = message.text,
+        time = formats.time.format(Date(message.sentAt)),
+        mine = message.mine,
+        pending = message.pending,
+        avatar = {
+          ChatAvatar(
+              state.otherName,
+              state.otherPicture,
+              CHAT_BUBBLE_AVATAR_SIZE,
+              AroundTextStyles.Label,
+          )
+        },
+        onPartyCode = onPartyCode,
+    )
+  }
+}
+
+/**
+ * One item per message, in [content], after a [DayChip] when it is that day's first. [sentAt] is in
+ * epoch milliseconds and [id] keys the item.
+ */
+internal fun <T> LazyListScope.messagesByDay(
+    messages: List<T>,
+    sentAt: (T) -> Long,
+    id: (T) -> String,
+    clock: Clock,
+    formats: SlotFormats,
+    content: @Composable (T) -> Unit,
+) {
   var previousDay: LocalDate? = null
-  for (message in state.messages) {
-    val day = Instant.ofEpochMilli(message.sentAt).atZone(clock.zone).toLocalDate()
+  for (message in messages) {
+    val time = sentAt(message)
+    val day = Instant.ofEpochMilli(time).atZone(clock.zone).toLocalDate()
     if (day != previousDay) {
-      item(key = "day-$day") { DayChip(day, message.sentAt, clock, formats) }
+      item(key = "day-$day") { DayChip(day, time, clock, formats) }
       previousDay = day
     }
-    item(key = message.id) {
-      ChatBubble(
-          text = message.text,
-          time = formats.time.format(Date(message.sentAt)),
-          mine = message.mine,
-          pending = message.pending,
-          avatar = {
-            ChatAvatar(
-                state.otherName,
-                state.otherPicture,
-                CHAT_BUBBLE_AVATAR_SIZE,
-                AroundTextStyles.Label,
-            )
-          },
-          onPartyCode = onPartyCode,
-      )
-    }
+    item(key = id(message)) { content(message) }
   }
 }
 
@@ -313,7 +331,7 @@ private fun WindowLine(state: ChatUiState, closesAt: Long, clock: Clock, formats
 
 /** "Today", "Yesterday" or a date such as "Mon, Nov 30", in a chip centred above the day. */
 @Composable
-private fun DayChip(day: LocalDate, sentAt: Long, clock: Clock, formats: SlotFormats) {
+internal fun DayChip(day: LocalDate, sentAt: Long, clock: Clock, formats: SlotFormats) {
   val today = LocalDate.now(clock)
   val label =
       when (day) {

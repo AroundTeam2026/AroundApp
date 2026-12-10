@@ -197,14 +197,22 @@ fun AroundApp(
 ) {
   ShowOpenedRoute(
       navController,
-      accepts = { it == NotificationRoutes.QUESTS || it.startsWith("${NotificationRoutes.CHAT}/") },
+      accepts = {
+        it == NotificationRoutes.QUESTS ||
+            it == NotificationRoutes.HISTORY ||
+            it.startsWith("${NotificationRoutes.CHAT}/")
+      },
   ) { notificationRoute ->
-    if (notificationRoute == NotificationRoutes.QUESTS) {
-      navController.showTab(Tab.QUESTS, Tab.entries, START_TAB)
-    } else {
+    when (notificationRoute) {
+      NotificationRoutes.QUESTS -> navController.showTab(Tab.QUESTS, Tab.entries, START_TAB)
+      NotificationRoutes.HISTORY -> {
+        // The history opens from the Profile, whose tab stays selected under it
+        navController.showTab(Tab.PROFILE, Tab.entries, START_TAB)
+        navController.navigateToHistory()
+      }
       // Unlike a double tap on Start chat, a notification can name a different open chat.
       // Single top avoids stacking repeat taps and replaces a chat already on top.
-      navController.navigate(notificationRoute) { launchSingleTop = true }
+      else -> navController.navigate(notificationRoute) { launchSingleTop = true }
     }
   }
   BottomTabScaffold(
