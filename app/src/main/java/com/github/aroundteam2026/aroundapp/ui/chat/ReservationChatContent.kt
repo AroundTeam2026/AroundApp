@@ -1,3 +1,4 @@
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.chat
 
@@ -91,7 +92,8 @@ fun ReservationChat(
 /**
  * The chat between the explorer's party and the venue, as in the M3 messaging frames: the messages
  * by day, each other sender named above theirs and the venue's tagged "Venue" on a lilac bubble,
- * then the field, or "This chat has closed". Without messages it invites the party to say hi.
+ * then the field, or "This chat has closed". Without messages it invites the party to say hi to the
+ * venue or, when [ReservationChatUiState.forVenue], the venue to say hi to the party.
  *
  * A spinner shows while it loads, and a retry if it can't be read. A failed send is said in a
  * snackbar, with its text back in the field.
@@ -134,8 +136,10 @@ internal fun ReservationChatContent(
             )
         state.messages.isEmpty() && !state.closed ->
             ChatEmptyState(
-                stringResource(R.string.reservation_chat_empty_title, venueName),
-                stringResource(R.string.reservation_chat_empty_body),
+                if (state.forVenue) stringResource(R.string.venue_chat_empty_title)
+                else stringResource(R.string.reservation_chat_empty_title, venueName),
+                if (state.forVenue) stringResource(R.string.venue_chat_empty_body)
+                else stringResource(R.string.reservation_chat_empty_body),
                 C.Tag.CHAT_EMPTY,
                 below = null,
             )
@@ -161,8 +165,9 @@ internal fun ReservationChatContent(
 }
 
 /**
- * The messages, oldest first, under the line saying the venue approved, with the day above each
- * day's first message. Scrolls to the newest one when it arrives.
+ * The messages, oldest first, under the line saying the venue approved, worded for the venue when
+ * it is the one reading, with the day above each day's first message. Scrolls to the newest one
+ * when it arrives.
  */
 @Composable
 private fun ReservationMessages(state: ReservationChatUiState, venueName: String, clock: Clock) {
@@ -185,7 +190,8 @@ private fun ReservationMessages(state: ReservationChatUiState, venueName: String
   ) {
     item(key = APPROVED_KEY) {
       Text(
-          stringResource(R.string.reservation_chat_approved, venueName),
+          if (state.forVenue) stringResource(R.string.venue_chat_approved)
+          else stringResource(R.string.reservation_chat_approved, venueName),
           Modifier.fillMaxWidth().testTag(C.Tag.RESERVATION_CHAT_APPROVED),
           color = MaterialTheme.colorScheme.onSurfaceVariant,
           style = AroundTextStyles.Small,

@@ -17,6 +17,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.BeforeClass
@@ -68,10 +69,13 @@ class UserPictureRepositoryStorageTest {
   /** Invalid ids fail locally, before a Storage write can start. */
   @Test
   fun invalidUserIdDoesNotUpload() = withTimeoutBlocking {
+    val error = repository.upload("other/user", photo(byteArrayOf(1))).exceptionOrNull()
+
     assertTrue(
-        repository.upload("other/user", photo(byteArrayOf(1))).exceptionOrNull()
-            is IllegalArgumentException
+        "Expected IllegalArgumentException but got $error",
+        error is IllegalArgumentException,
     )
+    assertEquals("Invalid id \"other/user\" for a profile picture", error?.message)
   }
 
   private fun photo(bytes: ByteArray): Uri {

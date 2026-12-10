@@ -53,6 +53,8 @@
     <string name="dashboard_decline">Decline</string>
     <string name="dashboard_approve">Approve</string>
     <string name="dashboard_approved">Approved</string>
+    <!-- Under an approved reservation whose chat is open: opens it, even before anyone wrote (#874) -->
+    <string name="dashboard_message_party">Message the party</string>
     <!-- Under a pending row's buttons when Approve is disabled: the party is below its quest's size -->
     <plurals name="dashboard_approve_needs_more">
         <item quantity="one">Needs %d more explorer before you can approve</item>

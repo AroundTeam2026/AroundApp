@@ -1,6 +1,6 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 // Co-authored-by: OpenAI Codex <noreply@openai.com>
-package com.github.aroundteam2026.aroundapp.ui.completion
+package com.github.aroundteam2026.aroundapp.ui
 
 import android.Manifest.permission.ACCESS_FINE_LOCATION
 import android.content.pm.PackageManager.PERMISSION_GRANTED
@@ -20,17 +20,19 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.github.aroundteam2026.aroundapp.model.location.LocationPermissions
-import com.github.aroundteam2026.aroundapp.ui.rememberSettingsOpener
 
-/** Requests fine and coarse together; only a fine grant can continue a completion submission. */
+/**
+ * Asks for precise location before [onGranted], which needs it: fine and coarse together, as only a
+ * fine grant lets [onGranted] run. Used by the completion screen and the "Meet explorers" card.
+ */
 @Composable
-internal fun rememberCompletionPermission(onSubmit: () -> Unit): CompletionPermission {
+internal fun rememberPreciseLocationPermission(onGranted: () -> Unit): PreciseLocationPermission {
   val context = LocalContext.current
   val settings = rememberSettingsOpener()
   val activity = LocalActivity.current
   val locationManager = remember(context) { context.getSystemService(LocationManager::class.java) }
   var servicesEnabled by remember { mutableStateOf(locationManager.isLocationEnabled) }
-  val currentSubmit by rememberUpdatedState(onSubmit)
+  val currentOnGranted by rememberUpdatedState(onGranted)
   var refused by rememberSaveable { mutableStateOf(false) }
   var requested by rememberSaveable { mutableStateOf(false) }
   val fineGranted = {
@@ -39,7 +41,7 @@ internal fun rememberCompletionPermission(onSubmit: () -> Unit): CompletionPermi
   val continueWithLocation = {
     // Read again at the tap: services can change while this screen is open.
     servicesEnabled = locationManager.isLocationEnabled
-    if (servicesEnabled) currentSubmit() else settings.openLocationSettings()
+    if (servicesEnabled) currentOnGranted() else settings.openLocationSettings()
   }
   val launcher =
       rememberLauncherForActivityResult(RequestMultiplePermissions()) {
@@ -51,10 +53,10 @@ internal fun rememberCompletionPermission(onSubmit: () -> Unit): CompletionPermi
     if (fineGranted()) refused = false
     onPauseOrDispose {}
   }
-  return CompletionPermission(
+  return PreciseLocationPermission(
       refused = refused,
       servicesEnabled = servicesEnabled,
-      submit = {
+      proceed = {
         if (fineGranted()) continueWithLocation()
         else {
           requested = true
@@ -65,7 +67,7 @@ internal fun rememberCompletionPermission(onSubmit: () -> Unit): CompletionPermi
         servicesEnabled = locationManager.isLocationEnabled
         when {
           !servicesEnabled -> settings.openLocationSettings()
-          fineGranted() -> currentSubmit()
+          fineGranted() -> currentOnGranted()
           refused &&
               requested &&
               (activity == null ||
@@ -85,18 +87,17 @@ internal fun rememberCompletionPermission(onSubmit: () -> Unit): CompletionPermi
 }
 
 /**
- * The precise location a proof needs, as [rememberCompletionPermission] gives it.
- *
- * @property refused Whether the explorer refused precise location when last asked.
- * @property servicesEnabled Whether the phone's location is on, as last checked.
- * @property submit Submits the proof once precise location is granted and on: asks for it first, or
- *   opens the location settings while it is off.
- * @property request Fixes what blocks the location: opens the location settings while it is off,
- *   the app's settings once Android no longer shows its dialog, or else asks again.
+ * @property refused Whether the explorer refused precise location; cleared once it is granted, also
+ *   later in Settings.
+ * @property servicesEnabled Whether the phone's location is on.
+ * @property proceed Runs the action, after asking for precise location when it is missing, or opens
+ *   the location settings when location is off.
+ * @property request Recovers precise location: opens the location settings when location is off,
+ *   asks again while Android still shows its dialog, then opens the app's settings.
  */
-internal data class CompletionPermission(
+internal data class PreciseLocationPermission(
     val refused: Boolean,
     val servicesEnabled: Boolean,
-    val submit: () -> Unit,
+    val proceed: () -> Unit,
     val request: () -> Unit,
 )

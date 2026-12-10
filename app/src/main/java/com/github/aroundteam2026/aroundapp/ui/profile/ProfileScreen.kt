@@ -24,10 +24,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -35,6 +37,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.resources.C
@@ -42,6 +46,7 @@ import com.github.aroundteam2026.aroundapp.ui.rememberSettingsOpener
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundShapes
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
 import com.github.aroundteam2026.aroundapp.ui.visibility.MeetExplorersCard
 import com.github.aroundteam2026.aroundapp.ui.visibility.VisibilityViewModel
 import java.text.SimpleDateFormat
@@ -162,7 +167,27 @@ private fun ExplorerProfile(
         properties =
             DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
+      SystemBarIconsFollowTheTheme()
       ProfileForm(model, editing = true, onBack = model::cancelEditing)
+    }
+  }
+}
+
+/**
+ * Gives the dialog it's drawn in dark status and navigation bar icons in the light theme and light
+ * ones in the dark theme, as `enableEdgeToEdge()` does for the activity. An edge-to-edge dialog's
+ * window doesn't inherit that, so its icons stayed white on the light form, nearly invisible
+ * (#990). Only call it inside a `Dialog`.
+ */
+@Composable
+private fun SystemBarIconsFollowTheTheme() {
+  val view = LocalView.current
+  val darkIcons = !AroundTheme.isDark
+  SideEffect {
+    val window = (view.parent as DialogWindowProvider).window
+    WindowCompat.getInsetsController(window, view).apply {
+      isAppearanceLightStatusBars = darkIcons
+      isAppearanceLightNavigationBars = darkIcons
     }
   }
 }

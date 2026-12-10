@@ -11,7 +11,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.aroundteam2026.aroundapp.resources.C
-import com.github.aroundteam2026.aroundapp.ui.chat.venueMessagesFactoryOnFakes
+import com.github.aroundteam2026.aroundapp.ui.chat.VenueChatsOnFakes
 import com.github.aroundteam2026.aroundapp.ui.dashboard.venueDashboardFactoryOnFakes
 import com.github.aroundteam2026.aroundapp.ui.quest.list.venueQuestsFactoryOnFakes
 import com.github.aroundteam2026.aroundapp.ui.venue.venueProfileFactoryOnFakes
@@ -28,7 +28,6 @@ class VenueHomeTest {
 
   private var questsCreated = 0
   private var signOuts = 0
-  private val chatsOpened = mutableListOf<String>()
 
   @Before
   fun launch() {
@@ -39,8 +38,7 @@ class VenueHomeTest {
           venueQuestsFactory = venueQuestsFactoryOnFakes(),
           dashboardFactory = venueDashboardFactoryOnFakes(),
           venueProfileFactory = venueProfileFactoryOnFakes(),
-          messagesFactory = venueMessagesFactoryOnFakes(),
-          onOpenChat = { chatsOpened += it },
+          messagesFactory = VenueChatsOnFakes().messages,
       )
     }
   }
@@ -118,7 +116,7 @@ class VenueHomeTest {
 
     composeTestRule.onNodeWithTag(C.Tag.VENUE_MESSAGES_SCREEN).assertIsDisplayed()
     // Opening the Messages opens no chat: only a tap on a row does
-    assertEquals(emptyList<String>(), chatsOpened)
+    composeTestRule.onNodeWithTag(C.Tag.VENUE_CHAT_SCREEN).assertDoesNotExist()
     composeTestRule.onNodeWithTag(VenueTab.DASHBOARD.tabTag).assertIsSelected()
     composeTestRule.onNodeWithTag(C.Tag.VENUE_DASHBOARD_SCREEN).assertDoesNotExist()
   }

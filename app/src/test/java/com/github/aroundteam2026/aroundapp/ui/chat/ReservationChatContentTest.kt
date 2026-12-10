@@ -1,3 +1,4 @@
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.chat
 
@@ -183,6 +184,26 @@ class ReservationChatContentTest {
     compose
         .onNodeWithText(context.getString(R.string.reservation_chat_empty_title, "Café Lumière"))
         .assertIsDisplayed()
+  }
+
+  // The venue reads the same chat (#874), so the lines written to the party speak to the venue
+  @Test
+  fun forTheVenue_theEmptyChatInvitesItToSayHiToTheParty() {
+    show(loaded().copy(forVenue = true))
+
+    compose.onNodeWithText(context.getString(R.string.venue_chat_empty_title)).assertIsDisplayed()
+    compose
+        .onAllNodesWithText(
+            context.getString(R.string.reservation_chat_empty_title, "Café Lumière")
+        )
+        .assertCountEquals(0)
+  }
+
+  @Test
+  fun forTheVenue_theFirstLineSaysItApprovedTheReservation() {
+    show(loaded(friendMessage).copy(forVenue = true))
+
+    compose.onNodeWithText(context.getString(R.string.venue_chat_approved)).assertIsDisplayed()
   }
 
   @Test

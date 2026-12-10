@@ -26,7 +26,8 @@ import kotlinx.coroutines.withTimeoutOrNull
  * `storage.rules` and `docs/firestore-schema.md` describe. Storage's failures are its
  * [StorageException], e.g. `ERROR_NOT_AUTHORIZED` when refused, but a missing photo is a
  * [NoSuchElementException]. `UserPictureRepositoryStorage` reuses it for profile pictures, which
- * have the same limits, with their [folder] and the owner's id in place of the reservation's.
+ * have the same limits, with their [folder] and the owner's id in place of the reservation's, and
+ * their [kind] in its error messages.
  *
  * @param context Any context; only its application's `ContentResolver` is kept, to read photos.
  * @param storage Cloud Storage client to upload to and download from.
@@ -34,6 +35,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  *   before they fail with a [TimeoutException].
  * @param ioDispatcher Where photos are read from the device.
  * @param folder The top folder photos are uploaded to: `proofs` for proof photos.
+ * @param kind What the photos are, as error messages name them: `proof photo` for proof photos.
  */
 class ProofPhotoRepositoryStorage(
     context: Context,
@@ -41,6 +43,7 @@ class ProofPhotoRepositoryStorage(
     private val transferTimeoutMs: Long = TRANSFER_TIMEOUT_MS,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val folder: String = PROOFS,
+    private val kind: String = PROOF_PHOTO,
 ) : ProofPhotoRepository {
   private val contentResolver = context.applicationContext.contentResolver
 
@@ -48,11 +51,11 @@ class ProofPhotoRepositoryStorage(
   override suspend fun upload(reservationId: String, photo: Uri): Result<String> =
       try {
         require(reservationId.isNotBlank() && '/' !in reservationId) {
-          "Invalid reservation id \"$reservationId\""
+          "Invalid id \"$reservationId\" for a $kind"
         }
         val bytes = read(photo)
         require(bytes.size < PROOF_PHOTO_LIMIT_BYTES) {
-          "A proof photo must be under $PROOF_PHOTO_LIMIT_BYTES bytes"
+          "A $kind must be under $PROOF_PHOTO_LIMIT_BYTES bytes"
         }
         // The rules require an image/ content type; some camera files have none
         val type = contentResolver.getType(photo) ?: DEFAULT_CONTENT_TYPE
@@ -88,9 +91,7 @@ class ProofPhotoRepositoryStorage(
         Result.success(bytes)
       } catch (e: StorageException) {
         if (e.errorCode == StorageException.ERROR_OBJECT_NOT_FOUND) {
-          Result.failure(
-              NoSuchElementException("No proof photo at $location").apply { initCause(e) }
-          )
+          Result.failure(NoSuchElementException("No $kind at $location").apply { initCause(e) })
         } else {
           Result.failure(e)
         }
@@ -127,6 +128,9 @@ class ProofPhotoRepositoryStorage(
   private companion object {
     /** Folder of every proof photo, as `storage.rules` require. */
     const val PROOFS = "proofs"
+
+    /** What error messages call a proof photo. */
+    const val PROOF_PHOTO = "proof photo"
 
     const val GS_SCHEME = "gs://"
 

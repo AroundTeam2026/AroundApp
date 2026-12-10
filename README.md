@@ -235,7 +235,7 @@ This is the short version. The wiki's [Development workflow](https://github.com/
 
 ## Design
 
-Wireframes: [Figma](https://www.figma.com/design/9pGpEFlBRBh49Ye6iesVF3/Around-App-Wireframes?node-id=5122-21044&t=wYxNIk8Z5F62SY1E-4)
+Wireframes: [Figma file "M3"](https://www.figma.com/design/9pGpEFlBRBh49Ye6iesVF3/M3?node-id=6203-37031), anyone with the link can view it. Its "M3 · Screens" page holds the current screens, including the chat and the visibility ("Meet explorers") frames.
 
 ## Acknowledgements
 
