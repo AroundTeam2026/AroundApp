@@ -354,6 +354,33 @@ class MeetExplorersCardTest {
   }
 
   @Test
+  fun refusedPreciseLocationSaysItIsNeededInPlaceOfTheErrorAndAllows() {
+    compose.setContent {
+      AroundAppTheme {
+        MeetExplorersCard(
+            state = HIDDEN.copy(error = VisibilityError.NO_LOCATION),
+            onShow = {},
+            onShowUntil = {},
+            onExtend = {},
+            onHide = {},
+            onRetry = { calls += RETRY },
+            preciseLocationRefused = true,
+            onAllowLocation = { calls += ALLOW },
+        )
+      }
+    }
+
+    compose.onNodeWithText(text(R.string.visibility_precise_required)).assertIsDisplayed()
+    compose.onNodeWithTag(C.Tag.VISIBILITY_ERROR).assertDoesNotExist()
+    compose.onNodeWithTag(C.Tag.VISIBILITY_RETRY).assertDoesNotExist()
+    compose
+        .onNodeWithTag(C.Tag.VISIBILITY_ALLOW_LOCATION)
+        .assertTextContains(text(R.string.visibility_allow_location))
+        .performClick()
+    assertEquals(listOf<Any>(ALLOW), calls)
+  }
+
+  @Test
   fun theExplorersProfileShowsTheCardUnderTheirName() {
     val users = testUsers(VISIBILITY_TEST_UID)
     val pictures = FakeUserPictureRepository()
@@ -383,6 +410,7 @@ class MeetExplorersCardTest {
     const val EXTEND = "extend"
     const val HIDE = "hide"
     const val RETRY = "retry"
+    const val ALLOW = "allow"
     const val WAIT_MS = 5_000L
     val AFTERNOON: LocalTime = LocalTime.of(15, 0)
 

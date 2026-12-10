@@ -239,6 +239,8 @@ object C {
     const val VISIBILITY_OFFLINE = "visibility_offline"
     const val VISIBILITY_ERROR = "visibility_error"
     const val VISIBILITY_RETRY = "visibility_retry"
+    const val VISIBILITY_PRECISE_REQUIRED = "visibility_precise_required"
+    const val VISIBILITY_ALLOW_LOCATION = "visibility_allow_location"
     const val VISIBILITY_PICKER = "visibility_picker"
     const val VISIBILITY_PICKER_CANCEL = "visibility_picker_cancel"
     const val VISIBILITY_PICKER_CONFIRM = "visibility_picker_confirm"

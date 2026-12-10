@@ -63,6 +63,7 @@ import com.github.aroundteam2026.aroundapp.ui.OfflineHint
 import com.github.aroundteam2026.aroundapp.ui.SaveState
 import com.github.aroundteam2026.aroundapp.ui.navigation.OfflineBanner
 import com.github.aroundteam2026.aroundapp.ui.quest.initialsOf
+import com.github.aroundteam2026.aroundapp.ui.rememberPreciseLocationPermission
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundButtonHeight
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundButtonLabel
@@ -84,7 +85,7 @@ fun CompletionScreen(
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
   val currentOnSubmitted by rememberUpdatedState(onSubmitted)
-  val permission = rememberCompletionPermission { if (state.canSubmit) viewModel.submit() }
+  val permission = rememberPreciseLocationPermission { if (state.canSubmit) viewModel.submit() }
   LaunchedEffect(state.saveState) {
     (state.saveState as? SaveState.Saved)?.let { currentOnSubmitted(it.id) }
   }
@@ -93,7 +94,7 @@ fun CompletionScreen(
       state = state,
       venueName = venueName,
       onAnswerChange = viewModel::updateAnswer,
-      onSubmit = permission.submit,
+      onSubmit = permission.proceed,
       onBack = onBack,
       onRetry = viewModel::onRetry,
       onRequestLocation = permission.request,

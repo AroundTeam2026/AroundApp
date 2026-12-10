@@ -36,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -51,6 +52,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.presence.MAX_PRESENCE_HOURS
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.rememberPreciseLocationPermission
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundColors
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundCorners
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundPillShape
@@ -89,18 +91,33 @@ private const val VISIBLE_TILE_ALPHA = 0.2f
 /** Options on one row, as in Figma: 30 min, 1 h and 3 h, then All day and Custom. */
 private const val OPTIONS_PER_ROW = 3
 
-/** The "Meet explorers" card of [model], which it follows while on screen. */
+/**
+ * The "Meet explorers" card of [model], which it follows while on screen. A choice that shares the
+ * explorer's location asks for precise location first when it is missing, and runs once granted.
+ */
 @Composable
 fun MeetExplorersCard(model: VisibilityViewModel, modifier: Modifier = Modifier) {
   val state by model.state.collectAsStateWithLifecycle()
+  // The choice waiting for precise location, run when it is granted, also after "Allow"
+  val pending = remember { mutableStateOf<(() -> Unit)?>(null) }
+  val permission = rememberPreciseLocationPermission {
+    pending.value?.invoke()
+    pending.value = null
+  }
+  val located = { choice: () -> Unit ->
+    pending.value = choice
+    permission.proceed()
+  }
   MeetExplorersCard(
       state = state,
-      onShow = model::show,
-      onShowUntil = model::showUntil,
-      onExtend = model::extend,
+      onShow = { preset -> located { model.show(preset) } },
+      onShowUntil = { time -> located { model.showUntil(time) } },
+      onExtend = { located(model::extend) },
       onHide = model::hide,
       onRetry = model::retry,
       modifier = modifier,
+      preciseLocationRefused = permission.refused,
+      onAllowLocation = permission.request,
   )
 }
 
@@ -112,6 +129,8 @@ fun MeetExplorersCard(model: VisibilityViewModel, modifier: Modifier = Modifier)
  *
  * @param now The current date and time, from which the time picker starts and against which an end
  *   is today or tomorrow.
+ * @param preciseLocationRefused Whether the explorer refused precise location: the card then says
+ *   it is needed, with [onAllowLocation], in place of the error and its Retry.
  */
 @Composable
 fun MeetExplorersCard(
@@ -123,6 +142,8 @@ fun MeetExplorersCard(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
     now: () -> LocalDateTime = LocalDateTime::now,
+    preciseLocationRefused: Boolean = false,
+    onAllowLocation: () -> Unit = {},
 ) {
   var picking by rememberSaveable { mutableStateOf(false) }
   val enabled = !state.offline && !state.busy
@@ -187,14 +208,33 @@ fun MeetExplorersCard(
       if (state.offline) {
         Line(R.drawable.ic_cloud_off, R.string.offline_needs_connection, C.Tag.VISIBILITY_OFFLINE)
       }
-      state.error?.let { error ->
-        Line(R.drawable.ic_info_filled, error.message, C.Tag.VISIBILITY_ERROR) {
+      if (preciseLocationRefused) {
+        Line(
+            R.drawable.ic_info_filled,
+            R.string.visibility_precise_required,
+            C.Tag.VISIBILITY_PRECISE_REQUIRED,
+        ) {
           AroundTextButton(
-              onClick = onRetry,
-              modifier = Modifier.testTag(C.Tag.VISIBILITY_RETRY),
+              onClick = onAllowLocation,
+              modifier = Modifier.testTag(C.Tag.VISIBILITY_ALLOW_LOCATION),
               enabled = enabled,
           ) {
-            Text(stringResource(R.string.visibility_retry), style = AroundTextStyles.FieldLabel)
+            Text(
+                stringResource(R.string.visibility_allow_location),
+                style = AroundTextStyles.FieldLabel,
+            )
+          }
+        }
+      } else {
+        state.error?.let { error ->
+          Line(R.drawable.ic_info_filled, error.message, C.Tag.VISIBILITY_ERROR) {
+            AroundTextButton(
+                onClick = onRetry,
+                modifier = Modifier.testTag(C.Tag.VISIBILITY_RETRY),
+                enabled = enabled,
+            ) {
+              Text(stringResource(R.string.visibility_retry), style = AroundTextStyles.FieldLabel)
+            }
           }
         }
       }
