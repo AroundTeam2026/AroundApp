@@ -11,7 +11,10 @@ enum class WalkFilter(val maxMinutes: Int?) {
   WITHIN_20_MIN(20),
 }
 
-/** How many minutes a nearby explorer must still be free, or null for any. */
+/**
+ * How many minutes a nearby explorer must still be free, or null for any. It counts the time left,
+ * not the preset picked: an explorer who picked 3 h drops below [AT_LEAST_3_H] a moment later.
+ */
 enum class FreeForFilter(val minMinutes: Int?) {
   ANY(null),
   AT_LEAST_30_MIN(30),
