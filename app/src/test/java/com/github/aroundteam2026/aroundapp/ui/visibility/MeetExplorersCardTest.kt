@@ -381,6 +381,30 @@ class MeetExplorersCardTest {
   }
 
   @Test
+  fun refusedPreciseLocationStillShowsAFailedHideAndItsRetry() {
+    compose.setContent {
+      AroundAppTheme {
+        MeetExplorersCard(
+            state = VISIBLE.copy(error = VisibilityError.HIDE_FAILED),
+            onShow = {},
+            onShowUntil = {},
+            onExtend = {},
+            onHide = {},
+            onRetry = { calls += RETRY },
+            preciseLocationRefused = true,
+            onAllowLocation = { calls += ALLOW },
+        )
+      }
+    }
+
+    compose.onNodeWithTag(C.Tag.VISIBILITY_PRECISE_REQUIRED).assertIsDisplayed()
+    compose.onNodeWithTag(C.Tag.VISIBILITY_ERROR).assertIsDisplayed()
+    compose.onNodeWithText(text(R.string.visibility_hide_failed)).assertIsDisplayed()
+    compose.onNodeWithTag(C.Tag.VISIBILITY_RETRY).performClick()
+    assertEquals(listOf<Any>(RETRY), calls)
+  }
+
+  @Test
   fun theExplorersProfileShowsTheCardUnderTheirName() {
     val users = testUsers(VISIBILITY_TEST_UID)
     val pictures = FakeUserPictureRepository()

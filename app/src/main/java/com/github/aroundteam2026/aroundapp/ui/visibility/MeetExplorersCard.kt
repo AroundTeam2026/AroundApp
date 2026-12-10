@@ -225,19 +225,21 @@ fun MeetExplorersCard(
             )
           }
         }
-      } else {
-        state.error?.let { error ->
-          Line(R.drawable.ic_info_filled, error.message, C.Tag.VISIBILITY_ERROR) {
-            AroundTextButton(
-                onClick = onRetry,
-                modifier = Modifier.testTag(C.Tag.VISIBILITY_RETRY),
-                enabled = enabled,
-            ) {
-              Text(stringResource(R.string.visibility_retry), style = AroundTextStyles.FieldLabel)
+      }
+      // The refused line replaces only the missing location; any other error keeps its Retry
+      state.error
+          ?.takeUnless { preciseLocationRefused && it == VisibilityError.NO_LOCATION }
+          ?.let { error ->
+            Line(R.drawable.ic_info_filled, error.message, C.Tag.VISIBILITY_ERROR) {
+              AroundTextButton(
+                  onClick = onRetry,
+                  modifier = Modifier.testTag(C.Tag.VISIBILITY_RETRY),
+                  enabled = enabled,
+              ) {
+                Text(stringResource(R.string.visibility_retry), style = AroundTextStyles.FieldLabel)
+              }
             }
           }
-        }
-      }
     }
   }
   // Becoming visible, even without the picker's answer, ends picking, so it can't reopen later
