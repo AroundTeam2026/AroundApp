@@ -385,9 +385,9 @@ private fun AccountTypeCard(
 /**
  * The Sign in, Create account or Create venue account form.
  *
- * @param mode selects the credentials, role and actions shown by the form.
- * @param onBack returns to the step that opened this form.
- * @param onVenue opens the venue's form, from the explorer's.
+ * @param mode Selects the credentials, role and actions shown by the form.
+ * @param onBack Returns to the step that opened this form.
+ * @param onVenue Opens the venue's form, from the explorer's.
  */
 @Composable
 private fun AuthForm(

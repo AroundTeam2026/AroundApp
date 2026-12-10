@@ -95,32 +95,32 @@ private val INLINE_BANNER_TABS = setOf(Tab.QUESTS, Tab.MAP)
  * The explorer's home: the selected tab's screen above a bottom navigation bar (see
  * [BottomTabScaffold]).
  *
- * @param onSignOut supplies the Profile sign-out action.
- * @param screen draws the screen of a tab; tests pass their own to check the navigation alone.
- * @param explorerUid the signed-in explorer, who accepts quests on a venue's page.
- * @param venuePage draws a venue's page, given its id, the quest whose details it opens at once if
+ * @param onSignOut Supplies the Profile sign-out action.
+ * @param screen Draws the screen of a tab; tests pass their own to check the navigation alone.
+ * @param explorerUid The signed-in explorer, who accepts quests on a venue's page.
+ * @param venuePage Draws a venue's page, given its id, the quest whose details it opens at once if
  *   any, the quest it scrolls to and picks if any, its back action and what its "Submit proof"
  *   button opens; tests pass their own so the page doesn't read Firestore.
- * @param overview draws the Quests tab's overview, given what opens a quest's details on its
+ * @param overview Draws the Quests tab's overview, given what opens a quest's details on its
  *   venue's page and what opens the Join a party screen; tests pass their own so the overview
  *   doesn't read Firestore.
- * @param chat draws a direct chat, given its id, what closes it, what the chat's "Explore quests"
+ * @param chat Draws a direct chat, given its id, what closes it, what the chat's "Explore quests"
  *   button calls, and what a party code tapped in a message calls, which opens Join a party with
  *   the code filled in; tests pass their own so the chat doesn't read Firestore.
- * @param myChats draws the explorer's open chats, given what closes it, what opens a chat and what
+ * @param myChats Draws the explorer's open chats, given what closes it, what opens a chat and what
  *   its "Find explorers" button calls; tests pass their own so it doesn't read Firestore.
- * @param mapMode the mode of the map: "Explore quests" in a chat sets it to Quests, and "Find
+ * @param mapMode The mode of the map: "Explore quests" in a chat sets it to Quests, and "Find
  *   explorers" in "My chats" to Explorers.
- * @param joinParty draws the screen where the explorer joins a party by its code, given the code it
+ * @param joinParty Draws the screen where the explorer joins a party by its code, given the code it
  *   opens with, if any, what closes it, and what to call once the party is joined, which shows the
  *   Quests tab; tests pass their own so it doesn't read Firestore.
- * @param completion draws the screen where the explorer completes a reservation's quest, given the
+ * @param completion Draws the screen where the explorer completes a reservation's quest, given the
  *   reservation's id, the venue's name and what closes it; tests pass their own so it doesn't read
  *   Firestore.
- * @param history draws the quest history, given what closes it; tests pass their own so it doesn't
+ * @param history Draws the quest history, given what closes it; tests pass their own so it doesn't
  *   read Firestore.
- * @param profileScreen draws the Profile tab, given what opens the quest history.
- * @param connectivityRepository tells the shell when the device is offline; tests pass a fake.
+ * @param profileScreen Draws the Profile tab, given what opens the quest history.
+ * @param connectivityRepository Tells the shell when the device is offline; tests pass a fake.
  */
 @Composable
 fun AroundApp(

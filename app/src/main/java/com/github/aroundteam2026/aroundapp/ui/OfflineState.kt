@@ -23,7 +23,7 @@ internal const val OFFLINE_HINT_DELAY_MS = 2_000L
  * observing fails, it says online: actions stay possible, and the repositories report those that
  * fail.
  *
- * @param logTag the caller's log tag, for a failure to observe.
+ * @param logTag The caller's log tag, for a failure to observe.
  */
 @OptIn(FlowPreview::class)
 internal fun ConnectivityRepository.observeOffline(logTag: String): Flow<Boolean> =
@@ -41,8 +41,8 @@ internal fun ConnectivityRepository.observeOffline(logTag: String): Flow<Boolean
  * which can't succeed from the first moment of a disconnect, while [observeOffline] holds back what
  * a screen shows. Online until the connectivity is known, and if observing it fails.
  *
- * @param scope keeps observing for as long as it lives, such as a ViewModel's.
- * @param logTag the caller's log tag, for a failure to observe.
+ * @param scope Keeps observing for as long as it lives, such as a ViewModel's.
+ * @param logTag The caller's log tag, for a failure to observe.
  */
 internal fun ConnectivityRepository.observeOnlineNow(
     scope: CoroutineScope,

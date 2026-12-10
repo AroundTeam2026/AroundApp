@@ -33,11 +33,11 @@ import com.github.aroundteam2026.aroundapp.ui.profile.ProfileViewModel
  * changes, so the next user never sees them. There is no back stack between the two flows: Back
  * can't return to the one that was left.
  *
- * @param repository the session source.
- * @param sessionViewModel follows the session and keeps the signed-in user's ViewModels.
- * @param mainScreen draws the signed-in app, given the uid. [RoleNavigation] passes one that picks
+ * @param repository The session source.
+ * @param sessionViewModel Follows the session and keeps the signed-in user's ViewModels.
+ * @param mainScreen Draws the signed-in app, given the uid. [RoleNavigation] passes one that picks
  *   the role's home; the default is the explorer's, whatever the role.
- * @param authFlow draws the signed-out app. [RoleNavigation] passes the registration flow; the
+ * @param authFlow Draws the signed-out app. [RoleNavigation] passes the registration flow; the
  *   default only signs in or up, without saving a role.
  */
 @Composable

@@ -95,7 +95,7 @@ data class AuthUiState(
  * request runs, further submits are ignored. Success clears the form state; the repository's
  * `currentUserId` updates, and navigation reacts to that.
  *
- * @param registration records the role chosen at sign-up before the account exists, so it isn't
+ * @param registration Records the role chosen at sign-up before the account exists, so it isn't
  *   lost if the app stops in between. Null for a form that only authenticates.
  */
 class AuthViewModel(

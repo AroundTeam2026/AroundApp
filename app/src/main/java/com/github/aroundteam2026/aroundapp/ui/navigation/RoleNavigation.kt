@@ -27,13 +27,13 @@ import com.github.aroundteam2026.aroundapp.ui.auth.RegistrationFlow
  * they have. Registration and the router share one [ProfileSetup], so the role chosen at sign-up is
  * the one the router saves. MainActivity supplies the repositories and each role's home.
  *
- * @param authRepository the session source, shared with the session gate and registration.
- * @param userRepository reads and saves the profile whose role selects the destination.
- * @param pendingRoleStore keeps a registration choice until its profile is saved.
- * @param onSignOut signs out an account without a role, or whose profile can't be read. Like
+ * @param authRepository The session source, shared with the session gate and registration.
+ * @param userRepository Reads and saves the profile whose role selects the destination.
+ * @param pendingRoleStore Keeps a registration choice until its profile is saved.
+ * @param onSignOut Signs out an account without a role, or whose profile can't be read. Like
  *   `ProfileViewModel.signOut`, it should delete the phone's notification ID first.
- * @param explorerScreen the Explorer home, given the signed-in uid; empty unless given.
- * @param venueScreen the Venue entry, given the signed-in uid, e.g. [VenueEntry]; empty unless
+ * @param explorerScreen The Explorer home, given the signed-in uid; empty unless given.
+ * @param venueScreen The Venue entry, given the signed-in uid, e.g. [VenueEntry]; empty unless
  *   given.
  */
 @Composable

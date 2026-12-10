@@ -12,13 +12,13 @@ import androidx.compose.ui.graphics.Color
 /**
  * Figma roles without a direct Material equivalent.
  *
- * @property accentText text and icons in the brand colour: purple in light mode, cream in dark
+ * @property accentText Text and icons in the brand colour: purple in light mode, cream in dark
  *   mode, where purple would be hard to read.
- * @property panel the background of sections and inset areas, set apart from the screen's.
- * @property lavender the light purple of icon tiles.
- * @property sage the teal of icon tiles and highlighted text, lighter in dark mode.
- * @property babyBlue the light teal of icon tiles.
- * @property mapLabel the labels drawn on a map.
+ * @property panel The background of sections and inset areas, set apart from the screen's.
+ * @property lavender The light purple of icon tiles.
+ * @property sage The teal of icon tiles and highlighted text, lighter in dark mode.
+ * @property babyBlue The light teal of icon tiles.
+ * @property mapLabel The labels drawn on a map.
  */
 @Immutable
 data class AroundThemeColors(

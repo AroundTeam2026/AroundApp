@@ -34,8 +34,8 @@ sealed interface SessionState {
  * Follows the sign-in provider's session, which is the only record of who is signed in, and keeps
  * the ViewModels of the signed-in user.
  *
- * @param repository the session source.
- * @param clearCredential clears the sign-in provider's credential once a signed-in user signs out;
+ * @param repository The session source.
+ * @param clearCredential Clears the sign-in provider's credential once a signed-in user signs out;
  *   a failure is logged and does not stop later sign-outs from clearing it.
  */
 class SessionViewModel(

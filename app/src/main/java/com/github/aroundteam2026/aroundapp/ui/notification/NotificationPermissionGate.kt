@@ -110,11 +110,11 @@ private fun defaultModel(store: NotificationPromptStore): NotificationPermission
 }
 
 /**
- * The explanation shown before Android's dialog, as in the Figma frames of #631.
+ * The explanation shown before Android's dialog, as in the Figma frames.
  *
- * @param role picks the texts and the kinds of notifications listed.
- * @param onAllow called by "Turn on notifications".
- * @param onNotNow called by "Not now".
+ * @param role Picks the texts and the kinds of notifications listed.
+ * @param onAllow Called by "Turn on notifications".
+ * @param onNotNow Called by "Not now".
  */
 @Composable
 internal fun NotificationPermissionScreen(role: Role, onAllow: () -> Unit, onNotNow: () -> Unit) {

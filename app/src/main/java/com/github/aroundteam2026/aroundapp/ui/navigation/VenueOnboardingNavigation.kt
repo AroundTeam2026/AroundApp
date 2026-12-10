@@ -57,13 +57,13 @@ fun NavHostController.navigateToVenueInitialization() {
  * are still there when the user comes back from the area, and coming back doesn't open the area
  * again.
  *
- * @param pictures stores the venue's picture.
- * @param initializationOnBack what Back does on the details: returns to the screen before by
+ * @param pictures Stores the venue's picture.
+ * @param initializationOnBack What Back does on the details: returns to the screen before by
  *   default, but signs out during setup, which has none. Null hides the arrow and leaves Back to
  *   the system.
- * @param editing registers the steps on their own routes, to edit an existing venue from its
+ * @param editing Registers the steps on their own routes, to edit an existing venue from its
  *   profile.
- * @param locationScreen draws the area step, given the venue's id and what returns to the details.
+ * @param locationScreen Draws the area step, given the venue's id and what returns to the details.
  */
 fun NavGraphBuilder.venueOnboardingDestinations(
     navController: NavHostController,

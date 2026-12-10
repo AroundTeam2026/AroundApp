@@ -40,8 +40,8 @@ internal fun rememberGoogleSignInClient(): GoogleSignInClient {
  * Asks through Android's Credential Manager, with the flow meant for a Google button, which also
  * lets the user add an account to the phone.
  *
- * @param context the activity the chooser opens over.
- * @param clientId the web OAuth client id; without one, every request is
+ * @param context The activity the chooser opens over.
+ * @param clientId The web OAuth client id; without one, every request is
  *   [GoogleCredentialResult.Misconfigured].
  */
 internal class CredentialManagerGoogleSignInClient(

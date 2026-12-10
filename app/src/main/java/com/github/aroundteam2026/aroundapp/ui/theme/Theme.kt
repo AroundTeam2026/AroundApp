@@ -18,8 +18,8 @@ import androidx.compose.ui.platform.LocalContext
  * Opting into dynamic colors on Android 12+ changes Material colors only. [AroundTheme.colors]
  * continues to provide the brand palette for the selected light or dark mode.
  *
- * @param darkTheme whether to use the dark palette; follows the phone's setting unless given.
- * @param dynamicColor takes Material colours from the wallpaper on Android 12 and later. Off by
+ * @param darkTheme Whether to use the dark palette; follows the phone's setting unless given.
+ * @param dynamicColor Takes Material colours from the wallpaper on Android 12 and later. Off by
  *   default, so the app keeps the Figma palette.
  */
 @Composable
