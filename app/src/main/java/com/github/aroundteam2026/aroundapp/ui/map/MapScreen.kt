@@ -134,9 +134,10 @@ fun MapScreen(
     explorers?.viewModel?.onLocationPermissionResult(granted)
   }
   RequestLocationPermission(onLocationResult)
-  // Rewards that expired while the phone slept are dropped as soon as the map is back
-  LifecycleResumeEffect(viewModel) {
+  // Rewards and explorers whose time ran out while the phone slept go as soon as the map is back
+  LifecycleResumeEffect(viewModel, explorers?.viewModel) {
     viewModel.onResume()
+    explorers?.viewModel?.onResume()
     onPauseOrDispose {}
   }
   val turnOnLocation = rememberTurnOnLocation(onLocationResult)
