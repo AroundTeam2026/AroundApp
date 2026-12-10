@@ -52,8 +52,7 @@ interface QuestRepository {
    * Observes the quests among [questIds] that exist, in no particular order, on collection and
    * whenever one changes; an empty list at once for no ids.
    *
-   * One listener per quest, through [observeQuest]: the backend lets explorers list only quests
-   * that aren't drafts, which a query by id can't promise, so it would refuse one.
+   * The default uses one [observeQuest] listener per quest, so test doubles get it for free.
    *
    * @throws Exception From the flow if one quest's listener fails, as in [observeQuest].
    */

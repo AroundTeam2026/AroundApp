@@ -58,6 +58,9 @@ class QuestRepositoryFirestore(
     emitAll(quests.document(questId).observe())
   }
 
+  // observeQuests keeps the interface's one listener per quest on purpose: the rules let explorers
+  // list only quests that aren't drafts, which a query by id can't promise, so they would refuse it
+
   override suspend fun getQuest(questId: String): Quest? =
       quests.document(questId).get().await().toQuest()
 

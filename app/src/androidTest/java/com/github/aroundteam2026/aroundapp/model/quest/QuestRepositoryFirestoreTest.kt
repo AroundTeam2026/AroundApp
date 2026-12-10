@@ -13,6 +13,7 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.GeoPoint
 import com.google.firebase.firestore.Source
 import java.util.Date
@@ -577,6 +578,23 @@ class QuestRepositoryFirestoreTest {
       } while (latest.single().title != "After")
     } finally {
       collector.cancel()
+      reader.terminate().await()
+    }
+  }
+
+  /** Bug: observeQuest swallows a refused listener, so the overview waits instead of failing. */
+  @Test
+  fun observeQuest_anotherVenuesDraftAsAnExplorer_failsTheFlow() = withTimeoutBlocking {
+    val id = repository.createQuest(quest(status = QuestStatus.DRAFT)).getOrThrow()
+    db.waitForPendingWrites().await()
+    signInNewUser(READER_APP, Role.EXPLORER)
+    val reader = emulatorClient(READER_APP)
+    try {
+      // collect, not first(): the empty cache may answer null before the server refuses
+      val quest = QuestRepositoryFirestore(reader).observeQuest(id)
+      val error = runCatching { quest.collect {} }.exceptionOrNull()
+      assertTrue("$error", error is FirebaseFirestoreException)
+    } finally {
       reader.terminate().await()
     }
   }
