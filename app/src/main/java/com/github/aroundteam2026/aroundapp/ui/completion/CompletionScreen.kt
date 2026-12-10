@@ -59,6 +59,7 @@ import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.quest.ProofType
 import com.github.aroundteam2026.aroundapp.model.reservation.MAX_TEXT_ANSWER_LENGTH
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.FieldError
 import com.github.aroundteam2026.aroundapp.ui.OfflineHint
 import com.github.aroundteam2026.aroundapp.ui.SaveState
 import com.github.aroundteam2026.aroundapp.ui.navigation.OfflineBanner
@@ -157,11 +158,11 @@ fun CompletionContent(
         CompletionFormStatus.LOADING ->
             CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
         CompletionFormStatus.FAILED -> {
-          CompletionMessage(stringResource(R.string.completion_load_failed))
+          FieldError(stringResource(R.string.completion_load_failed))
           TextButton(onClick = onRetry) { Text(stringResource(R.string.try_again)) }
         }
         CompletionFormStatus.UNAVAILABLE ->
-            CompletionMessage(stringResource(R.string.completion_unavailable))
+            FieldError(stringResource(R.string.completion_unavailable))
         CompletionFormStatus.READY -> {
           if (showOfflineHint) OfflineHint(message = R.string.offline_photo_sent_later)
           CompletionQuestTitle(venueName, state.questTitle)
@@ -360,7 +361,7 @@ private fun CompletionAnswerField(state: CompletionUiState, onAnswerChange: (Str
       supportingText =
           if (state.answerTooLong) {
             {
-              CompletionMessage(
+              FieldError(
                   pluralStringResource(
                       R.plurals.completion_answer_too_long,
                       MAX_TEXT_ANSWER_LENGTH,
@@ -393,13 +394,12 @@ private fun CompletionLocation(
     onRequestLocation: () -> Unit,
 ) {
   if (preciseLocationRefused) {
-    CompletionMessage(stringResource(R.string.completion_precise_required))
+    FieldError(stringResource(R.string.completion_precise_required))
   } else {
     when (state.locationError) {
-      CompletionLocationError.TOO_FAR ->
-          CompletionMessage(stringResource(R.string.completion_too_far))
+      CompletionLocationError.TOO_FAR -> FieldError(stringResource(R.string.completion_too_far))
       CompletionLocationError.UNAVAILABLE ->
-          CompletionMessage(stringResource(R.string.completion_location_unavailable))
+          FieldError(stringResource(R.string.completion_location_unavailable))
       null -> Unit
     }
   }
@@ -422,16 +422,6 @@ private fun CompletionLocation(
       )
     }
   }
-}
-
-@Composable
-private fun CompletionMessage(message: String) {
-  Text(
-      message,
-      Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-      style = AroundTextStyles.Caption,
-      color = MaterialTheme.colorScheme.error,
-  )
 }
 
 /** The outlined error panel from the send-failed frame. The proof stays editable for retry. */
