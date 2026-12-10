@@ -189,8 +189,7 @@ class HistoryTest {
     compose.onNodeWithText(completedOnLabel()).assertIsDisplayed()
   }
 
-  // #852: next to the slot, the day was cut off on a 360 dp phone, in the history and on the
-  // Quests tab, which pad their cards alike
+  // #852: next to the slot, the day was cut off on a 360 dp phone
   @Test
   @Config(qualifiers = "en-w360dp-h720dp-xhdpi")
   @GraphicsMode(GraphicsMode.Mode.NATIVE)

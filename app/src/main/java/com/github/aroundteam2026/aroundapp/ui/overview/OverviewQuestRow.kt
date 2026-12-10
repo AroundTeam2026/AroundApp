@@ -132,8 +132,8 @@ fun OverviewQuestRow(
     ) {
       val completedOn = completedOn(row, clock)
       Status(row.status, row.proofSender, Modifier.weight(1f), completedOn)
-      // A completed card says on which day instead: the slot would repeat it and, on a narrow
-      // phone, cut it off (#852)
+      // Once done, the day it was completed matters more than the slot, and next to the slot it
+      // was cut off on a narrow phone (#852)
       if (completedOn == null) Slot(row.slotStart, clock)
     }
     Row(
