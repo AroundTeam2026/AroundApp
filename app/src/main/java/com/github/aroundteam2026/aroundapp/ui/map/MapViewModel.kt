@@ -89,7 +89,7 @@ data class MapUiState(
  * once located. Pins follow quests, venues and rewards expiring by [clock], catching up on
  * [onResume] after the phone slept. A failed load shows until [onRetry], except offline: the map
  * keeps what it had, and back online reloads what failed by itself, saying it failed only if that
- * doesn't answer within [RELOAD_TIMEOUT_MILLIS].
+ * reload fails or doesn't answer within [RELOAD_TIMEOUT_MILLIS].
  */
 class MapViewModel(
     private val locationRepository: LocationRepository,
