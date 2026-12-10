@@ -7,6 +7,7 @@ import com.github.aroundteam2026.aroundapp.model.auth.FakeAuthRepository
 import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.LENA
 import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.LENA_NAME
 import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.ME
+import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.MINUTE
 import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.NOW
 import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.QUEST_ID
 import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.approvedReservation
@@ -44,6 +45,7 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestScope
@@ -204,7 +206,7 @@ class ReservationChatViewModelTest {
 
   // The venue's header (#874): the quest, the party's leader and size, and the slot
   @Test
-  fun theVenueGetsTheQuestTitleAndTheParty_andTheSizeFollowsTheParty() = test {
+  fun theVenueGetsTheQuestTitleAndTheParty_andTheSizeFollowsJoinsAndLeaves() = test {
     val chat = viewModel(VENUE_ID, Role.VENUE)
     watch(chat)
 
@@ -218,6 +220,43 @@ class ReservationChatViewModelTest {
     reservations.party.join(reservationId, NORA).getOrThrow()
 
     assertEquals(3, chat.uiState.value.partySize)
+
+    reservations.party.withdraw(reservationId, NORA).getOrThrow()
+
+    assertEquals(2, chat.uiState.value.partySize)
+  }
+
+  // As the venue's Messages name the leader, so a rename shows the same name in both
+  @Test
+  fun theLeaderIsNamedByTheirProfile_ratherThanAsStoredWithTheReservation() = test {
+    users.createUser(User(ME, RENAMED, Role.EXPLORER, 0L)).getOrThrow()
+    // Lena joined at the instant the reservation was made, like its creator, which only happens on
+    // the fakes' clock: here she joins a minute later, so only the creator leads
+    val lenaLater =
+        object : PartyRepository by reservations.party {
+          override fun observeMembers(reservationId: String): Flow<List<PartyMember>> =
+              reservations.party.observeMembers(reservationId).map { members ->
+                members.map { if (it.uid == LENA) it.copy(joinedAt = it.joinedAt + MINUTE) else it }
+              }
+        }
+    val chat = viewModel(VENUE_ID, Role.VENUE, partyRepository = lenaLater)
+    watch(chat)
+
+    assertEquals(RENAMED, chat.uiState.value.leaderName)
+  }
+
+  @Test
+  fun aPartyThatCannotBeRead_countsNobody_andNamesTheLeaderAsStored() = test {
+    val noParty =
+        object : PartyRepository by reservations.party {
+          override fun observeMembers(reservationId: String): Flow<List<PartyMember>> = failing()
+        }
+    val chat = viewModel(VENUE_ID, Role.VENUE, partyRepository = noParty)
+    watch(chat)
+
+    assertEquals(ChatStatus.LOADED, chat.uiState.value.status)
+    assertEquals(0, chat.uiState.value.partySize)
+    assertEquals(MY_NAME, chat.uiState.value.leaderName)
   }
 
   // A member reads the chat under the quest in Quest details, so its title is no use there
@@ -531,6 +570,7 @@ class ReservationChatViewModelTest {
     const val VENUE_NAME = "Café Lumen"
     const val QUEST_TITLE = "Find the hidden fox"
     const val MY_NAME = "Camille D."
+    const val RENAMED = "Camille Dupont"
     const val NORA = "nora"
 
     /** A listener the backend stops. */

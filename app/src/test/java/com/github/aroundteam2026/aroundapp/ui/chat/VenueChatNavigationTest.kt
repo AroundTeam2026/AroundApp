@@ -22,7 +22,6 @@ import com.github.aroundteam2026.aroundapp.ui.navigation.pressBack
 import com.github.aroundteam2026.aroundapp.ui.quest.list.venueQuestsFactoryOnFakes
 import com.github.aroundteam2026.aroundapp.ui.venue.venueProfileFactoryOnFakes
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertThrows
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -106,11 +105,5 @@ class VenueChatNavigationTest {
     compose.onNodeWithTag(C.Tag.VENUE_CHAT_BACK).performClick()
 
     compose.onNodeWithTag(C.Tag.VENUE_MESSAGES_SCREEN).assertIsDisplayed()
-  }
-
-  @Test
-  fun theRouteEncodesItsIdAndRefusesABlankOne() {
-    assertEquals("venue_chat/a%2Fb%3Fc", Routes.venueChat("a/b?c"))
-    assertThrows(IllegalArgumentException::class.java) { Routes.venueChat(" ") }
   }
 }

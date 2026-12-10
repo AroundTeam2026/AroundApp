@@ -1,6 +1,8 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.chat
 
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
@@ -8,6 +10,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.navigation.LocalShowOfflineBanner
 import com.github.aroundteam2026.aroundapp.ui.navigation.Routes
 import java.time.Clock
@@ -37,6 +40,7 @@ fun NavGraphBuilder.venueChatDestination(
         onBack = { navController.close(entry) },
         clock = Clock.systemDefaultZone(),
         offline = LocalShowOfflineBanner.current,
+        modifier = Modifier.testTag(C.Tag.VENUE_CHAT_SCREEN),
     )
   }
 }

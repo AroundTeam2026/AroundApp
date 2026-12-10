@@ -88,6 +88,25 @@ class VenueChatScreenTest {
     compose.onNodeWithText(CHAT).assertIsDisplayed()
   }
 
+  // The size of a party that can't be read is unknown, not 0 (#985)
+  @Test
+  fun withNobodyCountedInTheParty_theLineLeavesTheSizeOut() {
+    showHeader(loaded().copy(partySize = 0))
+
+    val formats =
+        SlotFormats(Locale.getDefault(), DateFormat.is24HourFormat(context), ZoneOffset.UTC)
+    compose
+        .onNodeWithTag(C.Tag.VENUE_CHAT_CONTEXT)
+        .assertTextEquals(
+            context.getString(
+                R.string.venue_chat_context_no_size,
+                LENA_NAME,
+                formats.day.format(Date(SLOT)),
+                formats.time.format(Date(SLOT)),
+            )
+        )
+  }
+
   @Test
   fun anUnknownLeaderIsAnExplorer() {
     showHeader(loaded().copy(leaderName = null, partySize = 1))
@@ -146,6 +165,10 @@ class VenueChatScreenTest {
     compose.onNodeWithTag(C.Tag.CHAT_SEND).performClick()
 
     compose.onNodeWithText(REPLY).assertIsDisplayed()
+    // Its own messages carry no "Venue" tag: only the party's phones show one on them
+    compose
+        .onNodeWithText(context.getString(R.string.reservation_chat_venue_tag))
+        .assertDoesNotExist()
   }
 
   private companion object {

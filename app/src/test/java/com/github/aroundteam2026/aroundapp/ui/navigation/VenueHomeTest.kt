@@ -11,7 +11,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.aroundteam2026.aroundapp.resources.C
-import com.github.aroundteam2026.aroundapp.ui.chat.venueMessagesFactoryOnFakes
+import com.github.aroundteam2026.aroundapp.ui.chat.VenueChatsOnFakes
 import com.github.aroundteam2026.aroundapp.ui.dashboard.venueDashboardFactoryOnFakes
 import com.github.aroundteam2026.aroundapp.ui.quest.list.venueQuestsFactoryOnFakes
 import com.github.aroundteam2026.aroundapp.ui.venue.venueProfileFactoryOnFakes
@@ -38,7 +38,7 @@ class VenueHomeTest {
           venueQuestsFactory = venueQuestsFactoryOnFakes(),
           dashboardFactory = venueDashboardFactoryOnFakes(),
           venueProfileFactory = venueProfileFactoryOnFakes(),
-          messagesFactory = venueMessagesFactoryOnFakes(),
+          messagesFactory = VenueChatsOnFakes().messages,
       )
     }
   }

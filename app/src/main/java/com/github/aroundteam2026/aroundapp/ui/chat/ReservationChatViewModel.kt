@@ -17,6 +17,7 @@ import com.github.aroundteam2026.aroundapp.model.chat.chatClosesAt
 import com.github.aroundteam2026.aroundapp.model.chat.isChatOpenAt
 import com.github.aroundteam2026.aroundapp.model.party.PartyRepository
 import com.github.aroundteam2026.aroundapp.model.party.PartyRepositoryProvider
+import com.github.aroundteam2026.aroundapp.model.party.creatorFirst
 import com.github.aroundteam2026.aroundapp.model.party.isJoined
 import com.github.aroundteam2026.aroundapp.model.quest.QuestRepository
 import com.github.aroundteam2026.aroundapp.model.quest.QuestRepositoryProvider
@@ -65,9 +66,10 @@ import kotlinx.coroutines.flow.update
  * nobody signed in, gives [ChatStatus.FAILED] until [retry]. A name, picture or quest title that
  * can't be read is only left out.
  *
- * The venue also gets what its screen's header shows (#874): the quest's title, read once, and the
- * party's leader, size and slot. A member of the party sees the chat in Quest details, under the
- * quest, so their state leaves the title out and the quest is never read for them.
+ * The venue also gets what its screen's header shows (#874): the quest's title, read again only
+ * when the reservation changes, and the party's leader, named as in the venue's Messages, its size
+ * and the slot. A member of the party sees the chat in Quest details, under the quest, so their
+ * state leaves the title out and the quest is never read for them.
  *
  * Sending works as in [ChatViewModel]: see [ChatDraft].
  */
@@ -148,7 +150,7 @@ class ReservationChatViewModel(
             else
                 combine(
                         chatRepository.observeMessages(reservationId),
-                        partyOf(),
+                        partyOf(reservation),
                         venueOf(reservation),
                         questTitleOf(reservation),
                     ) { messages, party, venue, questTitle ->
@@ -192,23 +194,33 @@ class ReservationChatViewModel(
   }
 
   /**
-   * The profiles of everyone who was ever in the party, by uid, since a member who left may have
-   * written messages, and how many are in it now. Empty if the party can't be read.
+   * The profiles of everyone who was ever in [reservation]'s party, by uid, since a member who left
+   * may have written messages, how many are in it now, and who made it. Empty if the party can't be
+   * read.
    */
-  private fun partyOf(): Flow<Party> =
+  private fun partyOf(reservation: Reservation): Flow<Party> =
       partyRepository
           .observeMembers(reservationId)
-          .map { members -> members.map { it.uid }.toSet() to members.count { it.isJoined } }
+          .map { members ->
+            Members(
+                uids = members.map { it.uid }.toSet(),
+                joined = members.count { it.isJoined },
+                leaderUid = members.creatorFirst(reservation).firstOrNull()?.uid,
+            )
+          }
           .distinctUntilChanged()
-          .flatMapLatest { (uids, joined) ->
-            userRepository.observeProfiles(uids).map { Party(it, joined) }
+          .flatMapLatest { (uids, joined, leaderUid) ->
+            userRepository.observeProfiles(uids).map { Party(it, joined, leaderUid) }
           }
           .catch {
             Log.w(TAG, "Listening to the party of $reservationId failed", it)
             emit(Party())
           }
 
-  /** The title of [reservation]'s quest for the venue, read once; null for a member or unread. */
+  /**
+   * The title of [reservation]'s quest for the venue, read again only when the reservation changes;
+   * null for a member, or if the quest is gone or can't be read.
+   */
   private fun questTitleOf(reservation: Reservation): Flow<String?> =
       if (role != Role.VENUE) flowOf(null)
       else
@@ -226,8 +238,18 @@ class ReservationChatViewModel(
         emit(null)
       }
 
-  /** The [profiles] of everyone who was ever in the party, by uid, and the [joined] count. */
-  private data class Party(val profiles: Map<String, User?> = emptyMap(), val joined: Int = 0)
+  /** Who was ever in the party, how many are [joined] now, and the uid of who made it, if known. */
+  private data class Members(val uids: Set<String>, val joined: Int, val leaderUid: String?)
+
+  /**
+   * The [profiles] of everyone who was ever in the party, by uid, the [joined] count, and the uid
+   * of its leader, who made the reservation.
+   */
+  private data class Party(
+      val profiles: Map<String, User?> = emptyMap(),
+      val joined: Int = 0,
+      val leaderUid: String? = null,
+  )
 
   /** What was heard about the chat at [now], in epoch milliseconds, as [myUid]. */
   private data class Heard(
@@ -247,6 +269,14 @@ class ReservationChatViewModel(
     private val venueName = venue?.name?.ifBlank { null }
 
     /**
+     * The leader's name as their profile says now, as the venue's Messages show it, or else as
+     * stored with the reservation, e.g. while the profiles are still loading.
+     */
+    private val leaderName =
+        party.leaderUid?.let(party.profiles::get)?.displayName?.ifBlank { null }
+            ?: reservation?.explorerName?.ifBlank { null }
+
+    /**
      * The state the screen shows, with the downloaded [pictures] keyed by location, to the venue if
      * [forVenue].
      */
@@ -263,7 +293,7 @@ class ReservationChatViewModel(
           closed = !open,
           forVenue = forVenue,
           questTitle = questTitle?.ifBlank { null },
-          leaderName = reservation?.explorerName?.ifBlank { null },
+          leaderName = leaderName,
           partySize = party.joined,
           slotStart = reservation?.slotStart,
       )

@@ -47,9 +47,10 @@ fun VenueChatScreen(
     onBack: () -> Unit,
     clock: Clock,
     offline: Boolean,
+    modifier: Modifier = Modifier,
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
-  VenueChatContent(state, onBack, clock) {
+  VenueChatContent(state, onBack, clock, modifier) {
     ReservationChatContent(
         state,
         onInputChange = viewModel::setInput,
@@ -75,10 +76,11 @@ internal fun VenueChatContent(
     state: ReservationChatUiState,
     onBack: () -> Unit,
     clock: Clock,
+    modifier: Modifier = Modifier,
     chat: @Composable () -> Unit,
 ) {
   val loaded = state.status == ChatStatus.LOADED
-  Column(Modifier.fillMaxSize().testTag(C.Tag.VENUE_CHAT_SCREEN)) {
+  Column(modifier.fillMaxSize()) {
     ChatListHeader(
         state.questTitle ?: if (loaded) stringResource(R.string.dashboard_unknown_quest) else "",
         onBack,
@@ -99,15 +101,18 @@ internal fun VenueChatContent(
   }
 }
 
-/** "Camille D.’s party · 3 people · Fri, Nov 6, 10:30", for the slot at [slotStart]. */
+/**
+ * "Camille D.’s party · 3 people · Fri, Nov 6, 10:30", for the slot at [slotStart]; without the
+ * size while nobody is counted in the party, as when it can't be read.
+ */
 @Composable
 private fun contextText(state: ReservationChatUiState, slotStart: Long, clock: Clock): String {
   val formats = rememberSlotFormats(clock.zone)
-  return stringResource(
-      R.string.venue_chat_context,
-      state.leaderName ?: stringResource(R.string.dashboard_unknown_explorer),
-      pluralStringResource(R.plurals.overview_party_size, state.partySize, state.partySize),
-      formats.day.format(Date(slotStart)),
-      formats.time.format(Date(slotStart)),
-  )
+  val leader = state.leaderName ?: stringResource(R.string.dashboard_unknown_explorer)
+  val day = formats.day.format(Date(slotStart))
+  val time = formats.time.format(Date(slotStart))
+  if (state.partySize == 0)
+      return stringResource(R.string.venue_chat_context_no_size, leader, day, time)
+  val size = pluralStringResource(R.plurals.overview_party_size, state.partySize, state.partySize)
+  return stringResource(R.string.venue_chat_context, leader, size, day, time)
 }

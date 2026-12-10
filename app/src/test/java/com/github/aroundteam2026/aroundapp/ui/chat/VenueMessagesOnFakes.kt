@@ -11,7 +11,6 @@ import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.LENA_NAME
 import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.NOW
 import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.approvedReservation
 import com.github.aroundteam2026.aroundapp.model.chat.FakeReservationChatRepository
-import com.github.aroundteam2026.aroundapp.model.party.FakePartyRepository
 import com.github.aroundteam2026.aroundapp.model.quest.FakeQuestRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.FakeReservationRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.VENUE_ID
@@ -25,26 +24,6 @@ import com.github.aroundteam2026.aroundapp.model.user.User
 import com.github.aroundteam2026.aroundapp.model.venue.FakeVenueRepository
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
-
-/**
- * Builds the real Messages of the signed-in venue [venueId] on in-memory repositories, for
- * navigation tests: the app's own would read Firestore. It has no chat yet.
- */
-fun venueMessagesFactoryOnFakes(venueId: String = "venue"): ViewModelProvider.Factory =
-    viewModelFactory {
-      initializer {
-        VenueMessagesViewModel(
-            FakeAuthRepository(venueId),
-            FakeReservationChatRepository(venueId) { 0L },
-            FakeReservationRepository(),
-            FakeQuestRepository(),
-            FakePartyRepository(),
-            FakeUserRepository(),
-            FakeUserPictureRepository(),
-            flowOf(0L),
-        )
-      }
-    }
 
 /**
  * The venue [VENUE_ID], signed in, on in-memory repositories, with one open chat: [LENA]'s approved
@@ -78,9 +57,8 @@ class VenueChatsOnFakes {
     id
   }
 
-  /** Builds the venue's Messages. */
-  val messages: ViewModelProvider.Factory = viewModelFactory {
-    initializer {
+  /** The venue's Messages. */
+  fun messagesViewModel() =
       VenueMessagesViewModel(
           FakeAuthRepository(VENUE_ID),
           chats,
@@ -91,8 +69,9 @@ class VenueChatsOnFakes {
           FakeUserPictureRepository(),
           flowOf(NOW),
       )
-    }
-  }
+
+  /** Builds the venue's Messages, for screens that build their own ViewModel. */
+  val messages: ViewModelProvider.Factory = viewModelFactory { initializer { messagesViewModel() } }
 
   /** Builds the venue's chat of the reservation with the given id. */
   fun chat(reservationId: String): ViewModelProvider.Factory = viewModelFactory {
