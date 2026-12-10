@@ -20,17 +20,16 @@ import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepositoryProvi
 import com.github.aroundteam2026.aroundapp.model.user.UserRepository
 import com.github.aroundteam2026.aroundapp.model.user.UserRepositoryProvider
 import com.github.aroundteam2026.aroundapp.ui.Retries
+import com.github.aroundteam2026.aroundapp.ui.everyMinute
 import com.github.aroundteam2026.aroundapp.ui.picture.ProfilePictures
 import com.github.aroundteam2026.aroundapp.ui.picture.decodeAvatar
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
@@ -144,15 +143,6 @@ class MyChatsViewModel(
     }
 
     private const val STOP_TIMEOUT_MS = 5_000L
-    private const val MINUTE_MS = 60_000L
-
-    /** The time now, then again every minute. */
-    fun everyMinute(clock: () -> Long = System::currentTimeMillis): Flow<Long> = flow {
-      while (true) {
-        emit(clock())
-        delay(MINUTE_MS)
-      }
-    }
   }
 }
 

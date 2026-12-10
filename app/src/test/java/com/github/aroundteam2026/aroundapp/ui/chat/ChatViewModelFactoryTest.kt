@@ -25,9 +25,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * [ChatViewModel.factory] and [ReservationChatViewModel.factory] build their ViewModel from the
- * app's repositories. The main dispatcher stays paused, so the ViewModel never starts and never
- * queries the real Firestore (see the completion factory's test).
+ * [ChatViewModel.factory], [ReservationChatViewModel.factory] and [VenueMessagesViewModel.factory]
+ * build their ViewModel from the app's repositories. The main dispatcher stays paused, so the
+ * ViewModel never starts and never queries the real Firestore (see the completion factory's test).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -51,6 +51,18 @@ class ChatViewModelFactoryTest {
         ChatViewModel.factory("chat-1")
             .create(
                 ChatViewModel::class.java,
+                MutableCreationExtras().apply { set(APPLICATION_KEY, app) },
+            )
+
+    assertEquals(ChatStatus.LOADING, viewModel.uiState.value.status)
+  }
+
+  @Test
+  fun itBuildsTheVenueMessagesViewModel() {
+    val viewModel =
+        VenueMessagesViewModel.factory()
+            .create(
+                VenueMessagesViewModel::class.java,
                 MutableCreationExtras().apply { set(APPLICATION_KEY, app) },
             )
 
