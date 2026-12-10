@@ -35,6 +35,7 @@ class JoinPartyOnFakes {
   fun viewModel(
       explorerUid: String = EXPLORER,
       partyRepository: PartyRepository = reservations.party,
+      code: String? = null,
   ) =
       JoinPartyViewModel(
           explorerUid,
@@ -43,6 +44,7 @@ class JoinPartyOnFakes {
           venues,
           partyRepository,
           FakeConnectivityRepository(),
+          code,
       )
 
   companion object {

@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.chat
 
 import androidx.activity.ComponentActivity
@@ -48,7 +49,7 @@ class ChatDestinationTest {
       }
     }
     compose.setContent {
-      AroundAppTheme { Chat(chatId, { backs++ }, {}, factory, Clock.systemDefaultZone()) }
+      AroundAppTheme { Chat(chatId, { backs++ }, {}, {}, factory, Clock.systemDefaultZone()) }
     }
     compose.waitForIdle()
   }
@@ -77,7 +78,7 @@ class ChatDestinationTest {
     }
     var chatId by mutableStateOf("a")
     compose.setContent {
-      AroundAppTheme { Chat(chatId, {}, {}, factory, Clock.systemDefaultZone()) }
+      AroundAppTheme { Chat(chatId, {}, {}, {}, factory, Clock.systemDefaultZone()) }
     }
     compose.waitForIdle()
 

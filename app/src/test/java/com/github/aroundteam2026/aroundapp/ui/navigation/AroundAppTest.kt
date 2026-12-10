@@ -150,7 +150,7 @@ class AroundAppTest {
         navController = navController,
         screen = { Text(it.route, Modifier.testTag(it.screenTag)) },
         mapMode = mapMode,
-        chat = { chatId, onBack, onExploreQuests ->
+        chat = { chatId, onBack, onExploreQuests, _ ->
           closeChat = onBack
           exploreQuests = onExploreQuests
           Text("chat:$chatId", Modifier.testTag(CHAT_STUB))

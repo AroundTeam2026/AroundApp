@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -40,21 +41,38 @@ class ChatBubbleTest {
 
   private val context = ApplicationProvider.getApplicationContext<Context>()
 
-  private fun showBubble(mine: Boolean, pending: Boolean = false) {
+  private fun showBubble(
+      mine: Boolean,
+      pending: Boolean = false,
+      text: String = TEXT,
+      onPartyCode: ((String) -> Unit)? = {},
+  ) {
     compose.setContent {
       AroundAppTheme {
         // A fixed width, so the side the bubble sits on can be measured
         Box(Modifier.width(SCREEN_WIDTH)) {
           ChatBubble(
-              text = TEXT,
+              text = text,
               time = TIME,
               mine = mine,
               pending = pending,
               avatar = { TestAvatar(name = "Lena M.", picture = null) },
+              onPartyCode = onPartyCode,
           )
         }
       }
     }
+  }
+
+  /** The parts of the bubble's text that are links. */
+  private fun links(): List<String> {
+    val text =
+        compose
+            .onNodeWithTag(C.Tag.CHAT_BUBBLE)
+            .fetchSemanticsNode()
+            .config[SemanticsProperties.Text]
+            .single()
+    return text.getLinkAnnotations(0, text.length).map { text.substring(it.start, it.end) }
   }
 
   @Composable
@@ -139,6 +157,28 @@ class ChatBubbleTest {
   @Test
   fun avatar_takesTheColourItIsGiven() {
     assertEquals(AroundColors.Secondary.toArgb(), avatarColor(AroundColors.Secondary))
+  }
+
+  @Test
+  fun aPartyCode_isALinkAndTheRestOfTheTextIsNot() {
+    showBubble(mine = false, text = "Join us: 7KQ M42, or ABC234 at Café Lumen")
+
+    assertEquals(listOf("7KQ M42", "ABC234"), links())
+  }
+
+  /** The reservation chat gives no onPartyCode: its members are already in the party. */
+  @Test
+  fun aPartyCode_isNoLinkWithoutOnPartyCode() {
+    showBubble(mine = false, text = "Join us: 7KQ M42", onPartyCode = null)
+
+    assertEquals(emptyList<String>(), links())
+  }
+
+  @Test
+  fun aMessageWithoutAPartyCode_hasNoLink() {
+    showBubble(mine = true)
+
+    assertEquals(emptyList<String>(), links())
   }
 
   @Test

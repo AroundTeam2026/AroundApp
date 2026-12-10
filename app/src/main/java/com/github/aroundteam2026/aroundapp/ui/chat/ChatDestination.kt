@@ -62,6 +62,8 @@ fun NavController.navigateToChat(chatId: String) {
  * @param onBack Closes the chat, on its back arrow or system back.
  * @param onExploreQuests Called when "Explore quests" is tapped, which opens the map in Quests
  *   mode.
+ * @param onPartyCode Called with the code when a party code in a message is tapped, which opens
+ *   Join a party with it filled in.
  * @param factory Builds the screen's ViewModel: [ChatViewModel.factory] in the app, fakes in tests.
  * @param clock Gives the time the messages' times are shown in.
  */
@@ -70,6 +72,14 @@ fun Chat(
     chatId: String,
     onBack: () -> Unit,
     onExploreQuests: () -> Unit,
+    onPartyCode: (code: String) -> Unit,
     factory: ViewModelProvider.Factory,
     clock: Clock,
-) = ChatScreen(viewModel(key = chatId, factory = factory), onBack, onExploreQuests, clock)
+) =
+    ChatScreen(
+        viewModel(key = chatId, factory = factory),
+        onBack,
+        onExploreQuests,
+        onPartyCode,
+        clock,
+    )

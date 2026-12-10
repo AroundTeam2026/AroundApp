@@ -189,6 +189,12 @@ class RoutesTest {
   }
 
   @Test
+  fun theJoinPartyRouteCarriesTheCodeOnlyWhenGiven() {
+    assertEquals("join_party", Routes.joinParty())
+    assertEquals("join_party?partyCode=7KQM42", Routes.joinParty("7KQM42"))
+  }
+
+  @Test
   fun theChatRouteEncodesItsId() {
     assertEquals("chat/a%2Fb%3Fc", Routes.chat("a/b?c"))
   }

@@ -62,8 +62,19 @@ object Routes {
   /** The explorer's open chats, "My chats" (#736), opened from the map. */
   const val MY_CHATS = "my_chats"
 
-  /** The screen where an explorer types a party code to join the party it leads to. */
-  const val JOIN_PARTY = "join_party"
+  /**
+   * Optional argument of [JOIN_PARTY]: a party code the screen opens with, filled in, as when the
+   * explorer taps one in a chat message (#742).
+   */
+  const val PARTY_CODE = "partyCode"
+
+  private const val JOIN_PARTY_PREFIX = "join_party"
+
+  /**
+   * The screen where an explorer types a party code to join the party it leads to, with
+   * [PARTY_CODE] filled in when given. Build the route with [joinParty].
+   */
+  const val JOIN_PARTY = "$JOIN_PARTY_PREFIX?$PARTY_CODE={$PARTY_CODE}"
 
   /** The explorer's completed quests, opened from their Profile (#739). */
   const val HISTORY = "quest_history"
@@ -156,6 +167,15 @@ object Routes {
     require(chatId.isNotBlank()) { "A chat needs an id" }
     return "$CHAT_PREFIX/${Uri.encode(chatId)}"
   }
+
+  /**
+   * The route to the Join a party screen.
+   *
+   * @param code a party code the screen opens with, filled in, or null for an empty field; it is
+   *   encoded, so it may contain any character.
+   */
+  fun joinParty(code: String? = null): String =
+      if (code == null) JOIN_PARTY_PREFIX else "$JOIN_PARTY_PREFIX?$PARTY_CODE=${Uri.encode(code)}"
 
   /**
    * The route to completing the quest of one reservation.
