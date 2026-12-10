@@ -16,12 +16,11 @@ import com.github.aroundteam2026.aroundapp.ui.navigation.Routes
 private const val TAG = "CompletionDestination"
 
 /**
- * Registers the screen where the explorer completes a reservation's quest, which takes the
- * reservation's id as [Routes.RESERVATION_ID] and the venue's name as [Routes.VENUE_NAME].
+ * Registers the completion screen, which takes the reservation's id as [Routes.RESERVATION_ID] and
+ * the venue's name as [Routes.VENUE_NAME].
  *
- * Its back arrow, system back and a sent proof all close it, back to the screen that opened it.
- * Each closes only this screen, and only once: a second call, such as the sent proof showing again
- * as the screen leaves, does nothing, so it never closes the screen below too.
+ * Its back arrow, system back and a sent proof close it, each only once, so a second call never
+ * closes the screen below.
  *
  * @param navController The explorer's NavHost controller, which the screen is closed through.
  * @param screen Draws the screen of the reservation with the given id and venue name, with the

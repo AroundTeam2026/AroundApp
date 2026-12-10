@@ -65,13 +65,13 @@ class VisibilityViewModel(
   private var failed: (() -> Unit)? = null
 
   /**
-   * The card's state. It changes on its own when the explorer stops being visible, when "+30 min"
+   * The card's state. It changes by itself when the explorer stops being visible, when "+30 min"
    * starts fitting under the limit, and at [ALL_DAY_LAST_HOUR]:00, when "All day" stops being
    * offered.
    *
-   * The wait for those times doesn't count while the phone sleeps, so the state stops
-   * [STOP_TIMEOUT_MS] after the screen does, and is worked out again from the current time when it
-   * comes back. That needs the screen to collect it with `collectAsStateWithLifecycle`.
+   * Those waits don't count while the phone sleeps, so the state stops [STOP_TIMEOUT_MS] after the
+   * screen does and is worked out again on return: the screen must collect it with
+   * `collectAsStateWithLifecycle`.
    */
   val state: StateFlow<VisibilityUiState> =
       combine(ownVisibility(), connectivity.observeOffline(TAG), sending, ::Triple)
@@ -80,7 +80,7 @@ class VisibilityViewModel(
             while (true) {
               val now = clock()
               emit(stateAt(now, own, until, offline, sending))
-              // ponytail: no wake-up at midnight, so "All day" is back on the next screen
+              // No wake-up at midnight: "All day" is back once the state is worked out again
               val next =
                   listOfNotNull(until, allDayLast(now), until?.let(::extendableFrom))
                       .filter { it > now }
@@ -274,6 +274,7 @@ class VisibilityViewModel(
     internal const val STOP_TIMEOUT_MS = 5_000L
     private const val TAG = "Visibility"
 
+    /** Builds the ViewModel of the explorer [uid] on these repositories. */
     fun factory(
         uid: String,
         presence: PresenceRepository,

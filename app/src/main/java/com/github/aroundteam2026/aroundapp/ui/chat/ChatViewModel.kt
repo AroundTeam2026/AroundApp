@@ -45,17 +45,12 @@ import kotlinx.coroutines.flow.update
 
 /**
  * Holds the chat [chatId] as the signed-in explorer sees it: the messages, the other explorer's
- * name and picture, the time left, and the message being written.
+ * name and picture, the time left and the message being written.
  *
- * Once the chat's `closesAt` passes by [clock], the state is [ChatUiState.closed] without the
- * screen reopening, and [send] does nothing. A chat that no longer exists is closed too, since a
- * TTL policy deletes chats after they close. A listener that fails, or nobody signed in, gives
- * [ChatStatus.FAILED] until [retry]. The other explorer's profile failing only leaves out their
- * name, and their picture failing only leaves it out.
- *
- * [send] clears the input at once. The message then shows as pending until the server has it, e.g.
- * offline. If the send fails, its text comes back to the input, unless something new was typed
- * meanwhile, and [ChatUiState.sendFailed] is set until [clearSendError] or the next send.
+ * Once `closesAt` passes by [clock], or the chat no longer exists (a TTL policy deletes closed
+ * chats), it is [ChatUiState.closed] and [send] does nothing. A failing listener, or nobody signed
+ * in, gives [ChatStatus.FAILED] until [retry]; a profile or picture that fails is only left out.
+ * Sending goes through [ChatDraft].
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ChatViewModel(

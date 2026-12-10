@@ -420,6 +420,7 @@ internal fun ProfileAvatar(
 private val SETUP_TITLE_GAP = 80.dp
 private val EDIT_TITLE_GAP = 36.dp
 private val PHOTO_ACTIONS_GAP = 6.dp
+/** The photo buttons' least height, as in Figma; they grow when their label wraps. */
 internal val PHOTO_BUTTON_HEIGHT = 44.dp
 private val PHOTO_BUTTON_BORDER = 1.5.dp
 private val AVATAR_SIZE = 64.dp

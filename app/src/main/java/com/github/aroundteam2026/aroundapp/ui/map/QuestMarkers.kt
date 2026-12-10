@@ -30,12 +30,11 @@ import kotlinx.coroutines.flow.mapNotNull
 
 /**
  * Marks each of [pins] on the map: a pin, or the card of the pin keyed [selectedPinKey], over its
- * area. [onMarkerClick] reports the marker picked by the SDK so the screen can resolve the tap.
- * [onCardSize] reports the open card's measured size for hit testing.
+ * area. [onMarkerClick] reports the marker the SDK picked, and [onCardSize] the open card's size,
+ * for the screen's hit test.
  *
- * Each marker is drawn as an image, which is redrawn only when what it shows changes: a pin's icon
- * or [style], or for a card, its whole pin. Opening or closing a pin replaces its marker with a new
- * one (see [QuestMarker]).
+ * Each marker is an image, redrawn only when what it shows changes; opening or closing a pin
+ * replaces its marker (see [QuestMarker]).
  */
 @Composable
 @GoogleMapComposable
@@ -89,7 +88,7 @@ fun QuestMarkers(
  *
  * A pin and its card have different [key]s, so opening or closing a pin replaces its marker with a
  * new one, created with its image and [zIndex]. The Maps SDK doesn't reliably redraw a marker that
- * is given a new image: the card could stay blank (#960).
+ * is given a new image: the card could stay blank.
  */
 internal data class QuestMarker(val pin: VenuePin, val open: Boolean, val zIndex: Float) {
   /** Identifies the marker on the map: the pin's or its card's. */
@@ -102,8 +101,8 @@ internal data class QuestMarker(val pin: VenuePin, val open: Boolean, val zIndex
  * pin for the others, drawn in list order from top to bottom, like the hit test.
  *
  * No z-index is negative: the Maps renderer drew a card under pins with negative z-indexes,
- * whatever the card's own (#960). So the last pin is at 0, each earlier one a step above, and the
- * card above them all.
+ * whatever the card's own. So the last pin is at 0, each earlier one a step above, and the card
+ * above them all.
  */
 internal fun markersFor(pins: List<VenuePin>, selectedPinKey: String?): List<QuestMarker> =
     pins.mapIndexed { index, pin ->

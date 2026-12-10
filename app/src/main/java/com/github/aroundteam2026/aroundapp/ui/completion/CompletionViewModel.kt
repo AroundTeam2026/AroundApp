@@ -58,23 +58,12 @@ import kotlinx.coroutines.launch
  * [explorerUid]: its quest, the proof it asks for, what the member filled in, and submitting it.
  *
  * The form is [CompletionFormStatus.READY] only while the reservation is approved, and
- * [SaveState.Saved] once [explorerUid]'s proof is sent, even if the answer to the submit was lost,
- * or once the venue approved their completion. A completion that is still waiting or was rejected,
- * whoever sent it, doesn't close the form: submitting replaces it with a new proof. Once the venue
- * approved another member's, the form is locked with [CompletionUiState.sentByTeammate] instead, so
- * the screen says so rather than closing as if this member's proof was sent; a photo this member
- * already uploaded stays in storage. If loading the reservation fails, it is
- * [CompletionFormStatus.FAILED] until [onRetry]; if listening to completions fails, it stays
- * usable, as the repository refuses to replace an approved one. A photo is uploaded through
- * [proofPhotoRepository] first, and not again when only the submit failed. Once its proof is saved,
- * the app's copy of the photo is deleted with [discardPhoto], `PhotoFiles.discard` in the app.
- * Offline, a photo proof is queued in [proofUploadQueue] instead, which sends it once online. A
- * proof written online cancels the queue's proof that failed to upload, so retrying that one can't
- * replace it.
- *
- * On opening, the photos an earlier visit left behind are deleted with [discardStalePhotos],
- * `PhotoFiles.discardStale` in the app, except the copies [proofUploadQueue] still needs; if those
- * can't be read, nothing is deleted, since a queued copy that is gone can't be sent (#615).
+ * [SaveState.Saved] once this member's proof is sent or approved; once the venue approved another
+ * member's, it is locked with [CompletionUiState.sentByTeammate]. A waiting or rejected proof,
+ * whoever sent it, is replaced by a new submit. A photo is uploaded once, or queued in
+ * [proofUploadQueue] offline. The app's photo copies are deleted once saved and, on opening, those
+ * an earlier visit left, except the queue's; if the queue can't be read, none are, as a lost queued
+ * copy can't be sent. A failed load gives [CompletionFormStatus.FAILED] until [onRetry].
  */
 class CompletionViewModel(
     private val reservationId: String,
@@ -141,12 +130,13 @@ class CompletionViewModel(
   }
 
   /**
-   * Called when the explorer submits the proof. Does nothing unless the proof is filled in and the
-   * form is not already saving or saved, so a double tap submits once. A failure, at the upload or
-   * at the submit, keeps what the explorer filled in and shows [SaveState.Failed]; calling this
-   * again retries. A precise location is checked before any photo upload or completion write.
-   * Offline once it is checked, a photo proof is queued instead of uploaded. A submit the server
-   * hasn't confirmed in time locks the form as [CompletionUiState.sendingLater] instead of saving.
+   * Submits the proof, once filled in and not already saving or saved, so a double tap submits
+   * once.
+   *
+   * A precise location is checked first. Offline, a photo proof is then queued instead of uploaded.
+   * A failure keeps what the explorer filled in and shows [SaveState.Failed], and calling again
+   * retries; a submit the server doesn't confirm in time locks the form as
+   * [CompletionUiState.sendingLater].
    */
   fun submit() {
     val form = mutableUiState.value
@@ -239,12 +229,13 @@ class CompletionViewModel(
   private data class Submitted(val saveState: SaveState, val sendingLater: Boolean = false)
 
   /**
-   * Ends a submit with [saveState], [locationError] and [sendingLater]. The listener may have shown
-   * the completion as saved meanwhile, e.g. when the answer to an earlier submit was lost, or as
-   * the proof a teammate sent that the venue approved: this submit then fails as approved, and a
-   * retry could only fail again, so what the listener showed stays. A submit the server hasn't
-   * confirmed in time may have been confirmed since: the listener showed that already, so the proof
-   * is saved at once instead of waiting for a change that never comes.
+   * Ends a submit with [saveState], [locationError] and [sendingLater], unless the listener already
+   * showed the outcome.
+   *
+   * If the listener showed the proof saved, e.g. after a lost answer, or approved for a teammate,
+   * this submit can only fail as approved, so the listener's state stays. A submit not confirmed in
+   * time may have been confirmed since; then the proof is saved at once, rather than waiting for a
+   * change that never comes.
    */
   private fun finishSubmit(
       saveState: SaveState,

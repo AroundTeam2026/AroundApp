@@ -20,9 +20,12 @@ import com.github.aroundteam2026.aroundapp.ui.quest.QuestChipStyle
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 
 /**
- * Everything that decides how quest markers look. The pin and the card read only this, so following
- * a new design means changing [MarkerDefaults], not the composables.
+ * Everything that decides how quest markers look. The pin and the card read only this, so a new
+ * design changes [MarkerDefaults], not the composables.
  *
+ * @property colors The markers' colours.
+ * @property typography The card's text styles.
+ * @property dimensions The markers' sizes.
  * @property pinShape The pin's outline; its pointer's tip must be the bottom centre, where the map
  *   anchors the pin.
  * @property cardShape The card's outline, above its pointer.

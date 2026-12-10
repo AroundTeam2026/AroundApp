@@ -32,14 +32,12 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 
 /**
  * The explorers near the user, one [ExplorerCard] under the other in the order of [explorers],
- * nearest first, under a header that counts them. It is what the nearby sheet holds in the map's
- * Explorers mode, as [NearbyQuestPager] is in Quests mode. Past [LIST_MAX_HEIGHT], the list
- * scrolls.
+ * under a header that counts them: what the nearby sheet holds in Explorers mode. Past
+ * [LIST_MAX_HEIGHT], the list scrolls.
  *
- * Before the explorers are [ExplorersStatus.LOADED], a line says where the search stands instead of
- * the list. With none to list, an empty state replaces it. The filter button opens the
- * [ExplorerFilterPanel] and shows a dot while a filter is on. While the position is unknown or the
- * explorers failed to load, a "Try again" button under the line calls [onRetry].
+ * Until the explorers are [ExplorersStatus.LOADED], a line says where the search stands, with "Try
+ * again" when it is stuck; with none to list, an empty state shows. The filter button opens the
+ * [ExplorerFilterPanel], with a dot while a filter is on.
  *
  * @param status Where the search for explorers stands.
  * @param explorers The explorers to list, already ordered and passing [filters].
@@ -47,9 +45,9 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
  * @param onFiltersChange Called with the filters the user picks.
  * @param pictures The explorers' pictures by url, as [NearbyExplorersViewModel.pictures] holds
  *   them.
- * @param onOpen Called with a card's explorer when the user taps the card.
- * @param onClose Called when the user taps the close button.
- * @param onRetry Called when the user taps "Try again"; see [NearbyExplorersViewModel.onRetry].
+ * @param onOpen Called with a card's explorer when the card is tapped.
+ * @param onClose Called by the close button.
+ * @param onRetry Called by "Try again"; see [NearbyExplorersViewModel.onRetry].
  * @param listExtraHeight How much taller than [LIST_MAX_HEIGHT] the list may grow, e.g. while the
  *   sheet is pulled up.
  */

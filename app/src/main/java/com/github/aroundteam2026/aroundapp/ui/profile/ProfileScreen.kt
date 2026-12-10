@@ -58,10 +58,10 @@ private val ROW_ICON_SIZE = 20.dp
  * their quest history when [onOpenHistory] is given, and sign-out. Without it, a sign-out-only
  * placeholder; the venue's Profile tab is `VenueProfileScreen`.
  *
- * @param onSignOut ends the current session.
- * @param model the Explorer's profile, shared with the setup gate so a save shows here at once.
- * @param visibility whether other explorers can see the explorer, for the "Meet explorers" card.
- * @param onOpenHistory opens the explorer's completed quests (#739); null hides the row.
+ * @param onSignOut Ends the current session.
+ * @param model The Explorer's profile, shared with the setup gate so a save shows here at once.
+ * @param visibility Whether other explorers can see the explorer, for the "Meet explorers" card.
+ * @param onOpenHistory Opens the explorer's completed quests; null hides the row.
  */
 @Composable
 fun ProfileScreen(

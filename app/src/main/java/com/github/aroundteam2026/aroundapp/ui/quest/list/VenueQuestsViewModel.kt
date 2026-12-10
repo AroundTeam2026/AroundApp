@@ -43,14 +43,13 @@ sealed interface VenueQuestsUiState {
 }
 
 /**
- * Holds the quests of the signed-in venue, whatever their status, newest first. It follows the
- * signed-in venue as it changes, and keeps up as its quests change, so a quest saved from the form
- * is listed when the venue returns to the tab. After [VenueQuestsUiState.Failed], [retry] listens
- * again. It only listens while the tab is watched, so a hidden tab costs no reads.
+ * Holds the signed-in venue's quests, whatever their status, newest first, for its Quests tab.
  *
- * It also tells when the server refused a quest write of this device, also one made before the app
- * was killed: [refusalNotice] is set until [onRefusalNoticeShown]. [refusedWrites] gives the writes
- * of a venue by its id.
+ * It follows the venue and its quests, so a quest saved from the form is listed on return, and
+ * listens only while the tab is watched, so a hidden tab costs no reads. After
+ * [VenueQuestsUiState.Failed], [retry] listens again. [refusalNotice] says the server refused a
+ * quest write of this device, even one from before the app was killed, until
+ * [onRefusalNoticeShown]; [refusedWrites] gives a venue's writes by its id.
  */
 class VenueQuestsViewModel(
     authRepository: AuthRepository,

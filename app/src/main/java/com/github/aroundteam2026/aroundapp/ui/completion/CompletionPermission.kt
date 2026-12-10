@@ -84,6 +84,16 @@ internal fun rememberCompletionPermission(onSubmit: () -> Unit): CompletionPermi
   )
 }
 
+/**
+ * The precise location a proof needs, as [rememberCompletionPermission] gives it.
+ *
+ * @property refused Whether the explorer refused precise location when last asked.
+ * @property servicesEnabled Whether the phone's location is on, as last checked.
+ * @property submit Submits the proof once precise location is granted and on: asks for it first, or
+ *   opens the location settings while it is off.
+ * @property request Fixes what blocks the location: opens the location settings while it is off,
+ *   the app's settings once Android no longer shows its dialog, or else asks again.
+ */
 internal data class CompletionPermission(
     val refused: Boolean,
     val servicesEnabled: Boolean,

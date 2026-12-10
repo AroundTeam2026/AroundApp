@@ -38,12 +38,13 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
 
 /**
- * The chat's message field and send button, as in Figma's M3 · Composer. The button is purple and
- * enabled only when [canSend]; tapping it calls [onSend]. Built on its own so the party and venue
- * chat (E42) can reuse it.
+ * The chat's message field and send button, as in Figma's M3 · Composer, shared by both chats.
+ *
+ * The button is enabled only when [canSend] and [enabled], and calls [onSend].
  *
  * @param text The message being written; each edit calls [onTextChange].
- * @param enabled Whether the field takes text; off, e.g. while offline, it shows [hint] instead.
+ * @param enabled Whether the field takes text and the button sends; the reservation chat turns it
+ *   off while offline, with a [hint] that says so.
  * @param hint What the empty field says; by default "Message".
  */
 @Composable

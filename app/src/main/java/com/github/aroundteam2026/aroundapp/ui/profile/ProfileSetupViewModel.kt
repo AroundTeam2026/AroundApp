@@ -40,7 +40,15 @@ enum class ProfileSetupDestination {
   ERROR,
 }
 
-/** The editable first-time profile form. The selected picture survives activity recreation. */
+/**
+ * The profile form, at setup and when editing. The picked picture survives activity recreation.
+ *
+ * @property name The display name, as typed.
+ * @property photo The picture just picked, not saved yet, or null.
+ * @property removePhoto Whether the explorer chose to remove their saved picture.
+ * @property saving Whether the profile is being saved, which locks the form.
+ * @property error Why the form can't be saved yet, or null.
+ */
 data class ProfileSetupFormState(
     val name: String = "",
     val photo: Uri? = null,
