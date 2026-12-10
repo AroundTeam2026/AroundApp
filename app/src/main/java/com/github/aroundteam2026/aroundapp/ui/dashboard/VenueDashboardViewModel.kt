@@ -11,6 +11,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.github.aroundteam2026.aroundapp.model.auth.AuthRepository
 import com.github.aroundteam2026.aroundapp.model.auth.AuthRepositoryProvider
+import com.github.aroundteam2026.aroundapp.model.chat.chatClosesAt
 import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepository
 import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.party.PartyMember
@@ -41,6 +42,7 @@ import com.github.aroundteam2026.aroundapp.model.user.observeProfiles
 import com.github.aroundteam2026.aroundapp.model.venue.Venue
 import com.github.aroundteam2026.aroundapp.model.venue.VenueRepository
 import com.github.aroundteam2026.aroundapp.model.venue.VenueRepositoryProvider
+import com.github.aroundteam2026.aroundapp.ui.everyMinute
 import com.github.aroundteam2026.aroundapp.ui.map.INITIALS_AVATAR
 import com.github.aroundteam2026.aroundapp.ui.picture.ProfilePictures
 import com.github.aroundteam2026.aroundapp.ui.picture.decodeAvatar
@@ -80,6 +82,9 @@ import kotlinx.coroutines.flow.update
  * Approving and declining are Firestore transactions, which fail offline: while
  * [connectivityRepository] says the device is offline, [VenueDashboardUiState.offline] is set and
  * [approve] and [decline] do nothing.
+ *
+ * An approved reservation whose chat is open at the latest time from [now] has
+ * [DashboardReservation.chatOpen], so its row offers "Message the party" until the chat closes.
  */
 class VenueDashboardViewModel(
     authRepository: AuthRepository,
@@ -91,6 +96,7 @@ class VenueDashboardViewModel(
     private val userRepository: UserRepository,
     private val pictureRepository: UserPictureRepository,
     connectivityRepository: ConnectivityRepository,
+    now: Flow<Long> = everyMinute(),
     private val decode: suspend (ByteArray) -> ImageBitmap? = { decodeAvatar(it) },
 ) : ViewModel() {
   /** Bumped by [retry]: each new value restarts the listeners, even for the same venue. */
@@ -112,13 +118,16 @@ class VenueDashboardViewModel(
                   },
               answers.state,
               connectivityRepository.isOnline.distinctUntilChanged(),
-          ) { listened, answers, online ->
+              now,
+          ) { listened, answers, online, time ->
             val pending = listened.needsAnswer.mapTo(HashSet()) { it.reservationId }
-            listened.copy(
-                savingIds = answers.savingAmong(pending),
-                updateFailed = answers.failed,
-                offline = !online,
-            )
+            listened
+                .withChatsOpenAt(time)
+                .copy(
+                    savingIds = answers.savingAmong(pending),
+                    updateFailed = answers.failed,
+                    offline = !online,
+                )
           }
           .stateIn(
               viewModelScope,
@@ -319,6 +328,16 @@ internal fun dashboardOf(
 }
 
 /**
+ * This dashboard with each upcoming reservation's [DashboardReservation.chatOpen] set for [now], in
+ * epoch milliseconds: open until its [DashboardReservation.chatClosesAt].
+ */
+internal fun VenueDashboardUiState.withChatsOpenAt(now: Long): VenueDashboardUiState =
+    copy(
+        upcoming =
+            upcoming.map { row -> row.copy(chatOpen = row.chatClosesAt?.let { now < it } == true) }
+    )
+
+/**
  * Why a pending party of [joined] explorers can't be approved for [quest], or null if it has the
  * size [quest] asks for, as [meetsPartySize] tells. A null [quest] was deleted.
  */
@@ -365,6 +384,7 @@ private fun Reservation.toDashboardReservation(
       exactGroupSize = quest?.exactPartySize == true,
       shortOfSize =
           shortOfSizeOf(quest, members.size).takeIf { status == ReservationStatus.APPROVED },
+      chatClosesAt = chatClosesAt.takeIf { status == ReservationStatus.APPROVED },
   )
 }
 

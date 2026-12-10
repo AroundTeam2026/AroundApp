@@ -11,7 +11,9 @@ import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.LENA_NAME
 import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.NOW
 import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.approvedReservation
 import com.github.aroundteam2026.aroundapp.model.chat.FakeReservationChatRepository
+import com.github.aroundteam2026.aroundapp.model.connectivity.FakeConnectivityRepository
 import com.github.aroundteam2026.aroundapp.model.quest.FakeQuestRepository
+import com.github.aroundteam2026.aroundapp.model.reservation.FakeCompletionRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.FakeReservationRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.VENUE_ID
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationStatus
@@ -22,14 +24,15 @@ import com.github.aroundteam2026.aroundapp.model.user.FakeUserRepository
 import com.github.aroundteam2026.aroundapp.model.user.Role
 import com.github.aroundteam2026.aroundapp.model.user.User
 import com.github.aroundteam2026.aroundapp.model.venue.FakeVenueRepository
+import com.github.aroundteam2026.aroundapp.ui.dashboard.VenueDashboardViewModel
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 
 /**
  * The venue [VENUE_ID], signed in, on in-memory repositories, with one open chat: [LENA]'s approved
  * reservation [reservationId] of the quest [QUEST_TITLE], where she said [LENA_MESSAGE]. Its
- * [messages] and [chat] are the app's own ViewModels on those repositories, at [NOW], for tests of
- * the screens and the navigation between them.
+ * [dashboard], [messages] and [chat] are the app's own ViewModels on those repositories, at [NOW],
+ * for tests of the screens and the navigation between them.
  */
 class VenueChatsOnFakes {
   private val users = FakeUserRepository()
@@ -72,6 +75,24 @@ class VenueChatsOnFakes {
 
   /** Builds the venue's Messages, for screens that build their own ViewModel. */
   val messages: ViewModelProvider.Factory = viewModelFactory { initializer { messagesViewModel() } }
+
+  /** Builds the venue's Dashboard, where [reservationId] is upcoming with its chat open. */
+  val dashboard: ViewModelProvider.Factory = viewModelFactory {
+    initializer {
+      VenueDashboardViewModel(
+          FakeAuthRepository(VENUE_ID),
+          reservations,
+          quests,
+          FakeVenueRepository(listOf(testVenue(VENUE_ID, VENUE_NAME))),
+          reservations.party,
+          FakeCompletionRepository(),
+          users,
+          FakeUserPictureRepository(),
+          FakeConnectivityRepository(),
+          now = flowOf(NOW),
+      )
+    }
+  }
 
   /** Builds the venue's chat of the reservation with the given id. */
   fun chat(reservationId: String): ViewModelProvider.Factory = viewModelFactory {

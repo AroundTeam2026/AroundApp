@@ -89,6 +89,10 @@ data class VenueDashboardUiState(
  *   now below it, because explorers left or the venue raised the size after approving it, so the
  *   row says to expect [partySize] instead. Null otherwise, and always for a pending reservation,
  *   whose [approveBlock] says so.
+ * @property chatClosesAt When the chat of this approved reservation closes, in epoch milliseconds,
+ *   or null for a pending one, or one approved before chats.
+ * @property chatOpen Whether its chat is open now, so the row offers "Message the party" (#874).
+ *   The venue can write first this way: its Messages only list chats that have a message.
  */
 data class DashboardReservation(
     val reservationId: String,
@@ -102,6 +106,8 @@ data class DashboardReservation(
     val groupSize: Int? = null,
     val exactGroupSize: Boolean = false,
     val shortOfSize: Int? = null,
+    val chatClosesAt: Long? = null,
+    val chatOpen: Boolean = false,
 )
 
 /**

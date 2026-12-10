@@ -2,6 +2,7 @@
 package com.github.aroundteam2026.aroundapp.ui.dashboard
 
 import com.github.aroundteam2026.aroundapp.model.auth.FakeAuthRepository
+import com.github.aroundteam2026.aroundapp.model.chat.RESERVATION_CHAT_DURATION
 import com.github.aroundteam2026.aroundapp.model.connectivity.FakeConnectivityRepository
 import com.github.aroundteam2026.aroundapp.model.party.FakePartyRepository
 import com.github.aroundteam2026.aroundapp.model.party.PartyRepository
@@ -33,6 +34,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -82,6 +84,9 @@ class VenueDashboardViewModelTest {
   /** The explorers' profiles, which name the party's members. */
   private val users = FakeUserRepository()
 
+  /** The time the dashboard reads, so a test can let a chat close. */
+  private val time = MutableStateFlow(NOW)
+
   /** How many party listeners the dashboard opened, per reservation id. */
   private val partyReads = mutableMapOf<String, Int>()
 
@@ -105,6 +110,7 @@ class VenueDashboardViewModelTest {
         users,
         FakeUserPictureRepository(),
         connectivity,
+        now = time,
     )
   }
 
@@ -312,6 +318,32 @@ class VenueDashboardViewModelTest {
     assertEquals(listOf(id), ids(state.upcoming))
     assertTrue(state.upcoming.single().approved)
     assertEquals(ReservationStatus.APPROVED, gated.lastStatus)
+  }
+
+  @Test
+  fun anApprovedReservationOffersItsChatUntilItCloses() = test {
+    val id = reserve()
+    watch()
+
+    viewModel.approve(id)
+
+    val closesAt = NOW + RESERVATION_CHAT_DURATION.inWholeMilliseconds
+    assertEquals(closesAt, state.upcoming.single().chatClosesAt)
+    assertTrue(state.upcoming.single().chatOpen)
+    time.value = closesAt - 1
+    assertTrue(state.upcoming.single().chatOpen)
+    time.value = closesAt
+    assertFalse(state.upcoming.single().chatOpen)
+    assertEquals(listOf(id), ids(state.upcoming))
+  }
+
+  @Test
+  fun aPendingReservationOffersNoChat() = test {
+    reserve()
+    watch()
+
+    assertNull(state.needsAnswer.single().chatClosesAt)
+    assertFalse(state.needsAnswer.single().chatOpen)
   }
 
   @Test
