@@ -158,6 +158,7 @@ internal fun ReservationChatContent(
           hint =
               if (offline) stringResource(R.string.offline_hint_title)
               else stringResource(R.string.chat_message_hint),
+          tooLong = state.inputTooLong,
       )
     }
   }

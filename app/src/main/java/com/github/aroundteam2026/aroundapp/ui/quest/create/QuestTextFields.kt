@@ -18,9 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -28,6 +26,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.quest.QuestLimits
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.FieldError
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
@@ -120,13 +119,13 @@ internal fun QuestTextField(
         modifier = Modifier.align(Alignment.End).testTag(counterTag),
     )
     error?.let {
-      QuestFieldError(
+      FieldError(
           when (it) {
             QuestTextError.BLANK -> stringResource(R.string.create_quest_blank)
             QuestTextError.TOO_LONG ->
                 pluralStringResource(R.plurals.create_quest_too_long, maxLength, maxLength)
           },
-          errorTag,
+          Modifier.testTag(errorTag),
       )
     }
   }
@@ -154,17 +153,6 @@ internal fun QuestInputField(
       colors = aroundFieldColors(),
       keyboardOptions = keyboardOptions,
       modifier = modifier.semantics { contentDescription = label },
-  )
-}
-
-/** The error under a quest form field, announced when it changes. */
-@Composable
-internal fun QuestFieldError(text: String, tag: String) {
-  Text(
-      text,
-      style = AroundTextStyles.Caption,
-      color = MaterialTheme.colorScheme.error,
-      modifier = Modifier.testTag(tag).semantics { liveRegion = LiveRegionMode.Polite },
   )
 }
 
