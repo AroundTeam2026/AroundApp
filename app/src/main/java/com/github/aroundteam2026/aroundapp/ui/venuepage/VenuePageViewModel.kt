@@ -92,8 +92,8 @@ import kotlinx.coroutines.launch
  * Holds the page of the venue [venueId]: its header and the quests explorers can take there.
  *
  * A quest [explorerUid] holds, with a pending or approved reservation, stays on their page after
- * its reward expires or the venue archives it (#904): its details are where they follow the
- * reservation and send the proof. Other explorers no longer see it.
+ * its reward expires or the venue archives it: its details are where they follow the reservation
+ * and send the proof. Other explorers no longer see it.
  *
  * It keeps up with the venue, its active quests, the reservations of [explorerUid] with their
  * parties and the parties' proofs, and with rewards expiring by [clock]. If the venue or its quests
@@ -106,9 +106,9 @@ import kotlinx.coroutines.launch
  *
  * It also shows who is in each party, downloading their pictures through [pictureRepository];
  * without one, members show their initials. While [VenuePageUiState.offline] says the device is
- * offline, which it follows from [connectivityRepository], the explorer can't [cancel]. Cancelling
- * also cancels the reservation's proof waiting in [proofUploadQueue], if any. Every member sees the
- * party's proof photo, whoever sent it, downloaded through [proofPhotoRepository] (#555).
+ * offline, which it follows from [connectivityRepository], the explorer can't [accept] or [cancel].
+ * Cancelling also cancels the reservation's proof waiting in [proofUploadQueue], if any. Every
+ * member sees the party's proof photo, whoever sent it, downloaded through [proofPhotoRepository].
  */
 class VenuePageViewModel(
     private val venueId: String,
@@ -130,17 +130,20 @@ class VenuePageViewModel(
     proofPhotoRepository: ProofPhotoRepository? = null,
     decodeProofPhoto: suspend (ByteArray) -> ImageBitmap? = { decodePhoto(it) },
 ) : ViewModel() {
+  /** This page's own view of the reservations, by which [refusedWrites] judges refusals. */
   private val hearing = refusedWrites.hearing()
   private val mutableUiState =
       MutableStateFlow(VenuePageUiState(failedQuestIds = refusedWrites.refusedQuests))
   /** What the page shows now; the page observes it. */
   val uiState: StateFlow<VenuePageUiState> = mutableUiState.asStateFlow()
 
+  /** The listeners of [listen], restarted by [onRetry]. */
   private var listening: Job? = null
 
   /** Who sent the proofs; the page doesn't wait for their profiles to show the proofs. */
   private val proofSenders = ProofSenders(userRepository, explorerUid)
 
+  /** Cancels a reservation or leaves its party, then cancels its proof waiting to upload. */
   private val canceller =
       ReservationCanceller(reservationRepository, partyRepository, proofUploadQueue)
 
@@ -327,9 +330,9 @@ class VenuePageViewModel(
    * without such a reservation, or when which of the two it is isn't known, or while it is being
    * cancelled, so a double tap cancels once, or while the device is offline, since cancelling needs
    * a connection. It shows as cancelling until the reservations no longer list it. A failure, such
-   * as being offline, shows [CancelStatus.FAILED]; calling this again retries. Once it succeeds,
-   * the reservation's proof waiting in the [ProofUploadQueue], if any, is cancelled too, since the
-   * rules would refuse it.
+   * as the connection dropping meanwhile, shows [CancelStatus.FAILED]; calling this again retries.
+   * Once it succeeds, the reservation's proof waiting in the [ProofUploadQueue], if any, is
+   * cancelled too, since the rules would refuse it.
    */
   fun cancel() {
     val current = mutableUiState.value

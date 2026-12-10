@@ -79,11 +79,12 @@ import kotlinx.coroutines.flow.filter
  * Where a venue places its marker, by tapping the map, dragging the marker or searching its
  * address, and sets the radius in which a visit counts. It asks for the location permission once
  * per visit; with it, the map shows the device's position and frames it. It opens on the venue's
- * saved marker and radius, and "Save location" saves them.
+ * saved marker, radius and address, and "Save location" saves them.
  *
  * @param venueId Id of the venue whose area this edits.
  * @param onSaved Called once each time the area is saved; the caller decides what follows.
  * @param onBack Called when the venue presses the back arrow.
+ * @param viewModel Holds the marker, radius and address; tests pass one on fakes.
  * @param cameraPositionState Where the camera is; tests pass their own to read it.
  */
 @Composable
@@ -183,8 +184,7 @@ private fun AreaMap(
         properties =
             MapProperties(isMyLocationEnabled = state.showsUserLocation, mapStyleOptions = style),
         // The "Use my location" button replaces the Maps SDK's own, and its zoom buttons and
-        // toolbar
-        // would sit under it; pinching still zooms
+        // toolbar would sit under it; pinching still zooms
         uiSettings =
             MapUiSettings(
                 myLocationButtonEnabled = false,

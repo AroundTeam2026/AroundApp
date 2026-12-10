@@ -490,7 +490,10 @@ private val PILL_END = 11.dp
 private val PILL_VERTICAL = 5.dp
 private val PILL_ICON_GAP = 5.dp
 private val PILL_ICON_SIZE = 10.dp
+
+/** The height of Decline and Approve, as in Figma, unless a label wraps. */
 internal val ROW_BUTTON_HEIGHT = 44.dp
+
 private val BUTTON_ICON_SIZE = 12.dp
 private val BUTTON_ICON_GAP = 6.dp
 

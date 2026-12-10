@@ -128,8 +128,8 @@ object AddressSearchDefaults {
 }
 
 /**
- * Where a venue searches its address: a rounded field showing [query], then a card with [state]'s
- * suggestions or why there are none.
+ * Where a venue searches an address, its own or a quest's: a rounded field showing [query], then a
+ * card with [state]'s suggestions or why there are none.
  *
  * Nothing shows under the field while there is nothing to say, and the card scrolls when the bar is
  * short, as above the keyboard. Typing calls [onQueryChange], the search key [onSearch], and the

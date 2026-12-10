@@ -101,8 +101,7 @@ fun RejectProofSheet(
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
   // While saving, refusing to hide stops both a drag down and a tap on the scrim, which goes
-  // through
-  // this check too; system Back doesn't, hence the BackHandler inside the sheet
+  // through this check too; system Back doesn't, hence the BackHandler inside the sheet
   val currentSaving by rememberUpdatedState(saving)
   val sheetState =
       rememberModalBottomSheetState(

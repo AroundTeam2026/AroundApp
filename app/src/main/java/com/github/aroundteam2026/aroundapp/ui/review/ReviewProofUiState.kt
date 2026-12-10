@@ -61,7 +61,7 @@ data class ReviewProofUiState(
 
   /**
    * Whether the venue can still answer the proof: while it is pending, and once rejected, as a
-   * venue that changes its mind can still approve it (#608). An approval is final.
+   * venue that changes its mind can still approve it. An approval is final.
    */
   val answerable: Boolean
     get() = proofStatus != CompletionStatus.APPROVED
