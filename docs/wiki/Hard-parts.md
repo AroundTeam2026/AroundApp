@@ -2,7 +2,7 @@
 
 # The hard parts
 
-The parts of Around that newcomers, human or agent, get wrong most often, and why they work the way they do. Part of [#878](https://github.com/AroundTeam2026/AroundApp/issues/878).
+The parts of Around that newcomers, human or agent, get wrong most often, and why they work the way they do.
 
 1. [The Firestore rules, and how they're tested](#1-the-firestore-rules-and-how-theyre-tested)
 2. [The Cloud Functions, and their manual deploy](#2-the-cloud-functions-and-their-manual-deploy)
