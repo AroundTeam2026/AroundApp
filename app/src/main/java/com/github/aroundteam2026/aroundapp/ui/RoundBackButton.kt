@@ -28,7 +28,7 @@ internal fun RoundBackButton(onBack: () -> Unit, modifier: Modifier) {
       shape = AroundPillShape,
       color = colors.surface,
       border = BorderStroke(BORDER_WIDTH, colors.outline),
-      modifier = modifier.size(SIZE),
+      modifier = modifier.size(ROUND_BACK_BUTTON_SIZE),
   ) {
     Box(contentAlignment = Alignment.Center) {
       Icon(
@@ -40,5 +40,6 @@ internal fun RoundBackButton(onBack: () -> Unit, modifier: Modifier) {
   }
 }
 
-private val SIZE = 44.dp
+/** The side of the round back button, which a header's spacer matches to centre its title. */
+internal val ROUND_BACK_BUTTON_SIZE = 44.dp
 private val BORDER_WIDTH = 1.dp

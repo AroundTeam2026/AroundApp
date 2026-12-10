@@ -17,9 +17,8 @@ import com.github.aroundteam2026.aroundapp.model.party.PartyMember
 import com.github.aroundteam2026.aroundapp.model.party.PartyRepository
 import com.github.aroundteam2026.aroundapp.model.party.PartyRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.party.creatorFirst
-import com.github.aroundteam2026.aroundapp.model.party.isJoined
 import com.github.aroundteam2026.aroundapp.model.party.meetsPartySize
-import com.github.aroundteam2026.aroundapp.model.party.observeParties
+import com.github.aroundteam2026.aroundapp.model.party.observeJoinedMembers
 import com.github.aroundteam2026.aroundapp.model.quest.Quest
 import com.github.aroundteam2026.aroundapp.model.quest.QuestRepository
 import com.github.aroundteam2026.aroundapp.model.quest.QuestRepositoryProvider
@@ -179,11 +178,10 @@ class VenueDashboardViewModel(
             )
             .shareIn(this, SharingStarted.Eagerly, replay = 1)
     val parties =
-        lists
-            .map { (reservations, completions) -> partyIdsOf(reservations, completions) }
-            .distinctUntilChanged()
-            .flatMapLatest { partyRepository.observeParties(it) }
-            .map { parties -> parties.mapValues { (_, members) -> members.filter { it.isJoined } } }
+        partyRepository
+            .observeJoinedMembers(
+                lists.map { (reservations, completions) -> partyIdsOf(reservations, completions) }
+            )
             .shareIn(this, SharingStarted.Eagerly, replay = 1)
     val listsWithParties =
         combine(lists, parties) { (reservations, completions), joined ->

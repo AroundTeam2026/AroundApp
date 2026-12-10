@@ -3,8 +3,11 @@
 package com.github.aroundteam2026.aroundapp.model.party
 
 import com.github.aroundteam2026.aroundapp.model.WriteConfirmation
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
@@ -72,6 +75,24 @@ fun PartyRepository.observeParties(
   if (ids.isEmpty()) return flowOf(emptyMap())
   return combine(ids.map { id -> observeMembers(id).map { id to it } }) { it.toMap() }
 }
+
+/**
+ * Observes the [PartyMemberStatus.JOINED] members of the parties of the reservations
+ * [reservationIds] gives, as [observeParties] does for each set of ids. The parties are read again
+ * only when the ids change, and a set that replaces another drops its parties. Right after that, a
+ * collector that needs the parties of the new ids must wait for a map with all of them: the
+ * previous one is still the latest until then.
+ *
+ * @return The joined members keyed by reservation id, with every id present.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+fun PartyRepository.observeJoinedMembers(
+    reservationIds: Flow<Collection<String>>
+): Flow<Map<String, List<PartyMember>>> =
+    reservationIds
+        .distinctUntilChanged()
+        .flatMapLatest { observeParties(it) }
+        .map { parties -> parties.mapValues { (_, members) -> members.filter { it.isJoined } } }
 
 /**
  * Observes how many explorers are [PartyMemberStatus.JOINED] in each of [reservationIds]' parties;

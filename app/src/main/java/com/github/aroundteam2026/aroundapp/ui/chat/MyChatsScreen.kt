@@ -2,48 +2,29 @@
 package com.github.aroundteam2026.aroundapp.ui.chat
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.chat.CHAT_DURATION
 import com.github.aroundteam2026.aroundapp.resources.C
-import com.github.aroundteam2026.aroundapp.ui.RoundBackButton
+import com.github.aroundteam2026.aroundapp.ui.overview.OneLine
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundPillShape
-import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
 import kotlin.time.Duration.Companion.milliseconds
@@ -80,7 +61,7 @@ internal fun MyChatsContent(
           .background(MaterialTheme.colorScheme.background)
           .testTag(C.Tag.MY_CHATS_SCREEN)
   ) {
-    Header(onBack)
+    ChatListHeader(stringResource(R.string.my_chats_title), onBack, C.Tag.MY_CHATS_BACK)
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
       when {
         state.status == MyChatsStatus.LOADING ->
@@ -99,27 +80,6 @@ internal fun MyChatsContent(
   }
 }
 
-/** The back button, and the title centred between it and a spacer as wide. */
-@Composable
-private fun Header(onBack: () -> Unit) {
-  Row(
-      // As the chat's own header, drawn from the same frame
-      Modifier.fillMaxWidth()
-          .padding(horizontal = AroundSpacing.ScreenHorizontal, vertical = AroundSpacing.Medium),
-      verticalAlignment = Alignment.CenterVertically,
-  ) {
-    RoundBackButton(onBack, Modifier.testTag(C.Tag.MY_CHATS_BACK))
-    Text(
-        stringResource(R.string.my_chats_title),
-        Modifier.weight(1f).semantics { heading() },
-        color = MaterialTheme.colorScheme.onSurface,
-        style = AroundTextStyles.CardTitle,
-        textAlign = TextAlign.Center,
-    )
-    Spacer(Modifier.size(BACK_SIZE))
-  }
-}
-
 /** The chats in one card, then the line saying how they are ordered and how long they last. */
 @Composable
 private fun Chats(
@@ -127,27 +87,11 @@ private fun Chats(
     loaded: Map<String, ImageBitmap>,
     onOpenChat: (chatId: String) -> Unit,
 ) {
-  Column(
-      Modifier.fillMaxSize()
-          .verticalScroll(rememberScrollState())
-          .padding(horizontal = AroundSpacing.ScreenHorizontal)
-          .padding(top = AroundSpacing.Small, bottom = AroundSpacing.Large),
-      verticalArrangement = Arrangement.spacedBy(AroundSpacing.Large),
+  ChatList(
+      C.Tag.MY_CHATS_LIST,
+      stringResource(R.string.my_chats_footer, CHAT_DURATION.inWholeHours),
   ) {
-    Surface(
-        Modifier.fillMaxWidth()
-            .shadow(CARD_ELEVATION, CARD_SHAPE, clip = false)
-            .testTag(C.Tag.MY_CHATS_LIST),
-        shape = CARD_SHAPE,
-        color = MaterialTheme.colorScheme.surface,
-    ) {
-      Column { state.rows.forEach { row -> ChatRow(row, state.now, loaded, onOpenChat) } }
-    }
-    Text(
-        stringResource(R.string.my_chats_footer, CHAT_DURATION.inWholeHours),
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        style = AroundTextStyles.Caption,
-    )
+    state.rows.forEach { row -> ChatRow(row, state.now, loaded, onOpenChat) }
   }
 }
 
@@ -158,59 +102,40 @@ private fun ChatRow(
     loaded: Map<String, ImageBitmap>,
     onOpenChat: (chatId: String) -> Unit,
 ) {
-  val colors = MaterialTheme.colorScheme
   val name = row.otherName ?: stringResource(R.string.dashboard_unknown_explorer)
-  Row(
-      Modifier.fillMaxWidth()
-          .heightIn(min = ROW_HEIGHT)
-          .clickable(
-              onClickLabel = stringResource(R.string.my_chats_open_chat, name),
-              role = Role.Button,
-          ) {
-            onOpenChat(row.chatId)
-          }
-          .padding(horizontal = AroundSpacing.Large, vertical = ROW_VERTICAL)
-          .testTag("${C.Tag.MY_CHATS_ROW}_${row.chatId}"),
-      horizontalArrangement = Arrangement.spacedBy(AVATAR_GAP),
-      verticalAlignment = Alignment.CenterVertically,
-  ) {
-    ChatAvatar(
-        row.otherName,
-        row.otherPictureUrl?.let { loaded[it] },
-        AVATAR_SIZE,
-        AroundTextStyles.RowTitle,
-    )
-    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TEXT_GAP)) {
-      Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            name,
-            Modifier.weight(1f),
-            color = colors.onSurface,
-            style = AroundTextStyles.RowTitle,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+  ChatRowFrame(
+      avatar = {
+        ChatAvatar(
+            row.otherName,
+            row.otherPictureUrl?.let { loaded[it] },
+            CHAT_ROW_AVATAR_SIZE,
+            AroundTextStyles.RowTitle,
         )
+      },
+      name = name,
+      trailing = {
         Text(
             timeLeftText(
                 (row.closesAt - now).coerceAtLeast(0).milliseconds,
                 R.string.my_chats_hours_left,
                 R.string.my_chats_minutes_left,
             ),
-            Modifier.padding(start = AroundSpacing.Small).testTag(C.Tag.MY_CHATS_TIME_LEFT),
+            Modifier.testTag(C.Tag.MY_CHATS_TIME_LEFT),
             color = AroundTheme.colors.sage,
             style = AroundTextStyles.Badge,
         )
-      }
-      row.lastMessage?.let {
-        Text(
-            it,
-            Modifier.testTag(C.Tag.MY_CHATS_PREVIEW),
-            color = colors.onSurfaceVariant,
-            style = AroundTextStyles.Caption,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-      }
+      },
+      onClick = { onOpenChat(row.chatId) },
+      onClickLabel = stringResource(R.string.my_chats_open_chat, name),
+      modifier = Modifier.testTag("${C.Tag.MY_CHATS_ROW}_${row.chatId}"),
+  ) {
+    row.lastMessage?.let {
+      OneLine(
+          it,
+          C.Tag.MY_CHATS_PREVIEW,
+          AroundTextStyles.Caption,
+          MaterialTheme.colorScheme.onSurfaceVariant,
+      )
     }
   }
 }
@@ -236,13 +161,5 @@ private fun Empty(onFindExplorers: () -> Unit) =
     )
 
 // Sizes from the FF.1 frames (#720)
-private val BACK_SIZE = 44.dp
-private val CARD_SHAPE = RoundedCornerShape(20.dp)
-private val CARD_ELEVATION = 6.dp
-private val ROW_HEIGHT = 76.dp
-private val ROW_VERTICAL = 14.dp
-private val AVATAR_SIZE = 48.dp
-private val AVATAR_GAP = 14.dp
-private val TEXT_GAP = 2.dp
 private val EMPTY_BUTTON_WIDTH = 240.dp
 private val EMPTY_BUTTON_HEIGHT = 52.dp

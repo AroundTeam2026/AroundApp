@@ -444,11 +444,18 @@ private fun Detail(@DrawableRes icon: Int, text: String, tag: String) {
   }
 }
 
+/** [text] on one line, cut off with an ellipsis, as a row's detail line, tagged [tag]. */
 @Composable
-private fun OneLine(text: String, tag: String, style: TextStyle, color: Color) {
+internal fun OneLine(
+    text: String,
+    tag: String,
+    style: TextStyle,
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
   Text(
       text,
-      Modifier.testTag(tag),
+      modifier.testTag(tag),
       color = color,
       style = style,
       maxLines = 1,

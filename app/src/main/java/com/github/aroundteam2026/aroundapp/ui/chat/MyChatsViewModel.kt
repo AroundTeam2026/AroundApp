@@ -19,12 +19,12 @@ import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
 import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.user.UserRepository
 import com.github.aroundteam2026.aroundapp.model.user.UserRepositoryProvider
+import com.github.aroundteam2026.aroundapp.ui.Retries
 import com.github.aroundteam2026.aroundapp.ui.picture.ProfilePictures
 import com.github.aroundteam2026.aroundapp.ui.picture.decodeAvatar
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
@@ -34,9 +34,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.withIndex
 
 /**
  * The explorer [explorerUid]'s open chats, for "My chats" (#736), following the chats, their
@@ -56,8 +54,7 @@ class MyChatsViewModel(
     now: Flow<Long> = everyMinute(),
     decodePicture: suspend (ByteArray) -> ImageBitmap? = { decodeAvatar(it) },
 ) : ViewModel() {
-  /** A tap on "Try again". Not a state: one replayed on coming back would count as a retry. */
-  private val retries = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+  private val retries = Retries()
 
   private val loader = ProfilePictures(viewModelScope, pictureRepository, decodePicture)
 
@@ -69,10 +66,7 @@ class MyChatsViewModel(
 
   val uiState: StateFlow<MyChatsUiState> =
       retries
-          .onStart { emit(Unit) }
-          // Counted per subscription, so coming back to the screen starts again at 0
-          .withIndex()
-          .flatMapLatest { (attempt, _) ->
+          .listening(MyChatsUiState(status = MyChatsStatus.LOADING)) {
             combine(chatRepository.observeOpenChatsOf(explorerUid).flatMapLatest(::rowsOf), now) {
                     rows,
                     time ->
@@ -83,9 +77,6 @@ class MyChatsViewModel(
                   )
                 }
                 .onEach { state -> loader.load(state.rows.mapNotNull { it.otherPictureUrl }) }
-                // Only a retry shows loading again: the first load starts from the initial state,
-                // and coming back to the screen keeps the last list while it listens again (#581)
-                .onStart { if (attempt > 0) emit(MyChatsUiState(status = MyChatsStatus.LOADING)) }
                 .catch {
                   Log.w(TAG, "Listening to the chats of $explorerUid failed", it)
                   emit(MyChatsUiState(status = MyChatsStatus.FAILED))
@@ -98,9 +89,7 @@ class MyChatsViewModel(
           )
 
   /** Listens to the chats again, after they couldn't be read. */
-  fun retry() {
-    retries.tryEmit(Unit)
-  }
+  fun retry() = retries.retry()
 
   /** Each of [chats] with its row, which follows the other explorer's profile as it changes. */
   private fun rowsOf(chats: List<DirectChat>): Flow<List<Pair<DirectChat, MyChatRow>>> {
