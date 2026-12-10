@@ -7,8 +7,6 @@
     <string name="my_chats_hours_left">%1$d h left</string>
     <!-- The same in the chat's last hour: %1$d is a whole number of minutes, at least 1 -->
     <string name="my_chats_minutes_left">%1$d min left</string>
-    <!-- Under the list: %1$d is how many hours a chat stays open -->
-    <string name="my_chats_footer">Newest first. A chat closes %1$d h after it started.</string>
     <string name="my_chats_empty_title">No open chats</string>
     <!-- %1$d is how many hours a chat stays open -->
     <string name="my_chats_empty_body">Find explorers on the map, then start a chat from their profile. A chat stays open for %1$d h.</string>
