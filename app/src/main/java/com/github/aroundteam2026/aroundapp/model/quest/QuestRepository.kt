@@ -2,6 +2,8 @@
 package com.github.aroundteam2026.aroundapp.model.quest
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 
 /** Reads and writes [Quest]s. ViewModels depend on this interface only. */
 interface QuestRepository {
@@ -34,6 +36,29 @@ interface QuestRepository {
    * @throws Exception From the flow if the backend stops the listener, as in [observeActiveQuests].
    */
   fun observeActiveQuestsByVenue(venueId: String): Flow<List<Quest>>
+
+  /**
+   * Observes one quest, on collection and on every change, such as its venue editing its title or
+   * reward (#907).
+   *
+   * @param questId The quest's id.
+   * @return The quest, or null while no quest has this id.
+   * @throws Exception From the flow if the backend stops the listener, as in [observeActiveQuests],
+   *   or refuses it, as it does another venue's draft.
+   */
+  fun observeQuest(questId: String): Flow<Quest?>
+
+  /**
+   * Observes the quests among [questIds] that exist, in no particular order, on collection and
+   * whenever one changes; an empty list at once for no ids.
+   *
+   * The default uses one [observeQuest] listener per quest, so test doubles get it for free.
+   *
+   * @throws Exception From the flow if one quest's listener fails, as in [observeQuest].
+   */
+  fun observeQuests(questIds: Set<String>): Flow<List<Quest>> =
+      if (questIds.isEmpty()) flowOf(emptyList())
+      else combine(questIds.map(::observeQuest)) { quests -> quests.filterNotNull() }
 
   /**
    * Fetches a single quest once.
