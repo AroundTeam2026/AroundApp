@@ -239,6 +239,8 @@ object C {
     const val VISIBILITY_OFFLINE = "visibility_offline"
     const val VISIBILITY_ERROR = "visibility_error"
     const val VISIBILITY_RETRY = "visibility_retry"
+    const val VISIBILITY_PRECISE_REQUIRED = "visibility_precise_required"
+    const val VISIBILITY_ALLOW_LOCATION = "visibility_allow_location"
     const val VISIBILITY_PICKER = "visibility_picker"
     const val VISIBILITY_PICKER_CANCEL = "visibility_picker_cancel"
     const val VISIBILITY_PICKER_CONFIRM = "visibility_picker_confirm"
@@ -333,6 +335,8 @@ object C {
     const val DASHBOARD_ROW_APPROVE_BLOCKED = "dashboard_row_approve_blocked"
     /** Under an approved row whose party is now below its quest's size. */
     const val DASHBOARD_ROW_PARTY_SHORT = "dashboard_row_party_short"
+    /** "Message the party", under an approved row whose chat is open. */
+    const val DASHBOARD_ROW_MESSAGE = "dashboard_row_message"
     const val DASHBOARD_PROOFS = "dashboard_proofs"
     /** Followed by `_` and the completion's id, e.g. `dashboard_proof_row_r1_explorer`. */
     const val DASHBOARD_PROOF_ROW = "dashboard_proof_row"
@@ -487,6 +491,9 @@ object C {
     const val VENUE_MESSAGES_LOADING = "venue_messages_loading"
     const val VENUE_MESSAGES_FAILED = "venue_messages_failed"
     const val VENUE_MESSAGES_RETRY = "venue_messages_retry"
+    const val VENUE_CHAT_SCREEN = "venue_chat_screen"
+    const val VENUE_CHAT_BACK = "venue_chat_back"
+    const val VENUE_CHAT_CONTEXT = "venue_chat_context"
     const val DASHBOARD_MESSAGES = "dashboard_messages"
     const val MAP_CHATS_BUTTON = "map_chats_button"
     const val MAP_CHATS_BADGE = "map_chats_badge"

@@ -231,9 +231,11 @@ firebase deploy --only firestore:rules,storage --project around-67942
 6. **Open a pull request**, assign it to yourself and fill in the [template](.github/pull_request_template.md), with `Closes #<issue>` to link its issue. The [PR checklist](.github/skills/pr-review/SKILL.md) is what reviewers go through, so check your own diff against it first: you own every line you submit, even those an AI wrote (see ["Your role"](AGENTS.md#your-role)).
 7. **Get it reviewed.** Merging into `main` needs a green CI and one approval, and a new push dismisses earlier approvals. A large change (over about 15 files, shared architecture, or renames and moves) gets the `large-change` label and two reviewers, with the exception in the template. New code should have at least 95% line coverage on SonarCloud. Answer every comment before merging.
 
+This is the short version. The wiki's [Development workflow](https://github.com/AroundTeam2026/AroundApp/wiki/Development-workflow) follows one task from the sprint tracker to a released APK, with the CI, SonarCloud, review, deploy and release steps, a real example and troubleshooting.
+
 ## Design
 
-Wireframes: [Figma](https://www.figma.com/design/9pGpEFlBRBh49Ye6iesVF3/Around-App-Wireframes?node-id=5122-21044&t=wYxNIk8Z5F62SY1E-4)
+Wireframes: [Figma file "M3"](https://www.figma.com/design/9pGpEFlBRBh49Ye6iesVF3/M3?node-id=6203-37031), anyone with the link can view it. Its "M3 · Screens" page holds the current screens, including the chat and the visibility ("Meet explorers") frames.
 
 ## Acknowledgements
 

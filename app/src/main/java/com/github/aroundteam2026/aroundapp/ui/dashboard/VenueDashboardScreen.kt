@@ -78,11 +78,12 @@ import kotlinx.coroutines.launch
  * rejected proofs`. The header's chat button calls [onOpenMessages], which opens the venue's open
  * chats with explorers. Approve and Decline answer a pending reservation: its buttons are disabled
  * while the answer is saved, and a failed answer shows a snackbar once. Offline, both buttons are
- * disabled. Tapping a proof, to review or rejected, calls [onOpenProof] with its completion's id.
- * With [showOfflineBanner], by default while the shell says the device is offline, the offline
- * banner sits under the header and stays at the top while the list scrolls. While reservations wait
- * for an answer offline, that slot says instead that Approve and Decline need a connection, so the
- * venue sees one offline card, not two.
+ * disabled. Tapping a proof, to review or rejected, calls [onOpenProof] with its completion's id,
+ * and "Message the party" on an approved reservation calls [onOpenChat] with its id. With
+ * [showOfflineBanner], by default while the shell says the device is offline, the offline banner
+ * sits under the header and stays at the top while the list scrolls. While reservations wait for an
+ * answer offline, that slot says instead that Approve and Decline need a connection, so the venue
+ * sees one offline card, not two.
  *
  * Figma's "Today" count is left out: reservations have no visit time yet (see
  * [VenueDashboardUiState]).
@@ -93,6 +94,7 @@ fun VenueDashboardScreen(
     modifier: Modifier = Modifier,
     onOpenProof: (String) -> Unit = {},
     onOpenMessages: () -> Unit = {},
+    onOpenChat: (String) -> Unit = {},
     showOfflineBanner: Boolean = LocalShowOfflineBanner.current,
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -116,6 +118,7 @@ fun VenueDashboardScreen(
       modifier = modifier,
       onOpenProof = onOpenProof,
       onOpenMessages = onOpenMessages,
+      onOpenChat = onOpenChat,
       showOfflineBanner = showOfflineBanner,
       snackbarHostState = snackbarHostState,
   )
@@ -124,8 +127,9 @@ fun VenueDashboardScreen(
 /**
  * Stateless dashboard showing [state]. [onApprove] and [onDecline] take a reservation's id;
  * [onRetry] listens again after a failure; [onOpenProof] takes a proof's completion id;
- * [onOpenMessages] opens the venue's open chats from the header's chat button. [snackbarHostState]
- * shows a failed answer. [clock] dates the header and the rows.
+ * [onOpenMessages] opens the venue's open chats from the header's chat button, and [onOpenChat] the
+ * chat of an approved reservation's id, from its "Message the party". [snackbarHostState] shows a
+ * failed answer. [clock] dates the header and the rows.
  */
 @Composable
 internal fun VenueDashboardContent(
@@ -136,6 +140,7 @@ internal fun VenueDashboardContent(
     modifier: Modifier = Modifier,
     onOpenProof: (String) -> Unit = {},
     onOpenMessages: () -> Unit = {},
+    onOpenChat: (String) -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     clock: Clock = Clock.systemDefaultZone(),
     showOfflineBanner: Boolean = false,
@@ -161,6 +166,7 @@ internal fun VenueDashboardContent(
               onDecline,
               onOpenProof,
               onOpenMessages,
+              onOpenChat,
               clock,
               showOfflineBanner,
           )
@@ -180,6 +186,7 @@ private fun Dashboard(
     onDecline: (String) -> Unit,
     onOpenProof: (String) -> Unit,
     onOpenMessages: () -> Unit,
+    onOpenChat: (String) -> Unit,
     clock: Clock,
     showOfflineBanner: Boolean,
 ) {
@@ -220,12 +227,20 @@ private fun Dashboard(
         DashboardProofRow(it, onOpen = { onOpenProof(it.completionId) }, clock = clock)
       }
       section(R.string.dashboard_needs_answer, state.needsAnswer.size, C.Tag.DASHBOARD_NEEDS_ANSWER)
-      reservations(pending, state.savingIds, state.offline, onApprove, onDecline, clock)
+      reservations(pending, state.savingIds, state.offline, onApprove, onDecline, onOpenChat, clock)
       showAll(pending.size, state.needsAnswer.size, C.Tag.DASHBOARD_SHOW_ALL) {
         showAllPending = true
       }
       section(R.string.dashboard_upcoming, state.upcoming.size, C.Tag.DASHBOARD_UPCOMING)
-      reservations(state.upcoming, state.savingIds, state.offline, onApprove, onDecline, clock)
+      reservations(
+          state.upcoming,
+          state.savingIds,
+          state.offline,
+          onApprove,
+          onDecline,
+          onOpenChat,
+          clock,
+      )
       // Nothing left to do there, so its count is grey rather than purple
       section(
           R.string.dashboard_rejected_proofs,
@@ -398,6 +413,7 @@ private fun LazyListScope.reservations(
     offline: Boolean,
     onApprove: (String) -> Unit,
     onDecline: (String) -> Unit,
+    onOpenChat: (String) -> Unit,
     clock: Clock,
 ) {
   items(reservations, key = DashboardReservation::reservationId) {
@@ -405,6 +421,7 @@ private fun LazyListScope.reservations(
         it,
         onDecline = { onDecline(it.reservationId) },
         onApprove = { onApprove(it.reservationId) },
+        onMessageParty = { onOpenChat(it.reservationId) },
         saving = it.reservationId in savingIds,
         offline = offline,
         clock = clock,

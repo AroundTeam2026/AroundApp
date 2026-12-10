@@ -69,12 +69,15 @@ import kotlinx.coroutines.delay
  * instead. While the reservation has an [DashboardReservation.approveBlock], Approve is disabled
  * and the reason is shown under the buttons; Decline stays enabled. An approved one whose party is
  * now below its quest's size, [DashboardReservation.shortOfSize], says how many to expect, as the
- * Figma component `S8 · Reservation row · approved, short`. Reservations have no visit time yet, so
- * no slot is shown.
+ * Figma component `S8 · Reservation row · approved, short`. An approved one whose chat is open,
+ * [DashboardReservation.chatOpen], ends with "Message the party", as the S9 frame "Dashboard · chat
+ * icon and Message the party" (#865). Reservations have no visit time yet, so no slot is shown.
  *
  * @param reservation The reservation to draw.
  * @param onDecline Declines it; only a pending reservation offers it.
  * @param onApprove Approves it; only a pending reservation offers it.
+ * @param onMessageParty Opens its chat; only an approved reservation whose chat is open offers it,
+ *   and it works offline too.
  * @param saving Whether its answer is being saved: both buttons are disabled meanwhile, so the
  *   venue can't answer twice.
  * @param offline Whether the device is offline: both buttons are disabled, since answering needs a
@@ -88,6 +91,7 @@ internal fun DashboardReservationRow(
     onDecline: () -> Unit,
     onApprove: () -> Unit,
     modifier: Modifier = Modifier,
+    onMessageParty: () -> Unit = {},
     saving: Boolean = false,
     offline: Boolean = false,
     clock: Clock = Clock.systemDefaultZone(),
@@ -129,6 +133,7 @@ internal fun DashboardReservationRow(
           style = AroundTextStyles.Caption,
       )
     }
+    if (reservation.chatOpen) MessagePartyButton(onMessageParty)
     if (!reservation.approved) {
       // As tall as the taller button, so a label that wraps in one doesn't leave the pair uneven
       Row(
@@ -429,6 +434,39 @@ private fun ApprovedPill() {
   }
 }
 
+/** "Message the party", across the row, lilac with the chat icon, as in the S9 frame. */
+@Composable
+private fun MessagePartyButton(onClick: () -> Unit) {
+  val colors = MaterialTheme.colorScheme
+  CompactButton {
+    Button(
+        onClick = onClick,
+        modifier =
+            Modifier.fillMaxWidth()
+                .heightIn(min = MESSAGE_BUTTON_HEIGHT)
+                .testTag(C.Tag.DASHBOARD_ROW_MESSAGE),
+        shape = MaterialTheme.shapes.small,
+        colors =
+            ButtonDefaults.buttonColors(
+                containerColor = colors.primaryContainer,
+                contentColor = colors.onPrimaryContainer,
+            ),
+        contentPadding = PaddingValues(horizontal = AroundSpacing.Small),
+    ) {
+      Icon(
+          painterResource(R.drawable.ic_chat),
+          contentDescription = null,
+          Modifier.size(MESSAGE_ICON_SIZE),
+      )
+      AroundButtonLabel(
+          stringResource(R.string.dashboard_message_party),
+          Modifier.padding(start = MESSAGE_ICON_GAP),
+          style = AroundTextStyles.Subtitle,
+      )
+    }
+  }
+}
+
 /**
  * One of the pending row's two buttons, sharing the row's width and height with the other.
  * Disabled, it keeps its colours, faded.
@@ -496,6 +534,9 @@ internal val ROW_BUTTON_HEIGHT = 44.dp
 
 private val BUTTON_ICON_SIZE = 12.dp
 private val BUTTON_ICON_GAP = 6.dp
+internal val MESSAGE_BUTTON_HEIGHT = 40.dp
+private val MESSAGE_ICON_SIZE = 18.dp
+private val MESSAGE_ICON_GAP = 8.dp
 
 @Preview(name = "Light")
 @Preview(name = "Dark", uiMode = Configuration.UI_MODE_NIGHT_YES)
@@ -545,6 +586,7 @@ private fun DashboardReservationRowPreview() {
               partySize = 1,
               requestedAt = now - 3 * DateUtils.HOUR_IN_MILLIS,
               approved = true,
+              chatOpen = true,
               members = membersNamed("Camille D."),
           ),
           onDecline = {},

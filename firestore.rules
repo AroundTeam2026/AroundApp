@@ -538,6 +538,8 @@ service cloud.firestore {
     }
 
     // venueId is the owning venue's uid and can't be reassigned; createdAt can't change either.
+    // Only a draft may stay a draft: a published quest can't go back to DRAFT, which would hide it
+    // from the explorers who booked it (#982).
     // Anyone signed in reads an active or archived quest, archived since an explorer still opens a
     // quest they booked (#904), but only its venue reads a draft (#954). So a list must filter on
     // the status or on the venue's own id. Anyone signed in may find that an id has no quest, as
@@ -551,6 +553,7 @@ service cloud.firestore {
       allow update: if isUser(resource.data.venueId)
           && request.resource.data.venueId == resource.data.venueId
           && request.resource.data.createdAt == resource.data.createdAt
+          && (request.resource.data.status != 'DRAFT' || resource.data.status == 'DRAFT')
           && hasRole('VENUE')
           && isValidQuest(request.resource.data);
       allow delete: if isUser(resource.data.venueId) && hasRole('VENUE');
