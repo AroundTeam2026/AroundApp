@@ -60,6 +60,10 @@ class FakeQuestRepository(
           }
           .distinctUntilChanged()
 
+  /** Emits the stored quest with [questId], or null while there is none, and again on a change. */
+  override fun observeQuest(questId: String): Flow<Quest?> =
+      quests.map { it[questId] }.distinctUntilChanged()
+
   /** Returns the stored quest with [questId], or null if there is none. */
   override suspend fun getQuest(questId: String): Quest? = quests.value[questId]
 

@@ -8,6 +8,7 @@ import com.github.aroundteam2026.aroundapp.model.required
 import com.github.aroundteam2026.aroundapp.model.toGeoPoint
 import com.github.aroundteam2026.aroundapp.model.toLocation
 import com.google.firebase.Timestamp
+import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
@@ -18,6 +19,8 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.tasks.await
 
 /**
@@ -46,6 +49,14 @@ class QuestRepositoryFirestore(
   // Equality filters only, so Firestore needs no composite index
   override fun observeActiveQuestsByVenue(venueId: String): Flow<List<Quest>> =
       quests.whereEqualTo(VENUE_ID, venueId).whereEqualTo(STATUS, QuestStatus.ACTIVE.name).observe()
+
+  /**
+   * The document is built once the flow is collected, so an id Firestore refuses fails the flow
+   * instead of throwing here.
+   */
+  override fun observeQuest(questId: String): Flow<Quest?> = flow {
+    emitAll(quests.document(questId).observe())
+  }
 
   override suspend fun getQuest(questId: String): Quest? =
       quests.document(questId).get().await().toQuest()
@@ -94,6 +105,18 @@ class QuestRepositoryFirestore(
         close(error)
       } else if (snapshot != null) {
         trySend(snapshot.documents.mapNotNull { it.toQuest() })
+      }
+    }
+    awaitClose { registration.remove() }
+  }
+
+  /** This quest as a flow: null while it doesn't exist or can't be read as a quest. */
+  private fun DocumentReference.observe(): Flow<Quest?> = callbackFlow {
+    val registration = addSnapshotListener { snapshot, error ->
+      if (error != null) {
+        close(error)
+      } else if (snapshot != null) {
+        trySend(snapshot.toQuest())
       }
     }
     awaitClose { registration.remove() }
