@@ -118,14 +118,13 @@ fun ExplorerProfileSetupGate(
  * the button at the bottom, and scrolls when it doesn't fit, as in landscape or above the keyboard.
  *
  * @param onBack Called from the back arrow, and at setup from system back too, unless the profile
- *   is saving; with none, the form has no back arrow. When editing, the dialog the form is drawn in
- *   handles system back itself.
+ *   is saving. When editing, the dialog the form is drawn in handles system back itself.
  */
 @Composable
 internal fun ProfileForm(
     model: ProfileSetupViewModel,
     editing: Boolean = false,
-    onBack: (() -> Unit)? = null,
+    onBack: () -> Unit,
 ) {
   val form by model.form.collectAsStateWithLifecycle()
   val profile by model.profile.collectAsStateWithLifecycle()
@@ -134,9 +133,7 @@ internal fun ProfileForm(
   val picker = rememberPicturePicker(form.photo, model::setPhoto)
   // Without it, system back at setup closed the app and left the user signed in (#997). While
   // saving, it still takes back, so the app doesn't close mid-save
-  if (!editing && onBack != null) {
-    BackHandler { if (!form.saving) onBack() }
-  }
+  if (!editing) BackHandler { if (!form.saving) onBack() }
 
   // Scrolls inside the safe area, which leaves out the keyboard, so the name field and the button
   // stay reachable in landscape and with the keyboard open (#898)
@@ -214,26 +211,22 @@ internal fun ProfileForm(
 }
 
 /**
- * The title and copy of the form, with a back arrow above them when there is an [onBack]: to the
- * profile when [editing], to sign-in at setup.
+ * The title and copy of the form, with a back arrow above them: to the profile when [editing], to
+ * sign-in at setup.
  */
 @Composable
-private fun FormHeader(editing: Boolean, backEnabled: Boolean, onBack: (() -> Unit)?) {
-  if (onBack != null) {
-    IconButton(
-        onClick = onBack,
-        enabled = backEnabled,
-        modifier = Modifier.testTag(C.Tag.PROFILE_FORM_BACK),
-    ) {
-      Icon(
-          painterResource(R.drawable.ic_chevron_left),
-          stringResource(if (editing) R.string.profile_edit_back else R.string.profile_setup_back),
-      )
-    }
-    Spacer(Modifier.height(EDIT_TITLE_GAP))
-  } else {
-    Spacer(Modifier.height(SETUP_TITLE_GAP))
+private fun FormHeader(editing: Boolean, backEnabled: Boolean, onBack: () -> Unit) {
+  IconButton(
+      onClick = onBack,
+      enabled = backEnabled,
+      modifier = Modifier.testTag(C.Tag.PROFILE_FORM_BACK),
+  ) {
+    Icon(
+        painterResource(R.drawable.ic_chevron_left),
+        stringResource(if (editing) R.string.profile_edit_back else R.string.profile_setup_back),
+    )
   }
+  Spacer(Modifier.height(TITLE_GAP))
   Text(
       stringResource(if (editing) R.string.profile_edit_title else R.string.profile_setup_title),
       style = AroundTextStyles.SetupTitle,
@@ -435,8 +428,7 @@ internal fun ProfileAvatar(
 }
 
 // The form's own geometry, from the Figma setup and edit frames
-private val SETUP_TITLE_GAP = 80.dp
-private val EDIT_TITLE_GAP = 36.dp
+private val TITLE_GAP = 36.dp
 private val PHOTO_ACTIONS_GAP = 6.dp
 internal val PHOTO_BUTTON_HEIGHT = 44.dp
 private val PHOTO_BUTTON_BORDER = 1.5.dp
