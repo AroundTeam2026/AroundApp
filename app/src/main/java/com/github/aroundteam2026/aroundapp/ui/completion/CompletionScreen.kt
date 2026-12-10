@@ -74,7 +74,11 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
 import com.github.aroundteam2026.aroundapp.ui.theme.DISABLED_ALPHA
 
-/** The proof form. Navigation supplies the reservation's ViewModel and the venue's display name. */
+/**
+ * The proof form of the reservation [viewModel] holds, at [venueName]. It asks for precise location
+ * before submitting, and calls [onSubmitted] with the completion's id once the proof is saved.
+ * System back does nothing while the proof is saving.
+ */
 @Composable
 fun CompletionScreen(
     viewModel: CompletionViewModel,
@@ -114,7 +118,16 @@ fun CompletionScreen(
   )
 }
 
-/** Stateless screen; the photo slot is shared with #330 and replaceable in previews and tests. */
+/**
+ * Stateless proof form for [state]. [photoPicker] draws the photo slot, so previews and tests can
+ * replace the picker.
+ *
+ * @param onRequestLocation Called by the button under a location error, which asks for precise
+ *   location or opens the settings that fix it.
+ * @param preciseLocationRefused Whether the explorer refused precise location, which the location
+ *   error then says.
+ * @param locationServicesEnabled Whether the phone's location is on.
+ */
 @Composable
 fun CompletionContent(
     state: CompletionUiState,
@@ -472,6 +485,7 @@ private val ERROR_BORDER_WIDTH = 1.dp
     heightDp = 917,
     uiMode = Configuration.UI_MODE_NIGHT_YES,
 )
+/** The form of a text quest, in light and dark mode. */
 @Composable
 internal fun CompletionTextPreview() {
   CompletionPreview(ProofType.TEXT)
@@ -484,6 +498,7 @@ internal fun CompletionTextPreview() {
     heightDp = 917,
     uiMode = Configuration.UI_MODE_NIGHT_YES,
 )
+/** The form of a photo quest, in light and dark mode. */
 @Composable
 internal fun CompletionPhotoPreview() {
   CompletionPreview(ProofType.PHOTO)

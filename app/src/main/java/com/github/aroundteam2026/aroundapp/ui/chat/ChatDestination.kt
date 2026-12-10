@@ -17,11 +17,11 @@ import java.time.Clock
 /**
  * Registers the screen of a direct chat, which takes the chat's id as [Routes.CHAT_ID].
  *
- * Its back arrow and system back close it, back to the screen that opened it. It closes only this
- * screen, and only once: a second call does nothing, so it never closes the screen below too.
+ * Its back arrow and system back close it only once, so a second call never closes the screen
+ * below.
  *
  * @param navController The explorer's NavHost controller, which the screen is closed through.
- * @param screen Draws the screen of the chat with the given id, with the action that closes it.
+ * @param screen Draws the chat with the given id, with the action that closes it.
  */
 fun NavGraphBuilder.chatDestination(
     navController: NavController,
@@ -46,7 +46,7 @@ internal fun NavController.close(entry: NavBackStackEntry) {
  * Opens the chat [chatId]. A call that arrives once a chat is open, such as the second of a fast
  * double tap, opens nothing.
  *
- * @throws IllegalArgumentException if [chatId] is blank, which no route could match.
+ * @throws IllegalArgumentException If [chatId] is blank, which no route could match.
  */
 fun NavController.navigateToChat(chatId: String) {
   val route = Routes.chat(chatId)
@@ -55,15 +55,11 @@ fun NavController.navigateToChat(chatId: String) {
 }
 
 /**
- * The chat [chatId].
- *
- * Its ViewModel is kept per [chatId], so showing another chat never reuses this one.
+ * The chat [chatId]. Its ViewModel is kept per id, so showing another chat never reuses it.
  *
  * @param onBack Closes the chat, on its back arrow or system back.
- * @param onExploreQuests Called when "Explore quests" is tapped, which opens the map in Quests
- *   mode.
- * @param onPartyCode Called with the code when a party code in a message is tapped, which opens
- *   Join a party with it filled in.
+ * @param onExploreQuests Called by "Explore quests", which opens the map in Quests mode.
+ * @param onPartyCode Called with a tapped party code, which opens Join a party with it filled in.
  * @param factory Builds the screen's ViewModel: [ChatViewModel.factory] in the app, fakes in tests.
  * @param clock Gives the time the messages' times are shown in.
  */

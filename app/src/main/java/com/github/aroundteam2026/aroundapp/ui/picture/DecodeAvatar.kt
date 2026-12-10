@@ -9,8 +9,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * [bytes] as a picture at most [maxEdge] pixels on each side, decoded on [dispatcher], or null if
- * they aren't an image. An avatar is small, so it never keeps a full-size photo in memory.
+ * [bytes] as a picture decoded on [dispatcher], or null if they aren't an image. A picture whose
+ * longest side reaches twice [maxEdge] is shrunk by a power of two, as `BitmapFactory` samples, so
+ * that side ends at least [maxEdge] and under twice it. An avatar is small, so it never keeps a
+ * full-size photo in memory.
  */
 internal suspend fun decodeAvatar(
     bytes: ByteArray,

@@ -58,19 +58,18 @@ import java.util.Date
 import kotlin.time.Duration
 
 /**
- * The chat with another explorer, as in the FF.1 frames (#720): who it is with and how long it
- * stays open, the messages with a day above each day's first, the "Explore quests" button, and the
- * message field, replaced by "This chat has closed" once the chat has closed.
+ * The chat with another explorer, as in the FF.1 frames: who it is with and how long it stays open,
+ * the messages by day, "Explore quests", and the field, or "This chat has closed" once it closed.
  *
- * While the chat loads it shows a spinner; if it can't be read, a message and a button to try
- * again. A message that couldn't be sent is said in a snackbar, and its text is back in the field.
+ * A spinner shows while it loads, and a retry if it can't be read. A failed send is said in a
+ * snackbar, with its text back in the field.
  *
  * @param onBack Called by the back button.
- * @param onExploreQuests Called by "Explore quests", always shown, which opens the map (#735).
- * @param onPartyCode Called with the code when a party code in a message is tapped (#742).
+ * @param onExploreQuests Called by "Explore quests", always shown, which opens the map.
+ * @param onPartyCode Called with the code when a party code in a message is tapped.
  * @param clock The time zone and today's date, for the days and times shown.
- * @param showOfflineBanner Shows the shared offline banner under the header; by default, while the
- *   shell says the device is offline. Messages can still be written: they wait to send.
+ * @param showOfflineBanner Shows the offline banner under the header; by default, while the shell
+ *   says the device is offline. Messages can still be written: they wait to send.
  */
 @Composable
 fun ChatScreen(
@@ -98,7 +97,17 @@ fun ChatScreen(
   )
 }
 
-/** What the chat screen's buttons and field call. */
+/**
+ * What the chat screen's buttons and field call.
+ *
+ * @property onBack Called by the back button.
+ * @property onExploreQuests Called by "Explore quests".
+ * @property onPartyCode Called with the code when a party code in a message is tapped.
+ * @property onInputChange Called with the field's new text.
+ * @property onSend Called by the send button.
+ * @property onRetry Called by "Try again" after the chat failed to load.
+ * @property onSendErrorShown Called once the snackbar has said a send failed.
+ */
 internal class ChatActions(
     val onBack: () -> Unit,
     val onExploreQuests: () -> Unit,
@@ -227,7 +236,7 @@ private fun timeLeftText(state: ChatUiState): Pair<String, Boolean>? =
 
 /**
  * An open chat's time [left]: in whole [hours] once there is at least one, else in [minutes], and
- * never "0 min" while it is still open. The chat's header and "My chats" (#736) both count so.
+ * never "0 min" while it is still open. The chat's header and "My chats" both count so.
  */
 @Composable
 internal fun timeLeftText(left: Duration, @StringRes hours: Int, @StringRes minutes: Int): String =
@@ -365,13 +374,11 @@ internal fun DayChip(day: LocalDate, sentAt: Long, clock: Clock, formats: SlotFo
 }
 
 /**
- * How a day is named in a chat, relative to [today]: [ifToday] for today, "Yesterday" for the day
- * before, and [ifEarlier] for any other day.
+ * How a chat names [day], relative to [today]: [ifToday], "Yesterday", or else [ifEarlier].
  *
- * Only "Today" and the earlier days are parameters, because they differ between the chats:
- * [DayChip] says "Today" and gives a date, while the venue's list shows the time of day for today
- * and the date for earlier days. "Yesterday" is the same everywhere, so it is read here, from one
- * string, which is why this is a composable.
+ * Today and earlier days differ between the chats ([DayChip] gives a date, the venue's list a time
+ * or a date), so they are parameters. "Yesterday" is one string everywhere, read here, which is why
+ * this is a composable.
  */
 @Composable
 internal fun dayLabel(day: LocalDate, today: LocalDate, ifToday: String, ifEarlier: String) =
@@ -382,8 +389,8 @@ internal fun dayLabel(day: LocalDate, today: LocalDate, ifToday: String, ifEarli
     }
 
 /**
- * A chat screen with nothing to list (#720): the chat icon on a round tile, [title], [body] if any,
- * then [below]. "Say hi to Lena" in a chat; "No open chats" in "My chats" (#736).
+ * A chat screen with nothing to list: the chat icon on a round tile, [title], [body] if any, then
+ * [below]. "Say hi to Lena" in a chat; "No open chats" in "My chats".
  */
 @Composable
 internal fun ChatEmptyState(
@@ -427,7 +434,7 @@ internal fun ChatEmptyState(
   }
 }
 
-/** Why a chat screen couldn't load: [message], and "Try again". Shared with "My chats" (#736). */
+/** Why a chat screen couldn't load: [message], and "Try again". Shared with "My chats". */
 @Composable
 internal fun ChatLoadFailed(message: String, tag: String, retryTag: String, onRetry: () -> Unit) {
   Column(

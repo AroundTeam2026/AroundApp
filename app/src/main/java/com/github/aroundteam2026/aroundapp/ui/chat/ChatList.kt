@@ -34,8 +34,8 @@ import com.github.aroundteam2026.aroundapp.ui.RoundBackButton
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 
-// The pieces "My chats" (#736) and the venue's Messages (#873) share, as the FF.1 frames (#720) and
-// the S9 frames (#865) draw them alike.
+// The pieces "My chats" and the venue's Messages share, as the FF.1 frames and the S9 frames draw
+// them alike.
 
 /**
  * The back button, tagged [backTag], and [title] centred between it and a spacer as wide.

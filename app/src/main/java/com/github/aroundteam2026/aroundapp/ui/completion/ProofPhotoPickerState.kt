@@ -23,10 +23,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * What [ProofPhotoPicker] decides about its photos, so each flow can be tested without the
- * composable: shrinking a taken or picked photo, turning each failure into [error], the file the
- * camera app writes into, whether the camera was refused, and deleting the photos that are ours.
- * The picker only wires the camera, the gallery, the permission request and the settings to it.
+ * What [ProofPhotoPicker] decides about its photos, so each flow is tested without the composable:
+ * shrinking a photo, the camera's target file, a refused camera, each failure as [error], and
+ * deleting the copies that are ours.
  *
  * @param photos Prepares and deletes the photos.
  * @param scope Runs the shrinking and the deletes; the picker's, so leaving the screen cancels a

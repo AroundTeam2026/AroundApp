@@ -11,10 +11,12 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * The zoom of a photo that fits its screen whole, and the furthest it zooms in. Here "screen" is
- * the area that shows the photo, between the viewer's top bar and its zoom pill.
+ * The zoom of a photo that fits its screen whole. Here "screen" is the area that shows the photo,
+ * between the viewer's top bar and its zoom pill.
  */
 internal const val MIN_ZOOM = 1f
+
+/** The furthest a photo zooms in. */
 internal const val MAX_ZOOM = 5f
 
 /**

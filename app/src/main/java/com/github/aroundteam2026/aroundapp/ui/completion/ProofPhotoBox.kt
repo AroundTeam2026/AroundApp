@@ -65,14 +65,11 @@ internal enum class ProofPhotoError {
 }
 
 /**
- * The proof photo box of a photo quest, as the Figma "Photo" box of `S4 · Submit proof`. Before a
- * photo: the camera icon, what to do at [venueName], and "Take photo" above "Choose from gallery";
- * after a refused camera, why it can't be used and "Open settings" in place of "Take photo". Once
- * [picked], the photo fills the box, with "Retake" in its corner; tapping the photo opens it full
- * screen, in [ProofPhotoViewer].
+ * The proof photo box of a photo quest, as the Figma "Photo" box of `S4 · Submit proof`: what to do
+ * at [venueName], "Take photo", or "Open settings" after a refused camera, and "Choose from
+ * gallery"; once [picked], the photo with "Retake", which opens full screen when tapped.
  *
- * It only draws: the caller asks for the camera permission and opens the camera, the gallery and
- * the settings.
+ * It only draws: the caller asks for the camera and opens the camera, the gallery and the settings.
  *
  * @param preview The picked photo, scaled for the screen, or null while it loads; the box then
  *   shows its background colour.

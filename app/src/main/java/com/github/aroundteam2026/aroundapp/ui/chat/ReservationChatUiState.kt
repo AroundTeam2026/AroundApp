@@ -9,12 +9,14 @@ import kotlin.time.Duration
 /**
  * A message as the reservation chat's screen shows it.
  *
+ * @property id The message's id, which keys its row.
+ * @property text What the message says.
+ * @property sentAt When it was sent, in epoch milliseconds.
  * @property mine Whether the signed-in user sent it.
  * @property fromVenue Whether the venue sent it, which the screen tags.
  * @property senderName The sender's name, or null until read or if it can't be.
  * @property senderPicture The sender's picture, or null until downloaded or without one.
  * @property pending Whether it is waiting to send: the server doesn't have it yet, e.g. offline.
- * @property sentAt When it was sent, in epoch milliseconds.
  */
 data class ReservationChatMessageItem(
     val id: String,
@@ -30,11 +32,13 @@ data class ReservationChatMessageItem(
 /**
  * What the screen of a reservation's chat shows, to a member of the party or to the venue.
  *
+ * @property status Whether the chat could be read.
  * @property messages The messages, oldest first.
  * @property venueName The venue's name, or null until read or if it can't be.
  * @property timeLeft How long the chat stays open, refreshed every minute; zero once closed.
- * @property closesAt When the chat closes, or closed, in epoch milliseconds. Null until it is read
- *   and for a chat that never opened. A cancelled reservation's chat closes before it.
+ * @property closesAt When the chat closes, or closed, in epoch milliseconds. Null until it is read,
+ *   for a chat that never opened, and once the reservation isn't the user's. A cancelled
+ *   reservation's chat closes before it.
  * @property closed Whether the chat is read-only: its time is up, or its reservation isn't approved
  *   or is no longer the user's.
  * @property forVenue Whether the venue is the one reading, which changes the intro line and the

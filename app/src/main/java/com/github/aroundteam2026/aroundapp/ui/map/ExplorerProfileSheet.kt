@@ -49,15 +49,14 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 /**
- * The sheet that shows [explorer] when their pin or card is picked: their picture, name, how far
- * they are on foot and until when they are free, and a button to start a chat with them.
+ * The sheet that shows [explorer] when their pin or card is picked: their picture, name, walking
+ * time, until when they are free, and "Start chat".
  *
- * Offline, "Start chat" is off, since a chat needs a connection, and the offline hint says so. It
- * is off too while [starting] a chat, so a second tap doesn't open two, and a line above it says
- * when [startFailed], so the explorer knows to try again. Dragging the sheet down, tapping outside
- * it and its close button all call [onDismiss].
+ * "Start chat" is off offline, with the hint saying why, and while [starting], so a second tap
+ * doesn't open two; a line above it says when [startFailed]. Dragging it down, tapping outside it
+ * or its close button calls [onDismiss].
  *
- * @param picture The explorer's picture, as the map loaded it, or null without one or until then.
+ * @param picture The explorer's picture, or null without one or until loaded.
  * @param offline Whether the device is offline.
  * @param onStartChat Called with the explorer's uid.
  * @param zone The time zone "free until" is shown in.

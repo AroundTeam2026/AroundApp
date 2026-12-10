@@ -76,16 +76,13 @@ data class NearbyAcceptUiState(
 }
 
 /**
- * Accepts the map's nearby quests for the explorer [explorerUid], as the bar of a venue's page
- * does.
+ * Accepts the map's nearby quests for the explorer [explorerUid], as a venue page's bar does.
  *
- * It keeps up with the explorer's reservations: a quest with one that still stands is accepted. A
- * quest being accepted stays so until the server answered and its reservation shows up, and one
- * whose reservation the server hasn't confirmed yet is waiting to send. One whose booking failed
- * shows the failure until it is accepted again, and so does one whose reservation the server
- * refused after the app wrote it. If the reservations can't be read, accepting is unavailable until
- * the map is opened again. While [NearbyAcceptUiState.offline] says the device is offline, which it
- * follows from [connectivityRepository] as the offline banner does, accepting can't be tapped.
+ * A quest with a reservation that still stands is accepted; one being booked stays so until the
+ * server answers and its reservation is listed, and one the server hasn't confirmed is waiting to
+ * send. A failed booking, or one the server refused later, shows as failed until accepted again.
+ * Accepting is off while the reservations can't be read, until the map opens again, and while
+ * [connectivityRepository] says the device is offline.
  */
 class NearbyAcceptViewModel(
     private val reservationRepository: ReservationRepository,

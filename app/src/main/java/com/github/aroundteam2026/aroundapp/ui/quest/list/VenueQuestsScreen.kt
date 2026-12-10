@@ -412,6 +412,7 @@ private val CARD_BORDER = 1.dp
 private val CARD_BUTTON_SIZE = 28.dp
 private val CARD_ICON_SIZE = 16.dp
 private val SENDING_ICON_SIZE = 12.dp
+/** The empty state's create button's least height; it grows when its label wraps. */
 internal val CREATE_FIRST_BUTTON_HEIGHT = 52.dp
 /** The width of the empty state's text and button in Figma. */
 private val EMPTY_STATE_WIDTH = 260.dp

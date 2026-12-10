@@ -43,11 +43,10 @@ import java.time.Clock
 import java.util.Date
 
 /**
- * The chat of the approved reservation [reservationId], to show in Quest details (#872). Its
- * ViewModel is kept per reservation, so showing another reservation never reuses it.
+ * The chat of the approved reservation [reservationId], shown in the quest details. Its ViewModel
+ * is kept per reservation, so showing another reservation never reuses it.
  *
- * @param factory Builds the ViewModel: [explorerChatFactory] for the explorer in the app, a fake
- *   one in tests, and the venue's role for its own screen.
+ * @param factory Builds the ViewModel: [explorerChatFactory] in the app, a fake one in tests.
  */
 @Composable
 fun ReservationChatRoute(reservationId: String, factory: ViewModelProvider.Factory) =
@@ -65,8 +64,7 @@ internal fun explorerChatFactory(reservationId: String) =
     )
 
 /**
- * The reservation chat of [viewModel], to show in Quest details (#872): see
- * [ReservationChatContent].
+ * The reservation chat of [viewModel], shown in the quest details: see [ReservationChatContent].
  *
  * @param clock The time zone and today's date, for the days and times shown.
  * @param offline Whether the phone is offline; by default, while the shell says so.
@@ -92,17 +90,16 @@ fun ReservationChat(
 }
 
 /**
- * The chat between the explorer's party and the venue, as in the M3 messaging frames (#644): the
- * messages with the sender's name above each other person's, the venue's tagged "Venue" on a lilac
- * bubble, a day above each day's first; then the message field, or "This chat has closed" once it
- * closed. Without messages it invites the party to say hi to the venue, or the venue, when
- * [ReservationChatUiState.forVenue], to say hi to the party (#874).
+ * The chat between the explorer's party and the venue, as in the M3 messaging frames: the messages
+ * by day, each other sender named above theirs and the venue's tagged "Venue" on a lilac bubble,
+ * then the field, or "This chat has closed". Without messages it invites the party to say hi to the
+ * venue or, when [ReservationChatUiState.forVenue], the venue to say hi to the party.
  *
- * While it loads there is a spinner; if it can't be read, a message and a button to try again. A
- * message that couldn't be sent is said in a snackbar, and its text is back in the field.
+ * A spinner shows while it loads, and a retry if it can't be read. A failed send is said in a
+ * snackbar, with its text back in the field.
  *
- * @param offline Whether the phone is offline. The saved messages stay readable, but the field is
- *   off and says "You're offline", as sending needs a connection.
+ * @param offline Whether the phone is offline: the messages stay readable, but the field is off and
+ *   says "You're offline", as sending needs a connection.
  * @param clock The time zone and today's date, for the days and times shown.
  */
 @Composable

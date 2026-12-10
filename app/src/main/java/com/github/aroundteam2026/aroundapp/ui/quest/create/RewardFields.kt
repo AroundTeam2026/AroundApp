@@ -66,7 +66,17 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
-/** What the reward fields do when the venue changes them; each does nothing by default. */
+/**
+ * What the reward fields do when the venue changes them; each does nothing by default.
+ *
+ * @property onTypeSelect Called with the kind of reward picked, or null for none.
+ * @property onDiscountAmountChange Called with the discount amount as typed.
+ * @property onDiscountUnitChange Called with the discount's unit picked.
+ * @property onItemNameChange Called with the free item as typed.
+ * @property onSpecificsChange Called with the picked type's specifics as typed.
+ * @property onDescriptionChange Called with the other reward as typed.
+ * @property onExpiryDateChange Called with the expiry date picked, or null for none.
+ */
 class QuestRewardActions(
     val onTypeSelect: (RewardType?) -> Unit = {},
     val onDiscountAmountChange: (String) -> Unit = {},

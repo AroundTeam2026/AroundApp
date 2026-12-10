@@ -30,13 +30,13 @@ import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 
 /**
- * What the map's chat button needs (#736): how many chats the explorer has open, shown on its
- * badge, and what tapping it does, which opens "My chats".
+ * What the map's chat button needs: how many chats the explorer has open, shown on its badge, and
+ * what tapping it does, which opens "My chats".
  */
 class MapChats(val openCount: Int, val onOpen: () -> Unit)
 
 /**
- * The round chat button on the map, as the FF.1 frames (#720) draw it next to Locate, with a badge
+ * The round chat button on the map, as the FF.1 frames draw it next to Locate, with a badge
  * counting the open chats. Without an open chat, the badge is hidden and the button stays, so "My
  * chats" can still be found.
  */
@@ -97,7 +97,7 @@ internal fun ChatsButton(chats: MapChats) {
 internal fun badgeText(openCount: Int): String =
     if (openCount > MAX_SHOWN) "$MAX_SHOWN+" else openCount.toString()
 
-// Sizes from the FF.1 frames (#720)
+// Sizes from the FF.1 frames
 private val BUTTON_SIZE = 48.dp
 private val ICON_SIZE = 22.dp
 private val BUTTON_ELEVATION = 4.dp
