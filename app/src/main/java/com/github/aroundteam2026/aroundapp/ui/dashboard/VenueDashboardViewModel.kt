@@ -11,7 +11,8 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.github.aroundteam2026.aroundapp.model.auth.AuthRepository
 import com.github.aroundteam2026.aroundapp.model.auth.AuthRepositoryProvider
-import com.github.aroundteam2026.aroundapp.model.chat.chatClosesAt
+import com.github.aroundteam2026.aroundapp.model.chat.approvedChatClosesAt
+import com.github.aroundteam2026.aroundapp.model.chat.isChatOpenAt
 import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepository
 import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.party.PartyMember
@@ -42,7 +43,7 @@ import com.github.aroundteam2026.aroundapp.model.user.observeProfiles
 import com.github.aroundteam2026.aroundapp.model.venue.Venue
 import com.github.aroundteam2026.aroundapp.model.venue.VenueRepository
 import com.github.aroundteam2026.aroundapp.model.venue.VenueRepositoryProvider
-import com.github.aroundteam2026.aroundapp.ui.everyMinute
+import com.github.aroundteam2026.aroundapp.ui.chat.untilClosed
 import com.github.aroundteam2026.aroundapp.ui.map.INITIALS_AVATAR
 import com.github.aroundteam2026.aroundapp.ui.picture.ProfilePictures
 import com.github.aroundteam2026.aroundapp.ui.picture.decodeAvatar
@@ -83,8 +84,9 @@ import kotlinx.coroutines.flow.update
  * [connectivityRepository] says the device is offline, [VenueDashboardUiState.offline] is set and
  * [approve] and [decline] do nothing.
  *
- * An approved reservation whose chat is open at the latest time from [now] has
- * [DashboardReservation.chatOpen], so its row offers "Message the party" until the chat closes.
+ * An approved reservation whose chat is open at the time by [clock], in epoch milliseconds, has
+ * [DashboardReservation.chatOpen], so its row offers "Message the party". The time is read again
+ * every minute while a chat is open, and exactly when the next one closes, so its button goes then.
  */
 class VenueDashboardViewModel(
     authRepository: AuthRepository,
@@ -96,7 +98,7 @@ class VenueDashboardViewModel(
     private val userRepository: UserRepository,
     private val pictureRepository: UserPictureRepository,
     connectivityRepository: ConnectivityRepository,
-    now: Flow<Long> = everyMinute(),
+    clock: () -> Long = System::currentTimeMillis,
     private val decode: suspend (ByteArray) -> ImageBitmap? = { decodeAvatar(it) },
 ) : ViewModel() {
   /** Bumped by [retry]: each new value restarts the listeners, even for the same venue. */
@@ -115,11 +117,11 @@ class VenueDashboardViewModel(
               combine(authRepository.currentUserId, retries) { venueId, _ -> venueId }
                   .flatMapLatest { venueId ->
                     if (venueId == null) flowOf(VenueDashboardUiState()) else listen(venueId)
-                  },
+                  }
+                  .untilClosed(clock) { listened -> listened.nextChatClosingAfter(clock()) },
               answers.state,
               connectivityRepository.isOnline.distinctUntilChanged(),
-              now,
-          ) { listened, answers, online, time ->
+          ) { (listened, time), answers, online ->
             val pending = listened.needsAnswer.mapTo(HashSet()) { it.reservationId }
             listened
                 .withChatsOpenAt(time)
@@ -329,13 +331,17 @@ internal fun dashboardOf(
 
 /**
  * This dashboard with each upcoming reservation's [DashboardReservation.chatOpen] set for [now], in
- * epoch milliseconds: open until its [DashboardReservation.chatClosesAt].
+ * epoch milliseconds: open until its [DashboardReservation.chatClosesAt], by [isChatOpenAt].
  */
 internal fun VenueDashboardUiState.withChatsOpenAt(now: Long): VenueDashboardUiState =
-    copy(
-        upcoming =
-            upcoming.map { row -> row.copy(chatOpen = row.chatClosesAt?.let { now < it } == true) }
-    )
+    copy(upcoming = upcoming.map { it.copy(chatOpen = isChatOpenAt(it.chatClosesAt, now)) })
+
+/**
+ * When the first chat of the upcoming reservations still open at [now] closes, in epoch
+ * milliseconds, or null if none is open.
+ */
+internal fun VenueDashboardUiState.nextChatClosingAfter(now: Long): Long? =
+    upcoming.mapNotNull { it.chatClosesAt }.filter { now < it }.minOrNull()
 
 /**
  * Why a pending party of [joined] explorers can't be approved for [quest], or null if it has the
@@ -384,7 +390,7 @@ private fun Reservation.toDashboardReservation(
       exactGroupSize = quest?.exactPartySize == true,
       shortOfSize =
           shortOfSizeOf(quest, members.size).takeIf { status == ReservationStatus.APPROVED },
-      chatClosesAt = chatClosesAt.takeIf { status == ReservationStatus.APPROVED },
+      chatClosesAt = approvedChatClosesAt,
   )
 }
 

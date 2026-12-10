@@ -89,7 +89,7 @@ class VenueChatsOnFakes {
           users,
           FakeUserPictureRepository(),
           FakeConnectivityRepository(),
-          now = flowOf(NOW),
+          clock = { NOW },
       )
     }
   }
