@@ -315,14 +315,110 @@ class NearbyExplorersViewModelTest {
     assertEquals(2, location.calls)
   }
 
+  /** The place [northMeters] north of the user's first position. */
+  private fun north(northMeters: Double) = Location(here.lat + northMeters / 111_195.0, here.lng)
+
+  /** Moves the user [northMeters] north of their first position. */
+  private fun moveNorth(northMeters: Double) {
+    location.location = north(northMeters)
+  }
+
+  // The map comes back after a trip: who is near is measured from where the user is now (#914)
   @Test
-  fun theUserIsLocatedOnlyOnce() = test {
+  fun comingBackAfterMovingListsTheExplorersAroundTheNewPosition() = test {
+    explorer("lea")
+    explorer("tom")
+    visible("lea", 300.0)
+    visible("tom", 6_300.0)
+    located()
+    assertEquals(listOf("lea"), state.explorers.map { it.uid })
+
+    moveNorth(6_000.0)
     located()
 
+    assertEquals(listOf("tom"), state.explorers.map { it.uid })
+    assertEquals(north(6_000.0).boundsWithin(NEARBY_RADIUS_METERS), presences.asked.last())
+  }
+
+  @Test
+  fun aPositionLessThanTheThresholdAwayKeepsTheListing() = test {
     located()
+
+    moveNorth(NearbyExplorersViewModel.MOVED_METERS / 2)
+    located()
+
+    assertEquals(2, location.calls)
+    assertEquals(1, presences.asked.size)
+  }
+
+  @Test
+  fun showingTheExplorersModeLooksForThePositionAgain() = test {
+    located()
+    moveNorth(6_000.0)
+
+    viewModel.onExplorersShown(true)
+    runCurrent()
+
+    assertEquals(2, presences.asked.size)
+    assertEquals(north(6_000.0).boundsWithin(NEARBY_RADIUS_METERS), presences.asked.last())
+  }
+
+  @Test
+  fun openingTheListLooksForThePositionAgain() = test {
+    located()
+    moveNorth(6_000.0)
+
+    viewModel.onListOpened()
+    runCurrent()
+
+    assertEquals(2, presences.asked.size)
+  }
+
+  // Hiding the mode, or showing it before a first position, has nothing to look again from
+  @Test
+  fun beforeAFirstPositionNothingIsLookedUpAgain() = test {
+    location.location = null
+    located()
+
+    viewModel.onExplorersShown(true)
+    viewModel.onExplorersShown(false)
+    viewModel.onListOpened()
+    runCurrent()
 
     assertEquals(1, location.calls)
+    assertEquals(ExplorersStatus.NO_LOCATION, state.status)
+  }
+
+  @Test
+  fun aLookupThatFindsNoPositionKeepsTheExplorersListed() = test {
+    explorer("lea")
+    visible("lea", 300.0)
+    located()
+
+    location.location = null
+    located()
+
+    assertEquals(listOf("lea"), state.explorers.map { it.uid })
     assertEquals(1, presences.asked.size)
+  }
+
+  // While it looks again, the explorers stay listed, and a second request starts no other lookup
+  @Test
+  fun aLookupUnderWayKeepsTheListAndIsNotStartedTwice() = test {
+    explorer("lea")
+    visible("lea", 300.0)
+    located()
+    location.gate = CompletableDeferred()
+
+    viewModel.onListOpened()
+    viewModel.onListOpened()
+    runCurrent()
+    assertEquals(ExplorersStatus.LOADED, state.status)
+    assertEquals(listOf("lea"), state.explorers.map { it.uid })
+    location.gate!!.complete(Unit)
+    runCurrent()
+
+    assertEquals(2, location.calls)
   }
 
   @Test

@@ -108,7 +108,7 @@ class OfflineBannerShellTest {
           explorerUid = "explorer",
           onSignOut = {},
           navController = navController,
-          chat = { _, _, _ -> Text("chat") },
+          chat = { _, _, _, _ -> Text("chat") },
           overview = { onOpenQuest, onJoinParty -> OverviewOnFakes(onOpenQuest, onJoinParty) },
           connectivityRepository = connectivity,
       )

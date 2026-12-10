@@ -22,6 +22,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.aroundteam2026.aroundapp.model.auth.AuthError
 import com.github.aroundteam2026.aroundapp.model.auth.AuthRepository
 import com.github.aroundteam2026.aroundapp.model.auth.FakeAuthRepository
+import com.github.aroundteam2026.aroundapp.model.user.FakePendingRoleStore
+import com.github.aroundteam2026.aroundapp.model.user.FakeUserRepository
+import com.github.aroundteam2026.aroundapp.model.user.ProfileSetup
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import kotlinx.coroutines.CompletableDeferred
@@ -56,6 +59,23 @@ class AuthScreenTest {
   private fun openCreateAccount() {
     click(C.Tag.AUTH_WELCOME_CREATE_ACCOUNT)
     click(C.Tag.AUTH_EXPLORER_CARD)
+  }
+
+  // Nothing here acknowledges the saved choice, as RegistrationFlow does once the router has it
+  @Test
+  fun roleChoiceIsDisabledWhileASavedChoiceIsHandedToTheRouter() {
+    val auth = FakeAuthRepository("no-role")
+    val setup = ProfileSetup(auth, FakeUserRepository(), FakePendingRoleStore())
+    val viewModel = AuthViewModel(auth, setup)
+    compose.setContent { AroundAppTheme { AuthScreen(viewModel, completeRegistration = true) } }
+    val controls =
+        listOf(C.Tag.AUTH_EXPLORER_CARD, C.Tag.AUTH_BUSINESS_CARD, C.Tag.AUTH_CHOICE_SIGN_OUT)
+    controls.forEach { compose.onNodeWithTag(it).assertIsEnabled() }
+
+    click(C.Tag.AUTH_EXPLORER_CARD)
+
+    compose.onNodeWithTag(C.Tag.AUTH_LOADING).assertDoesNotExist()
+    controls.forEach { compose.onNodeWithTag(it).assertIsNotEnabled() }
   }
 
   @Test

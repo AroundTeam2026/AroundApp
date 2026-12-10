@@ -11,7 +11,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -26,10 +25,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -67,7 +63,11 @@ import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.auth.AuthInputValidation
 import com.github.aroundteam2026.aroundapp.model.user.Role
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.FullHeightScrollColumn
+import com.github.aroundteam2026.aroundapp.ui.screenPadding
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundButton
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundButtonHeight
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundButtonLabel
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundCorners
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundPillShape
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
@@ -78,6 +78,8 @@ import com.github.aroundteam2026.aroundapp.ui.theme.aroundFieldColors
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
+/** The padding of the account-type choice and the auth form, inside their scrolling column. */
+private val AuthStepPadding = screenPadding(top = AroundSpacing.HeroTop)
 private val BackButtonSize = 44.dp
 private val BackIconSize = 22.dp
 private val GoogleIconSize = 22.dp
@@ -128,8 +130,12 @@ private fun formMode(step: AuthStep): AuthFormMode =
  * Welcome opens Sign in or an account-type choice; Explorer and Business share the credential
  * fields but submit their own role, and Back retraces the path that opened the Venue form. The
  * navigation owner observes `AuthRepository.currentUserId` and picks the destination.
- * [completeRegistration] skips Welcome and shows only the role cards. [RegistrationFlow] provides
- * profile setup; tests supply a chooser result through [googleSignInClient].
+ * [completeRegistration] skips Welcome and shows only the role cards and "Sign out".
+ * [RegistrationFlow] provides profile setup; tests supply a chooser result through
+ * [googleSignInClient].
+ *
+ * @param onSignOut ends the session when "Sign out" is tapped; only used with
+ *   [completeRegistration].
  */
 @Composable
 fun AuthScreen(
@@ -137,6 +143,7 @@ fun AuthScreen(
     modifier: Modifier = Modifier,
     completeRegistration: Boolean = false,
     googleSignInClient: GoogleSignInClient = rememberGoogleSignInClient(),
+    onSignOut: () -> Unit = {},
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
   var step by
@@ -197,6 +204,7 @@ fun AuthScreen(
             signInOrigin = AuthStep.ACCOUNT_TYPE
             openStep(AuthStep.SIGN_IN)
           },
+          onSignOut = { viewModel.signOut(onSignOut) },
       )
     } else {
       AuthForm(
@@ -214,7 +222,10 @@ fun AuthScreen(
   }
 }
 
-/** Account type choice before signup, or for a signed-in user without a saved role. */
+/**
+ * Account type choice before signup, or for a signed-in user without a saved role, who can sign out
+ * instead of choosing.
+ */
 @Composable
 private fun AccountTypeChoice(
     state: AuthUiState,
@@ -223,86 +234,87 @@ private fun AccountTypeChoice(
     onExplorer: () -> Unit,
     onBusiness: () -> Unit,
     onSignIn: () -> Unit,
+    onSignOut: () -> Unit,
 ) {
-  BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
-    Column(
-        Modifier.fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .heightIn(min = maxHeight)
-            .padding(
-                start = AroundSpacing.ScreenHorizontal,
-                end = AroundSpacing.ScreenHorizontal,
-                top = AroundSpacing.HeroTop,
-                bottom = AroundSpacing.ScreenBottom,
-            )
+  FullHeightScrollColumn(
+      Modifier.fillMaxSize().safeDrawingPadding(),
+      contentPadding = AuthStepPadding,
+      horizontalAlignment = Alignment.Start,
+  ) {
+    if (!completeRegistration) {
+      BackButton(enabled = !state.isLoading, onClick = onBack)
+      Spacer(Modifier.height(AroundSpacing.Large))
+    }
+    Text(
+        stringResource(
+            if (completeRegistration) R.string.auth_complete_registration
+            else R.string.auth_choose_account_type
+        ),
+        style = MaterialTheme.typography.headlineLarge,
+        color = MaterialTheme.colorScheme.onBackground,
+        modifier = Modifier.testTag(C.Tag.AUTH_ACCOUNT_TYPE_TITLE).semantics { heading() },
+    )
+    Spacer(Modifier.height(AroundSpacing.Small))
+    Text(
+        stringResource(R.string.auth_account_type_prompt),
+        style = MaterialTheme.typography.titleLarge,
+        color = MaterialTheme.colorScheme.onBackground,
+    )
+    Spacer(Modifier.height(AroundSpacing.ScreenBottom))
+    Row(
+        Modifier.height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(AccountCardGap),
     ) {
-      if (!completeRegistration) {
-        BackButton(enabled = !state.isLoading, onClick = onBack)
-        Spacer(Modifier.height(AroundSpacing.Large))
-      }
-      Text(
-          stringResource(
-              if (completeRegistration) R.string.auth_complete_registration
-              else R.string.auth_choose_account_type
-          ),
-          style = MaterialTheme.typography.headlineLarge,
-          color = MaterialTheme.colorScheme.onBackground,
-          modifier = Modifier.testTag(C.Tag.AUTH_ACCOUNT_TYPE_TITLE).semantics { heading() },
+      AccountTypeCard(
+          title =
+              stringResource(
+                  if (completeRegistration) R.string.auth_choose_explorer
+                  else R.string.auth_explorer
+              ),
+          description = stringResource(R.string.auth_explorer_description),
+          icon = R.drawable.ic_address_pin,
+          highlighted = false,
+          enabled = !state.isBusy,
+          onClick = onExplorer,
+          modifier = Modifier.weight(1f).testTag(C.Tag.AUTH_EXPLORER_CARD),
       )
-      Spacer(Modifier.height(AroundSpacing.Small))
-      Text(
-          stringResource(R.string.auth_account_type_prompt),
-          style = MaterialTheme.typography.titleLarge,
-          color = MaterialTheme.colorScheme.onBackground,
+      AccountTypeCard(
+          title =
+              stringResource(
+                  if (completeRegistration) R.string.auth_choose_business
+                  else R.string.auth_business
+              ),
+          description = stringResource(R.string.auth_business_description),
+          icon = R.drawable.ic_storefront,
+          highlighted = true,
+          enabled = !state.isBusy,
+          onClick = onBusiness,
+          modifier = Modifier.weight(1f).testTag(C.Tag.AUTH_BUSINESS_CARD),
       )
-      Spacer(Modifier.height(AroundSpacing.ScreenBottom))
-      Row(
-          Modifier.height(IntrinsicSize.Min),
-          horizontalArrangement = Arrangement.spacedBy(AccountCardGap),
-      ) {
-        AccountTypeCard(
-            title =
-                stringResource(
-                    if (completeRegistration) R.string.auth_choose_explorer
-                    else R.string.auth_explorer
-                ),
-            description = stringResource(R.string.auth_explorer_description),
-            icon = R.drawable.auth_explorer_icon,
-            highlighted = false,
-            enabled = !state.isLoading,
-            onClick = onExplorer,
-            modifier = Modifier.weight(1f).testTag(C.Tag.AUTH_EXPLORER_CARD),
-        )
-        AccountTypeCard(
-            title =
-                stringResource(
-                    if (completeRegistration) R.string.auth_choose_business
-                    else R.string.auth_business
-                ),
-            description = stringResource(R.string.auth_business_description),
-            icon = R.drawable.auth_business_icon,
-            highlighted = true,
-            enabled = !state.isLoading,
-            onClick = onBusiness,
-            modifier = Modifier.weight(1f).testTag(C.Tag.AUTH_BUSINESS_CARD),
-        )
-      }
-      AuthFormStatus(state)
-      Spacer(Modifier.weight(1f).heightIn(min = AroundSpacing.Medium))
-      if (!completeRegistration) {
-        Text(
-            stringResource(R.string.auth_already_have_account),
-            style = AroundTextStyles.InlineBody,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.align(Alignment.CenterHorizontally),
-        )
-        Spacer(Modifier.height(AroundSpacing.Medium))
-        AuthSignInButton(
-            onClick = onSignIn,
-            enabled = !state.isLoading,
-            modifier = Modifier.testTag(C.Tag.AUTH_CHOICE_SIGN_IN),
-        )
-      }
+    }
+    AuthFormStatus(state)
+    Spacer(Modifier.weight(1f).heightIn(min = AroundSpacing.Medium))
+    if (!completeRegistration) {
+      Text(
+          stringResource(R.string.auth_already_have_account),
+          style = AroundTextStyles.InlineBody,
+          color = MaterialTheme.colorScheme.onBackground,
+          modifier = Modifier.align(Alignment.CenterHorizontally),
+      )
+      Spacer(Modifier.height(AroundSpacing.Medium))
+      AuthSecondaryButton(
+          R.string.auth_sign_in,
+          onClick = onSignIn,
+          enabled = !state.isLoading,
+          modifier = Modifier.testTag(C.Tag.AUTH_CHOICE_SIGN_IN),
+      )
+    } else {
+      AuthSecondaryButton(
+          R.string.auth_sign_out,
+          onClick = onSignOut,
+          enabled = !state.isBusy,
+          modifier = Modifier.testTag(C.Tag.AUTH_CHOICE_SIGN_OUT),
+      )
     }
   }
 }
@@ -338,10 +350,12 @@ private fun AccountTypeCard(
               ),
           contentAlignment = Alignment.Center,
       ) {
-        Image(
+        // Tinted from the theme, so it reads on the tile in both modes
+        Icon(
             painterResource(icon),
             contentDescription = null,
-            modifier = Modifier.size(AccountIconSize),
+            modifier = Modifier.size(AccountIconSize).testTag(C.Tag.AUTH_ACCOUNT_ICON),
+            tint = AroundTheme.colors.accentText,
         )
       }
       Spacer(Modifier.height(AroundSpacing.CompactGap))
@@ -385,44 +399,35 @@ private fun AuthForm(
     onVenue: () -> Unit,
 ) {
   val googleScope = rememberCoroutineScope()
-  BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
-    Column(
-        modifier =
-            Modifier.fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .heightIn(min = maxHeight)
-                .padding(
-                    start = AroundSpacing.ScreenHorizontal,
-                    end = AroundSpacing.ScreenHorizontal,
-                    top = AroundSpacing.HeroTop,
-                    bottom = AroundSpacing.ScreenBottom,
-                ),
-    ) {
-      BackButton(enabled = !state.isLoading, onClick = onBack)
-      Spacer(Modifier.height(AroundSpacing.Large))
-      Text(
-          stringResource(mode.title),
-          style = MaterialTheme.typography.headlineLarge,
-          color = MaterialTheme.colorScheme.onBackground,
-          modifier = Modifier.testTag(C.Tag.AUTH_TITLE).semantics { heading() },
-      )
-      Spacer(Modifier.height(AroundSpacing.SetupGap))
-      AuthCredentials(
-          viewModel,
-          state,
-          isCreatingAccount = mode != AuthFormMode.SIGN_IN,
-      )
-      AuthFormStatus(state)
-      Spacer(Modifier.weight(1f).heightIn(min = AroundSpacing.ExtraLarge))
-      AuthFormActions(
-          viewModel,
-          state,
-          mode,
-          googleSignInClient,
-          googleScope,
-          onVenue,
-      )
-    }
+  FullHeightScrollColumn(
+      Modifier.fillMaxSize().safeDrawingPadding().imePadding(),
+      contentPadding = AuthStepPadding,
+      horizontalAlignment = Alignment.Start,
+  ) {
+    BackButton(enabled = !state.isLoading, onClick = onBack)
+    Spacer(Modifier.height(AroundSpacing.Large))
+    Text(
+        stringResource(mode.title),
+        style = MaterialTheme.typography.headlineLarge,
+        color = MaterialTheme.colorScheme.onBackground,
+        modifier = Modifier.testTag(C.Tag.AUTH_TITLE).semantics { heading() },
+    )
+    Spacer(Modifier.height(AroundSpacing.SetupGap))
+    AuthCredentials(
+        viewModel,
+        state,
+        isCreatingAccount = mode != AuthFormMode.SIGN_IN,
+    )
+    AuthFormStatus(state)
+    Spacer(Modifier.weight(1f).heightIn(min = AroundSpacing.ExtraLarge))
+    AuthFormActions(
+        viewModel,
+        state,
+        mode,
+        googleSignInClient,
+        googleScope,
+        onVenue,
+    )
   }
 }
 
@@ -536,14 +541,12 @@ private fun AuthSubmitButton(
     state: AuthUiState,
     mode: AuthFormMode,
 ) {
-  Button(
+  AroundButton(
+      stringResource(authSubmitLabel(mode)),
       onClick = { submitAuthForm(viewModel, mode) },
       enabled = !state.isLoading,
-      shape = MaterialTheme.shapes.medium,
-      modifier = Modifier.fillMaxWidth().height(AroundButtonHeight).testTag(C.Tag.AUTH_SUBMIT),
-  ) {
-    Text(stringResource(authSubmitLabel(mode)), style = AroundTextStyles.Button)
-  }
+      modifier = Modifier.testTag(C.Tag.AUTH_SUBMIT),
+  )
 }
 
 private fun submitAuthForm(viewModel: AuthViewModel, mode: AuthFormMode) {
@@ -748,7 +751,8 @@ private fun GoogleSignInButton(enabled: Boolean, onClick: () -> Unit) {
   OutlinedButton(
       onClick = onClick,
       enabled = enabled,
-      modifier = Modifier.fillMaxWidth().height(AroundButtonHeight).testTag(C.Tag.AUTH_GOOGLE),
+      modifier =
+          Modifier.fillMaxWidth().heightIn(min = AroundButtonHeight).testTag(C.Tag.AUTH_GOOGLE),
       shape = MaterialTheme.shapes.medium,
       border = BorderStroke(OutlineWidth, colors.outline),
       colors =
@@ -766,7 +770,7 @@ private fun GoogleSignInButton(enabled: Boolean, onClick: () -> Unit) {
           contentDescription = null,
           modifier = Modifier.size(GoogleIconSize),
       )
-      Text(stringResource(R.string.auth_google_continue), style = AroundTextStyles.Button)
+      AroundButtonLabel(stringResource(R.string.auth_google_continue))
     }
   }
 }

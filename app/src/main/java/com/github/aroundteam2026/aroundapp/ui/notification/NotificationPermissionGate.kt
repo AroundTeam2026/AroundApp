@@ -48,10 +48,10 @@ import com.github.aroundteam2026.aroundapp.ui.IconTile
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundButton
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundButtonHeight
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundButtonLabel
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundCorners
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundShapes
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
-import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
 
 /**
@@ -119,9 +119,11 @@ private fun defaultModel(store: NotificationPromptStore): NotificationPermission
 @Composable
 internal fun NotificationPermissionScreen(role: Role, onAllow: () -> Unit, onNotNow: () -> Unit) {
   val explorer = role == Role.EXPLORER
+  // Scrolls, so its buttons stay reachable in landscape or with a large font
   FullScreenColumn(
       top = AroundSpacing.ScreenTop,
       modifier = Modifier.testTag(C.Tag.NOTIFICATION_PROMPT),
+      scrolls = true,
   ) {
     IconTile(
         R.drawable.ic_notifications,
@@ -205,7 +207,7 @@ internal fun NotificationPermissionScreen(role: Role, onAllow: () -> Unit, onNot
                 .heightIn(min = AroundButtonHeight)
                 .testTag(C.Tag.NOTIFICATION_PROMPT_NOT_NOW),
     ) {
-      Text(stringResource(R.string.notification_prompt_not_now), style = AroundTextStyles.Button)
+      AroundButtonLabel(stringResource(R.string.notification_prompt_not_now))
     }
   }
 }

@@ -19,10 +19,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -60,13 +59,17 @@ import com.github.aroundteam2026.aroundapp.model.photo.PhotoFiles
 import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
 import com.github.aroundteam2026.aroundapp.model.user.UserRepository
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.FullScreenColumn
 import com.github.aroundteam2026.aroundapp.ui.OfflineHint
 import com.github.aroundteam2026.aroundapp.ui.ProfilePhoto
 import com.github.aroundteam2026.aroundapp.ui.navigation.ProfileError
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundButton
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundButtonLabel
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundShapes
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
+import com.github.aroundteam2026.aroundapp.ui.theme.CompactButton
 import com.github.aroundteam2026.aroundapp.ui.theme.aroundFieldColors
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.launch
@@ -108,7 +111,10 @@ fun ExplorerProfileSetupGate(
   }
 }
 
-/** The shared setup and edit form from the light and dark Sprint 5 frames. */
+/**
+ * The shared setup and edit form from the light and dark Sprint 5 frames. It fills the screen, with
+ * the button at the bottom, and scrolls when it doesn't fit, as in landscape or above the keyboard.
+ */
 @Composable
 internal fun ProfileForm(
     model: ProfileSetupViewModel,
@@ -121,16 +127,12 @@ internal fun ProfileForm(
   val savedPictureBitmap by model.picture.collectAsStateWithLifecycle()
   val picker = rememberPicturePicker(form.photo, model::setPhoto)
 
-  Column(
-      Modifier.fillMaxSize()
-          .background(MaterialTheme.colorScheme.background)
-          .padding(
-              start = AroundSpacing.ScreenHorizontal,
-              end = AroundSpacing.ScreenHorizontal,
-              top = AroundSpacing.ScreenTop,
-              bottom = AroundSpacing.ScreenBottom,
-          )
-          .testTag(C.Tag.PROFILE_SETUP_SCREEN),
+  // Scrolls inside the safe area, which leaves out the keyboard, so the name field and the button
+  // stay reachable in landscape and with the keyboard open (#898)
+  FullScreenColumn(
+      top = AroundSpacing.ScreenTop,
+      modifier = Modifier.testTag(C.Tag.PROFILE_SETUP_SCREEN),
+      scrolls = true,
   ) {
     FormHeader(editing, backEnabled = !form.saving, onBack)
     Spacer(Modifier.height(AroundSpacing.SetupGap))
@@ -183,21 +185,20 @@ internal fun ProfileForm(
           modifier = Modifier.testTag(C.Tag.PROFILE_SETUP_ERROR),
       )
     }
+    // The button sits at the bottom, and keeps this gap above it once the form scrolls
+    Spacer(Modifier.height(AroundSpacing.ExtraLarge))
     Spacer(Modifier.weight(1f))
     // Uploading the picture and saving the profile both need the server
     if (offline) {
       OfflineHint(R.string.offline_profile_needs_connection)
       Spacer(Modifier.height(AroundSpacing.Medium))
     }
-    Button(
+    AroundButton(
+        stringResource(continueLabelOf(form.saving, editing)),
         onClick = model::save,
         enabled = !form.saving && !picker.preparing && !offline,
-        shape = AroundShapes.medium,
-        modifier =
-            Modifier.fillMaxWidth().height(CONTINUE_HEIGHT).testTag(C.Tag.PROFILE_SETUP_CONTINUE),
-    ) {
-      Text(stringResource(continueLabelOf(form.saving, editing)))
-    }
+        modifier = Modifier.testTag(C.Tag.PROFILE_SETUP_CONTINUE),
+    )
   }
 }
 
@@ -313,19 +314,22 @@ internal fun PictureRow(
   ) {
     avatar()
     Column(verticalArrangement = Arrangement.spacedBy(PHOTO_ACTIONS_GAP)) {
-      OutlinedButton(
-          onClick = picker.launch,
-          enabled = !saving && !picker.preparing,
-          shape = AroundShapes.medium,
-          border = BorderStroke(PHOTO_BUTTON_BORDER, MaterialTheme.colorScheme.primary),
-          colors =
-              ButtonDefaults.outlinedButtonColors(
-                  containerColor = MaterialTheme.colorScheme.surface,
-                  contentColor = AroundTheme.colors.accentText,
-              ),
-          modifier = Modifier.height(PHOTO_BUTTON_HEIGHT).testTag(C.Tag.PICTURE_PICK),
-      ) {
-        Text(stringResource(if (editing) labels.change else labels.add))
+      // 44 dp, as in Figma, rather than Material's 48 dp touch target, until its label wraps
+      CompactButton {
+        OutlinedButton(
+            onClick = picker.launch,
+            enabled = !saving && !picker.preparing,
+            shape = AroundShapes.medium,
+            border = BorderStroke(PHOTO_BUTTON_BORDER, MaterialTheme.colorScheme.primary),
+            colors =
+                ButtonDefaults.outlinedButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    contentColor = AroundTheme.colors.accentText,
+                ),
+            modifier = Modifier.heightIn(min = PHOTO_BUTTON_HEIGHT).testTag(C.Tag.PICTURE_PICK),
+        ) {
+          AroundButtonLabel(stringResource(if (editing) labels.change else labels.add))
+        }
       }
       when {
         editing && hasPicture ->
@@ -417,9 +421,8 @@ internal fun ProfileAvatar(
 private val SETUP_TITLE_GAP = 80.dp
 private val EDIT_TITLE_GAP = 36.dp
 private val PHOTO_ACTIONS_GAP = 6.dp
-private val PHOTO_BUTTON_HEIGHT = 44.dp
+internal val PHOTO_BUTTON_HEIGHT = 44.dp
 private val PHOTO_BUTTON_BORDER = 1.5.dp
-private val CONTINUE_HEIGHT = 54.dp
 private val AVATAR_SIZE = 64.dp
 private val AVATAR_ICON_SIZE = 28.dp
 

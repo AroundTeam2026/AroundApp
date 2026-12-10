@@ -17,6 +17,7 @@ import com.github.aroundteam2026.aroundapp.model.party.PartyMemberStatus
 import com.github.aroundteam2026.aroundapp.model.party.PartyRepository
 import com.github.aroundteam2026.aroundapp.model.party.PartyRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.party.TooManyPartyCodeLookupsException
+import com.github.aroundteam2026.aroundapp.model.party.isJoined
 import com.github.aroundteam2026.aroundapp.model.party.partyCapacity
 import com.github.aroundteam2026.aroundapp.model.quest.QuestRepository
 import com.github.aroundteam2026.aroundapp.model.quest.QuestRepositoryProvider
@@ -44,7 +45,11 @@ import kotlinx.coroutines.launch
  * be joined. [join], the screen's button, joins the party found; with none found, it looks the
  * typed code up, which also retries a failed lookup. When a join is refused, it looks the party up
  * again to say why, e.g. that it filled up meanwhile. A join the server hasn't confirmed yet, e.g.
- * the device went offline, shows as [JoinPartyUiState.Join.SENDING] until it does.
+ * the device went offline, shows as [JoinPartyUiState.Join.SENDING] until it does, or until it
+ * refuses it, which shows why as a join refused at once does.
+ *
+ * @param code A party code the screen opens with, as when the explorer tapped one in a chat: it is
+ *   filled in and looked up at once, as if typed. Null for an empty field.
  */
 class JoinPartyViewModel(
     private val explorerUid: String,
@@ -53,12 +58,17 @@ class JoinPartyViewModel(
     private val venueRepository: VenueRepository,
     private val partyRepository: PartyRepository,
     private val connectivityRepository: ConnectivityRepository,
+    code: String? = null,
 ) : ViewModel() {
   private val mutableUiState = MutableStateFlow(JoinPartyUiState())
   /** What the screen shows now; the screen observes it. */
   val uiState: StateFlow<JoinPartyUiState> = mutableUiState.asStateFlow()
 
   private var lookingUp: Job? = null
+
+  init {
+    code?.let(::updateCode)
+  }
 
   /**
    * Called when the explorer edits the party code to [code]. Looks it up once it has
@@ -114,29 +124,46 @@ class JoinPartyViewModel(
         }
         .onFailure { failure ->
           Log.w(TAG, "Joining the party of ${party.reservationId} failed", failure)
-          // The rules refuse a full, ended or already joined party alike: look it up to tell which
-          var lookup = lookUp { party.reservationId }
-          if (lookup is JoinPartyUiState.Lookup.Found) lookup = refusalFor(failure)
-          mutableUiState.update { it.copy(lookup = lookup, join = JoinPartyUiState.Join.IDLE) }
+          showRefusal(party.reservationId, failure)
         }
   }
 
   /**
-   * Waits until the server has the join of [reservationId], which the reservation's pending write
-   * says, then shows it as joined. If the explorer's reservations can't be listened to, the join
-   * stays "waiting to send": Firestore still sends it.
+   * Waits until the server answers the join of [reservationId], which the explorer's own membership
+   * says: it loses its pending write once the server accepts it, and goes back to what the server
+   * has, none or a withdrawn one, if it refuses. Then shows it as joined, or why it was refused, as
+   * for a join refused at once. If the membership can't be listened to, the join stays "waiting to
+   * send": Firestore still sends it.
    */
   private suspend fun awaitConfirmation(reservationId: String) {
-    try {
-      reservationRepository.observeForExplorer(explorerUid).first { reservations ->
-        reservations.any { it.id == reservationId && !it.pendingWrite }
-      }
+    val answered =
+        try {
+          partyRepository.observeMembership(reservationId, explorerUid).first {
+            it == null || !it.pendingWrite
+          }
+        } catch (e: CancellationException) {
+          throw e
+        } catch (e: Exception) {
+          Log.w(TAG, "Waiting for the server to confirm the join of $reservationId failed", e)
+          return
+        }
+    if (answered?.isJoined == true) {
       mutableUiState.update { it.copy(join = JoinPartyUiState.Join.JOINED) }
-    } catch (e: CancellationException) {
-      throw e
-    } catch (e: Exception) {
-      Log.w(TAG, "Waiting for the server to confirm the join of $reservationId failed", e)
+    } else {
+      Log.w(TAG, "The server refused the queued join of $reservationId")
+      showRefusal(reservationId, IllegalStateException("The join of $reservationId was refused"))
     }
+  }
+
+  /**
+   * Shows why the join of [reservationId] was refused, and lets the explorer type a code again. The
+   * rules refuse a full, ended or already joined party alike: look it up again to tell which, or
+   * tell [failure] if the party still looks open.
+   */
+  private suspend fun showRefusal(reservationId: String, failure: Throwable) {
+    var lookup = lookUp { reservationId }
+    if (lookup is JoinPartyUiState.Lookup.Found) lookup = refusalFor(failure)
+    mutableUiState.update { it.copy(lookup = lookup, join = JoinPartyUiState.Join.IDLE) }
   }
 
   /**
@@ -216,19 +243,22 @@ class JoinPartyViewModel(
     private const val TAG = "JoinPartyViewModel"
 
     /**
-     * Builds the [JoinPartyViewModel] of the explorer [explorerUid], with the app's repositories.
+     * Builds the [JoinPartyViewModel] of the explorer [explorerUid], with the app's repositories,
+     * opening with [code] filled in if given.
      */
-    fun factory(explorerUid: String): ViewModelProvider.Factory = viewModelFactory {
-      initializer {
-        JoinPartyViewModel(
-            explorerUid,
-            ReservationRepositoryProvider.repository,
-            QuestRepositoryProvider.repository,
-            VenueRepositoryProvider.repository,
-            PartyRepositoryProvider.repository,
-            ConnectivityRepositoryProvider.repository(this[APPLICATION_KEY]!!),
-        )
-      }
-    }
+    fun factory(explorerUid: String, code: String? = null): ViewModelProvider.Factory =
+        viewModelFactory {
+          initializer {
+            JoinPartyViewModel(
+                explorerUid,
+                ReservationRepositoryProvider.repository,
+                QuestRepositoryProvider.repository,
+                VenueRepositoryProvider.repository,
+                PartyRepositoryProvider.repository,
+                ConnectivityRepositoryProvider.repository(this[APPLICATION_KEY]!!),
+                code,
+            )
+          }
+        }
   }
 }

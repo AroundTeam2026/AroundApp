@@ -88,13 +88,19 @@ class RegistrationFlowTest {
         AppRoot(
             destination = destination,
             authFlow = {
-              RegistrationFlow(auth, setup, onAccountSetupComplete = { error("Not account setup") })
+              RegistrationFlow(
+                  auth,
+                  setup,
+                  onAccountSetupComplete = { error("Not account setup") },
+                  onSignOut = { error("Nobody is signed in") },
+              )
             },
             roleSelection = {
               RegistrationFlow(
                   auth,
                   setup,
                   completeRegistration = true,
+                  onSignOut = auth::signOut,
                   onAccountSetupComplete = {
                     completionNotifications++
                     retry++
@@ -180,6 +186,8 @@ class RegistrationFlowTest {
   fun businessCardOpensVenueCredentialsAndBackReturnsToAccountTypeChoice() {
     launch()
     click(C.Tag.AUTH_WELCOME_CREATE_ACCOUNT)
+    // Nobody is signed in yet
+    compose.onNodeWithTag(C.Tag.AUTH_CHOICE_SIGN_OUT).assertDoesNotExist()
     click(C.Tag.AUTH_BUSINESS_CARD)
     compose.onNodeWithTag(C.Tag.AUTH_TITLE).assertTextEquals("Create venue account")
     click(C.Tag.AUTH_BACK)
@@ -255,7 +263,12 @@ class RegistrationFlowTest {
     else RegistrationScreen(compose).registerVenue("venue@around.test", "123456")
     compose.onNodeWithTag(C.Tag.AUTH_LOADING).assertIsDisplayed()
     val tags =
-        if (completeExplorer) listOf(C.Tag.AUTH_EXPLORER_CARD, C.Tag.AUTH_BUSINESS_CARD)
+        if (completeExplorer)
+            listOf(
+                C.Tag.AUTH_EXPLORER_CARD,
+                C.Tag.AUTH_BUSINESS_CARD,
+                C.Tag.AUTH_CHOICE_SIGN_OUT,
+            )
         else listOf(C.Tag.AUTH_SUBMIT, C.Tag.AUTH_BACK)
     tags.forEach { compose.onNodeWithTag(it).assertIsNotEnabled() }
     back()

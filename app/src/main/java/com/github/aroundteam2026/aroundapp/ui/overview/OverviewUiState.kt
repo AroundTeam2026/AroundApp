@@ -9,11 +9,12 @@ import com.github.aroundteam2026.aroundapp.ui.quest.CancelStatus
 import com.github.aroundteam2026.aroundapp.ui.quest.VenueAvatar
 
 /**
- * What the Quests tab's overview shows: the quests the explorer accepted and that are still on.
+ * What the Quests tab's overview and the quest history show: the quests the explorer accepted. The
+ * tab shows the [activeRows], the history the [completedRows].
  *
  * @property status Whether the overview is loading, shown, or failed.
- * @property rows One row per pending or approved reservation, soonest slot first. Empty until
- *   [status] is [OverviewStatus.LOADED], and may stay empty then.
+ * @property rows One row per pending or approved reservation, completed ones included, soonest slot
+ *   first. Empty until [status] is [OverviewStatus.LOADED], and may stay empty then.
  * @property cancellingIds Ids of the reservations being cancelled right now, among [rows].
  * @property failedCancelIds Ids of the reservations whose last cancel failed, among [rows].
  * @property offline Whether the device is offline, so cancelling, which needs a connection, is
@@ -30,6 +31,20 @@ data class OverviewUiState(
     /** The reservations whose unsent proof couldn't be tried again, e.g. as its photo is gone. */
     val failedProofRetryIds: Set<String> = emptySet(),
 ) {
+  /** The [rows] still to do, for the Quests tab (#944): all but the completed ones, in order. */
+  val activeRows: List<OverviewRow> = rows.filterNot { it.status == OverviewRowStatus.COMPLETED }
+
+  /**
+   * The [rows] of the quest history (#739): the quests whose proof the venue approved, the most
+   * recently completed first, ties going to the smallest id.
+   */
+  val completedRows: List<OverviewRow> =
+      rows
+          .filter { it.status == OverviewRowStatus.COMPLETED }
+          .sortedWith(
+              compareByDescending<OverviewRow> { it.completedAt }.thenBy { it.reservationId }
+          )
+
   /** How trying the unsent proof of the reservation [reservationId] again stands, for its card. */
   fun proofRetryOf(reservationId: String): ProofRetryStatus =
       when (reservationId) {

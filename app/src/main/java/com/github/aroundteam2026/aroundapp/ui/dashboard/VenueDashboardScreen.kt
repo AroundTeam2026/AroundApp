@@ -17,11 +17,14 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -39,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -87,6 +91,7 @@ fun VenueDashboardScreen(
     viewModel: VenueDashboardViewModel,
     modifier: Modifier = Modifier,
     onOpenProof: (String) -> Unit = {},
+    onOpenMessages: () -> Unit = {},
     showOfflineBanner: Boolean = LocalShowOfflineBanner.current,
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -109,6 +114,7 @@ fun VenueDashboardScreen(
       onRetry = viewModel::retry,
       modifier = modifier,
       onOpenProof = onOpenProof,
+      onOpenMessages = onOpenMessages,
       showOfflineBanner = showOfflineBanner,
       snackbarHostState = snackbarHostState,
   )
@@ -116,7 +122,8 @@ fun VenueDashboardScreen(
 
 /**
  * Stateless dashboard showing [state]. [onApprove] and [onDecline] take a reservation's id;
- * [onRetry] listens again after a failure; [onOpenProof] takes a proof's completion id.
+ * [onRetry] listens again after a failure; [onOpenProof] takes a proof's completion id;
+ * [onOpenMessages] opens the venue's open chats from the header's chat button (#873).
  * [snackbarHostState] shows a failed answer. [clock] dates the header and the rows.
  */
 @Composable
@@ -127,6 +134,7 @@ internal fun VenueDashboardContent(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenProof: (String) -> Unit = {},
+    onOpenMessages: () -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     clock: Clock = Clock.systemDefaultZone(),
     showOfflineBanner: Boolean = false,
@@ -146,7 +154,15 @@ internal fun VenueDashboardContent(
           CircularProgressIndicator(Modifier.testTag(C.Tag.DASHBOARD_LOADING))
       VenueDashboardStatus.FAILED -> LoadFailed(onRetry)
       VenueDashboardStatus.LOADED ->
-          Dashboard(state, onApprove, onDecline, onOpenProof, clock, showOfflineBanner)
+          Dashboard(
+              state,
+              onApprove,
+              onDecline,
+              onOpenProof,
+              onOpenMessages,
+              clock,
+              showOfflineBanner,
+          )
     }
     if (showOfflineBanner && state.status != VenueDashboardStatus.LOADED) {
       OfflineBanner(Modifier.align(Alignment.TopCenter).padding(AroundSpacing.ScreenHorizontal))
@@ -162,6 +178,7 @@ private fun Dashboard(
     onApprove: (String) -> Unit,
     onDecline: (String) -> Unit,
     onOpenProof: (String) -> Unit,
+    onOpenMessages: () -> Unit,
     clock: Clock,
     showOfflineBanner: Boolean,
 ) {
@@ -178,7 +195,7 @@ private fun Dashboard(
       contentPadding = PaddingValues(AroundSpacing.ScreenHorizontal),
       verticalArrangement = Arrangement.spacedBy(AroundSpacing.Medium),
   ) {
-    item { Header(state.venueName, state.avatar, clock) }
+    item { Header(state.venueName, state.avatar, clock, onOpenMessages) }
     if (showOfflineBanner || state.showsOfflineHint) {
       // Sticky, so the venue still sees why Approve and Decline are off after scrolling down
       stickyHeader {
@@ -225,9 +242,17 @@ private fun Dashboard(
   }
 }
 
-/** "Dashboard", the venue's name and today's date, and the venue's avatar. */
+/**
+ * "Dashboard", the venue's name and today's date, a chat button that calls [onOpenMessages], and
+ * the venue's avatar.
+ */
 @Composable
-private fun Header(venueName: String, avatar: VenueAvatar?, clock: Clock) {
+private fun Header(
+    venueName: String,
+    avatar: VenueAvatar?,
+    clock: Clock,
+    onOpenMessages: () -> Unit,
+) {
   val colors = MaterialTheme.colorScheme
   val locale = currentLocale()
   val today =
@@ -251,6 +276,16 @@ private fun Header(venueName: String, avatar: VenueAvatar?, clock: Clock) {
           style = AroundTextStyles.Caption,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
+      )
+    }
+    IconButton(
+        onOpenMessages,
+        Modifier.size(HEADER_AVATAR_SIZE).testTag(C.Tag.DASHBOARD_MESSAGES),
+    ) {
+      Icon(
+          painterResource(R.drawable.ic_chat),
+          stringResource(R.string.venue_messages_title),
+          tint = colors.onBackground,
       )
     }
     if (avatar != null) {

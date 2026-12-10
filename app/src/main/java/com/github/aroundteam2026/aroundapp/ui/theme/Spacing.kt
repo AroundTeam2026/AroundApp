@@ -6,6 +6,8 @@ import androidx.compose.ui.unit.dp
 
 /** Repeated Figma gaps and insets; screen-specific geometry stays with each screen. */
 object AroundSpacing {
+  /** The thin padding above and below a small label. */
+  val Hairline = 1.dp
   /** Between lines that belong together, such as a title and its caption. */
   val ExtraSmall = 4.dp
   /** Between an element and its label. */

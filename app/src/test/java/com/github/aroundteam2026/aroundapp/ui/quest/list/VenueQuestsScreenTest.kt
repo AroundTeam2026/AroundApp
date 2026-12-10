@@ -28,6 +28,9 @@ import com.github.aroundteam2026.aroundapp.model.quest.fakeRefusedQuestWrites
 import com.github.aroundteam2026.aroundapp.model.testQuest
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
+import com.github.aroundteam2026.aroundapp.ui.theme.LARGE_FONT
+import com.github.aroundteam2026.aroundapp.ui.theme.NARROW_PHONE
+import com.github.aroundteam2026.aroundapp.ui.theme.assertButtonFitsAndCentresItsLabel
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -37,6 +40,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w413dp-h917dp-mdpi")
@@ -188,6 +192,20 @@ class VenueQuestsScreenTest {
     compose.onNodeWithTag(C.Tag.VENUE_NEW_QUEST).assertDoesNotExist()
     compose.onNodeWithTag(C.Tag.VENUE_QUESTS_CREATE_FIRST).performClick()
     assertEquals(1, formsOpened)
+  }
+
+  @Test
+  @Config(qualifiers = NARROW_PHONE, fontScale = LARGE_FONT)
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  fun onANarrowPhoneWithALargeFontTheCreateFirstButtonFitsAndCentresItsWrappedLabel() {
+    show(VenueQuestsUiState.Loaded(emptyList()))
+
+    // The button's Figma height
+    compose.assertButtonFitsAndCentresItsLabel(
+        C.Tag.VENUE_QUESTS_CREATE_FIRST,
+        string(R.string.venue_quests_create_first),
+        minHeight = CREATE_FIRST_BUTTON_HEIGHT,
+    )
   }
 
   @Test

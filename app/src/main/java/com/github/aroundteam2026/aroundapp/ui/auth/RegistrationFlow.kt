@@ -17,15 +17,16 @@ import com.github.aroundteam2026.aroundapp.model.user.RegistrationChoice
  *
  * Normal registration records a role before auth emits its uid, and the router calls
  * [ProfileSetup.finish] on that session change. In [completeRegistration] mode only the role
- * choices show, and [onAccountSetupComplete] tells the router to call finish again once the choice
- * reaches disk. Profile errors, retry and the destination belong to the router: this flow never
- * navigates or defaults a missing role.
+ * choices and "Sign out" show: [onAccountSetupComplete] tells the router to call finish again once
+ * the choice reaches disk, and [onSignOut] ends the session. Profile errors, retry and the
+ * destination belong to the router: this flow never navigates or defaults a missing role.
  */
 @Composable
 fun RegistrationFlow(
     authRepository: AuthRepository,
     registration: RegistrationChoice,
     onAccountSetupComplete: () -> Unit,
+    onSignOut: () -> Unit,
     completeRegistration: Boolean = false,
 ) {
   // Activity-scoped like SessionNavigation's form: rotation keeps a pending request, which
@@ -42,5 +43,5 @@ fun RegistrationFlow(
       form.onAccountSetupHandled()
     }
   }
-  AuthScreen(form, completeRegistration = completeRegistration)
+  AuthScreen(form, completeRegistration = completeRegistration, onSignOut = onSignOut)
 }

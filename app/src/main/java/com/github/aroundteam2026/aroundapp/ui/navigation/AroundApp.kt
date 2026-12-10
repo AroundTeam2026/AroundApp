@@ -11,10 +11,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -23,7 +21,6 @@ import androidx.navigation.compose.rememberNavController
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepository
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationRoutes
-import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepositoryProvider
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.chat.Chat
 import com.github.aroundteam2026.aroundapp.ui.chat.ChatViewModel
@@ -107,14 +104,16 @@ private val INLINE_BANNER_TABS = setOf(Tab.QUESTS, Tab.MAP)
  * @param overview draws the Quests tab's overview, given what opens a quest's details on its
  *   venue's page and what opens the Join a party screen; tests pass their own so the overview
  *   doesn't read Firestore.
- * @param chat draws a direct chat, given its id, what closes it, and what the chat's "Explore
- *   quests" button calls; tests pass their own so the chat doesn't read Firestore.
+ * @param chat draws a direct chat, given its id, what closes it, what the chat's "Explore quests"
+ *   button calls, and what a party code tapped in a message calls, which opens Join a party with
+ *   the code filled in; tests pass their own so the chat doesn't read Firestore.
  * @param myChats draws the explorer's open chats, given what closes it, what opens a chat and what
  *   its "Find explorers" button calls; tests pass their own so it doesn't read Firestore.
  * @param mapMode the mode of the map: "Explore quests" in a chat sets it to Quests, and "Find
  *   explorers" in "My chats" to Explorers.
- * @param joinParty draws the screen where the explorer joins a party by its code, given what closes
- *   it; tests pass their own so it doesn't read Firestore.
+ * @param joinParty draws the screen where the explorer joins a party by its code, given the code it
+ *   opens with, if any, what closes it, and what to call once the party is joined, which shows the
+ *   Quests tab; tests pass their own so it doesn't read Firestore.
  * @param completion draws the screen where the explorer completes a reservation's quest, given the
  *   reservation's id, the venue's name and what closes it; tests pass their own so it doesn't read
  *   Firestore.
@@ -140,12 +139,20 @@ fun AroundApp(
         { venueId, questId, focusQuestId, onBack, onSubmitProof ->
           VenuePage(venueId, questId, focusQuestId, explorerUid, onBack, onSubmitProof)
         },
-    chat: @Composable (chatId: String, onBack: () -> Unit, onExploreQuests: () -> Unit) -> Unit =
-        { chatId, onBack, onExploreQuests ->
+    chat:
+        @Composable
+        (
+            chatId: String,
+            onBack: () -> Unit,
+            onExploreQuests: () -> Unit,
+            onJoinParty: (code: String) -> Unit,
+        ) -> Unit =
+        { chatId, onBack, onExploreQuests, onJoinParty ->
           Chat(
               chatId,
               onBack,
               onExploreQuests,
+              onJoinParty,
               ChatViewModel.factory(chatId),
               Clock.systemDefaultZone(),
           )
@@ -162,18 +169,17 @@ fun AroundApp(
             onFindExplorers: () -> Unit,
         ) -> Unit =
         { close, onOpenChat, onFindExplorers ->
-          val context = LocalContext.current
           MyChatsScreen(
               viewModel(factory = MyChatsViewModel.factory(explorerUid)),
-              remember(context) { UserPictureRepositoryProvider.repository(context) },
               close,
               onOpenChat,
               onFindExplorers,
           )
         },
-    joinParty: @Composable (close: () -> Unit) -> Unit = { close ->
-      JoinParty(close, JoinPartyViewModel.factory(explorerUid))
-    },
+    joinParty: @Composable (code: String?, close: () -> Unit, joined: () -> Unit) -> Unit =
+        { code, close, joined ->
+          JoinParty(close, joined, JoinPartyViewModel.factory(explorerUid, code))
+        },
     overview:
         @Composable
         (
@@ -197,10 +203,25 @@ fun AroundApp(
     },
     connectivityRepository: ConnectivityRepository? = null,
 ) {
-  // A tapped notification about the explorer's reservations and proofs shows the Quests tab. A
-  // chat's is left for the chat to open (#738).
-  ShowOpenedRoute(navController, accepts = { it == NotificationRoutes.QUESTS }) {
-    navController.showTab(Tab.QUESTS, Tab.entries, START_TAB)
+  ShowOpenedRoute(
+      navController,
+      accepts = {
+        it == NotificationRoutes.QUESTS ||
+            it == NotificationRoutes.HISTORY ||
+            it.startsWith("${NotificationRoutes.CHAT}/")
+      },
+  ) { notificationRoute ->
+    when (notificationRoute) {
+      NotificationRoutes.QUESTS -> navController.showTab(Tab.QUESTS, Tab.entries, START_TAB)
+      NotificationRoutes.HISTORY -> {
+        // The history opens from the Profile, whose tab stays selected under it
+        navController.showTab(Tab.PROFILE, Tab.entries, START_TAB)
+        navController.navigateToHistory()
+      }
+      // Unlike a double tap on Start chat, a notification can name a different open chat.
+      // Single top avoids stacking repeat taps and replaces a chat already on top.
+      else -> navController.navigate(notificationRoute) { launchSingleTop = true }
+    }
   }
   BottomTabScaffold(
       tabs = Tab.entries,
@@ -223,7 +244,13 @@ fun AroundApp(
         page = venuePage,
     )
     completionDestination(navController, screen = completion)
-    joinPartyDestination(navController, screen = joinParty)
+    // A party joined from a chat shows the Quests tab, where its quest now is, as one joined from
+    // there does; Back still returns to the chat
+    joinPartyDestination(
+        navController,
+        onJoined = { navController.openTab(Tab.QUESTS, Tab.entries, START_TAB) },
+        screen = joinParty,
+    )
     historyDestination(navController, screen = history)
     // Opened from the map, whose tab stays selected; "Find explorers" shows them there
     myChatsDestination(navController) { close ->
@@ -233,15 +260,21 @@ fun AroundApp(
       }
     }
     chatDestination(navController) { chatId, close ->
-      chat(chatId, close) {
-        // Once, whatever the number of taps: the chat's own close does nothing the second time
-        if (navController.currentDestination?.route == Routes.CHAT) {
-          mapMode.value = MapMode.QUESTS
-          close()
-          // The map itself, from any tab, even with "My chats" open on it
-          navController.openTab(Tab.MAP, Tab.entries, START_TAB)
-        }
-      }
+      chat(
+          chatId,
+          close,
+          {
+            // Once, whatever the number of taps: the chat's own close does nothing the second time
+            if (navController.currentDestination?.route == Routes.CHAT) {
+              mapMode.value = MapMode.QUESTS
+              close()
+              // The map itself, from any tab, even with "My chats" open on it
+              navController.openTab(Tab.MAP, Tab.entries, START_TAB)
+            }
+          },
+          // Over the chat, which Join a party closes back to
+          navController::navigateToJoinParty,
+      )
     }
   }
 }

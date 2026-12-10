@@ -18,7 +18,10 @@ object LocationPermissions {
     ContextCompat.checkSelfPermission(context, it) == PERMISSION_GRANTED
   }
 
-  /** A visit check requires the precise permission, not just approximate access. */
+  /**
+   * Whether the user granted the precise location permission, which checking a venue visit and
+   * showing oneself to nearby explorers need: an approximate location can be kilometres off.
+   */
   fun isPreciseGranted(context: Context): Boolean =
       ContextCompat.checkSelfPermission(context, ACCESS_FINE_LOCATION) == PERMISSION_GRANTED
 }

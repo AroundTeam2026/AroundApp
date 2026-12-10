@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.chat
 
 import androidx.annotation.StringRes
@@ -66,6 +67,7 @@ import kotlin.time.Duration
  *
  * @param onBack Called by the back button.
  * @param onExploreQuests Called by "Explore quests", always shown, which opens the map (#735).
+ * @param onPartyCode Called with the code when a party code in a message is tapped (#742).
  * @param clock The time zone and today's date, for the days and times shown.
  * @param showOfflineBanner Shows the shared offline banner under the header; by default, while the
  *   shell says the device is offline. Messages can still be written: they wait to send.
@@ -75,6 +77,7 @@ fun ChatScreen(
     viewModel: ChatViewModel,
     onBack: () -> Unit,
     onExploreQuests: () -> Unit,
+    onPartyCode: (code: String) -> Unit,
     clock: Clock,
     showOfflineBanner: Boolean = LocalShowOfflineBanner.current,
 ) {
@@ -84,6 +87,7 @@ fun ChatScreen(
       ChatActions(
           onBack = onBack,
           onExploreQuests = onExploreQuests,
+          onPartyCode = onPartyCode,
           onInputChange = viewModel::setInput,
           onSend = viewModel::send,
           onRetry = viewModel::retry,
@@ -98,6 +102,7 @@ fun ChatScreen(
 internal class ChatActions(
     val onBack: () -> Unit,
     val onExploreQuests: () -> Unit,
+    val onPartyCode: (code: String) -> Unit,
     val onInputChange: (String) -> Unit,
     val onSend: () -> Unit,
     val onRetry: () -> Unit,
@@ -152,7 +157,7 @@ internal fun ChatContent(
                 C.Tag.CHAT_EMPTY,
                 below = null,
             )
-        else -> Messages(state, clock, formats)
+        else -> Messages(state, clock, formats, actions.onPartyCode)
       }
     }
     SnackbarHost(snackbar)
@@ -225,10 +230,16 @@ internal fun timeLeftText(left: Duration, @StringRes hours: Int, @StringRes minu
 
 /**
  * The messages, oldest first, under the line saying until when the two can chat, with the day above
- * each day's first message. Scrolls to the newest one when it arrives.
+ * each day's first message. Scrolls to the newest one when it arrives. A party code tapped in one
+ * calls [onPartyCode].
  */
 @Composable
-private fun Messages(state: ChatUiState, clock: Clock, formats: SlotFormats) {
+private fun Messages(
+    state: ChatUiState,
+    clock: Clock,
+    formats: SlotFormats,
+    onPartyCode: (code: String) -> Unit,
+) {
   val list = rememberLazyListState()
   val newest = state.messages.lastOrNull()?.id
   LaunchedEffect(newest) {
@@ -248,35 +259,58 @@ private fun Messages(state: ChatUiState, clock: Clock, formats: SlotFormats) {
     state.closesAt?.let { closesAt ->
       item(key = WINDOW_KEY) { WindowLine(state, closesAt, clock, formats) }
     }
-    messageItems(state, clock, formats)
+    messageItems(state, clock, formats, onPartyCode)
   }
 }
 
 /** Each message, after its day when it is that day's first. */
-private fun LazyListScope.messageItems(state: ChatUiState, clock: Clock, formats: SlotFormats) {
+private fun LazyListScope.messageItems(
+    state: ChatUiState,
+    clock: Clock,
+    formats: SlotFormats,
+    onPartyCode: (code: String) -> Unit,
+) {
+  messagesByDay(state.messages, ChatMessageItem::sentAt, ChatMessageItem::id, clock, formats) {
+      message ->
+    ChatBubble(
+        text = message.text,
+        time = formats.time.format(Date(message.sentAt)),
+        mine = message.mine,
+        pending = message.pending,
+        avatar = {
+          ChatAvatar(
+              state.otherName,
+              state.otherPicture,
+              CHAT_BUBBLE_AVATAR_SIZE,
+              AroundTextStyles.Label,
+          )
+        },
+        onPartyCode = onPartyCode,
+    )
+  }
+}
+
+/**
+ * One item per message, in [content], after a [DayChip] when it is that day's first. [sentAt] is in
+ * epoch milliseconds and [id] keys the item.
+ */
+internal fun <T> LazyListScope.messagesByDay(
+    messages: List<T>,
+    sentAt: (T) -> Long,
+    id: (T) -> String,
+    clock: Clock,
+    formats: SlotFormats,
+    content: @Composable (T) -> Unit,
+) {
   var previousDay: LocalDate? = null
-  for (message in state.messages) {
-    val day = Instant.ofEpochMilli(message.sentAt).atZone(clock.zone).toLocalDate()
+  for (message in messages) {
+    val time = sentAt(message)
+    val day = Instant.ofEpochMilli(time).atZone(clock.zone).toLocalDate()
     if (day != previousDay) {
-      item(key = "day-$day") { DayChip(day, message.sentAt, clock, formats) }
+      item(key = "day-$day") { DayChip(day, time, clock, formats) }
       previousDay = day
     }
-    item(key = message.id) {
-      ChatBubble(
-          text = message.text,
-          time = formats.time.format(Date(message.sentAt)),
-          mine = message.mine,
-          pending = message.pending,
-          avatar = {
-            ChatAvatar(
-                state.otherName,
-                state.otherPicture,
-                CHAT_BUBBLE_AVATAR_SIZE,
-                AroundTextStyles.Label,
-            )
-          },
-      )
-    }
+    item(key = id(message)) { content(message) }
   }
 }
 
@@ -297,14 +331,14 @@ private fun WindowLine(state: ChatUiState, closesAt: Long, clock: Clock, formats
 
 /** "Today", "Yesterday" or a date such as "Mon, Nov 30", in a chip centred above the day. */
 @Composable
-private fun DayChip(day: LocalDate, sentAt: Long, clock: Clock, formats: SlotFormats) {
-  val today = LocalDate.now(clock)
+internal fun DayChip(day: LocalDate, sentAt: Long, clock: Clock, formats: SlotFormats) {
   val label =
-      when (day) {
-        today -> stringResource(R.string.overview_slot_today)
-        today.minusDays(1) -> stringResource(R.string.chat_yesterday)
-        else -> formats.day.format(Date(sentAt))
-      }
+      dayLabel(
+          day,
+          LocalDate.now(clock),
+          stringResource(R.string.overview_slot_today),
+          formats.day.format(Date(sentAt)),
+      )
   Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
     Text(
         label,
@@ -316,6 +350,23 @@ private fun DayChip(day: LocalDate, sentAt: Long, clock: Clock, formats: SlotFor
     )
   }
 }
+
+/**
+ * How a day is named in a chat, relative to [today]: [ifToday] for today, "Yesterday" for the day
+ * before, and [ifEarlier] for any other day.
+ *
+ * Only "Today" and the earlier days are parameters, because they differ between the chats:
+ * [DayChip] says "Today" and gives a date, while the venue's list shows the time of day for today
+ * and the date for earlier days. "Yesterday" is the same everywhere, so it is read here, from one
+ * string, which is why this is a composable.
+ */
+@Composable
+internal fun dayLabel(day: LocalDate, today: LocalDate, ifToday: String, ifEarlier: String) =
+    when (day) {
+      today -> ifToday
+      today.minusDays(1) -> stringResource(R.string.chat_yesterday)
+      else -> ifEarlier
+    }
 
 /**
  * A chat screen with nothing to list (#720): the chat icon on a round tile, [title], [body] if any,

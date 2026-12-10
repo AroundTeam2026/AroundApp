@@ -12,6 +12,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.github.aroundteam2026.aroundapp.model.notification.FakeNotificationPromptStore
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationPromptStore
 import com.github.aroundteam2026.aroundapp.model.user.Role
@@ -19,6 +20,7 @@ import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.HomeProbe
 import com.github.aroundteam2026.aroundapp.ui.completion.FakeActivityResults
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
+import com.github.aroundteam2026.aroundapp.ui.theme.LANDSCAPE_PHONE
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -49,6 +51,18 @@ class NotificationPermissionGateTest {
       }
     }
     compose.waitForIdle()
+  }
+
+  @Test
+  @Config(qualifiers = LANDSCAPE_PHONE)
+  fun onAShortScreenTheExplanationScrollsToItsButtons() {
+    // The venue's explanation is the longer one: three kinds of notification
+    show(Role.VENUE)
+
+    compose.onNodeWithTag(C.Tag.NOTIFICATION_PROMPT_NOT_NOW).performScrollTo().performClick()
+    compose.waitForIdle()
+
+    compose.onNodeWithText(HomeProbe.TEXT).assertIsDisplayed()
   }
 
   @Test

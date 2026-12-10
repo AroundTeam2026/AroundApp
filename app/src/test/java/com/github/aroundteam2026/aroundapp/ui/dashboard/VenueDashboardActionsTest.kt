@@ -2,6 +2,7 @@
 package com.github.aroundteam2026.aroundapp.ui.dashboard
 
 import android.content.Context
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -65,11 +66,16 @@ class VenueDashboardActionsTest {
   private val reservations = FakeReservationRepository(party = party, quests = quests)
   private val connectivity = FakeConnectivityRepository()
   private lateinit var viewModel: VenueDashboardViewModel
+  private var messagesOpened = 0
 
   /**
-   * Stores one pending reservation of the venue's quest [questId] and shows the venue's dashboard.
+   * Stores one pending reservation of the venue's quest [questId] and shows the venue's dashboard,
+   * drawn by [screen].
    */
-  private fun showWithOnePending(questId: String = QUEST_ID): String {
+  private fun showWithOnePending(
+      questId: String = QUEST_ID,
+      screen: @Composable (VenueDashboardViewModel) -> Unit = { VenueDashboardScreen(it) },
+  ): String {
     val id = runBlocking {
       reservations
           .createReservation(
@@ -90,7 +96,7 @@ class VenueDashboardActionsTest {
             FakeUserPictureRepository(),
             connectivity,
         )
-    compose.setContent { AroundAppTheme { VenueDashboardScreen(viewModel) } }
+    compose.setContent { AroundAppTheme { screen(viewModel) } }
     compose.waitForIdle()
     return id
   }
@@ -104,6 +110,15 @@ class VenueDashboardActionsTest {
 
   private fun status(id: String) = runBlocking {
     reservations.observeForVenue(VENUE_ID).first().single { it.id == id }.status
+  }
+
+  @Test
+  fun theHeadersChatButtonOpensTheMessages() {
+    showWithOnePending { VenueDashboardScreen(it, onOpenMessages = { messagesOpened++ }) }
+
+    compose.onNodeWithTag(C.Tag.DASHBOARD_MESSAGES).performClick()
+
+    assertEquals(1, messagesOpened)
   }
 
   @Test

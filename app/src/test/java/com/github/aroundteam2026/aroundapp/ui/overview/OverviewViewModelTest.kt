@@ -9,7 +9,6 @@ import com.github.aroundteam2026.aroundapp.model.connectivity.FakeConnectivityRe
 import com.github.aroundteam2026.aroundapp.model.party.FakePartyRepository
 import com.github.aroundteam2026.aroundapp.model.party.PartyMember
 import com.github.aroundteam2026.aroundapp.model.party.PartyRepository
-import com.github.aroundteam2026.aroundapp.model.quest.Quest
 import com.github.aroundteam2026.aroundapp.model.quest.QuestStatus
 import com.github.aroundteam2026.aroundapp.model.quest.Reward
 import com.github.aroundteam2026.aroundapp.model.quest.ScriptedQuestRepository
@@ -47,6 +46,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -84,19 +85,20 @@ class OverviewViewModelTest {
           )
       )
 
+  /**
+   * The quests the overview listens to; a test changes one, as a venue's edit does, by updating
+   * this.
+   */
   private val quests =
-      mutableMapOf(
-          "fox" to testQuest(id = "fox", venueId = VENUE_ID, title = "Find the hidden fox"),
-          "bread" to testQuest(id = "bread", venueId = BAKERY, title = "Bake with us"),
-          "cake" to testQuest(id = "cake", venueId = VENUE_ID, title = "Taste the cake"),
+      MutableStateFlow(
+          mapOf(
+              "fox" to testQuest(id = "fox", venueId = VENUE_ID, title = "Find the hidden fox"),
+              "bread" to testQuest(id = "bread", venueId = BAKERY, title = "Bake with us"),
+              "cake" to testQuest(id = "cake", venueId = VENUE_ID, title = "Taste the cake"),
+          )
       )
-  private val questReads = mutableListOf<String>()
-  private val questRepository = ScriptedQuestRepository(quest = ::readQuest)
-
-  private suspend fun readQuest(id: String): Quest? {
-    questReads += id
-    return quests[id]
-  }
+  private val questRepository =
+      ScriptedQuestRepository(observedQuest = { id -> quests.map { it[id] } })
 
   private val viewModel by lazy {
     OverviewViewModel(
@@ -208,7 +210,7 @@ class OverviewViewModelTest {
   @Test
   fun aReservationOfAnArchivedQuestStillShowsItsQuest() = test {
     approvedReservation("fox")
-    quests["fox"] = quests.getValue("fox").copy(status = QuestStatus.ARCHIVED)
+    quests.update { it + ("fox" to it.getValue("fox").copy(status = QuestStatus.ARCHIVED)) }
     viewModel
     runCurrent()
 
@@ -359,7 +361,7 @@ class OverviewViewModelTest {
 
   @Test
   fun aReservationWhoseQuestIsGoneIsLeftOut() = test {
-    quests.remove("fox")
+    quests.update { it - "fox" }
     book("fox")
     book("cake")
     viewModel
@@ -369,19 +371,35 @@ class OverviewViewModelTest {
     assertEquals(listOf("Taste the cake"), titles())
   }
 
+  // A venue may edit a quest's title and reward after explorers reserved it (#907)
   @Test
-  fun eachQuestIsReadOnce() = test {
-    quests.remove("bread")
-    val fox = book("fox")
-    book("bread", venueId = BAKERY)
+  fun aVenuesEditToAReservedQuestUpdatesItsRow() = test {
+    book("fox")
     viewModel
     runCurrent()
 
-    answer(fox, ReservationStatus.APPROVED)
-    book("cake")
+    val reward = Reward.FreeItem("Croissant", specifics = null)
+    quests.update {
+      it + ("fox" to it.getValue("fox").copy(title = "Find the fox at the bar", reward = reward))
+    }
     runCurrent()
 
-    assertEquals(listOf("bread", "cake", "fox"), questReads.sorted())
+    assertEquals(listOf("Find the fox at the bar"), titles())
+    assertEquals(listOf(reward), state.rows.map { it.reward })
+  }
+
+  @Test
+  fun aReservedQuestDeletedWhileListeningLeavesTheList() = test {
+    book("fox")
+    book("cake", slotStart = START + HOUR)
+    viewModel
+    runCurrent()
+
+    quests.update { it - "fox" }
+    runCurrent()
+
+    assertEquals(OverviewStatus.LOADED, state.status)
+    assertEquals(listOf("Taste the cake"), titles())
   }
 
   @Test
@@ -404,7 +422,9 @@ class OverviewViewModelTest {
 
   @Test
   fun aReservationWhoseVenueIsGoneIsLeftOut() = test {
-    quests["ghost"] = testQuest(id = "ghost", venueId = "closed", title = "Haunt the hall")
+    quests.update {
+      it + ("ghost" to testQuest(id = "ghost", venueId = "closed", title = "Haunt the hall"))
+    }
     book("ghost", venueId = "closed")
     book("fox", slotStart = START + HOUR)
     viewModel
@@ -559,6 +579,19 @@ class OverviewViewModelTest {
     assertEquals(START, state.rows.single().completedAt)
   }
 
+  // The Quests tab keeps what is still to do, the history what is done (#944)
+  @Test
+  fun aCompletedQuestLeavesTheActiveRowsForTheCompletedOnes() = test {
+    val done = approvedReservation("fox")
+    val todo = approvedReservation("cake")
+    completions.approve(sendProof(done)).getOrThrow()
+    viewModel
+    runCurrent()
+
+    assertEquals(listOf(todo), state.activeRows.map { it.reservationId })
+    assertEquals(listOf(done), state.completedRows.map { it.reservationId })
+  }
+
   // One proof stands for the whole party, so another member's counts as the explorer's
   @Test
   fun aProofSentByAnotherMemberShowsAsSentAndCannotBeCancelled() = test {
@@ -688,6 +721,41 @@ class OverviewViewModelTest {
         connectivity,
         uploads,
     )
+  }
+
+  // Joining offline: the rules refuse listening to the party until the server has the membership,
+  // whose batch also writes the reservation, so the reservation shows a pending write until then
+  @Test
+  fun aPartyJoinedOfflineStaysLoadedAndShowsItsSizeOnceSent() = test {
+    val unsent = MutableStateFlow(emptySet<String>())
+    val id = book("fox", creator = FRIEND, friends = listOf(EXPLORER))
+    unsent.value = setOf(id)
+    val refusing =
+        object : PartyRepository by party {
+          override fun observeMembers(reservationId: String): Flow<List<PartyMember>> =
+              if (reservationId in unsent.value) flow { throw IOException("denied") }
+              else party.observeMembers(reservationId)
+        }
+    val viewModel =
+        OverviewViewModel(
+            EXPLORER,
+            listener.withUnsent(unsent),
+            questRepository,
+            venues,
+            refusing,
+            completions,
+            users,
+            connectivity,
+            uploads,
+        )
+    runCurrent()
+    assertEquals(OverviewStatus.LOADED, viewModel.uiState.value.status)
+    assertEquals(1, viewModel.uiState.value.rows.single().partySize)
+
+    unsent.value = emptySet()
+    runCurrent()
+    assertEquals(OverviewStatus.LOADED, viewModel.uiState.value.status)
+    assertEquals(2, viewModel.uiState.value.rows.single().partySize)
   }
 
   // A profile can take a while offline: the rows show at once, and name the sender once it arrives
@@ -946,16 +1014,6 @@ class OverviewViewModelTest {
     assertEquals(OverviewRowStatus.APPROVED, state.rows.single { it.reservationId == id }.status)
   }
 
-  @Test
-  fun aFailingQuestReadShowsFailed() = test {
-    questRepository.quest = { throw IOException("offline") }
-    book("fox")
-    viewModel
-    runCurrent()
-
-    assertEquals(OverviewUiState(status = OverviewStatus.FAILED), state)
-  }
-
   // Offline, the overview may well fail to load: the hint must stay once it loads on retry
   @Test
   fun aFailureAndARetryKeepTheDeviceOffline() = test {
@@ -992,13 +1050,15 @@ class OverviewViewModelTest {
   }
 
   @Test
-  fun retryReadsTheQuestsAgain() = test {
-    questRepository.quest = { throw IOException("offline") }
+  fun aFailingQuestListenerShowsFailedAndRetryListensAgain() = test {
+    val listening = questRepository.observedQuest
+    questRepository.observedQuest = { flow { throw IOException("offline") } }
     book("fox")
     viewModel
     runCurrent()
+    assertEquals(OverviewUiState(status = OverviewStatus.FAILED), state)
 
-    questRepository.quest = ::readQuest
+    questRepository.observedQuest = listening
     viewModel.retry()
     runCurrent()
 

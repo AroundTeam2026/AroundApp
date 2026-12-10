@@ -30,6 +30,8 @@ import com.github.aroundteam2026.aroundapp.ui.auth.RegistrationFlow
  * @param authRepository the session source, shared with the session gate and registration.
  * @param userRepository reads and saves the profile whose role selects the destination.
  * @param pendingRoleStore keeps a registration choice until its profile is saved.
+ * @param onSignOut signs out an account without a role, or whose profile can't be read. Like
+ *   `ProfileViewModel.signOut`, it should delete the phone's notification ID first.
  * @param explorerScreen the Explorer home, given the signed-in uid; empty unless given.
  * @param venueScreen the Venue entry, given the signed-in uid, e.g. [VenueEntry]; empty unless
  *   given.
@@ -39,6 +41,7 @@ fun RoleNavigation(
     authRepository: AuthRepository,
     userRepository: UserRepository,
     pendingRoleStore: PendingRoleStore,
+    onSignOut: () -> Unit,
     explorerScreen: @Composable (userId: String) -> Unit = {},
     venueScreen: @Composable (userId: String) -> Unit = {},
 ) {
@@ -51,7 +54,7 @@ fun RoleNavigation(
   val state by router.uiState.collectAsStateWithLifecycle()
   SessionNavigation(
       repository = authRepository,
-      authFlow = { RegistrationFlow(authRepository, setup, router::retryProfile) },
+      authFlow = { RegistrationFlow(authRepository, setup, router::retryProfile, onSignOut) },
       mainScreen = { uid ->
         // Session and profile observers can emit on different frames; never show another uid's
         // home.
@@ -76,12 +79,13 @@ fun RoleNavigation(
                   authRepository,
                   setup,
                   router::retryProfile,
+                  onSignOut,
                   completeRegistration = true,
               )
             },
             explorerHome = { explorerScreen(uid) },
             venueEntry = { venueScreen(uid) },
-            profileError = { ProfileError(router::retryProfile, router::signOut) },
+            profileError = { ProfileError(router::retryProfile, onSignOut) },
         )
       },
   )

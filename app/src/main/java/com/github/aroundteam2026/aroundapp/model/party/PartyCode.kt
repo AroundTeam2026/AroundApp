@@ -15,8 +15,8 @@ const val PARTY_CODE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
 const val PARTY_CODE_LENGTH = 6
 
 /**
- * How many codes creating a reservation draws at most before giving up, each new one after the
- * previous was already taken. With about 887 million codes, a second draw is already rare.
+ * How many codes creating a reservation draws, each after the last was taken, before giving up.
+ * With about 887 million codes, a second draw is already rare.
  */
 const val MAX_PARTY_CODE_ATTEMPTS = 5
 
@@ -54,18 +54,55 @@ fun normalizePartyCode(typed: String): String? =
     typed.filterNot { it.isWhitespace() }.uppercase().takeIf(::isPartyCode)
 
 /**
- * No reservation has the party code [code]: the code as stored, or the text as typed if it is not a
- * party code at all. A [NoSuchElementException], which also means a missing reservation elsewhere
- * (e.g. `ReservationRepository.updateStatus`), so catch this type first to tell the two apart.
+ * A party code written in a text, as [partyCodesIn] finds it.
+ *
+ * @property range Where it is in the text, the space between its halves included if it has one.
+ * @property code The code as stored, without the space.
+ */
+data class PartyCodeInText(val range: IntRange, val code: String)
+
+/**
+ * The party codes written in [text], e.g. a chat message, from first to last: [PARTY_CODE_LENGTH]
+ * characters of [PARTY_CODE_ALPHABET], as the copy button gives a code ("7KQM42") or as the app
+ * shows it, in two halves ("7KQ M42"). Only capitals are read, so that words such as "thanks" are
+ * never taken for a code; nor is part of a longer word or number.
+ *
+ * Ordinary capitals and numbers can look like a code too ("THE BAR", "345 678"), so a code needs a
+ * letter, and written in two halves, a digit as well. A code without a digit, about 1 in 6, is then
+ * only found as the copy button gives it, without the space.
+ */
+fun partyCodesIn(text: String): List<PartyCodeInText> =
+    PARTY_CODE_IN_TEXT.findAll(text)
+        .filter { looksLikeACode(it.value) }
+        .map { PartyCodeInText(it.range, it.value.filterNot(Char::isWhitespace)) }
+        .toList()
+
+/** Whether [written], a match of [PARTY_CODE_IN_TEXT], is likely a code rather than words. */
+private fun looksLikeACode(written: String): Boolean =
+    written.any(Char::isLetter) && (' ' !in written || written.any(Char::isDigit))
+
+/** The length of each half of a code as the app shows it, e.g. "7KQ M42". */
+internal const val PARTY_CODE_HALF = PARTY_CODE_LENGTH / 2
+
+/** Two halves of a code, maybe a space apart, with no letter or digit right before or after. */
+private val PARTY_CODE_IN_TEXT =
+    Regex(
+        "(?<![\\p{L}\\p{N}])" +
+            "[$PARTY_CODE_ALPHABET]{$PARTY_CODE_HALF} ?[$PARTY_CODE_ALPHABET]{$PARTY_CODE_HALF}" +
+            "(?![\\p{L}\\p{N}])"
+    )
+
+/**
+ * No reservation has the party code [code]: the code as stored, or the typed text if it isn't one.
+ * Catch it before [NoSuchElementException], which elsewhere means a missing reservation.
  */
 class PartyCodeNotFoundException(val code: String) :
     NoSuchElementException("No party has the code $code")
 
 /**
- * How many party codes an explorer may look up in one window, so nobody can find parties by trying
- * codes. A window lasts until it is full and an hour has passed since its first lookup, so that is
- * about this many an hour on average, and up to twice as many within an hour around a new window.
- * The same number as `maxPartyCodeLookups` in firestore.rules.
+ * How many party codes an explorer may look up per window, so nobody finds parties by guessing. A
+ * window ends once it is full and an hour has passed since its first lookup: about this many an
+ * hour, up to twice as many around a new window. Same as `maxPartyCodeLookups` in firestore.rules.
  */
 const val MAX_PARTY_CODE_LOOKUPS = 10
 

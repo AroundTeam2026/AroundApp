@@ -22,19 +22,20 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * [ProofPhotoRepository] backed by Cloud Storage, under `proofs/{reservationId}/{photoId}` as
- * `storage.rules` and the Cloud Storage section of `docs/firestore-schema.md` describe.
+ * [ProofPhotoRepository] backed by Cloud Storage, under `proofs/{reservationId}/{random UUID}` as
+ * `storage.rules` and `docs/firestore-schema.md` describe. Storage's failures are its
+ * [StorageException], e.g. `ERROR_NOT_AUTHORIZED` when refused, but a missing photo is a
+ * [NoSuchElementException]. `UserPictureRepositoryStorage` reuses it for profile pictures, which
+ * have the same limits, with their [folder] and the owner's id in place of the reservation's, and
+ * their [kind] in its error messages.
  *
- * Each photo gets a random UUID as its id, and its location is the `gs://` form of its reference.
- * Failures are returned as Storage's [StorageException], e.g. `ERROR_NOT_AUTHORIZED` when the rules
- * refuse, except a missing photo, which [download] returns as a [NoSuchElementException]. It keeps
- * only the application context, so it may outlive the screen that built it.
- *
- * @param context Any context; its application's `ContentResolver` reads the photos.
+ * @param context Any context; only its application's `ContentResolver` is kept, to read photos.
  * @param storage Cloud Storage client to upload to and download from.
  * @param transferTimeoutMs How long [upload] and [download] wait for Storage, in milliseconds,
  *   before they fail with a [TimeoutException].
  * @param ioDispatcher Where photos are read from the device.
+ * @param folder The top folder photos are uploaded to: `proofs` for proof photos.
+ * @param kind What the photos are, as error messages name them: `proof photo` for proof photos.
  */
 class ProofPhotoRepositoryStorage(
     context: Context,
@@ -42,22 +43,19 @@ class ProofPhotoRepositoryStorage(
     private val transferTimeoutMs: Long = TRANSFER_TIMEOUT_MS,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val folder: String = PROOFS,
+    private val kind: String = PROOF_PHOTO,
 ) : ProofPhotoRepository {
   private val contentResolver = context.applicationContext.contentResolver
 
-  /**
-   * Reads [photo], at most up to the size limit, then uploads it with a bounded wait. On a timeout
-   * or when the caller is cancelled, the upload is cancelled too, so it never finishes after the
-   * caller gave up on it.
-   */
+  /** Cancels the upload if it times out or the caller is cancelled, so it never finishes later. */
   override suspend fun upload(reservationId: String, photo: Uri): Result<String> =
       try {
         require(reservationId.isNotBlank() && '/' !in reservationId) {
-          "Invalid reservation id \"$reservationId\""
+          "Invalid id \"$reservationId\" for a $kind"
         }
         val bytes = read(photo)
         require(bytes.size < PROOF_PHOTO_LIMIT_BYTES) {
-          "A proof photo must be under $PROOF_PHOTO_LIMIT_BYTES bytes"
+          "A $kind must be under $PROOF_PHOTO_LIMIT_BYTES bytes"
         }
         // The rules require an image/ content type; some camera files have none
         val type = contentResolver.getType(photo) ?: DEFAULT_CONTENT_TYPE
@@ -79,8 +77,8 @@ class ProofPhotoRepositoryStorage(
       }
 
   /**
-   * Downloads the photo with a bounded wait; Storage rejects one over the size limit. Unlike an
-   * upload, the download isn't cancelled on a timeout: `getBytes` gives a task that can't be.
+   * Storage rejects a photo over the size limit. Unlike an upload, a timed-out download isn't
+   * cancelled: `getBytes` gives a task that can't be.
    */
   override suspend fun download(location: String): Result<ByteArray> =
       try {
@@ -93,9 +91,7 @@ class ProofPhotoRepositoryStorage(
         Result.success(bytes)
       } catch (e: StorageException) {
         if (e.errorCode == StorageException.ERROR_OBJECT_NOT_FOUND) {
-          Result.failure(
-              NoSuchElementException("No proof photo at $location").apply { initCause(e) }
-          )
+          Result.failure(NoSuchElementException("No $kind at $location").apply { initCause(e) })
         } else {
           Result.failure(e)
         }
@@ -107,8 +103,7 @@ class ProofPhotoRepositoryStorage(
 
   /**
    * The bytes of [photo], or a [FileNotFoundException] if the app may no longer read it. Stops at
-   * [PROOF_PHOTO_LIMIT_BYTES], so a photo that large or larger is refused without being loaded
-   * whole.
+   * [PROOF_PHOTO_LIMIT_BYTES], so a too-large photo is refused without being loaded whole.
    */
   private suspend fun read(photo: Uri): ByteArray =
       withContext(ioDispatcher) {
@@ -133,6 +128,9 @@ class ProofPhotoRepositoryStorage(
   private companion object {
     /** Folder of every proof photo, as `storage.rules` require. */
     const val PROOFS = "proofs"
+
+    /** What error messages call a proof photo. */
+    const val PROOF_PHOTO = "proof photo"
 
     const val GS_SCHEME = "gs://"
 

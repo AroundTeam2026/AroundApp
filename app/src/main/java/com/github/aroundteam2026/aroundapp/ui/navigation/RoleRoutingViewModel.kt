@@ -50,7 +50,7 @@ sealed interface RoleSessionState {
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class RoleRoutingViewModel(
-    private val authRepository: AuthRepository,
+    authRepository: AuthRepository,
     userRepository: UserRepository,
     profileSetup: ProfileSetup,
 ) : ViewModel() {
@@ -88,9 +88,6 @@ class RoleRoutingViewModel(
   fun retryProfile() {
     retry.update { it + 1 }
   }
-
-  /** Ends the session when the profile cannot be resolved. */
-  fun signOut() = authRepository.signOut()
 
   companion object {
     private const val TAG = "RoleRoutingViewModel"

@@ -8,9 +8,9 @@ This doc describes what the code on `main` does. A change to a collection update
 ## Conventions
 
 - Domain models use our own `Location(lat: Double, lng: Double)`, never `GeoPoint` or `LatLng`. In Firestore a location is stored as a `GeoPoint`; the conversion happens inside the Firestore repository implementations.
-- Times are `Long` epoch milliseconds in the Kotlin models and `Timestamp` in Firestore (`createdAt`, `updatedAt`, `slotStart`, `submittedAt`, `reward.expiresAt`, `closesAt`, `sentAt`, `availableUntil`). The conversion happens inside the Firestore implementations.
+- Times are `Long` epoch milliseconds in the Kotlin models and `Timestamp` in Firestore (`createdAt`, `updatedAt`, `slotStart`, `approvedAt`, `submittedAt`, `reward.expiresAt`, `closesAt`, `sentAt`, `availableUntil`). The conversion happens inside the Firestore implementations.
 - Enum values are stored as their upper-case names (`EXPLORER`, `PENDING`, ...).
-- A document's id is not stored as a field. For `users` it is the uid, for `venues` the owner's uid and for `party_user` `{reservationId}_{uid}`, whose parts are also stored as fields so queries can filter on them, for `party_codes` the code itself, for `party_code_lookups` the uid, for `direct_chats` `{smallerUid}_{biggerUid}`, for `explorer_presence` the uid, and for `users/{uid}/tokens` the FCM token; for the other collections it is a Firestore auto id.
+- A document's id is not stored as a field. For `users` it is the uid, for `venues` the owner's uid and for `party_user` `{reservationId}_{uid}`, whose parts are also stored as fields so queries can filter on them, for `party_codes` the code itself, for `party_code_lookups` the uid, for `direct_chats` `{smallerUid}_{biggerUid}`, for `chats` the reservation's id, for `explorer_presence` the uid, and for `users/{uid}/tokens` the FCM token; for the other collections it is a Firestore auto id.
 - Fields marked `?` are optional: they are omitted when null.
 
 ## Collections
@@ -66,7 +66,7 @@ The venue's name and location are not copied here: they are read from `venues/{v
 | `minPartySize` | int | At least 1; 1 means a solo visit is allowed. |
 | `exactPartySize` | bool | True if the party must have exactly `minPartySize` people, false if at least. A quest without it is read as false. |
 | `reward` | map? | See the reward map below. Absent when the quest has no reward. |
-| `status` | `DRAFT`, `ACTIVE` or `ARCHIVED` | Only `ACTIVE` quests are visible to explorers. |
+| `status` | `DRAFT`, `ACTIVE` or `ARCHIVED` | The app shows explorers only `ACTIVE` quests, and those they hold a `PENDING` or `APPROVED` reservation for, whatever their status. |
 | `createdAt` | timestamp | Set by the repository. |
 | `updatedAt` | timestamp | Set by the repository. |
 
@@ -94,6 +94,7 @@ The party isn't stored here: it is the reservation's memberships in `party_user`
 | `explorerName` | string | Display name of the explorer who made the reservation, copied from their `users` profile on creation. Must equal that profile's `displayName` (enforced by the rules). Not updated on a rename. Reservations made before this field existed lack it; the app reads them with an empty name. |
 | `joinedCount` | int | Number of `JOINED` members in `party_user`, so the rules can cap the party at its [capacity](#party-size) and check its size on approval: rules can't count documents. 1 on creation, for the creator. Every join adds 1 and every withdrawal takes 1 off, in the same batch as the membership (enforced by the rules). The app shows the party size from the memberships, not from this field. |
 | `partyCode` | string? | The [party code](#party_codescode) explorers share to join the party, drawn by the repository and written once on creation with its `party_codes` document (enforced by the rules). Required on creation; reservations made before party codes have none, and the app reads them with none. |
+| `approvedAt` | timestamp? | The server's time (`request.time`) when the venue approved it, written with the status and never added or changed afterwards (enforced by the rules). The reservation's [chat](#chatsreservationid) closes 24 hours after it. Absent until then. Optional on approval, for app versions that don't write it (up to v0.1.5): a reservation approved without it has no chat. |
 
 ### `party_user/{reservationId}_{uid}`
 
@@ -173,7 +174,7 @@ A chat between two explorers who met nearby (E16), open for 24 hours. Each pair 
 
 ### `direct_chats/{chatId}/direct_messages/{messageId}`
 
-One document per message, under an auto id. The same shape as the planned [party and venue chat](#planned-party-and-venue-chat-e42) messages, so that chat can reuse the model. Named `direct_messages`, not `messages`, so its TTL policy can't reach the E42 chat's `messages`.
+One document per message, under an auto id. Named `direct_messages`, not `messages`, so its TTL policy can't reach the `messages` of the [party and venue chat](#chatsreservationid).
 
 | Field | Type | Notes |
 |---|---|---|
@@ -203,6 +204,46 @@ The 1-hour reminders sent before a chat closes (#819), one document per chat, un
 
 **Cleanup:** a TTL policy on `direct_chat_reminders.closesAt` deletes each record within a day of its chat closing, as the chat's own policies delete the chat, so the records don't keep a list of who chatted. It is set in the Firebase console, as the README's Firebase configuration says.
 
+### `chats/{reservationId}`
+
+A reservation's party and its venue get one chat, to say they're running late or to ask a question before the visit. This document is its summary, for the venue's list of chats and the last message shown in it. The id is the reservation's. Only a Cloud Function writes it (#869), each time a message is created and when the reservation is cancelled; the app only reads it. Until that function is deployed, no summary is written and the venue's list stays empty.
+
+| Field | Type | Notes |
+|---|---|---|
+| `venueId` | string | The reservation's `venueId`, so a venue can list its chats. |
+| `lastMessageText` | string | The latest message's `text`. |
+| `lastSenderUid` | string | The latest message's `senderUid`. |
+| `lastMessageAt` | timestamp | The latest message's `sentAt`. The venue's list shows the newest first. |
+| `closesAt` | timestamp | When the chat closes: 24 hours after the reservation's `approvedAt`. When the reservation is cancelled, the function sets it to the time of the cancellation, so the chat leaves the venue's list at once. |
+
+A chat without messages has no summary yet.
+
+**When the chat closes:** the chat is open while the reservation is `APPROVED`, until 24 hours after its `approvedAt` (`RESERVATION_CHAT_DURATION`, `isChatOpenAt`). It never opens for a `PENDING` reservation, nor for one approved by an app version that doesn't store `approvedAt` (up to v0.1.5). Once the reservation is cancelled or the closing time has passed, the chat is read-only: its messages stay readable, and the venue's list only shows open chats. The time counts from the approval, not from `createdAt`, so a venue that answers late doesn't shorten the chat, and not from `slotStart`, which is the time the explorer tapped accept until explorers pick a slot. So a party that visits more than 24 hours after the approval can't write to the venue by then; once there are time slots (V6), the closing time can follow the visit.
+
+### `chats/{reservationId}/messages/{messageId}`
+
+One document per message, under an auto id. Messages are never edited or deleted.
+
+| Field | Type | Notes |
+|---|---|---|
+| `senderUid` | string | The sender: a member of the party or the venue owner. |
+| `senderRole` | `EXPLORER` or `VENUE` | `VENUE` exactly when `senderUid` is the reservation's `venueId`. The app shows a "Venue" tag on those messages. |
+| `text` | string | Not blank, at most 1000 characters (`MAX_MESSAGE_LENGTH`). |
+| `sentAt` | timestamp | The server's time when it was written (`request.time`), so every phone sees the same order. |
+
+No sender name is copied here: the app reads a member's name and picture from `users/{uid}` and the venue's name from `venues/{venueId}`, so they never go stale (see the venue fields in [Decided changes](#decided-changes)).
+
+**Who can read and write** (enforced by `firestore.rules`):
+
+| Path | Read | Write |
+|---|---|---|
+| `chats/{reservationId}/messages` | The reservation's `JOINED` members and its venue. A member who withdrew left the party and its chat. | The same people create a message as themselves (`senderUid`, and `senderRole` matching it) while the chat is open. No update or delete. |
+| `chats/{reservationId}` | The same people; a venue lists its open chats with `venueId == uid` and `closesAt` after now, ordered by `closesAt` (Firestore needs the first ordering on the range field), and the app sorts them by `lastMessageAt`. | Nobody: only the Cloud Function writes it. |
+
+Checking a new message reads the reservation and, for an explorer, their `party_user` membership: at most 2 document reads.
+
+Read and written through `ReservationChatRepository`: `ReservationChatRepositoryFirestore` in the app, `FakeReservationChatRepository` in unit tests. The venue's list of chats needs the composite index on `venueId` and `closesAt` in `firestore.indexes.json`; the emulator doesn't check indexes, so deploy it with `firebase deploy --only firestore:indexes`.
+
 ### `explorer_presence/{uid}`
 
 An explorer who chose to be seen by other explorers near them (E50, E51), for 30 minutes, 1 hour, 3 hours, all day (until midnight, offered until 23:00) or until a time they pick, at most 24 hours away (`MAX_PRESENCE_HOURS`); while visible, they can add 30 minutes within that limit. Being visible is opt-in, and each explorer has at most one presence, under their uid. Hiding deletes it, and so does signing out (`ProfileViewModel.signOut`), before the session ends since only the explorer may delete it. Offline, sign-out waits at most 2 s for it, so an explorer who signs out offline stays visible until `availableUntil`.
@@ -217,7 +258,7 @@ No name or picture is copied here: the app reads them from `users/{uid}` with `o
 
 Who reads and writes it is in the [rules summary](#security-rules-summary-v2).
 
-**Expiry:** a TTL policy on `explorer_presence.availableUntil` deletes presences once they end. Firestore can take up to a day to delete one, so the app never trusts that an ended presence is gone: `observeNearby` leaves out explorers no longer available, and the app compares its own `availableUntil` with the time. The policy is set in the Firebase console, as the README's Firebase configuration says. It needs `availableUntil` to be a timestamp, as the conventions above say.
+**Expiry:** the Cloud Function `cleanUpEndedPresences` (`functions/src/presenceCleanup.ts`) runs every 5 minutes and deletes the presences whose `availableUntil` is the time it runs or earlier, so another explorer can list an ended presence for 5 minutes at most, plus the run itself (#889). It deletes a presence only if it hasn't changed since the function read it, so an explorer who showed themselves again in between stays visible. A TTL policy on `explorer_presence.availableUntil` stays as the safety net: Firestore can take up to a day to delete one, so if the function doesn't run, the window is that long. The app never trusts that an ended presence is gone either: `observeNearby` leaves out explorers no longer available, and the app compares its own `availableUntil` with the time. The policy is set in the Firebase console, as the README's Firebase configuration says. It needs `availableUntil` to be a timestamp, as the conventions above say.
 
 Read and written through `PresenceRepository`: `PresenceRepositoryFirestore` in the app, `FakePresenceRepository` in unit tests. `observeNearby` queries the latitude band of the bounds, since a geopoint sorts by latitude first, and leaves out the other longitudes and the ended presences in the app, so it needs no composite index.
 
@@ -258,17 +299,17 @@ Every create and update must match its collection's table above: only the listed
 | `users/{uid}/tokens` | Nobody, from the app: the functions read them with the admin SDK. | Only the user `uid` saves and deletes them, with `updatedAt` the server's time. |
 | `direct_chat_reminders` | Nobody, from the app: `notifyChatClosing` reads them with the admin SDK. | Nobody, from the app: only `notifyChatClosing` writes them. |
 | `venues` | Any signed-in user | Only the owner (document id is their uid), whose `users` document has role `VENUE`. |
-| `quests` | Any signed-in user | Only the owning venue (`venueId` is their uid), whose `users` document has role `VENUE`; `venueId` can't change. |
-| `reservations` | An explorer may get a reservation whose id they know, so one given a party code can see its quest, status and `joinedCount` before joining. The app also listens to a reservation it just created before the server has it. A venue gets its own reservations, and only it lists them. Anyone signed in may read an id that has no reservation. | An explorer, whose `users` document has role `EXPLORER`, creates a `PENDING` one in the same batch as their own `JOINED` membership, joined at its `createdAt`, and the `party_codes` document of its `partyCode`, carrying their profile's `displayName` as `explorerName`, with a `joinedCount` of 1, for an `ACTIVE` quest whose `venueId` it repeats. Afterwards `status` changes along an allowed transition: the venue makes any of them from `PENDING`, approving only a party of the [size](#party-size) its quest asks for, and its creator, the member joined at its `createdAt`, can only cancel, until the party sends its proof, whatever its status; the other members withdraw from the party instead (#536). `joinedCount` changes alone, by 1, in the same batch as the user's own membership joining or withdrawing. No delete. |
+| `quests` | Any signed-in user, except a `DRAFT`, which only its venue reads (#954). `ARCHIVED` ones stay readable, so an explorer still opens a quest they booked (#904). A list must filter on `status` or on the venue's own `venueId`. Anyone signed in may read an id that has no quest. | Only the owning venue (`venueId` is their uid), whose `users` document has role `VENUE`; `venueId` can't change, and a quest that isn't a `DRAFT` can't become one (#982). |
+| `reservations` | An explorer may get a reservation whose id they know, so one given a party code can see its quest, status and `joinedCount` before joining. The app also listens to a reservation it just created before the server has it. A venue gets its own reservations, and only it lists them. Anyone signed in may read an id that has no reservation. | An explorer, whose `users` document has role `EXPLORER`, creates a `PENDING` one in the same batch as their own `JOINED` membership, joined at its `createdAt`, and the `party_codes` document of its `partyCode`, carrying their profile's `displayName` as `explorerName`, with a `joinedCount` of 1, for an `ACTIVE` quest whose `venueId` it repeats. Afterwards `status` changes along an allowed transition: the venue makes any of them from `PENDING`, approving only a party of the [size](#party-size) its quest asks for, with `approvedAt` set to the server's time, or without it from app versions that don't write it, and its creator, the member joined at its `createdAt`, can only cancel, until the party sends its proof, whatever its status; the other members withdraw from the party instead (#536). `joinedCount` changes alone, by 1, in the same batch as the user's own membership joining or withdrawing. No delete. |
 | `party_user` | The party's members, `WITHDRAWN` ones too, so a member who withdrew still sees who else was in the party, and the reservation's venue. Anyone signed in may list the party of a reservation that doesn't exist, which is empty, for the same reason. | An explorer, whose `users` document has role `EXPLORER`, creates their own `JOINED` membership, under the id `{reservationId}_{uid}`, for a `PENDING` reservation whose party is below its [capacity](#party-size), joined at another time than the reservation's `createdAt`, adding 1 to its `joinedCount` in the same batch. Afterwards only the member changes it, from `JOINED` to `WITHDRAWN`, along with `updatedAt`, taking 1 off `joinedCount` in the same batch, while the reservation is `PENDING` or `APPROVED`, before the party sends its proof, and never the creator. No delete. |
 | `party_codes` | Anyone signed in may get the code their `party_code_lookups` document names; nobody lists them. | Created only in the same batch as the reservation whose `partyCode` it is, with `reservationId` alone. Never updated or deleted. |
 | `party_code_lookups` | Only its user. | Only its user: created with `count` 1 and `windowStart` the server's time, then each update counts one more with any party code, up to 10, or once an hour has passed since `windowStart` starts a new window at 1. No delete. |
 | `completions` | The explorer who submitted it, the party's `JOINED` members and its venue. Anyone signed in may read an id that has no completion, so an answer to an unknown id can report it. | Any `JOINED` member of an `APPROVED` reservation creates the party's, as themselves in `explorerUid`, `PENDING` and without a `rejectReason`, under the reservation's id, repeating the reservation's `venueId`, with the proof its quest's `proofType` asks for. A `JOINED` member of the reservation can replace a `PENDING` or `REJECTED` one with a new proof of the same shape: `PENDING`, without a `rejectReason`, as themselves in `explorerUid`, for the same reservation and venue and the proof its quest asks for; an `APPROVED` one can't be replaced. Apart from that only the venue changes it: a `PENDING` one to `REJECTED`, changing only `status` and `rejectReason`, and a `PENDING` or `REJECTED` one to `APPROVED`, changing only `status` and removing any `rejectReason`. `APPROVED` is final. No delete. |
-| `explorer_presence` | Only signed-in users whose `users` document has role `EXPLORER` get and list them; venues can't, so they never see anyone. An ended one, whose `availableUntil` has passed, only its explorer gets. | Only the explorer `uid`, with role `EXPLORER`, creates, replaces and deletes their own, with `updatedAt` the server's time and `availableUntil` later than it and at most 24 hours after it. |
+| `explorer_presence` | Only signed-in users whose `users` document has role `EXPLORER` get and list them; venues can't, so they never see anyone. An ended one, whose `availableUntil` has passed, only its explorer gets, and anyone allowed to list can still list it until `cleanUpEndedPresences` deletes it, within 5 minutes. | Only the explorer `uid`, with role `EXPLORER`, creates, replaces and deletes their own, with `updatedAt` the server's time and `availableUntil` later than it and at most 24 hours after it. |
 
-`direct_chats` and its `direct_messages`: see [`direct_chats`](#direct_chatschatid).
+`direct_chats` and its `direct_messages`: see [`direct_chats`](#direct_chatschatid). `chats` and its `messages`: see [`chats`](#chatsreservationid).
 
-Any explorer can list every `explorer_presence`, not only the ones near them: the rules can't know where the reader is. So a script signed in as an explorer can collect where all visible explorers are, to about 10 m, at once. Showing is opt-in and lasts at most 24 hours, which limits that. A list also returns ended presences until the TTL policy deletes them, up to a day later: a query can't filter on the server's time, so the rules can't hold a list to `availableUntil` as they do a get. `observeNearby` leaves them out, but a modified app can still read them.
+Any explorer can list every `explorer_presence`, not only the ones near them: the rules can't know where the reader is. So a script signed in as an explorer can collect where all visible explorers are, to about 10 m, at once. Showing is opt-in and lasts at most 24 hours, which limits that. A list also returns ended presences until `cleanUpEndedPresences` deletes them, within 5 minutes (the TTL policy, up to a day later, is only its safety net): the rules can't hold a list to `availableUntil` as they do a get, since that would need a query for presences later than the server's own time, which a phone can't know, plus a composite index with the latitude range (#889 tried it on the emulator: a query bounded by the phone's own time is refused). `observeNearby` leaves them out, but a modified app can still read them during those minutes.
 
 Joining a party needs only its reservation's id, and a `JOINED` membership lets the explorer read the reservation. So an explorer who learns the id of someone else's `PENDING` reservation can join that party, though not cancel it: only its creator cancels (#536). Ids are random and only shown to the party and the venue, so this rests on them staying private. A party code leads to its reservation's id, and is much shorter and easier to guess than an id, so each user may look up 10 codes per window of at least an hour, about 10 an hour on average (see [`party_code_lookups`](#party_code_lookupsuid)): with about 887 million codes and a thousand pending parties, one account trying codes finds a party about once in 10 years, though many accounts find one sooner. Anyone given a code can still join its party; an invite check, e.g. when parties get companions, would close that. Any explorer can also read a reservation they know the id of, so its `explorerName`, `status` and `joinedCount` are no more private than the id or the party code that leads to it. Other venues can't.
 
@@ -284,70 +325,19 @@ From `storage.rules`. Anything not listed is denied, including listing, overwrit
 
 The rules read the reservation and the membership from Firestore, so a proof follows the same party as `reservations`. A completion's `photoUrl` points to its photo here.
 
-## Planned: party and venue chat (E42)
+## Planned: unread counts in the party and venue chat (E42)
 
-Not built yet: this section is the plan from #645, following the designs of #644. The chat's model, repository and rules update the tables above when they land, and this section goes.
-
-A reservation's party and its venue get one chat, to say they're running late or to ask a question before the visit. A chat only inside the party comes later.
-
-### `chats/{reservationId}/messages/{messageId}`
-
-One document per message, under an auto id. Messages are never edited or deleted.
-
-| Field | Type | Notes |
-|---|---|---|
-| `senderUid` | string | The sender: a member of the party or the venue owner. |
-| `senderRole` | `EXPLORER` or `VENUE` | `VENUE` exactly when `senderUid` is the reservation's `venueId`. The app shows a "Venue" tag on those messages. |
-| `text` | string | Not blank, at most 1000 characters. |
-| `sentAt` | timestamp | The server's time when it was written (`request.time`), so every phone sees the same order. |
-
-No sender name is copied here: the app reads a member's name and picture from `users/{uid}` and the venue's name from `venues/{venueId}`, so they never go stale (see the venue fields in [Decided changes](#decided-changes)).
-
-### `chats/{reservationId}`
-
-A summary of the chat, for the venue's list of chats and the last message shown in it. The id is the reservation's. Only a Cloud Function writes it, each time a message is created and when the reservation is cancelled; the app only reads it. Until that function is deployed (see the README), no summary is written and the venue's list stays empty.
-
-| Field | Type | Notes |
-|---|---|---|
-| `venueId` | string | The reservation's `venueId`, so a venue can list its chats. |
-| `lastMessageText` | string | The latest message's `text`. |
-| `lastSenderUid` | string | The latest message's `senderUid`. |
-| `lastMessageAt` | timestamp | The latest message's `sentAt`. The venue's list shows the newest first. |
-| `closesAt` | timestamp | When the chat [closes](#when-the-chat-closes). When the reservation is cancelled, the function sets it to the time of the cancellation, so the chat leaves the venue's list at once. |
-
-A chat without messages has no summary yet.
+Not built yet: this is what is left of the plan from #645 for the [party and venue chat](#chatsreservationid).
 
 ### `chats/{reservationId}/reads/{uid}`
 
-When each person last read the chat, for the unread counts on the Quests tab, the Messages tab and the venue's Dashboard.
+When each person last read the chat, for the unread counts on the Quests tab, the Messages tab and the venue's Dashboard. Only `uid` reads and writes it, while they can read the chat.
 
 | Field | Type | Notes |
 |---|---|---|
 | `lastReadAt` | timestamp | The server's time (`request.time`) when the user last had the chat open. |
 
 The unread count is the number of messages whose `sentAt` is after `lastReadAt`, or all of them without a `reads` document. The app counts them with a listener on that query, limited to 100 and shown as "99+" above 99, not with a count query: a count query needs the server and doesn't update live, while a listener updates as messages arrive and offline counts the cached messages. Sending a message also moves the sender's `lastReadAt` to now, in the same batch, so their own messages never count as unread.
-
-### Who can read and write
-
-| Path | Read | Write |
-|---|---|---|
-| `chats/{reservationId}/messages` | The reservation's `JOINED` members and its venue. A member who withdrew left the party and its chat. | The same people create a message as themselves (`senderUid`, and `senderRole` matching it) while the chat is open. No update or delete. |
-| `chats/{reservationId}` | The same people; a venue lists its open chats with `venueId == uid` and `closesAt` after now, ordered by `closesAt` (Firestore needs the first ordering on the range field), and the app sorts them by `lastMessageAt`. | Nobody: only the Cloud Function writes it. |
-| `chats/{reservationId}/reads/{uid}` | Only `uid` | Only `uid`, while they can read the chat, with `lastReadAt` set to `request.time`. |
-
-Checking a new message reads the reservation and, for an explorer, their `party_user` membership: at most 2 document reads.
-
-### When the chat closes
-
-The chat is open while the reservation is `APPROVED` and until its closing time. It never opens for a `PENDING` reservation, so the app shows no Messages tab before the venue approves.
-
-Once the reservation is cancelled or the closing time has passed, the chat is read-only: its messages stay readable in Quest details, and the venue's list only shows open chats (`closesAt` after now). A time limit closes the chat of a party that never comes, which waiting for its proof wouldn't, and the rules check it from the reservation they already read.
-
-**To decide before the chat is built: the closing time.** The plan was 1 day after `slotStart`, but explorers don't pick a slot yet: `slotStart` is the time they tapped accept, so the chat could close before the venue even approves. The options:
-
-- 7 days after the venue approves, from a new `approvedAt` on the reservation set on approval. Doesn't depend on slots; needs a rules change.
-- 7 days after `createdAt`. No new field, but a venue that approves late leaves the party less time.
-- 1 day after `slotStart`, once explorers pick a slot.
 
 ## Decided changes
 

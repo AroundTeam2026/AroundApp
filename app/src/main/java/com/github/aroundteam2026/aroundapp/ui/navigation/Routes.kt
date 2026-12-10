@@ -36,7 +36,10 @@ object Routes {
   const val VENUE_PAGE =
       "$VENUE_PAGE_PREFIX/{$VENUE_ID}?$QUEST_ID={$QUEST_ID}&$FOCUS_QUEST_ID={$FOCUS_QUEST_ID}"
 
-  /** Argument of [COMPLETE_QUEST]: the id of the reservation whose quest the explorer completes. */
+  /**
+   * Argument of [COMPLETE_QUEST]: the id of the reservation whose quest the explorer completes; and
+   * of [VENUE_CHAT]: the id of the reservation whose chat the venue reads.
+   */
   const val RESERVATION_ID = "reservationId"
 
   /** Argument of [COMPLETE_QUEST]: the name of the quest's venue, which the screen shows. */
@@ -61,8 +64,19 @@ object Routes {
   /** The explorer's open chats, "My chats" (#736), opened from the map. */
   const val MY_CHATS = "my_chats"
 
-  /** The screen where an explorer types a party code to join the party it leads to. */
-  const val JOIN_PARTY = "join_party"
+  /**
+   * Optional argument of [JOIN_PARTY]: a party code the screen opens with, filled in, as when the
+   * explorer taps one in a chat message (#742).
+   */
+  const val PARTY_CODE = "partyCode"
+
+  private const val JOIN_PARTY_PREFIX = "join_party"
+
+  /**
+   * The screen where an explorer types a party code to join the party it leads to, with
+   * [PARTY_CODE] filled in when given. Build the route with [joinParty].
+   */
+  const val JOIN_PARTY = "$JOIN_PARTY_PREFIX?$PARTY_CODE={$PARTY_CODE}"
 
   /** The explorer's completed quests, opened from their Profile (#739). */
   const val HISTORY = "quest_history"
@@ -87,6 +101,17 @@ object Routes {
    */
   const val DASHBOARD = "venue_dashboard"
 
+  /** The venue's open chats, reached from the Dashboard within [VENUE_HOME]'s tabs. */
+  const val VENUE_MESSAGES = "venue_messages"
+
+  private const val VENUE_CHAT_PREFIX = "venue_chat"
+
+  /**
+   * The chat of the approved reservation [RESERVATION_ID], as the venue sees it (#874), within
+   * [VENUE_HOME]'s tabs. Build the route to one reservation with [venueChat].
+   */
+  const val VENUE_CHAT = "$VENUE_CHAT_PREFIX/{$RESERVATION_ID}"
+
   /** Argument of [REVIEW_PROOF]: the id of the completion whose proof the venue reviews. */
   const val COMPLETION_ID = "completionId"
 
@@ -98,8 +123,20 @@ object Routes {
   /** Routes of the explorer's screens, registered in [AroundApp]. */
   val EXPLORER = listOf(VENUE_PAGE, COMPLETE_QUEST, JOIN_PARTY, HISTORY, CHAT, MY_CHATS)
 
-  /** Routes of the venue's screens, registered in [venueDestinations] except for [DASHBOARD]. */
-  val VENUE = listOf(VENUE_HOME, CREATE_QUEST, EDIT_QUEST, DASHBOARD, REVIEW_PROOF)
+  /**
+   * Routes of the venue's screens, registered in [venueDestinations] except for [DASHBOARD], and
+   * for [VENUE_MESSAGES] and [VENUE_CHAT], which [VenueHome] registers within its tabs.
+   */
+  val VENUE =
+      listOf(
+          VENUE_HOME,
+          CREATE_QUEST,
+          EDIT_QUEST,
+          DASHBOARD,
+          VENUE_MESSAGES,
+          VENUE_CHAT,
+          REVIEW_PROOF,
+      )
 
   /** Every route above. */
   val ALL = EXPLORER + VENUE
@@ -158,6 +195,27 @@ object Routes {
     require(chatId.isNotBlank()) { "A chat needs an id" }
     return "$CHAT_PREFIX/${Uri.encode(chatId)}"
   }
+
+  /**
+   * The route to the venue's chat of one reservation.
+   *
+   * @param reservationId id of the approved reservation; it is encoded, so it may contain any
+   *   character.
+   * @throws IllegalArgumentException if [reservationId] is blank, which no route could match.
+   */
+  fun venueChat(reservationId: String): String {
+    require(reservationId.isNotBlank()) { "A venue's chat needs a reservation id" }
+    return "$VENUE_CHAT_PREFIX/${Uri.encode(reservationId)}"
+  }
+
+  /**
+   * The route to the Join a party screen.
+   *
+   * @param code a party code the screen opens with, filled in, or null for an empty field; it is
+   *   encoded, so it may contain any character.
+   */
+  fun joinParty(code: String? = null): String =
+      if (code == null) JOIN_PARTY_PREFIX else "$JOIN_PARTY_PREFIX?$PARTY_CODE=${Uri.encode(code)}"
 
   /**
    * The route to completing the quest of one reservation.

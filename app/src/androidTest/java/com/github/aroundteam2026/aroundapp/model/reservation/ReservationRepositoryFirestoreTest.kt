@@ -40,6 +40,7 @@ import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -858,6 +859,52 @@ class ReservationRepositoryFirestoreTest {
       }
 
   /**
+   * Bug: joining a party no longer writes the reservation in the same batch as the membership, so a
+   * join queued offline leaves the reservation without a pending write, and the Quests tab listens
+   * to a party the rules refuse until the server has the membership (#908).
+   */
+  @Test
+  fun observeForExplorer_ofAPartyJoinedOffline_isPendingUntilTheServerHasTheJoin() =
+      withTimeoutBlocking {
+        val friendUid = signInNewUser(FRIEND_APP, Role.EXPLORER)
+        val friendDb = emulatorClient(FRIEND_APP)
+        val id =
+            ReservationRepositoryFirestore(friendDb) { FIXED_NOW }
+                .createReservation(reservation(), friendUid)
+                .getOrThrow()
+        // Keeps the reservation in the memory cache while offline, as the join screen does
+        val document = explorerDb.collection(RESERVATIONS).document(id)
+        val shown = document.addSnapshotListener { _, _ -> }
+        val emissions = Channel<List<Reservation>>(Channel.UNLIMITED)
+        val collector =
+            launch(start = CoroutineStart.UNDISPATCHED) {
+              explorerRepository.observeForExplorer(explorerUid).collect(emissions::send)
+            }
+        try {
+          document.get(Source.SERVER).await()
+          explorerDb.disableNetwork().await()
+          try {
+            PartyRepositoryFirestore(explorerDb, confirmTimeoutMs = SHORT_TIMEOUT_MS)
+                .join(id, explorerUid)
+                .getOrThrow()
+            do {
+              val latest = emissions.receive()
+            } while (latest.none { it.id == id && it.pendingWrite })
+          } finally {
+            explorerDb.enableNetwork().await()
+          }
+
+          do {
+            val latest = emissions.receive()
+          } while (latest.none { it.id == id && !it.pendingWrite })
+        } finally {
+          collector.cancel()
+          shown.remove()
+          friendDb.terminate().await()
+        }
+      }
+
+  /**
    * Bug: the reservation's listener passes on metadata changes that leave the reservation equal, so
    * a disconnection or a reconnection emits the same reservations again and whatever collects them
    * starts over.
@@ -931,18 +978,23 @@ class ReservationRepositoryFirestoreTest {
   }
 
   /**
-   * Bug: updateStatus writes more than the status (the rules refuse that), or writes a different
-   * status than asked.
+   * Bug: updateStatus writes more than the status and the approval time (the rules refuse that),
+   * writes a different status than asked, or doesn't store or read back the approval time.
    */
   @Test
-  fun updateStatus_byTheVenue_changesOnlyTheStatus() = withTimeoutBlocking {
+  fun updateStatus_byTheVenueApproving_changesOnlyTheStatusAndApprovalTime() = withTimeoutBlocking {
     val id = createAndSync()
     val before = fetchAsVenue(id)
 
     venueRepository.updateStatus(id, ReservationStatus.APPROVED).getOrThrow()
 
     val after = fetchAsVenue(id) { it.status == ReservationStatus.APPROVED }
-    assertEquals(before.copy(status = ReservationStatus.APPROVED), after)
+    assertNull(before.approvedAt)
+    assertNotNull(after.approvedAt)
+    assertEquals(
+        before.copy(status = ReservationStatus.APPROVED, approvedAt = after.approvedAt),
+        after,
+    )
   }
 
   /**

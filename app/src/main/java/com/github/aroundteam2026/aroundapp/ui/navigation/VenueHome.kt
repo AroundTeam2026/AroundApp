@@ -15,6 +15,12 @@ import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepository
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationRoutes
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.chat.VenueMessagesViewModel
+import com.github.aroundteam2026.aroundapp.ui.chat.navigateToVenueChat
+import com.github.aroundteam2026.aroundapp.ui.chat.navigateToVenueMessages
+import com.github.aroundteam2026.aroundapp.ui.chat.venueChatDestination
+import com.github.aroundteam2026.aroundapp.ui.chat.venueChatFactory
+import com.github.aroundteam2026.aroundapp.ui.chat.venueMessagesDestination
 import com.github.aroundteam2026.aroundapp.ui.dashboard.VenueDashboardScreen
 import com.github.aroundteam2026.aroundapp.ui.quest.list.VenueQuestsScreen
 import com.github.aroundteam2026.aroundapp.ui.venue.VenueProfileScreen
@@ -80,6 +86,10 @@ private val VENUE_INLINE_BANNER_TABS = setOf(VenueTab.DASHBOARD)
  * @param venueProfileFactory builds the Profile tab's ViewModel; tests pass one on fakes.
  * @param onEditDetails opens the venue's details form, from "Edit details" on the Profile tab.
  * @param onOpenProof opens the Review proof screen of a completion's id.
+ * @param messagesFactory builds the ViewModel of the Messages the Dashboard opens (#873); tests
+ *   pass one on fakes.
+ * @param chatFactory builds the ViewModel of the chat of a reservation's id, which a row of the
+ *   Messages opens within the tabs (#874); tests pass one on fakes.
  * @param screen draws the screen of a tab; tests pass their own to check the navigation alone.
  * @param connectivityRepository tells the shell when the device is offline; tests pass a fake.
  */
@@ -93,6 +103,8 @@ fun VenueHome(
     onEditQuest: (String) -> Unit = {},
     venueProfileFactory: ViewModelProvider.Factory = VenueProfileViewModel.factory(),
     onEditDetails: () -> Unit = {},
+    messagesFactory: ViewModelProvider.Factory = VenueMessagesViewModel.factory(),
+    chatFactory: (reservationId: String) -> ViewModelProvider.Factory = ::venueChatFactory,
     navController: NavHostController = rememberNavController(),
     screen: @Composable (VenueTab) -> Unit = {
       VenueTabScreen(
@@ -105,6 +117,7 @@ fun VenueHome(
           onEditQuest,
           venueProfileFactory,
           onEditDetails,
+          navController::navigateToVenueMessages,
       )
     },
     connectivityRepository: ConnectivityRepository? = null,
@@ -122,7 +135,13 @@ fun VenueHome(
       modifier = Modifier.testTag(C.Tag.VENUE_HOME),
       connectivityRepository = connectivityRepository,
       inlineBannerTabs = VENUE_INLINE_BANNER_TABS,
-  )
+      // The Messages place the banner under their header, as the Dashboard does, and the chat says
+      // it is offline in its message field instead, as the party's does
+      inlineBannerRoutes = setOf(Routes.VENUE_MESSAGES, Routes.VENUE_CHAT),
+  ) {
+    venueMessagesDestination(navController, messagesFactory, navController::navigateToVenueChat)
+    venueChatDestination(navController, chatFactory)
+  }
 }
 
 /** The screen of [tab]. */
@@ -137,6 +156,7 @@ private fun VenueTabScreen(
     onEditQuest: (String) -> Unit,
     venueProfileFactory: ViewModelProvider.Factory,
     onEditDetails: () -> Unit,
+    onOpenMessages: () -> Unit,
 ) =
     when (tab) {
       VenueTab.DASHBOARD ->
@@ -144,6 +164,7 @@ private fun VenueTabScreen(
               viewModel(factory = dashboardFactory),
               Modifier.testTag(tab.screenTag),
               onOpenProof = onOpenProof,
+              onOpenMessages = onOpenMessages,
           )
       VenueTab.QUESTS ->
           VenueQuestsScreen(

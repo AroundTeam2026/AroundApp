@@ -105,6 +105,8 @@ object AroundTextStyles {
   val RowTitle = body(16, weight = FontWeight.SemiBold)
   /** A title inside a card or banner. */
   val Subtitle = body(15, weight = FontWeight.SemiBold)
+  /** The line under a chat row's name, such as the quest the chat is about. */
+  val RowSubtitle = body(13, weight = FontWeight.Medium)
   /** The label above a field, and of small controls. */
   val FieldLabel = body(14, weight = FontWeight.SemiBold)
   /** A short note that stands out, such as the step of a setup. */

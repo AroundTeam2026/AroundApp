@@ -13,6 +13,7 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.GeoPoint
 import com.google.firebase.firestore.Source
 import java.util.Date
@@ -114,7 +115,7 @@ class QuestRepositoryFirestoreTest {
     assertEquals(GeoPoint(QUEST_LOCATION.lat, QUEST_LOCATION.lng), full.get("location"))
     assertTrue(full.get("createdAt") is Timestamp)
     assertTrue(full.get("updatedAt") is Timestamp)
-    assertEquals("DRAFT", full.get("status"))
+    assertEquals("ARCHIVED", full.get("status"))
     assertEquals("TEXT", full.get("proofType"))
     assertEquals(true, full.get("exactPartySize"))
     val reward = full.get("reward") as Map<*, *>
@@ -539,6 +540,65 @@ class QuestRepositoryFirestoreTest {
     assertEquals(listOf(activeId), quests.map { it.id })
   }
 
+  /** Bug: observeQuests opens a listener, or waits forever, when there is no quest to observe. */
+  @Test
+  fun observeQuests_withNoIds_emitsAnEmptyList() = withTimeoutBlocking {
+    assertEquals(emptyList<Quest>(), repository.observeQuests(emptySet()).first())
+  }
+
+  /**
+   * Bug: observeQuests reads once instead of listening, so an explorer never sees the venue edit a
+   * quest they reserved (#907); doesn't leave out a missing quest; or lists them with a query by
+   * id, which the rules refuse explorers, since it can't promise that no quest is a draft.
+   */
+  @Test
+  fun observeQuests_asAnExplorer_emitsTheExistingQuestsAndTheVenuesEdits() = withTimeoutBlocking {
+    val id = repository.createQuest(quest(title = "Before")).getOrThrow()
+    db.waitForPendingWrites().await()
+    signInNewUser(READER_APP, Role.EXPLORER)
+    val reader = emulatorClient(READER_APP)
+    val emissions = Channel<List<Quest>>(Channel.UNLIMITED)
+    val collector =
+        launch(start = CoroutineStart.UNDISPATCHED) {
+          QuestRepositoryFirestore(reader)
+              .observeQuests(setOf(id, "missing"))
+              .collect(emissions::send)
+        }
+    try {
+      var first = emissions.receive()
+      // The reader's empty cache may answer before the server does.
+      while (first.isEmpty()) first = emissions.receive()
+      assertEquals(listOf("Before"), first.map { it.title })
+
+      repository.updateQuest(first.single().copy(title = "After")).getOrThrow()
+
+      // A one-shot flow never emits again, so this loop never ends and the test times out.
+      do {
+        val latest = emissions.receive()
+      } while (latest.single().title != "After")
+    } finally {
+      collector.cancel()
+      reader.terminate().await()
+    }
+  }
+
+  /** Bug: observeQuest swallows a refused listener, so the overview waits instead of failing. */
+  @Test
+  fun observeQuest_anotherVenuesDraftAsAnExplorer_failsTheFlow() = withTimeoutBlocking {
+    val id = repository.createQuest(quest(status = QuestStatus.DRAFT)).getOrThrow()
+    db.waitForPendingWrites().await()
+    signInNewUser(READER_APP, Role.EXPLORER)
+    val reader = emulatorClient(READER_APP)
+    try {
+      // collect, not first(): the empty cache may answer null before the server refuses
+      val quest = QuestRepositoryFirestore(reader).observeQuest(id)
+      val error = runCatching { quest.collect {} }.exceptionOrNull()
+      assertTrue("$error", error is FirebaseFirestoreException)
+    } finally {
+      reader.terminate().await()
+    }
+  }
+
   /**
    * Bug: a document that cannot be mapped crashes the listener or ends the flow instead of being
    * skipped. getQuest goes through the same mapper.
@@ -583,7 +643,8 @@ class QuestRepositoryFirestoreTest {
                   "On drinks",
                   expiresAt = REWARD_EXPIRES_AT,
               ),
-          status = QuestStatus.DRAFT,
+          // Not DRAFT: other accounts read it from the server, and only its venue reads a draft
+          status = QuestStatus.ARCHIVED,
           createdAt = 1L,
           updatedAt = 2L,
       )

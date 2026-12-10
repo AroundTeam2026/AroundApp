@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performFirstLinkClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -67,6 +68,7 @@ class ChatScreenTest {
       ChatActions(
           onBack = { calls += "back" },
           onExploreQuests = { calls += "explore" },
+          onPartyCode = { calls += "party:$it" },
           onInputChange = { calls += "input:$it" },
           onSend = { calls += "send" },
           onRetry = { calls += "retry" },
@@ -331,6 +333,15 @@ class ChatScreenTest {
   }
 
   @Test
+  fun aPartyCodeTappedInAMessage_givesTheCodeAsStored() {
+    show(OPEN.copy(messages = listOf(message("c", NOW - 60_000L, text = "Code: 7KQ M42"))))
+
+    compose.onNodeWithTag(C.Tag.CHAT_BUBBLE).performFirstLinkClick()
+
+    assertEquals(listOf("party:7KQM42"), calls)
+  }
+
+  @Test
   fun theScreen_sendsThroughItsViewModel() {
     val chats = FakeDirectChatRepository { NOW }
     val users = FakeUserRepository()
@@ -349,7 +360,14 @@ class ChatScreenTest {
         )
     compose.setContent {
       AroundAppTheme {
-        ChatScreen(viewModel, onBack = {}, onExploreQuests = {}, CLOCK, showOfflineBanner = false)
+        ChatScreen(
+            viewModel,
+            onBack = {},
+            onExploreQuests = {},
+            onPartyCode = {},
+            CLOCK,
+            showOfflineBanner = false,
+        )
       }
     }
 

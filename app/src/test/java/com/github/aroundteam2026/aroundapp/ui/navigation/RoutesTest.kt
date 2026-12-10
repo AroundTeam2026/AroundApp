@@ -189,8 +189,25 @@ class RoutesTest {
   }
 
   @Test
+  fun theJoinPartyRouteCarriesTheCodeOnlyWhenGiven() {
+    assertEquals("join_party", Routes.joinParty())
+    assertEquals("join_party?partyCode=7KQM42", Routes.joinParty("7KQM42"))
+  }
+
+  @Test
   fun theChatRouteEncodesItsId() {
     assertEquals("chat/a%2Fb%3Fc", Routes.chat("a/b?c"))
+  }
+
+  @Test
+  fun theVenueChatRouteEncodesItsId() {
+    assertEquals("venue_chat/a%2Fb%3Fc", Routes.venueChat("a/b?c"))
+  }
+
+  @Test
+  fun theVenueChatRouteRefusesABlankId() {
+    assertThrows(IllegalArgumentException::class.java) { Routes.venueChat("") }
+    assertThrows(IllegalArgumentException::class.java) { Routes.venueChat("  ") }
   }
 
   @Test

@@ -46,6 +46,8 @@ class MapExplorers(
  * @param listOpen Whether the nearby sheet is open; [onListOpenChange] opens and closes it.
  * @param onFiltersChange Called with the filters the user picks in the sheet.
  * @param onPick Called with the explorer whose card is tapped.
+ * @param onRetry Called when the user taps the sheet's "Try again", to look for the position or the
+ *   explorers again.
  * @param pulledUpTop How far under the top the pulled-up sheet stops.
  */
 @Composable
@@ -59,6 +61,7 @@ internal fun ExplorersOverlay(
     onListOpenChange: (Boolean) -> Unit = {},
     onFiltersChange: (ExplorerFilters) -> Unit = {},
     onPick: (NearbyExplorer) -> Unit = {},
+    onRetry: () -> Unit = {},
     pulledUpTop: Dp = PULLED_UP_TOP,
     explorerPictures: Map<String, ImageBitmap> = emptyMap(),
 ) {
@@ -73,6 +76,7 @@ internal fun ExplorersOverlay(
             explorerPictures,
             onOpen = onPick,
             onClose = { onListOpenChange(false) },
+            onRetry = onRetry,
             listExtraHeight = listExtraHeight,
         )
       }

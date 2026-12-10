@@ -4,11 +4,15 @@ package com.github.aroundteam2026.aroundapp.ui.dashboard
 import android.content.Context
 import android.text.format.DateUtils
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -17,11 +21,17 @@ import androidx.test.core.app.ApplicationProvider
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
+import com.github.aroundteam2026.aroundapp.ui.theme.LARGE_FONT
+import com.github.aroundteam2026.aroundapp.ui.theme.NARROW_PHONE
+import com.github.aroundteam2026.aroundapp.ui.theme.assertButtonFitsAndCentresItsLabel
+import com.github.aroundteam2026.aroundapp.ui.theme.assertSameHeight
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -73,6 +83,66 @@ class DashboardReservationRowTest {
       compose.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().size
 
   private fun members(vararg names: String) = names.map { DashboardMember(it) }
+
+  @Test
+  fun bothButtonsKeepTheirFigmaHeight() {
+    show(pending())
+
+    // Not padded to Material's 48 dp touch target
+    listOf(C.Tag.DASHBOARD_ROW_DECLINE, C.Tag.DASHBOARD_ROW_APPROVE).forEach {
+      compose.onNodeWithTag(it, useUnmergedTree = true).assertHeightIsEqualTo(ROW_BUTTON_HEIGHT)
+    }
+  }
+
+  @Test
+  fun theCrossOnDeclineIsAsWideAsInFigma() {
+    show(pending())
+
+    // ic_close, drawn for a 36 dp button, shrank to a 3 dp cross at the row's 12 dp (#936)
+    val width = iconWidth(C.Tag.DASHBOARD_ROW_DECLINE)
+    assertTrue("The cross is $width dp wide", width >= FIGMA_CROSS_WIDTH)
+  }
+
+  /**
+   * How wide the icon at the start of the button tagged [tag] is drawn, in pixels (dp at mdpi): the
+   * first run of columns with a pixel far from the button's colour around its middle.
+   */
+  private fun iconWidth(tag: String): Int {
+    val pixels = node(tag).captureToImage().toPixelMap()
+    val background = pixels[pixels.width / 2, 1].luminance()
+    val middle = pixels.height / 2
+    val inked =
+        (0 until pixels.width).map { x ->
+          (middle - ICON_BAND..middle + ICON_BAND).any { y ->
+            val pixel = pixels[x, y]
+            pixel.alpha > OPAQUE && abs(pixel.luminance() - background) > INK_CONTRAST
+          }
+        }
+    return inked.drop(inked.indexOf(true)).takeWhile { it }.size
+  }
+
+  @Test
+  @Config(qualifiers = NARROW_PHONE, fontScale = LARGE_FONT)
+  fun onANarrowPhoneWithALargeFontTheApproveButtonFitsAndCentresItsWrappedLabel() {
+    show(pending())
+
+    // Half the row: with a 2x font "Approve" needs two lines, where a fixed 44 dp (Figma) cut it
+    // off
+    compose.assertButtonFitsAndCentresItsLabel(
+        C.Tag.DASHBOARD_ROW_APPROVE,
+        string(R.string.dashboard_approve),
+        minHeight = ROW_BUTTON_HEIGHT,
+    )
+  }
+
+  @Test
+  @Config(qualifiers = NARROW_PHONE, fontScale = LARGE_FONT)
+  fun onANarrowPhoneWithALargeFontBothButtonsAreAsTallAsEachOther() {
+    show(pending())
+
+    // "Approve" wraps here and "Decline" doesn't: the row keeps the pair even
+    compose.assertSameHeight(C.Tag.DASHBOARD_ROW_DECLINE, C.Tag.DASHBOARD_ROW_APPROVE)
+  }
 
   @Test
   fun aPendingRowShowsItsQuestPartyAndButtons() {
@@ -377,6 +447,14 @@ class DashboardReservationRowTest {
     /** A quest's group size, and a party below it. */
     const val GROUP_SIZE = 4
     const val SHORT_PARTY = 3
+
+    /** Figma's cross on "Decline", 9 dp wide. */
+    const val FIGMA_CROSS_WIDTH = 9
+    /** How far above and below the button's middle the icon is looked for: half its 12 dp. */
+    const val ICON_BAND = 6
+    const val OPAQUE = 0.9f
+    /** How far from the button's luminance a pixel of the icon is. */
+    const val INK_CONTRAST = 0.3f
 
     fun pending(partySize: Int = 2) =
         DashboardReservation(

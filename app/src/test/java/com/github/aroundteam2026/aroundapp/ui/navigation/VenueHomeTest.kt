@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.chat.VenueChatsOnFakes
 import com.github.aroundteam2026.aroundapp.ui.dashboard.venueDashboardFactoryOnFakes
 import com.github.aroundteam2026.aroundapp.ui.quest.list.venueQuestsFactoryOnFakes
 import com.github.aroundteam2026.aroundapp.ui.venue.venueProfileFactoryOnFakes
@@ -37,6 +38,7 @@ class VenueHomeTest {
           venueQuestsFactory = venueQuestsFactoryOnFakes(),
           dashboardFactory = venueDashboardFactoryOnFakes(),
           venueProfileFactory = venueProfileFactoryOnFakes(),
+          messagesFactory = VenueChatsOnFakes().messages,
       )
     }
   }
@@ -104,6 +106,42 @@ class VenueHomeTest {
     select(VenueTab.QUESTS)
     select(VenueTab.PROFILE)
     composeTestRule.pressBack()
+
+    assertShowing(VenueTab.DASHBOARD)
+  }
+
+  @Test
+  fun theDashboardsChatButtonOpensTheMessagesWithTheDashboardStillSelected() {
+    composeTestRule.onNodeWithTag(C.Tag.DASHBOARD_MESSAGES).performClick()
+
+    composeTestRule.onNodeWithTag(C.Tag.VENUE_MESSAGES_SCREEN).assertIsDisplayed()
+    // Opening the Messages opens no chat: only a tap on a row does
+    composeTestRule.onNodeWithTag(C.Tag.VENUE_CHAT_SCREEN).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(VenueTab.DASHBOARD.tabTag).assertIsSelected()
+    composeTestRule.onNodeWithTag(C.Tag.VENUE_DASHBOARD_SCREEN).assertDoesNotExist()
+  }
+
+  @Test
+  fun backFromTheMessagesReturnsToTheDashboard() {
+    composeTestRule.onNodeWithTag(C.Tag.DASHBOARD_MESSAGES).performClick()
+    composeTestRule.onNodeWithTag(C.Tag.VENUE_MESSAGES_BACK).performClick()
+
+    assertShowing(VenueTab.DASHBOARD)
+    composeTestRule.onNodeWithTag(C.Tag.VENUE_MESSAGES_SCREEN).assertDoesNotExist()
+  }
+
+  @Test
+  fun systemBackFromTheMessagesReturnsToTheDashboard() {
+    composeTestRule.onNodeWithTag(C.Tag.DASHBOARD_MESSAGES).performClick()
+    composeTestRule.pressBack()
+
+    assertShowing(VenueTab.DASHBOARD)
+  }
+
+  @Test
+  fun reselectingTheDashboardTabLeavesTheMessages() {
+    composeTestRule.onNodeWithTag(C.Tag.DASHBOARD_MESSAGES).performClick()
+    select(VenueTab.DASHBOARD)
 
     assertShowing(VenueTab.DASHBOARD)
   }

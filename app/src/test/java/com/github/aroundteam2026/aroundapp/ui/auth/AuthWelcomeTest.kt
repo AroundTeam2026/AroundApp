@@ -10,6 +10,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -22,6 +23,7 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -31,11 +33,15 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.auth.FakeAuthRepository
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.navigation.pressBack
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundColors
+import com.github.aroundteam2026.aroundapp.ui.theme.LARGE_FONT
+import com.github.aroundteam2026.aroundapp.ui.theme.NARROW_PHONE
+import com.github.aroundteam2026.aroundapp.ui.theme.assertButtonFitsAndCentresItsLabel
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -84,6 +90,18 @@ class AuthWelcomeTest {
   private fun assertOnWelcome() {
     compose.onNodeWithTag(C.Tag.AUTH_WELCOME).assertIsDisplayed()
     compose.onNodeWithTag(C.Tag.AUTH_EMAIL).assertDoesNotExist()
+  }
+
+  @Test
+  @Config(qualifiers = NARROW_PHONE, fontScale = LARGE_FONT)
+  fun onANarrowPhoneWithALargeFontTheGoogleButtonFitsAndCentresItsWrappedLabel() {
+    launch()
+    click(C.Tag.AUTH_WELCOME_SIGN_IN)
+
+    compose.assertButtonFitsAndCentresItsLabel(
+        C.Tag.AUTH_GOOGLE,
+        compose.activity.getString(R.string.auth_google_continue),
+    )
   }
 
   @Test
@@ -189,6 +207,45 @@ class AuthWelcomeTest {
     }
   }
 
+  // The icons were opaque light PNGs: in dark mode each showed a light square on its dark tile
+  @Test
+  fun inDarkModeTheAccountIconsAreLightGlyphsWithNoSquareBehindThem() {
+    accountIconLightness(darkTheme = true).forEach { (card, lightness) ->
+      val (corner, lightest, _) = lightness
+      assertTrue("$card icon: no light corner", corner < DARK)
+      assertTrue("$card icon: a light glyph", lightest > LIGHT)
+    }
+  }
+
+  // Both tiles are light in light mode, the business one cream on a purple card
+  @Test
+  fun inLightModeTheAccountIconsAreDarkGlyphs() {
+    accountIconLightness(darkTheme = false).forEach { (card, lightness) ->
+      assertTrue("$card icon: a dark glyph", lightness.third < DARK)
+    }
+  }
+
+  /**
+   * The luminance of each account-type icon on "Create your account", named after its card: its
+   * top-left corner, its lightest pixel and its darkest one.
+   */
+  private fun accountIconLightness(
+      darkTheme: Boolean
+  ): List<Pair<String, Triple<Float, Float, Float>>> {
+    launch(darkTheme)
+    click(C.Tag.AUTH_WELCOME_CREATE_ACCOUNT)
+    val icons = compose.onAllNodesWithTag(C.Tag.AUTH_ACCOUNT_ICON, useUnmergedTree = true)
+    icons.assertCountEquals(ACCOUNT_CARDS.size)
+    return ACCOUNT_CARDS.mapIndexed { index, card ->
+      val pixels = icons[index].captureToImage().toPixelMap()
+      val lightness =
+          (0 until pixels.width).flatMap { x ->
+            (0 until pixels.height).map { y -> pixels[x, y].luminance() }
+          }
+      card to Triple(pixels[0, 0].luminance(), lightness.max(), lightness.min())
+    }
+  }
+
   @Test
   fun lightAuthScreensUseTheCreamThemeBackground() =
       assertBackground(darkTheme = false, expected = AroundColors.Cream)
@@ -226,5 +283,13 @@ class AuthWelcomeTest {
 
   private fun assertCorner(image: ImageBitmap, expected: Color) {
     assertEquals(expected, image.toPixelMap()[1, 1])
+  }
+
+  private companion object {
+    /** Below this luminance a pixel reads as dark, above [LIGHT] as light. */
+    const val DARK = 0.2f
+    const val LIGHT = 0.7f
+    /** The account-type cards, in the order they are drawn. */
+    val ACCOUNT_CARDS = listOf("explorer", "business")
   }
 }

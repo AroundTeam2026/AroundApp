@@ -4,18 +4,17 @@ package com.github.aroundteam2026.aroundapp.ui.joinparty
 
 import com.github.aroundteam2026.aroundapp.model.WriteConfirmation
 import com.github.aroundteam2026.aroundapp.model.connectivity.FakeConnectivityRepository
+import com.github.aroundteam2026.aroundapp.model.party.FakePartyRepository
 import com.github.aroundteam2026.aroundapp.model.party.PartyMember
 import com.github.aroundteam2026.aroundapp.model.party.PartyMemberStatus
 import com.github.aroundteam2026.aroundapp.model.party.PartyRepository
 import com.github.aroundteam2026.aroundapp.model.party.TooManyPartyCodeLookupsException
 import com.github.aroundteam2026.aroundapp.model.quest.FakeQuestRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.FakeReservationRepository
-import com.github.aroundteam2026.aroundapp.model.reservation.Reservation
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.VENUE_ID
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationStatus
 import com.github.aroundteam2026.aroundapp.model.reservation.newPendingReservation
-import com.github.aroundteam2026.aroundapp.model.reservation.withUnsent
 import com.github.aroundteam2026.aroundapp.model.testQuest
 import com.github.aroundteam2026.aroundapp.model.testVenue
 import com.github.aroundteam2026.aroundapp.model.venue.FakeVenueRepository
@@ -24,7 +23,6 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -63,22 +61,24 @@ class JoinPartyViewModelTest {
   private val reservations =
       FakeReservationRepository(now = { NOW }, quests = questRepository, newCode = { nextCode })
   private val lookups = ScriptedLookups(reservations)
-  private val parties = ScriptedParty(reservations.party)
+  /** The fake [parties] wraps, to queue joins and answer them as the server. */
+  private val party = reservations.party as FakePartyRepository
+  private val parties = ScriptedParty(party)
   private val connectivity = FakeConnectivityRepository()
 
-  /** The reservations the server hasn't confirmed yet. */
-  private val unsent = MutableStateFlow(emptySet<String>())
+  private val viewModel by lazy { newViewModel() }
 
-  private val viewModel by lazy {
-    JoinPartyViewModel(
-        EXPLORER,
-        lookups.withUnsent(unsent),
-        questRepository,
-        FakeVenueRepository(listOf(testVenue(id = VENUE_ID, name = "Café Lumen"))),
-        parties,
-        connectivity,
-    )
-  }
+  /** A view model on the test's repositories, opened with [code] filled in if given. */
+  private fun newViewModel(code: String? = null) =
+      JoinPartyViewModel(
+          EXPLORER,
+          lookups,
+          questRepository,
+          FakeVenueRepository(listOf(testVenue(id = VENUE_ID, name = "Café Lumen"))),
+          parties,
+          connectivity,
+          code,
+      )
 
   private val state
     get() = viewModel.uiState.value
@@ -128,6 +128,19 @@ class JoinPartyViewModelTest {
 
     assertEquals(0, lookups.lookups)
     assertEquals(JoinPartyUiState(), state)
+  }
+
+  @Test
+  fun aCodeItOpensWithIsFilledInAndLookedUpAtOnce() = test {
+    val id = book()
+
+    val opened = newViewModel(code = CODE)
+    runCurrent()
+
+    assertEquals(CODE, opened.uiState.value.code)
+    assertEquals(1, lookups.lookups)
+    val lookup = opened.uiState.value.lookup as JoinPartyUiState.Lookup.Found
+    assertEquals(id, lookup.party.reservationId)
   }
 
   @Test
@@ -262,38 +275,102 @@ class JoinPartyViewModelTest {
 
   // The server may not have the join yet: the device went offline right after the code was found
   @Test
-  fun aJoinTheServerHasntConfirmedIsWaitingToSendThenJoinedOnceItDoes() = test {
+  fun aJoinTheServerHasntConfirmedIsWaitingToSendThenJoinedOnceItAcceptsIt() = test {
     val id = book()
     type()
-    parties.queued = true
-    unsent.value = setOf(id)
+    party.queueJoins = true
 
-    viewModel.join()
-    runCurrent()
+    submit()
 
     assertEquals(JoinPartyUiState.Join.SENDING, state.join)
     assertFalse(state.canSubmit)
     // It is written, and waits for the server
-    val member = reservations.party.observeMembers(id).first().single { it.uid == EXPLORER }
-    assertEquals(PartyMemberStatus.JOINED, member.status)
+    val member = party.observeMembership(id, EXPLORER).first()
+    assertEquals(PartyMemberStatus.JOINED, member?.status)
 
-    unsent.value = emptySet()
+    party.answerQueuedJoins(accept = true)
     runCurrent()
 
     assertEquals(JoinPartyUiState.Join.JOINED, state.join)
   }
 
+  // #909: the venue approved the party while the explorer was offline
+  @Test
+  fun aQueuedJoinRefusedAsThePartyWasApprovedMeanwhileSaysSoAndLetsTheExplorerTypeAgain() = test {
+    val id = book()
+    type()
+    party.queueJoins = true
+    submit()
+
+    reservations.updateStatus(id, ReservationStatus.APPROVED).getOrThrow()
+    party.answerQueuedJoins(accept = false)
+    runCurrent()
+
+    assertEquals(JoinPartyUiState.Error.Closed, refusal)
+    assertEquals(JoinPartyUiState.Join.IDLE, state.join)
+    assertTrue(state.canSubmit)
+  }
+
+  // #909: others filled the party while the explorer was offline
+  @Test
+  fun aQueuedJoinRefusedAsThePartyFilledUpMeanwhileSaysHowManyJoined() = test {
+    val duo = book("duo")
+    type()
+    party.queueJoins = true
+    submit()
+    party.queueJoins = false
+    party.join(duo, "bob").getOrThrow()
+
+    party.answerQueuedJoins(accept = false)
+    runCurrent()
+
+    assertEquals(JoinPartyUiState.Error.Full(joined = 2, capacity = 2), refusal)
+    assertEquals(JoinPartyUiState.Join.IDLE, state.join)
+  }
+
+  // The explorer had left this party, e.g. from another device, after its code was found here: the
+  // refusal puts back their withdrawn membership, not none
+  @Test
+  fun aQueuedJoinRefusedAsTheExplorerHadLeftThePartySaysTheyLeft() = test {
+    val id = book()
+    type()
+    party.join(id, EXPLORER).getOrThrow()
+    party.withdraw(id, EXPLORER).getOrThrow()
+    party.queueJoins = true
+    submit()
+
+    party.answerQueuedJoins(accept = false)
+    runCurrent()
+
+    assertEquals(JoinPartyUiState.Error.Left, refusal)
+    assertEquals(JoinPartyUiState.Join.IDLE, state.join)
+    assertTrue(state.canSubmit)
+  }
+
+  // A refusal the party doesn't explain, e.g. it is still open, still lets the explorer retry
+  @Test
+  fun aQueuedJoinRefusedForNoReasonThePartyShowsSaysItFailed() = test {
+    book()
+    type()
+    party.queueJoins = true
+    submit()
+
+    party.answerQueuedJoins(accept = false)
+    runCurrent()
+
+    assertEquals(JoinPartyUiState.Error.Failed, refusal)
+    assertEquals(JoinPartyUiState.Join.IDLE, state.join)
+  }
+
   // Not hearing from the server again leaves the explorer's join where it was: saved, sent later
   @Test
   fun aJoinWhoseConfirmationCantBeWatchedStaysWaitingToSend() = test {
-    val id = book()
+    book()
     type()
-    parties.queued = true
-    unsent.value = setOf(id)
-    lookups.listingFails = true
+    party.queueJoins = true
+    parties.membershipRefused = true
 
-    viewModel.join()
-    runCurrent()
+    submit()
 
     assertEquals(JoinPartyUiState.Join.SENDING, state.join)
   }
@@ -407,11 +484,6 @@ class JoinPartyViewModelTest {
       ReservationRepository by delegate {
     var lookups = 0
     var gate: CompletableDeferred<Unit>? = null
-    var listingFails = false
-
-    override fun observeForExplorer(uid: String): Flow<List<Reservation>> =
-        if (listingFails) flow { throw IllegalStateException("Permission denied") }
-        else delegate.observeForExplorer(uid)
 
     override suspend fun findReservationIdByCode(code: String): Result<String> {
       lookups++
@@ -422,24 +494,29 @@ class JoinPartyViewModelTest {
 
   /**
    * Counts the joins, completes each only once [gate], if set, opens, and refuses them all while
-   * [refusing], as the rules do for a party that can't be joined.
+   * [refusing], as the rules do for a party that can't be joined. Fails the listeners of the
+   * members while [membersRefused], and of the explorer's own membership while [membershipRefused].
    */
   private class ScriptedParty(private val delegate: PartyRepository) : PartyRepository by delegate {
     var joins = 0
     var gate: CompletableDeferred<Unit>? = null
     var refusing = false
-    var queued = false
     var membersRefused = false
+    var membershipRefused = false
 
     override fun observeMembers(reservationId: String): Flow<List<PartyMember>> =
         if (membersRefused) flow { throw IllegalStateException("Permission denied") }
         else delegate.observeMembers(reservationId)
 
+    override fun observeMembership(reservationId: String, uid: String): Flow<PartyMember?> =
+        if (membershipRefused) flow { throw IllegalStateException("Permission denied") }
+        else delegate.observeMembership(reservationId, uid)
+
     override suspend fun join(reservationId: String, uid: String): Result<WriteConfirmation> {
       joins++
       gate?.await()
       if (refusing) return Result.failure(IllegalStateException("The rules refused the join"))
-      return delegate.join(reservationId, uid).map { if (queued) WriteConfirmation.QUEUED else it }
+      return delegate.join(reservationId, uid)
     }
   }
 

@@ -3,14 +3,13 @@
 package com.github.aroundteam2026.aroundapp.model.venue
 
 /**
- * Limits and default for [Venue.radiusMeters]. The limits are enforced by
- * [com.github.aroundteam2026.aroundapp.ui.venue.VenueAreaViewModel], not by the repository.
- *
- * The values are placeholders until the team agrees on the range (open decision 6 of the Firestore
- * schema draft, PR #25).
+ * Limits for a venue's name and [Venue.radiusMeters], and a new venue's radius. The repository
+ * doesn't check them; [com.github.aroundteam2026.aroundapp.ui.venue.VenueInitializationViewModel]
+ * checks the name and [com.github.aroundteam2026.aroundapp.ui.venue.VenueAreaViewModel] the radius.
+ * `firestore.rules` enforces them too, so change both together.
  */
 object VenueLimits {
-  /** Maximum length of a trimmed business name entered during initialization. */
+  /** Maximum length of a venue's trimmed name, when it is set up or renamed. */
   const val MAX_NAME_LENGTH = 100
 
   /** Smallest allowed [Venue.radiusMeters]. */

@@ -30,6 +30,7 @@ import com.github.aroundteam2026.aroundapp.model.reservation.Reservation
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.VENUE_ID
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationStatus
+import com.github.aroundteam2026.aroundapp.model.reservation.UploadFailure
 import com.github.aroundteam2026.aroundapp.model.reservation.completionId
 import com.github.aroundteam2026.aroundapp.model.reservation.newPendingReservation
 import com.github.aroundteam2026.aroundapp.model.reservation.withUnsent
@@ -1093,6 +1094,83 @@ class CompletionViewModelTest {
 
     assertEquals(listOf(PHOTO, OTHER_PHOTO), photos.uploads.values.toList())
     assertEquals(Proof.Photo(location(2)), stored().single().proof)
+  }
+
+  /** Opens the photo quest with a proof that failed to upload for good, and picks a new photo. */
+  private suspend fun TestScope.openWithAFailedUpload() {
+    open("photo")
+    queue.enqueue(reservationId, VENUE_ID, EXPLORER, PHOTO_FILE).getOrThrow()
+    queue.fail(reservationId)
+    runCurrent()
+    viewModel.pickPhoto(OTHER_PHOTO)
+  }
+
+  // Retrying the failed photo would replace the new proof on the server (#911)
+  @Test
+  fun aNewProofSentOnlineCancelsTheFailedUpload() = test {
+    openWithAFailedUpload()
+
+    viewModel.submit()
+    runCurrent()
+
+    assertEquals(listOf(reservationId), queue.cancelled)
+    assertEquals(emptyMap<String, UploadFailure>(), queue.failed.first())
+  }
+
+  // A text proof cancels only its own reservation's, where nothing is queued
+  @Test
+  fun aTextProofLeavesTheOtherQueuedProofsAlone() = test {
+    queue.enqueue(QUEUED_RESERVATION_ID, VENUE_ID, EXPLORER, File(QUEUED_PHOTO_PATH)).getOrThrow()
+    open("fox")
+    viewModel.updateAnswer("By the till")
+
+    viewModel.submit()
+    runCurrent()
+
+    assertEquals(SaveState.Saved(completionId(reservationId)), state.saveState)
+    assertEquals(listOf(reservationId), queue.cancelled)
+    assertEquals(setOf(QUEUED_RESERVATION_ID), queue.waiting.first())
+  }
+
+  // Firestore sends the written proof itself, so the failed one is replaced already
+  @Test
+  fun aNewProofTheServerHasNotConfirmedAlsoCancelsTheFailedUpload() = test {
+    openWithAFailedUpload()
+    completions.queued = true
+    unsent.value = setOf(reservationId)
+
+    viewModel.submit()
+    runCurrent()
+
+    assertTrue(state.sendingLater)
+    assertEquals(listOf(reservationId), queue.cancelled)
+    assertEquals(emptyMap<String, UploadFailure>(), queue.failed.first())
+  }
+
+  // Nothing replaced the failed proof, so it can still be tried again
+  @Test
+  fun aFailedSubmitKeepsTheFailedUpload() = test {
+    openWithAFailedUpload()
+    fakeCompletions.forcedFailure = IOException("offline")
+
+    viewModel.submit()
+    runCurrent()
+
+    assertEquals(SaveState.Failed, state.saveState)
+    assertTrue(queue.cancelled.isEmpty())
+    assertEquals(setOf(reservationId), queue.failed.first().keys)
+  }
+
+  @Test
+  fun aNewProofIsSavedEvenIfTheFailedUploadCantBeCancelled() = test {
+    openWithAFailedUpload()
+    queue.cancelFailure = IOException("disk full")
+
+    viewModel.submit()
+    runCurrent()
+
+    assertEquals(SaveState.Saved(completionId(reservationId)), state.saveState)
+    assertEquals(setOf(reservationId), queue.failed.first().keys)
   }
 
   @Test

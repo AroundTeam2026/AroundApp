@@ -1,3 +1,4 @@
+// Co-authored-by: OpenAI Codex <noreply@openai.com>
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.model.notification
 
@@ -12,6 +13,8 @@ import com.github.aroundteam2026.aroundapp.MainActivity
 import com.github.aroundteam2026.aroundapp.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -75,6 +78,31 @@ class NotificationPosterTest {
     )
   }
 
+  // #944: the tap on an approved proof asks for the history, not the Quests tab
+  @Test
+  fun anApprovedProofOpensTheHistory() {
+    poster.post(
+        AroundNotification("Quest completed", "Approved.", "r1", NotificationChannelKind.PROOFS)
+    )
+    poster.post(
+        AroundNotification(
+            "Quest completed",
+            "Approved.",
+            "r2",
+            NotificationChannelKind.PROOFS,
+            opensHistory = true,
+        )
+    )
+
+    assertEquals(
+        setOf(NotificationRoutes.QUESTS, NotificationRoutes.HISTORY),
+        shown()
+            .map { shadowOf(it.contentIntent).savedIntent }
+            .map { it.getStringExtra(NotificationPoster.EXTRA_ROUTE) }
+            .toSet(),
+    )
+  }
+
   // Android tells PendingIntents apart without their extras: a shared one would carry one route
   @Test
   fun eachNotificationOpensItsOwnRoute() {
@@ -88,6 +116,39 @@ class NotificationPosterTest {
             .map { it.getStringExtra(NotificationPoster.EXTRA_ROUTE) }
             .toSet(),
     )
+  }
+
+  @Test
+  fun differentChatsKeepTheirOwnIntent() {
+    poster.post(CHAT_MESSAGE.copy(subjectId = "alice_bob"))
+    poster.post(CHAT_MESSAGE.copy(subjectId = "alice_carol"))
+
+    val intents = shown().map { it.contentIntent }
+    assertNotEquals(intents[0], intents[1])
+    assertEquals(
+        setOf("alice_bob", "alice_carol"),
+        intents
+            .map { shadowOf(it).savedIntent.getStringExtra(NotificationPoster.EXTRA_CHAT_ID) }
+            .toSet(),
+    )
+  }
+
+  @Test
+  fun aChatNotificationKeepsTheLauncherIntentFilter() {
+    poster.post(CHAT_MESSAGE)
+
+    val opened = shadowOf(shown().single().contentIntent).savedIntent
+    assertTrue(opened.filterEquals(app.packageManager.getLaunchIntentForPackage(app.packageName)))
+  }
+
+  @Test
+  fun aReservationChatNotificationDoesNotOpenADirectChat() {
+    val data = CHAT_MESSAGE_DATA + ("reservationId" to "reservation-1")
+    poster.post(checkNotNull(AroundNotification.fromData(data)))
+
+    val opened = shadowOf(shown().single().contentIntent).savedIntent
+    assertEquals(NotificationRoutes.CHAT, opened.getStringExtra(NotificationPoster.EXTRA_ROUTE))
+    assertNull(opened.getStringExtra(NotificationPoster.EXTRA_CHAT_ID))
   }
 
   @Test

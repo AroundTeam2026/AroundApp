@@ -12,7 +12,6 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.github.aroundteam2026.aroundapp.R
-import com.github.aroundteam2026.aroundapp.model.common.Location
 import com.github.aroundteam2026.aroundapp.model.quest.ProofType
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationRepositoryFirestore
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationStatus
@@ -33,9 +32,6 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-
-/** Where the device is during the journey, and where the venue and its quest are: EPFL. */
-private val HERE = Location(46.5191, 6.5668)
 
 /**
  * An explorer's first visit, through the app as it ships on the Auth and Firestore emulators: they

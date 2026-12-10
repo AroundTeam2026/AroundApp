@@ -25,6 +25,10 @@ val AroundPillShape = CircleShape
 object AroundCorners {
   /** The segments of a step indicator, and a bottom sheet's handle. */
   val ProgressSegment = RoundedCornerShape(2.dp)
+
+  /** The small label after a name, such as the venue's tag in a chat. */
+  val Tag = RoundedCornerShape(4.dp)
+
   /** Fields and icon tiles inside a card. */
   val InsetField = RoundedCornerShape(12.dp)
   /** One option of a row of choices, such as the map's filters. */

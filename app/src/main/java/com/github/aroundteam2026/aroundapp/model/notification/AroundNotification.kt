@@ -1,3 +1,4 @@
+// Co-authored-by: OpenAI Codex <noreply@openai.com>
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.model.notification
 
@@ -6,7 +7,7 @@ import com.github.aroundteam2026.aroundapp.R
 
 /**
  * The routes the functions put in a notification (`NotificationRoute` in functions/src/notify.ts):
- * the screen of the user's role that its tap shows (#711).
+ * the screen of the user's role that its tap shows.
  */
 object NotificationRoutes {
   /** The explorer's Quests tab. */
@@ -17,17 +18,22 @@ object NotificationRoutes {
 
   /** One of the explorer's chats. */
   const val CHAT = "chat"
+
+  /**
+   * The explorer's quest history (#944). The functions don't send it as a route but as the `opens`
+   * field of an approved proof's notification, so an app without it still opens the Quests tab.
+   */
+  const val HISTORY = "history"
 }
 
 /**
- * The Android channels notifications are shown on, one per kind and role, as in #631's note. The
- * user can turn each one off in the app's notification settings (#643).
+ * The Android channels notifications are shown on, one per kind and role; the user can turn each
+ * off in the app's notification settings.
  *
- * @property id the channel's id: never change it, or Android forgets the user's choice for it.
- * @property label the name Android shows for it in the app's notification settings.
- * @property route the route of the notifications shown on it, one of [NotificationRoutes].
- * @property alertsOnce whether a newer notification about the same subject replaces the shown one
- *   silently, rather than ringing again.
+ * @property id The channel's id: never change it, or Android forgets the user's choice for it.
+ * @property label The name Android shows for it in the app's notification settings.
+ * @property route The route of its notifications, one of [NotificationRoutes].
+ * @property alertsOnce Whether a newer one on the same subject replaces the shown one silently.
  */
 enum class NotificationChannelKind(
     val id: String,
@@ -35,21 +41,24 @@ enum class NotificationChannelKind(
     val route: String,
     val alertsOnce: Boolean = false,
 ) {
+  /** The venue's answer to a reservation the explorer is in the party of. */
   RESERVATIONS(
       "reservations",
       R.string.notification_channel_reservations,
       NotificationRoutes.QUESTS,
   ),
+  /** The venue's answer to the proof the explorer's party sent. */
   PROOFS("proofs", R.string.notification_channel_proofs, NotificationRoutes.QUESTS),
+  /** A new reservation for one of the venue's quests. */
   BOOKING_REQUESTS(
       "booking_requests",
       R.string.notification_channel_booking_requests,
       NotificationRoutes.VENUE_DASHBOARD,
   ),
   /**
-   * A party's new proof. Alerts once (#754): the upload worker can submit one proof more than once,
-   * and each reaches the venue as a new proof. Reviewing the proof removes it, so the next proof
-   * rings again.
+   * A party's new proof. Alerts once: a newer proof of the same party silently replaces an unopened
+   * one, as duplicates still arrive from app versions without proof ids or FCM delivering twice.
+   * Opening the proof removes the notification, so the next proof rings again.
    */
   PROOFS_TO_REVIEW(
       "proofs_to_review",
@@ -57,37 +66,48 @@ enum class NotificationChannelKind(
       NotificationRoutes.VENUE_DASHBOARD,
       alertsOnce = true,
   ),
+  /** A party cancelled its reservation of one of the venue's quests. */
   CANCELLATIONS(
       "cancellations",
       R.string.notification_channel_cancellations,
       NotificationRoutes.VENUE_DASHBOARD,
   ),
-  /** A new message in one of the explorer's chats (#737). */
+  /** A new message in one of the explorer's chats. */
   MESSAGES("messages", R.string.notification_channel_messages, NotificationRoutes.CHAT),
 }
 
 /**
- * A notification sent by the Cloud Functions (#632), read from the `data` of its FCM message.
+ * A notification sent by the Cloud Functions, read from the `data` of its FCM message.
  *
- * @property subjectId the reservation it is about, or for a chat message the chat: a newer
- *   notification about the same one, on the same channel, replaces this one, so a chat shows only
- *   its latest message.
- * @property channel where it is shown, picked by its kind and the role its route belongs to.
+ * @property title The heading, as the function wrote it; for a chat message, the sender's name.
+ * @property body The text under it, shown in full when the notification is expanded.
+ * @property subjectId The reservation it is about, or for a chat message the chat. A newer
+ *   notification on the same subject and channel replaces it, so a chat shows only its latest.
+ * @property channel Where it is shown, picked by its kind and the role its route belongs to.
+ * @property reservationId For a reservation-chat message, its reservation, so its tap doesn't open
+ *   a direct chat; null otherwise.
+ * @property opensHistory Whether its tap opens the quest history rather than its channel's route:
+ *   an approved proof's quest is only there (#944).
  */
 data class AroundNotification(
     val title: String,
     val body: String,
     val subjectId: String,
     val channel: NotificationChannelKind,
+    val reservationId: String? = null,
+    val opensHistory: Boolean = false,
 ) {
+  /** The screen its tap shows, one of [NotificationRoutes]. */
+  val route: String
+    get() = if (opensHistory) NotificationRoutes.HISTORY else channel.route
+
   companion object {
     /**
      * Reads the notification in [data], as `sendToUser` in functions/src/notify.ts writes it, or
-     * returns null when a field is missing or names a kind or route the app doesn't know.
-     *
-     * The route tells the role: "quests" is the explorer's tab, "venue_dashboard" the venue's, and
-     * "chat" an explorer's chat. A chat message carries its `chatId`, every other kind its
-     * `reservationId`.
+     * null if a field is missing or names an unknown kind or route. The route tells the role. A
+     * chat message carries its `chatId`, and a reservation-chat one also its `reservationId`; every
+     * other kind carries only its `reservationId`. An approved proof's also carries `opens`:
+     * "history" (#944).
      */
     fun fromData(data: Map<String, String>): AroundNotification? {
       val channel = channelOf(data["kind"], data["route"]) ?: return null
@@ -97,6 +117,11 @@ data class AroundNotification(
           body = data["body"] ?: return null,
           subjectId = data[subject] ?: return null,
           channel = channel,
+          reservationId =
+              data["reservationId"].takeIf { channel == NotificationChannelKind.MESSAGES },
+          opensHistory =
+              channel == NotificationChannelKind.PROOFS &&
+                  data["opens"] == NotificationRoutes.HISTORY,
       )
     }
 
