@@ -20,6 +20,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.aroundteam2026.aroundapp.R
+import com.github.aroundteam2026.aroundapp.model.chat.MAX_MESSAGE_LENGTH
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundColors
@@ -153,6 +154,14 @@ class ReservationChatContentTest {
     compose
         .onNodeWithText(context.getString(R.string.dashboard_unknown_explorer))
         .assertIsDisplayed()
+  }
+
+  @Test
+  fun aTooLongMessage_givesTheLimitAboveTheField() {
+    show(loaded(venueMessage).copy(input = "a".repeat(MAX_MESSAGE_LENGTH + 1)))
+
+    compose.onNodeWithTag(C.Tag.CHAT_TOO_LONG).assertIsDisplayed()
+    compose.onNodeWithTag(C.Tag.CHAT_SEND).assertIsNotEnabled()
   }
 
   @Test

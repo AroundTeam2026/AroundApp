@@ -239,10 +239,13 @@ object C {
     const val VISIBILITY_OFFLINE = "visibility_offline"
     const val VISIBILITY_ERROR = "visibility_error"
     const val VISIBILITY_RETRY = "visibility_retry"
+    const val VISIBILITY_PRECISE_REQUIRED = "visibility_precise_required"
+    const val VISIBILITY_ALLOW_LOCATION = "visibility_allow_location"
     const val VISIBILITY_PICKER = "visibility_picker"
     const val VISIBILITY_PICKER_CANCEL = "visibility_picker_cancel"
     const val VISIBILITY_PICKER_CONFIRM = "visibility_picker_confirm"
     const val VISIBILITY_PICKER_TOMORROW = "visibility_picker_tomorrow"
+    const val VISIBILITY_PICKER_TIME = "visibility_picker_time"
     const val NEARBY_QUEST_TITLE = "nearby_quest_title"
     const val NEARBY_VENUE = "nearby_venue"
     const val NEARBY_SHOW_ON_MAP = "nearby_show_on_map"
@@ -333,6 +336,8 @@ object C {
     const val DASHBOARD_ROW_APPROVE_BLOCKED = "dashboard_row_approve_blocked"
     /** Under an approved row whose party is now below its quest's size. */
     const val DASHBOARD_ROW_PARTY_SHORT = "dashboard_row_party_short"
+    /** "Message the party", under an approved row whose chat is open. */
+    const val DASHBOARD_ROW_MESSAGE = "dashboard_row_message"
     const val DASHBOARD_PROOFS = "dashboard_proofs"
     /** Followed by `_` and the completion's id, e.g. `dashboard_proof_row_r1_explorer`. */
     const val DASHBOARD_PROOF_ROW = "dashboard_proof_row"
@@ -461,6 +466,7 @@ object C {
     const val CHAT_AVATAR_INITIALS = "chat_avatar_initials"
     const val CHAT_INPUT = "chat_input"
     const val CHAT_SEND = "chat_send"
+    const val CHAT_TOO_LONG = "chat_too_long"
     const val CHAT_CLOSED = "chat_closed"
     const val CHAT_SCREEN = "chat_screen"
     const val CHAT_BACK = "chat_back"

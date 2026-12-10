@@ -1,5 +1,6 @@
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 // Co-authored-by: OpenAI Codex <noreply@openai.com>
-package com.github.aroundteam2026.aroundapp.ui.completion
+package com.github.aroundteam2026.aroundapp.ui
 
 import android.Manifest.permission.ACCESS_COARSE_LOCATION
 import android.Manifest.permission.ACCESS_FINE_LOCATION
@@ -32,7 +33,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 
 @RunWith(RobolectricTestRunner::class)
-class CompletionPermissionTest {
+class PreciseLocationPermissionTest {
   @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
   private val app = ApplicationProvider.getApplicationContext<Application>()
   private val locationManager = app.getSystemService(LocationManager::class.java)
@@ -69,11 +70,11 @@ class CompletionPermissionTest {
         }
     compose.setContent {
       CompositionLocalProvider(LocalActivityResultRegistryOwner provides results) {
-        val permission = rememberCompletionPermission { submits++ }
+        val permission = rememberPreciseLocationPermission { submits++ }
         refused = permission.refused
         servicesEnabled = permission.servicesEnabled
         Column {
-          Button(onClick = permission.submit) { Text("Submit") }
+          Button(onClick = permission.proceed) { Text("Submit") }
           Button(onClick = permission.request) { Text("Recover location") }
         }
       }
@@ -191,6 +192,22 @@ class CompletionPermissionTest {
       val intent = shadowOf(app).nextStartedActivity
       assertEquals(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, intent.action)
       assertEquals("package:${app.packageName}", intent.data.toString())
+      assertEquals(0, submits)
+    }
+  }
+
+  @Test
+  fun aGrantMadeInSettingsClearsTheRefusalWithoutSubmitting() {
+    show(grantFine = false)
+    compose.onNodeWithText("Submit").performClick()
+    compose.runOnIdle { assertTrue(refused) }
+
+    compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+    shadowOf(app).grantPermissions(ACCESS_FINE_LOCATION)
+    compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+
+    compose.runOnIdle {
+      assertFalse(refused)
       assertEquals(0, submits)
     }
   }

@@ -2,6 +2,7 @@
 package com.github.aroundteam2026.aroundapp.ui.chat
 
 import androidx.compose.ui.graphics.ImageBitmap
+import com.github.aroundteam2026.aroundapp.model.chat.isMessageTooLong
 import com.github.aroundteam2026.aroundapp.model.chat.isValidMessageText
 import kotlin.time.Duration
 
@@ -57,4 +58,8 @@ data class ChatUiState(
   /** Whether [input] can be sent now: the chat is open and the text is valid once trimmed. */
   val canSend: Boolean
     get() = status == ChatStatus.LOADED && !closed && isValidMessageText(input.trim())
+
+  /** Whether [input] is too long to send once trimmed: the composer then gives the limit. */
+  val inputTooLong: Boolean
+    get() = isMessageTooLong(input.trim())
 }

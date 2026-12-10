@@ -38,6 +38,7 @@ import com.github.aroundteam2026.aroundapp.ui.navigation.pressBack
 import com.github.aroundteam2026.aroundapp.ui.profile.ProfileScreen
 import com.github.aroundteam2026.aroundapp.ui.profile.ProfileSetupDestination
 import com.github.aroundteam2026.aroundapp.ui.profile.ProfileSetupViewModel
+import com.github.aroundteam2026.aroundapp.ui.theme.assertShowsWhole
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
@@ -48,6 +49,8 @@ import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /**
  * Tests the quest history (#739): which rows it shows, and that the explorer's Profile opens it
@@ -183,9 +186,24 @@ class HistoryTest {
   fun aCompletedQuestSaysOnWhichDay() {
     showHistory(OverviewUiState(OverviewStatus.LOADED, listOf(completed("done"))))
 
+    compose.onNodeWithText(completedOnLabel()).assertIsDisplayed()
+  }
+
+  // #852: next to the slot, the day was cut off on a 360 dp phone
+  @Test
+  @Config(qualifiers = "en-w360dp-h720dp-xhdpi")
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  fun onA360dpPhoneACompletedCardShowsItsWholeDay() {
+    showHistory(OverviewUiState(OverviewStatus.LOADED, listOf(completed("done"))))
+
+    compose.assertShowsWhole(C.Tag.OVERVIEW_ROW_STATUS, completedOnLabel())
+  }
+
+  /** The status of a card completed on [TEST_SLOT], in capitals as the card writes it. */
+  private fun completedOnLabel(): String {
     val day = slotFormat(COMPLETED_SKELETON, Locale.getDefault(), UTC).format(Date(TEST_SLOT))
     val label = compose.activity.getString(R.string.overview_status_completed_on, day)
-    compose.onNodeWithText(label.uppercase(Locale.getDefault())).assertIsDisplayed()
+    return label.uppercase(Locale.getDefault())
   }
 
   @Test

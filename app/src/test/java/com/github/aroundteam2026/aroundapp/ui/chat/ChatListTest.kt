@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.chat
 
 import androidx.compose.foundation.layout.Column
@@ -48,7 +49,7 @@ class ChatListTest {
   fun theListAppliesItsModifierAroundTheCardAndTheFooter() {
     compose.setContent {
       AroundAppTheme {
-        ChatList("card", "Newest first", modifier = Modifier.testTag("list")) { Text("A row") }
+        ChatList("card", Modifier.testTag("list"), footer = "Newest first") { Text("A row") }
       }
     }
 

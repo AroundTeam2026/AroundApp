@@ -27,12 +27,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.github.aroundteam2026.aroundapp.R
+import com.github.aroundteam2026.aroundapp.model.chat.MAX_MESSAGE_LENGTH
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.FieldError
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
@@ -45,6 +48,8 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
  * @param text The message being written; each edit calls [onTextChange].
  * @param enabled Whether the field takes text; off, e.g. while offline, it shows [hint] instead.
  * @param hint What the empty field says; by default "Message".
+ * @param tooLong Whether [text] is over [MAX_MESSAGE_LENGTH] characters: a line above the field
+ *   then gives the limit, so a grey button doesn't look broken.
  */
 @Composable
 internal fun ChatComposer(
@@ -55,9 +60,25 @@ internal fun ChatComposer(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     hint: String = stringResource(R.string.chat_message_hint),
+    tooLong: Boolean = false,
 ) {
   val colors = MaterialTheme.colorScheme
   BottomBar(colors.background, modifier) {
+    if (tooLong) {
+      FieldError(
+          pluralStringResource(
+              R.plurals.chat_message_too_long,
+              MAX_MESSAGE_LENGTH,
+              MAX_MESSAGE_LENGTH,
+          ),
+          Modifier.padding(
+                  start = AroundSpacing.Large,
+                  top = AroundSpacing.CompactGap,
+                  end = AroundSpacing.Large,
+              )
+              .testTag(C.Tag.CHAT_TOO_LONG),
+      )
+    }
     Row(
         Modifier.padding(horizontal = AroundSpacing.Large, vertical = AroundSpacing.CompactGap),
         horizontalArrangement = Arrangement.spacedBy(AroundSpacing.CompactGap),

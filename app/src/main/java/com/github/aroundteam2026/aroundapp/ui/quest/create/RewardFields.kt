@@ -52,6 +52,7 @@ import com.github.aroundteam2026.aroundapp.model.quest.DiscountUnit
 import com.github.aroundteam2026.aroundapp.model.quest.QuestLimits
 import com.github.aroundteam2026.aroundapp.model.quest.Reward
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.FieldError
 import com.github.aroundteam2026.aroundapp.ui.quest.currentLocale
 import com.github.aroundteam2026.aroundapp.ui.quest.formatRewardAmountInput
 import com.github.aroundteam2026.aroundapp.ui.quest.rewardText
@@ -267,9 +268,9 @@ private fun DiscountAmount(reward: RewardFormState, actions: QuestRewardActions)
       DiscountUnitToggle(reward.discountUnit, actions.onDiscountUnitChange)
     }
     error?.let {
-      QuestFieldError(
+      FieldError(
           discountErrorText(it, reward.discountUnit),
-          C.Tag.CREATE_QUEST_REWARD_AMOUNT_ERROR,
+          Modifier.testTag(C.Tag.CREATE_QUEST_REWARD_AMOUNT_ERROR),
       )
     }
   }
@@ -407,9 +408,9 @@ private fun RewardExpiry(date: LocalDate?, inPast: Boolean, onChange: (LocalDate
       }
     }
     if (inPast) {
-      QuestFieldError(
+      FieldError(
           stringResource(R.string.create_quest_reward_expiry_past),
-          C.Tag.CREATE_QUEST_REWARD_EXPIRY_ERROR,
+          Modifier.testTag(C.Tag.CREATE_QUEST_REWARD_EXPIRY_ERROR),
       )
     }
   }

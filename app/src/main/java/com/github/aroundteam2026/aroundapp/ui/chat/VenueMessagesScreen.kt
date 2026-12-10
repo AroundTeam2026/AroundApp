@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.chat
 
 import androidx.compose.foundation.background
@@ -106,7 +107,10 @@ internal fun VenueMessagesContent(
                 below = null,
             )
         else ->
-            ChatList(C.Tag.VENUE_MESSAGES_LIST, stringResource(R.string.venue_messages_footer)) {
+            ChatList(
+                C.Tag.VENUE_MESSAGES_LIST,
+                footer = stringResource(R.string.venue_messages_footer),
+            ) {
               state.rows.forEach { row -> MessageRow(row, state.now, zone, formats, onOpenChat) }
             }
       }
