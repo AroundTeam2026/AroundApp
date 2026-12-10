@@ -29,6 +29,7 @@ import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.LENA_NAME
 import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.ME
 import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.NOW
 import com.github.aroundteam2026.aroundapp.model.chat.FakeDirectChatRepository
+import com.github.aroundteam2026.aroundapp.model.chat.MAX_MESSAGE_LENGTH
 import com.github.aroundteam2026.aroundapp.model.user.FakeUserPictureRepository
 import com.github.aroundteam2026.aroundapp.model.user.FakeUserRepository
 import com.github.aroundteam2026.aroundapp.model.user.Role
@@ -101,6 +102,14 @@ class ChatScreenTest {
     compose.onNodeWithTag(C.Tag.CHAT_RETRY).performClick()
 
     assertEquals(listOf("retry"), calls)
+  }
+
+  @Test
+  fun aTooLongMessage_givesTheLimitAboveTheField() {
+    show(OPEN.copy(input = "a".repeat(MAX_MESSAGE_LENGTH + 1)))
+
+    compose.onNodeWithTag(C.Tag.CHAT_TOO_LONG).assertIsDisplayed()
+    compose.onNodeWithTag(C.Tag.CHAT_SEND).assertIsNotEnabled()
   }
 
   @Test
