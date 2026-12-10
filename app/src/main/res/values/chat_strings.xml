@@ -18,9 +18,13 @@
     <string name="chat_window">You and %1$s can chat for %2$d h, until %3$s.</string>
     <!-- The same when the other explorer's name is unknown -->
     <string name="chat_window_no_name">You can chat for %1$d h, until %2$s.</string>
+    <!-- Above the messages once the chat has closed. %1$s: when it closed, e.g. "today at 3:45" -->
+    <string name="chat_window_closed">This chat closed %1$s.</string>
     <!-- When a chat closes. %1$s: a time, e.g. "14:20" -->
     <string name="chat_until_today">today at %1$s</string>
     <string name="chat_until_tomorrow">tomorrow at %1$s</string>
+    <!-- When a closed chat closed, the day before -->
+    <string name="chat_until_yesterday">yesterday at %1$s</string>
     <!-- %1$s: a date, e.g. "Wed, Dec 2"; %2$s: a time -->
     <string name="chat_until_date">%1$s at %2$s</string>
     <!-- The day above yesterday's messages -->

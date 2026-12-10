@@ -314,14 +314,21 @@ internal fun <T> LazyListScope.messagesByDay(
   }
 }
 
-/** "You and Lena can chat for 24 h, until tomorrow at 14:20." */
+/**
+ * "You and Lena can chat for 24 h, until tomorrow at 14:20." while the chat is open, and "This chat
+ * closed today at 14:20." once it has closed.
+ */
 @Composable
 private fun WindowLine(state: ChatUiState, closesAt: Long, clock: Clock, formats: SlotFormats) {
   val until = untilText(closesAt, clock, formats)
   val hours = CHAT_DURATION.inWholeHours.toInt()
   Text(
-      state.otherName?.let { stringResource(R.string.chat_window, it, hours, until) }
-          ?: stringResource(R.string.chat_window_no_name, hours, until),
+      when {
+        state.closed -> stringResource(R.string.chat_window_closed, until)
+        state.otherName != null ->
+            stringResource(R.string.chat_window, state.otherName, hours, until)
+        else -> stringResource(R.string.chat_window_no_name, hours, until)
+      },
       Modifier.fillMaxWidth().testTag(C.Tag.CHAT_WINDOW),
       color = MaterialTheme.colorScheme.onSurfaceVariant,
       style = AroundTextStyles.Small,
@@ -458,7 +465,10 @@ private fun ExploreQuests(onClick: () -> Unit) {
   }
 }
 
-/** "today at 14:20", "tomorrow at 14:20", or "Wed, Dec 2 at 14:20" further away. */
+/**
+ * "today at 14:20", "tomorrow at 14:20", "yesterday at 14:20" for a chat that closed yesterday, or
+ * "Wed, Dec 2 at 14:20" further away.
+ */
 @Composable
 private fun untilText(closesAt: Long, clock: Clock, formats: SlotFormats): String {
   val time = formats.time.format(Date(closesAt))
@@ -466,6 +476,7 @@ private fun untilText(closesAt: Long, clock: Clock, formats: SlotFormats): Strin
   return when (Instant.ofEpochMilli(closesAt).atZone(clock.zone).toLocalDate()) {
     today -> stringResource(R.string.chat_until_today, time)
     today.plusDays(1) -> stringResource(R.string.chat_until_tomorrow, time)
+    today.minusDays(1) -> stringResource(R.string.chat_until_yesterday, time)
     else -> stringResource(R.string.chat_until_date, formats.day.format(Date(closesAt)), time)
   }
 }
