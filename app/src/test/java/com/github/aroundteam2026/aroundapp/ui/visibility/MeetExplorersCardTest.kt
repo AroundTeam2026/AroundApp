@@ -227,6 +227,8 @@ class MeetExplorersCardTest {
 
   @Test
   fun thePickerCentresTheTypedTimeFields() {
+    // In 12 h the AM/PM selector fills the dialog, so only 24 h shows whether the fields are centred
+    use24HourClock(true)
     show(HIDDEN)
     compose.onNodeWithTag(C.Tag.VISIBILITY_CUSTOM).performClick()
 
