@@ -103,9 +103,19 @@ class DashboardReservationRowTest {
     assertTrue("The cross is $width dp wide", width >= FIGMA_CROSS_WIDTH)
   }
 
+  @Test
+  fun theTickOnApproveIsAsWideAsInFigma() {
+    show(pending())
+
+    // ic_check, drawn for a 14 dp round check, shrank to an 8 dp tick at the row's 12 dp (#972)
+    val width = iconWidth(C.Tag.DASHBOARD_ROW_APPROVE)
+    assertTrue("The tick is $width dp wide", width >= FIGMA_TICK_WIDTH)
+  }
+
   /**
    * How wide the icon at the start of the button tagged [tag] is drawn, in pixels (dp at mdpi): the
-   * first run of columns with a pixel far from the button's colour around its middle.
+   * first run of columns with a pixel far from the button's colour around its middle, past the
+   * pill's own edge.
    */
   private fun iconWidth(tag: String): Int {
     val pixels = node(tag).captureToImage().toPixelMap()
@@ -118,7 +128,9 @@ class DashboardReservationRowTest {
             pixel.alpha > OPAQUE && abs(pixel.luminance() - background) > INK_CONTRAST
           }
         }
-    return inked.drop(inked.indexOf(true)).takeWhile { it }.size
+    // The pill's antialiased edge stands out from a dark button such as Approve: skip it
+    val inside = inked.dropWhile { it }
+    return inside.drop(inside.indexOf(true)).takeWhile { it }.size
   }
 
   @Test
@@ -450,6 +462,11 @@ class DashboardReservationRowTest {
 
     /** Figma's cross on "Decline", 9 dp wide. */
     const val FIGMA_CROSS_WIDTH = 9
+    /**
+     * Figma's tick on "Approve", 12 dp wide; one drawn to fit the 12 dp icon slot, as ic_check was,
+     * has about 10 dp of solid ink.
+     */
+    const val FIGMA_TICK_WIDTH = 12
     /** How far above and below the button's middle the icon is looked for: half its 12 dp. */
     const val ICON_BAND = 6
     const val OPAQUE = 0.9f
