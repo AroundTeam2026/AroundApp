@@ -10,6 +10,9 @@ import android.app.Application
 import android.location.LocationManager
 import android.os.Looper
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -17,6 +20,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -93,6 +97,8 @@ class CompletionScreenFlowTest {
   private val unsent = MutableStateFlow(emptySet<String>())
   private var backCalls = 0
   private var venueName by mutableStateOf(venue.name)
+  /** Completed when a taken or picked photo has been shrunk; already, unless a test holds it. */
+  private var shrunk = CompletableDeferred(Unit)
 
   @After
   fun clear() {
@@ -103,6 +109,8 @@ class CompletionScreenFlowTest {
   private fun show(
       proofType: ProofType = ProofType.TEXT,
       expectedStatus: CompletionFormStatus = CompletionFormStatus.READY,
+      results: FakeActivityResults = FakeActivityResults(),
+      restoration: StateRestorationTester? = null,
   ): String {
     shadowOf(app).grantPermissions(ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION)
     shadowOf(app.getSystemService(LocationManager::class.java)).setLocationEnabled(true)
@@ -144,14 +152,21 @@ class CompletionScreenFlowTest {
               FakeProofUploadQueue(),
               discardPhoto = { true },
               discardStalePhotos = { 0 },
+              shrinkPhoto = {
+                shrunk.await()
+                testImage(app, 80, 60)
+              },
           )
       store.put("completion", viewModel)
     }
-    compose.setContent {
-      AroundAppTheme {
-        CompletionScreen(viewModel, venueName, { backCalls++ }, { submitted += it })
+    val content: @Composable () -> Unit = {
+      CompositionLocalProvider(LocalActivityResultRegistryOwner provides results) {
+        AroundAppTheme {
+          CompletionScreen(viewModel, venueName, { backCalls++ }, { submitted += it })
+        }
       }
     }
+    if (restoration == null) compose.setContent(content) else restoration.setContent(content)
     compose.waitUntil { viewModel.uiState.value.status == expectedStatus }
     return reservationId
   }
@@ -314,6 +329,28 @@ class CompletionScreenFlowTest {
     compose.runOnIdle { assertNull(viewModel.uiState.value.photo) }
     compose.onNodeWithTag(C.Tag.PROOF_PHOTO_GALLERY).assertIsDisplayed()
     compose.onNodeWithTag(C.Tag.COMPLETION_SUBMIT).assertIsNotEnabled()
+  }
+
+  // #910: rotating right after picking recreates the picker while its photo is shrunk; the photo
+  // must still fill the form
+  @Test
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  fun aPhotoPickedJustBeforeARotationStillFillsTheForm() {
+    shrunk = CompletableDeferred()
+    val restoration = StateRestorationTester(compose)
+    show(
+        ProofType.PHOTO,
+        results = FakeActivityResults(gallery = testImage(app, 80, 60)),
+        restoration = restoration,
+    )
+    compose.onNodeWithTag(C.Tag.PROOF_PHOTO_GALLERY).performClick()
+    compose.waitUntil { viewModel.uiState.value.preparingPhoto }
+
+    restoration.emulateSavedInstanceStateRestore()
+    shrunk.complete(Unit)
+
+    compose.onNodeWithTag(C.Tag.PROOF_PHOTO_RETAKE).assertIsDisplayed()
+    compose.onNodeWithTag(C.Tag.COMPLETION_SUBMIT).assertIsEnabled()
   }
 
   @Test
