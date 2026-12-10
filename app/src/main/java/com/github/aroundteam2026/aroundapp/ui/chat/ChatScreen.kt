@@ -357,8 +357,8 @@ internal fun DayChip(day: LocalDate, sentAt: Long, clock: Clock, formats: SlotFo
  *
  * Only "Today" and the earlier days are parameters, because they differ between the chats:
  * [DayChip] says "Today" and gives a date, while the venue's list shows the time of day for today
- * and the weekday for earlier days. "Yesterday" is the same everywhere, so it is read here, from
- * one string, which is why this is a composable.
+ * and the date for earlier days. "Yesterday" is the same everywhere, so it is read here, from one
+ * string, which is why this is a composable.
  */
 @Composable
 internal fun dayLabel(day: LocalDate, today: LocalDate, ifToday: String, ifEarlier: String) =

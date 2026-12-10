@@ -96,6 +96,9 @@ object Routes {
   /** The venue's dashboard. */
   const val DASHBOARD = "venue_dashboard"
 
+  /** The venue's open chats, reached from the Dashboard within [VENUE_HOME]'s tabs. */
+  const val VENUE_MESSAGES = "venue_messages"
+
   /** Argument of [REVIEW_PROOF]: the id of the completion whose proof the venue reviews. */
   const val COMPLETION_ID = "completionId"
 
@@ -108,7 +111,7 @@ object Routes {
   val EXPLORER = listOf(VENUE_PAGE, COMPLETE_QUEST, JOIN_PARTY, HISTORY, CHAT, MY_CHATS)
 
   /** Routes of the venue's screens, for the venue's own NavHost. */
-  val VENUE = listOf(VENUE_HOME, CREATE_QUEST, EDIT_QUEST, DASHBOARD, REVIEW_PROOF)
+  val VENUE = listOf(VENUE_HOME, CREATE_QUEST, EDIT_QUEST, DASHBOARD, VENUE_MESSAGES, REVIEW_PROOF)
 
   /** Every route above. */
   val ALL = EXPLORER + VENUE

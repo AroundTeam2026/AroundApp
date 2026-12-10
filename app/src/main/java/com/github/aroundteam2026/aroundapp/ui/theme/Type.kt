@@ -79,6 +79,8 @@ object AroundTextStyles {
   val CardTitle = body(17, weight = FontWeight.SemiBold)
   val RowTitle = body(16, weight = FontWeight.SemiBold)
   val Subtitle = body(15, weight = FontWeight.SemiBold)
+  /** The line under a chat row's name, such as the quest the chat is about. */
+  val RowSubtitle = body(13, weight = FontWeight.Medium)
   val FieldLabel = body(14, weight = FontWeight.SemiBold)
   val Helper = body(13, weight = FontWeight.SemiBold)
   val Badge = body(12, weight = FontWeight.SemiBold)
