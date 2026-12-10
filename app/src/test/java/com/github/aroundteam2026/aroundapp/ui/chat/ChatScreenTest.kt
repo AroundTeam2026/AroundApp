@@ -226,10 +226,15 @@ class ChatScreenTest {
   }
 
   @Test
-  fun aClosedChat_saysClosedAndReplacesTheField() {
-    show(OPEN.copy(closed = true, timeLeft = Duration.ZERO))
+  fun aClosedChat_saysWhenItClosedAndReplacesTheField() {
+    val closedAt = NOW - 1.hours.inWholeMilliseconds
+    show(OPEN.copy(closed = true, timeLeft = Duration.ZERO, closesAt = closedAt))
 
     compose.onNodeWithTag(C.Tag.CHAT_TIME_LEFT).assertTextIs(string(R.string.chat_closed_short))
+    val closed = string(R.string.chat_until_today, timeOf(closedAt))
+    compose
+        .onNodeWithTag(C.Tag.CHAT_WINDOW)
+        .assertTextIs(string(R.string.chat_window_closed, closed))
     compose.onNodeWithTag(C.Tag.CHAT_CLOSED).assertIsDisplayed()
     compose.onNodeWithTag(C.Tag.CHAT_INPUT).assertDoesNotExist()
     compose.onNodeWithText("Want to do a quest?").assertIsDisplayed()

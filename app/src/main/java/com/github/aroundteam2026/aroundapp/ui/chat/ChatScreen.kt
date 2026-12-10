@@ -314,14 +314,21 @@ internal fun <T> LazyListScope.messagesByDay(
   }
 }
 
-/** "You and Lena can chat for 24 h, until tomorrow at 14:20." */
+/**
+ * "You and Lena can chat for 24 h, until tomorrow at 14:20." while the chat is open, and "This chat
+ * closed today at 14:20." once it has closed.
+ */
 @Composable
 private fun WindowLine(state: ChatUiState, closesAt: Long, clock: Clock, formats: SlotFormats) {
   val until = untilText(closesAt, clock, formats)
   val hours = CHAT_DURATION.inWholeHours.toInt()
   Text(
-      state.otherName?.let { stringResource(R.string.chat_window, it, hours, until) }
-          ?: stringResource(R.string.chat_window_no_name, hours, until),
+      when {
+        state.closed -> stringResource(R.string.chat_window_closed, until)
+        state.otherName != null ->
+            stringResource(R.string.chat_window, state.otherName, hours, until)
+        else -> stringResource(R.string.chat_window_no_name, hours, until)
+      },
       Modifier.fillMaxWidth().testTag(C.Tag.CHAT_WINDOW),
       color = MaterialTheme.colorScheme.onSurfaceVariant,
       style = AroundTextStyles.Small,
