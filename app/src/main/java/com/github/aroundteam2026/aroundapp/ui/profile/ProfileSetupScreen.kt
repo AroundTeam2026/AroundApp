@@ -3,6 +3,7 @@
 package com.github.aroundteam2026.aroundapp.ui.profile
 
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
@@ -77,7 +78,8 @@ import kotlinx.coroutines.launch
 /**
  * Holds Explorer home until the signed-in account has a saved display name.
  *
- * @param onSignOut Called from the load-error state, the way out when the profile can't be read.
+ * @param onSignOut The way back to sign-in: from the setup form's back arrow and system back, and
+ *   from the load-error state, when the profile can't be read.
  * @param home Explorer home, given the profile's ViewModel so the Profile tab can edit it.
  */
 @Composable
@@ -103,7 +105,7 @@ fun ExplorerProfileSetupGate(
         ) {
           CircularProgressIndicator()
         }
-    ProfileSetupDestination.SETUP -> ProfileForm(model)
+    ProfileSetupDestination.SETUP -> ProfileForm(model, onBack = onSignOut)
     ProfileSetupDestination.HOME -> home(model)
     // The same message, retry and sign-out as a failed role read: a missing profile can't be fixed
     // by retrying, so signing out must stay possible
@@ -114,18 +116,27 @@ fun ExplorerProfileSetupGate(
 /**
  * The shared setup and edit form from the light and dark Sprint 5 frames. It fills the screen, with
  * the button at the bottom, and scrolls when it doesn't fit, as in landscape or above the keyboard.
+ *
+ * @param onBack Called from the back arrow, and at setup from system back too, unless the profile
+ *   is saving; with none, the form has no back arrow. When editing, the dialog the form is drawn in
+ *   handles system back itself.
  */
 @Composable
 internal fun ProfileForm(
     model: ProfileSetupViewModel,
     editing: Boolean = false,
-    onBack: () -> Unit = {},
+    onBack: (() -> Unit)? = null,
 ) {
   val form by model.form.collectAsStateWithLifecycle()
   val profile by model.profile.collectAsStateWithLifecycle()
   val offline by model.offline.collectAsStateWithLifecycle()
   val savedPictureBitmap by model.picture.collectAsStateWithLifecycle()
   val picker = rememberPicturePicker(form.photo, model::setPhoto)
+  // Without it, system back at setup closed the app and left the user signed in (#997). While
+  // saving, it still takes back, so the app doesn't close mid-save
+  if (!editing && onBack != null) {
+    BackHandler { if (!form.saving) onBack() }
+  }
 
   // Scrolls inside the safe area, which leaves out the keyboard, so the name field and the button
   // stay reachable in landscape and with the keyboard open (#898)
@@ -202,16 +213,22 @@ internal fun ProfileForm(
   }
 }
 
-/** The title and copy of the form; in edit mode, with a back arrow above them. */
+/**
+ * The title and copy of the form, with a back arrow above them when there is an [onBack]: to the
+ * profile when [editing], to sign-in at setup.
+ */
 @Composable
-private fun FormHeader(editing: Boolean, backEnabled: Boolean, onBack: () -> Unit) {
-  if (editing) {
+private fun FormHeader(editing: Boolean, backEnabled: Boolean, onBack: (() -> Unit)?) {
+  if (onBack != null) {
     IconButton(
         onClick = onBack,
         enabled = backEnabled,
-        modifier = Modifier.testTag(C.Tag.PROFILE_EDIT_BACK),
+        modifier = Modifier.testTag(C.Tag.PROFILE_FORM_BACK),
     ) {
-      Icon(painterResource(R.drawable.ic_chevron_left), stringResource(R.string.profile_edit_back))
+      Icon(
+          painterResource(R.drawable.ic_chevron_left),
+          stringResource(if (editing) R.string.profile_edit_back else R.string.profile_setup_back),
+      )
     }
     Spacer(Modifier.height(EDIT_TITLE_GAP))
   } else {
