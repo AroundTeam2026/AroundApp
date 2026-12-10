@@ -84,7 +84,8 @@ private val VENUE_INLINE_BANNER_TABS = setOf(VenueTab.DASHBOARD)
  * @param messagesFactory builds the ViewModel of the Messages the Dashboard opens (#873); tests
  *   pass one on fakes.
  * @param chatFactory builds the ViewModel of the chat of a reservation's id, which a row of the
- *   Messages opens within the tabs (#874); tests pass one on fakes.
+ *   Messages or "Message the party" on the Dashboard opens within the tabs (#874); tests pass one
+ *   on fakes.
  * @param screen draws the screen of a tab; tests pass their own to check the navigation alone.
  * @param connectivityRepository tells the shell when the device is offline; tests pass a fake.
  */
@@ -113,6 +114,7 @@ fun VenueHome(
           venueProfileFactory,
           onEditDetails,
           navController::navigateToVenueMessages,
+          navController::navigateToVenueChat,
       )
     },
     connectivityRepository: ConnectivityRepository? = null,
@@ -152,6 +154,7 @@ private fun VenueTabScreen(
     venueProfileFactory: ViewModelProvider.Factory,
     onEditDetails: () -> Unit,
     onOpenMessages: () -> Unit,
+    onOpenChat: (String) -> Unit,
 ) =
     when (tab) {
       VenueTab.DASHBOARD ->
@@ -160,6 +163,7 @@ private fun VenueTabScreen(
               Modifier.testTag(tab.screenTag),
               onOpenProof = onOpenProof,
               onOpenMessages = onOpenMessages,
+              onOpenChat = onOpenChat,
           )
       VenueTab.QUESTS ->
           VenueQuestsScreen(

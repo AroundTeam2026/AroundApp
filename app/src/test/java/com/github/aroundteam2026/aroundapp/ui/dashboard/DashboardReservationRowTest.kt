@@ -12,6 +12,7 @@ import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -48,6 +49,7 @@ class DashboardReservationRowTest {
 
   private var approvals = 0
   private var declines = 0
+  private var messages = 0
 
   private fun show(
       reservation: DashboardReservation,
@@ -61,6 +63,7 @@ class DashboardReservationRowTest {
             reservation,
             onDecline = { declines++ },
             onApprove = { approvals++ },
+            onMessageParty = { messages++ },
             saving = saving,
             offline = offline,
             clock = clock,
@@ -357,6 +360,28 @@ class DashboardReservationRowTest {
     node(C.Tag.DASHBOARD_ROW_APPROVED).assertIsDisplayed()
     node(C.Tag.DASHBOARD_ROW_APPROVE).assertDoesNotExist()
     node(C.Tag.DASHBOARD_ROW_DECLINE).assertDoesNotExist()
+  }
+
+  @Test
+  fun anApprovedRowWithItsChatOpenOffersToMessageTheParty() {
+    show(pending().copy(approved = true, chatOpen = true), offline = true)
+
+    // Opening the chat needs no connection: it shows what it has and says it is offline
+    compose
+        .onNodeWithTag(C.Tag.DASHBOARD_ROW_MESSAGE)
+        .assertTextEquals(string(R.string.dashboard_message_party))
+        .assertIsEnabled()
+        .assertHeightIsEqualTo(MESSAGE_BUTTON_HEIGHT)
+        .performClick()
+
+    assertEquals(1, messages)
+  }
+
+  @Test
+  fun anApprovedRowWhoseChatClosedDoesNotOfferIt() {
+    show(pending().copy(approved = true))
+
+    node(C.Tag.DASHBOARD_ROW_MESSAGE).assertDoesNotExist()
   }
 
   @Test

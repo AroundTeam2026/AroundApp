@@ -52,6 +52,7 @@ class VenueDashboardScreenTest {
   private var retries = 0
   private val opened = mutableListOf<String>()
   private var messagesOpened = 0
+  private val chatsOpened = mutableListOf<String>()
 
   private fun show(state: VenueDashboardUiState, showOfflineBanner: Boolean = false) {
     compose.setContent {
@@ -63,6 +64,7 @@ class VenueDashboardScreenTest {
             onRetry = { retries++ },
             onOpenProof = { opened += it },
             onOpenMessages = { messagesOpened++ },
+            onOpenChat = { chatsOpened += it },
             clock = CLOCK,
             showOfflineBanner = showOfflineBanner,
         )
@@ -95,6 +97,21 @@ class VenueDashboardScreenTest {
     compose.onNodeWithTag(C.Tag.DASHBOARD_MESSAGES).assertIsDisplayed().performClick()
 
     assertEquals(1, messagesOpened)
+  }
+
+  @Test
+  fun messageThePartyOpensTheChatOfItsReservation() {
+    show(
+        loaded(
+            upcoming = listOf("a", "b").map { pending(it).copy(approved = true, chatOpen = true) }
+        )
+    )
+
+    val rowB = hasTestTag("${C.Tag.DASHBOARD_ROW}_b")
+    compose.onNodeWithTag(C.Tag.DASHBOARD_LIST).performScrollToNode(rowB)
+    compose.onNode(hasTestTag(C.Tag.DASHBOARD_ROW_MESSAGE) and hasAnyAncestor(rowB)).performClick()
+
+    assertEquals(listOf("b"), chatsOpened)
   }
 
   @Test
