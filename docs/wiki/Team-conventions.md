@@ -7,7 +7,7 @@ Practical coding conventions for AroundApp, with examples from the app itself. P
 
 **Start with [AGENTS.md][agents].** Its architecture, testing and contribution rules are mandatory. The [PR checklist][review] adds review requirements. The UI examples below describe existing project patterns rather than introducing new build-enforced rules.
 
-Examples were checked against `main` at [`3717c3e8`][snapshot]; code links are pinned to that revision so their line numbers remain useful. Consult current `AGENTS.md` when making a change. The [agentic pipeline](https://github.com/AroundTeam2026/AroundApp/wiki/Agentic-pipeline) covers the issue-to-review workflow.
+Examples were checked against `main` at [`3717c3e8`][snapshot]; code links are pinned to that revision so their line numbers remain useful. Consult current `AGENTS.md` when making a change. The [development workflow](https://github.com/AroundTeam2026/AroundApp/wiki/Development-workflow) covers the issue-to-release workflow, and the [agentic pipeline](https://github.com/AroundTeam2026/AroundApp/wiki/Agentic-pipeline) how we use AI agents in it.
 
 ## Naming and packages
 
@@ -110,7 +110,7 @@ NODE_OPTIONS="--require ./.github/scripts/keep-emulator-connections.cjs" firebas
 
 Then run `./gradlew connectedDebugAndroidTest`. See the [README][readme] for setup. Firebase tests call `FirebaseEmulator.connect()` and use the emulators, never the real project. The Gradle task reverses their ports to device `127.0.0.1`; do not replace this with `10.0.2.2`.
 
-Reuse the shared `emulatorClient` and `signInNewUser` helpers for Firestore tests; do not terminate shared clients in `@After`. A rules change needs a test in `FirestoreRulesTest`. These are explicit [AGENTS.md][agents] requirements.
+Reuse the shared `emulatorClient` and `signInNewUser` helpers for Firestore tests; do not terminate shared clients in `@After`. A rules change needs a test in `FirestoreRulesTest`. A change to `functions/` comes with tests in `functions/test/` and has its own 90 % line and branch bar. These are explicit [AGENTS.md][agents] requirements.
 
 When dependency/plugin versions change in `gradle/libs.versions.toml`, run `./gradlew :app:dependencies --write-locks` and include the changed lockfiles. Do not update dependencies for an unrelated task.
 
