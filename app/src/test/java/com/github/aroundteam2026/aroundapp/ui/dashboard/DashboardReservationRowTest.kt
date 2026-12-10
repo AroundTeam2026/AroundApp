@@ -114,7 +114,8 @@ class DashboardReservationRowTest {
 
   /**
    * How wide the icon at the start of the button tagged [tag] is drawn, in pixels (dp at mdpi): the
-   * first run of columns with a pixel far from the button's colour around its middle.
+   * first run of columns with a pixel far from the button's colour around its middle, past the
+   * pill's own edge.
    */
   private fun iconWidth(tag: String): Int {
     val pixels = node(tag).captureToImage().toPixelMap()
@@ -127,7 +128,9 @@ class DashboardReservationRowTest {
             pixel.alpha > OPAQUE && abs(pixel.luminance() - background) > INK_CONTRAST
           }
         }
-    return inked.drop(inked.indexOf(true)).takeWhile { it }.size
+    // The pill's antialiased edge stands out from a dark button such as Approve: skip it
+    val inside = inked.dropWhile { it }
+    return inside.drop(inside.indexOf(true)).takeWhile { it }.size
   }
 
   @Test
