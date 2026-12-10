@@ -141,7 +141,7 @@ class ExplorersOverlayTest {
 
   @Test
   fun withFiltersLeavingNobodyTheMapSaysNoneMatch() {
-    show(loaded().copy(filters = ExplorerFilters(freeFor = FreeForFilter.AT_LEAST_2_H)))
+    show(loaded().copy(filters = ExplorerFilters(freeFor = FreeForFilter.AT_LEAST_3_H)))
 
     compose.onNodeWithText(string(R.string.explorers_none_match)).assertIsDisplayed()
   }

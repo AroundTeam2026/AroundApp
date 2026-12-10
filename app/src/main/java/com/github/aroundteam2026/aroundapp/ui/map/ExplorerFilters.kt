@@ -16,7 +16,7 @@ enum class FreeForFilter(val minMinutes: Int?) {
   ANY(null),
   AT_LEAST_30_MIN(30),
   AT_LEAST_1_H(60),
-  AT_LEAST_2_H(120),
+  AT_LEAST_3_H(180),
 }
 
 /** The filters the user chose for the nearby explorers, as [NearbyFilters] are for the quests. */

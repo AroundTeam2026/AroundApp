@@ -40,7 +40,7 @@ internal fun ExplorerFilterPanel(
             FreeForFilter.ANY -> R.string.map_nearby_filter_any
             FreeForFilter.AT_LEAST_30_MIN -> R.string.explorers_filter_30_min
             FreeForFilter.AT_LEAST_1_H -> R.string.explorers_filter_1_h
-            FreeForFilter.AT_LEAST_2_H -> R.string.explorers_filter_2_h
+            FreeForFilter.AT_LEAST_3_H -> R.string.explorers_filter_3_h
           }
         },
         enabled = true,
