@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -146,7 +147,7 @@ internal fun DashboardReservationRow(
         )
         RowButton(
             R.string.dashboard_approve,
-            R.drawable.ic_check,
+            R.drawable.ic_approve,
             background = colors.primary,
             content = colors.onPrimary,
             tag = C.Tag.DASHBOARD_ROW_APPROVE,
@@ -460,7 +461,13 @@ private fun RowScope.RowButton(
             ),
         contentPadding = PaddingValues(horizontal = AroundSpacing.Small),
     ) {
-      Icon(painterResource(icon), contentDescription = null, Modifier.size(BUTTON_ICON_SIZE))
+      // Each icon keeps its own size, centred on Figma's 12 dp: Approve's tick spills 1 dp past it
+      // with its round ends, as in Figma, rather than shrinking to fit
+      Icon(
+          painterResource(icon),
+          contentDescription = null,
+          Modifier.size(BUTTON_ICON_SIZE).wrapContentSize(unbounded = true),
+      )
       AroundButtonLabel(
           stringResource(label),
           Modifier.padding(start = BUTTON_ICON_GAP),
