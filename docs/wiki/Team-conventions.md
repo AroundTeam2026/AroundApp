@@ -1,4 +1,5 @@
 <!-- Co-authored-by: OpenAI Codex <noreply@openai.com> -->
+<!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 
 # Team conventions
 
@@ -119,6 +120,8 @@ The [review checklist][review] requires at least **95% line coverage on new code
 
 **Rule:** make one bounded, reviewable change per PR. Stage explicit filenames, never `git add .` or `git add -A`, so local configuration is not accidentally included.
 
+Branch names: `type/short-desc`, after the kind of change (`feature`, `fix`, `refactor`, `test`, `docs` or `chore`) and what it does. The issue number is optional: `feature/chat-screen` and `feature/735-chat-route` are both fine.
+
 Commit format: `type(scope): subject`. Allowed types are `feat`, `fix`, `chore`, `docs`, `test`, `refactor`, `style` and `ci`. The subject is lowercase, imperative, no trailing period, and at most 50 characters after the prefix. Separate a necessary body with a blank line and wrap it at 72 characters.
 
 A real example is [the profile-picture refactor][commit-example]:
@@ -132,8 +135,6 @@ Credit contributors in the file and commit. Kotlin uses a comment such as `// Co
 ```text
 Co-authored-by: OpenAI Codex <noreply@openai.com>
 ```
-
-`AGENTS.md` currently misspells the commit trailer as `Co-authoried-by`; the existing pipeline and commit history use `Co-authored-by`, shown above.
 
 The [PR template][pr-template] also requires AI acknowledgement in the description. Say what the agent helped with and what was verified. The author still reviews the diff and owns every submitted line.
 
