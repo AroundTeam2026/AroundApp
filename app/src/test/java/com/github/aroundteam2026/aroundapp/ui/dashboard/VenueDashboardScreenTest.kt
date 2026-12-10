@@ -51,6 +51,7 @@ class VenueDashboardScreenTest {
   private val declined = mutableListOf<String>()
   private var retries = 0
   private val opened = mutableListOf<String>()
+  private var messagesOpened = 0
 
   private fun show(state: VenueDashboardUiState, showOfflineBanner: Boolean = false) {
     compose.setContent {
@@ -61,6 +62,7 @@ class VenueDashboardScreenTest {
             onDecline = { declined += it },
             onRetry = { retries++ },
             onOpenProof = { opened += it },
+            onOpenMessages = { messagesOpened++ },
             clock = CLOCK,
             showOfflineBanner = showOfflineBanner,
         )
@@ -84,6 +86,16 @@ class VenueDashboardScreenTest {
           proofsToReview = proofs,
           rejectedProofs = rejected,
       )
+
+  // The chat button is in the header whatever the list holds, so the Messages can always be found
+  @Test
+  fun theHeadersChatButtonOpensTheMessages() {
+    show(loaded())
+
+    compose.onNodeWithTag(C.Tag.DASHBOARD_MESSAGES).assertIsDisplayed().performClick()
+
+    assertEquals(1, messagesOpened)
+  }
 
   @Test
   fun offlineBannerAppearsBelowTheDashboardHeader() {

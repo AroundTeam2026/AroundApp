@@ -184,9 +184,9 @@ class VenueMessagesViewModelTest {
     profile(LENA, LENA_NAME)
     profile(YUSUF, YUSUF_NAME)
     val older = approvedBy(LENA, FOX)
-    say(older, LENA, "Can we bring a 4th friend?", at = NOW + 1_000)
-    val newer = approvedBy(YUSUF, BRUNCH, at = NOW + 2_000)
-    say(newer, VENUE_ID, "We kept the big table", at = NOW + 3_000)
+    say(older, LENA, "Can we bring a 4th friend?", at = NOW + 1 * SECOND)
+    val newer = approvedBy(YUSUF, BRUNCH, at = NOW + 2 * SECOND)
+    say(newer, VENUE_ID, "We kept the big table", at = NOW + 3 * SECOND)
 
     assertEquals(
         listOf(
@@ -198,7 +198,7 @@ class VenueMessagesViewModelTest {
                 BRUNCH_TITLE,
                 "We kept the big table",
                 lastMessageByVenue = true,
-                lastMessageAt = NOW + 3_000,
+                lastMessageAt = NOW + 3 * SECOND,
             ),
             VenueMessageRow(
                 older,
@@ -208,7 +208,7 @@ class VenueMessagesViewModelTest {
                 FOX_TITLE,
                 "Can we bring a 4th friend?",
                 lastMessageByVenue = false,
-                lastMessageAt = NOW + 1_000,
+                lastMessageAt = NOW + 1 * SECOND,
             ),
         ),
         viewModel.rows,
@@ -219,12 +219,12 @@ class VenueMessagesViewModelTest {
   fun aNewMessageMovesItsChatToTheTopAndSaysWhoWroteIt() = test {
     val viewModel = watched()
     val first = approvedBy(LENA)
-    val second = approvedBy(YUSUF, at = NOW + 1_000)
-    say(first, LENA, "Hello", at = NOW + 2_000)
-    say(second, YUSUF, "Hi there", at = NOW + 3_000)
+    val second = approvedBy(YUSUF, at = NOW + 1 * SECOND)
+    say(first, LENA, "Hello", at = NOW + 2 * SECOND)
+    say(second, YUSUF, "Hi there", at = NOW + 3 * SECOND)
     assertEquals(listOf(second, first), viewModel.rows.map { it.reservationId })
 
-    say(first, VENUE_ID, "Welcome!", at = NOW + 4_000)
+    say(first, VENUE_ID, "Welcome!", at = NOW + 4 * SECOND)
 
     assertEquals(listOf(first, second), viewModel.rows.map { it.reservationId })
     assertEquals(listOf("Welcome!", "Hi there"), viewModel.rows.map { it.lastMessage })
@@ -236,7 +236,7 @@ class VenueMessagesViewModelTest {
   fun anApprovedReservationWithoutAMessageIsNotListed() = test {
     val viewModel = watched()
     val quiet = approvedBy(LENA)
-    approvedBy(YUSUF, at = NOW + 1_000).also { say(it, YUSUF, "Hi", at = NOW + 2_000) }
+    approvedBy(YUSUF, at = NOW + 1 * SECOND).also { say(it, YUSUF, "Hi", at = NOW + 2 * SECOND) }
 
     assertEquals(1, viewModel.rows.size)
     assertTrue(viewModel.rows.none { it.reservationId == quiet })
@@ -259,7 +259,7 @@ class VenueMessagesViewModelTest {
     val viewModel = watched()
     // Yusuf made it, and Lena, first in the alphabet, joined later
     val id = approvedBy(YUSUF)
-    clock = NOW + 1_000
+    clock = NOW + 1 * SECOND
     reservations.party.join(id, LENA).getOrThrow()
     say(id, LENA, "Hi")
 
@@ -285,11 +285,11 @@ class VenueMessagesViewModelTest {
     profile(LENA, "  ")
     val viewModel = watched()
     val unnamedProfile = approvedBy(LENA, storedName = "Lena at booking")
-    val noProfile = approvedBy(YUSUF, storedName = "Yusuf at booking", at = NOW + 1_000)
-    val nothing = approvedBy(OTHER_EXPLORER, at = NOW + 2_000)
-    say(unnamedProfile, VENUE_ID, "Hi", at = NOW + 3_000)
-    say(noProfile, VENUE_ID, "Hi", at = NOW + 4_000)
-    say(nothing, VENUE_ID, "Hi", at = NOW + 5_000)
+    val noProfile = approvedBy(YUSUF, storedName = "Yusuf at booking", at = NOW + 1 * SECOND)
+    val nothing = approvedBy(OTHER_EXPLORER, at = NOW + 2 * SECOND)
+    say(unnamedProfile, VENUE_ID, "Hi", at = NOW + 3 * SECOND)
+    say(noProfile, VENUE_ID, "Hi", at = NOW + 4 * SECOND)
+    say(nothing, VENUE_ID, "Hi", at = NOW + 5 * SECOND)
 
     // A blank name is no name, and no name is null rather than an empty row title
     assertEquals(
@@ -315,9 +315,9 @@ class VenueMessagesViewModelTest {
   fun theQuestTitleFollowsTheQuestAndIsMissingOnceItIsGone() = test {
     val viewModel = watched()
     val id = approvedBy(LENA, FOX)
-    val gone = approvedBy(YUSUF, "deleted-quest", at = NOW + 1_000)
-    say(id, LENA, "Hi", at = NOW + 2_000)
-    say(gone, YUSUF, "Hi", at = NOW + 3_000)
+    val gone = approvedBy(YUSUF, "deleted-quest", at = NOW + 1 * SECOND)
+    say(id, LENA, "Hi", at = NOW + 2 * SECOND)
+    say(gone, YUSUF, "Hi", at = NOW + 3 * SECOND)
     assertEquals(listOf(null, FOX_TITLE), viewModel.rows.map { it.questTitle })
 
     quests.updateQuest(testQuest(FOX, VENUE_ID, title = "Find the fox"))
@@ -347,11 +347,11 @@ class VenueMessagesViewModelTest {
   fun aCancelledReservationsChatLeavesAtOnce() = test {
     val viewModel = watched()
     val cancelled = approvedBy(LENA)
-    val kept = approvedBy(YUSUF, at = NOW + 1_000)
-    say(cancelled, LENA, "Hi", at = NOW + 2_000)
-    say(kept, YUSUF, "Hi", at = NOW + 3_000)
+    val kept = approvedBy(YUSUF, at = NOW + 1 * SECOND)
+    say(cancelled, LENA, "Hi", at = NOW + 2 * SECOND)
+    say(kept, YUSUF, "Hi", at = NOW + 3 * SECOND)
 
-    clock = NOW + 4_000
+    clock = NOW + 4 * SECOND
     reservations.updateStatus(cancelled, ReservationStatus.CANCELLED).getOrThrow()
     shareWithChats(cancelled)
 
@@ -365,12 +365,12 @@ class VenueMessagesViewModelTest {
     profile(YUSUF, YUSUF_NAME)
     val viewModel = watched()
     val withPicture = approvedBy(LENA)
-    val without = approvedBy(YUSUF, at = NOW + 1_000)
-    say(withPicture, LENA, "Hi", at = NOW + 2_000)
-    say(without, YUSUF, "Hi", at = NOW + 3_000)
+    val without = approvedBy(YUSUF, at = NOW + 1 * SECOND)
+    say(withPicture, LENA, "Hi", at = NOW + 2 * SECOND)
+    say(without, YUSUF, "Hi", at = NOW + 3 * SECOND)
     // Every tick and message builds the list again, from the same picture
     now.value = NOW + 1.minutes.inWholeMilliseconds
-    say(withPicture, LENA, "Again", at = NOW + 4_000)
+    say(withPicture, LENA, "Again", at = NOW + 4 * SECOND)
 
     assertEquals(listOf(location), pictures.downloads)
     assertSame(decoded, viewModel.rows.first().leaderPicture)
@@ -399,7 +399,8 @@ class VenueMessagesViewModelTest {
   @Test
   fun theDownloadedPictureIsDecodedByDefault() = test {
     val png = ByteArrayOutputStream()
-    Bitmap.createBitmap(2, 2, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, png)
+    Bitmap.createBitmap(IMAGE_SIDE_PX, IMAGE_SIDE_PX, Bitmap.Config.ARGB_8888)
+        .compress(Bitmap.CompressFormat.PNG, PNG_QUALITY, png)
     val realPictures = FakeUserPictureRepository { png.toByteArray() }
     profile(LENA, LENA_NAME, realPictures.upload(LENA, Uri.parse("content://lena")).getOrThrow())
     val id = approvedBy(LENA)
@@ -449,7 +450,7 @@ class VenueMessagesViewModelTest {
     approvedBy(LENA).also { say(it, LENA, "Hi") }
     states.clear()
 
-    approvedBy(YUSUF, at = NOW + 1_000).also { say(it, YUSUF, "Hello") }
+    approvedBy(YUSUF, at = NOW + 1 * SECOND).also { say(it, YUSUF, "Hello") }
 
     val names = states.flatMap { state -> state.rows.map { it.leaderName } }
     assertTrue(names.toString(), names.isNotEmpty() && names.none { it == null })
@@ -542,6 +543,13 @@ class VenueMessagesViewModelTest {
     const val YUSUF_NAME = "Yusuf S."
     const val OTHER_EXPLORER = "nora"
     const val DECODE_TIMEOUT_MS = 5_000L
+
+    /** The picture the default decoder is given: the smallest image, at full quality. */
+    const val IMAGE_SIDE_PX = 2
+    const val PNG_QUALITY = 100
+
+    /** The gap between the events of a test, so that they have an order. */
+    const val SECOND = 1_000L
     const val OTHER_VENUE = "other-venue"
   }
 }

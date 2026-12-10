@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com> -->
+<resources>
+    <!-- The venue's open chats (#873), as in the S9 frames (#865). Its empty state, its failure and
+         what a row says to screen readers are those of "My chats": my_chats_empty_title,
+         my_chats_load_failed and my_chats_open_chat. -->
+    <string name="venue_messages_title">Messages</string>
+    <string name="venue_messages_footer">Newest first. A chat leaves this list once it closes.</string>
+    <string name="venue_messages_empty_body">The chat of an approved reservation shows up here with its first message.</string>
+    <!-- Before the venue\'s own last message on a row: %1$s is the message -->
+    <string name="venue_messages_you">You: %1$s</string>
+</resources>
