@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
+<resources>
+    <!-- The chat of an approved reservation, as the venue sees it (#874), from the M3 frame
+         "Venue chat" (#644). The rest is the party's chat: reservation_chat_strings.xml. -->
+    <!-- Under the quest's title: the leader's name, the party's size ("3 people"), then the day and
+         the time of the slot, e.g. "Camille D.’s party · 3 people · Fri, Nov 6, 10:30" -->
+    <string name="venue_chat_context">%1$s’s party · %2$s · %3$s, %4$s</string>
+    <string name="venue_chat_approved">You approved this reservation. You and the party can chat here.</string>
+    <string name="venue_chat_empty_title">Say hi to the party</string>
+    <string name="venue_chat_empty_body">Everyone in the party sees your messages, until the chat closes.</string>
+</resources>

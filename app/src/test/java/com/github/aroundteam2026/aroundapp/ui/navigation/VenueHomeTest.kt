@@ -28,7 +28,6 @@ class VenueHomeTest {
 
   private var questsCreated = 0
   private var signOuts = 0
-  private val chatsOpened = mutableListOf<String>()
 
   @Before
   fun launch() {
@@ -40,7 +39,6 @@ class VenueHomeTest {
           dashboardFactory = venueDashboardFactoryOnFakes(),
           venueProfileFactory = venueProfileFactoryOnFakes(),
           messagesFactory = venueMessagesFactoryOnFakes(),
-          onOpenChat = { chatsOpened += it },
       )
     }
   }
@@ -118,7 +116,7 @@ class VenueHomeTest {
 
     composeTestRule.onNodeWithTag(C.Tag.VENUE_MESSAGES_SCREEN).assertIsDisplayed()
     // Opening the Messages opens no chat: only a tap on a row does
-    assertEquals(emptyList<String>(), chatsOpened)
+    composeTestRule.onNodeWithTag(C.Tag.VENUE_CHAT_SCREEN).assertDoesNotExist()
     composeTestRule.onNodeWithTag(VenueTab.DASHBOARD.tabTag).assertIsSelected()
     composeTestRule.onNodeWithTag(C.Tag.VENUE_DASHBOARD_SCREEN).assertDoesNotExist()
   }
