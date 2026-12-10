@@ -22,7 +22,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -158,11 +157,12 @@ private fun ExplorerProfile(
   if (editing) {
     Dialog(
         onDismissRequest = model::cancelEditing,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        // Edge to edge, as the screen under it: the form's background covers the status bar and the
+        // cutout, and its safe area leaves them and the keyboard out (#898)
+        properties =
+            DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
-      Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        ProfileForm(model, editing = true, onBack = model::cancelEditing)
-      }
+      ProfileForm(model, editing = true, onBack = model::cancelEditing)
     }
   }
 }

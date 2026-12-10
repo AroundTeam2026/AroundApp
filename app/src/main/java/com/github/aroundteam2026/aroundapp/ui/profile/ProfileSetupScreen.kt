@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ButtonDefaults
@@ -60,6 +59,7 @@ import com.github.aroundteam2026.aroundapp.model.photo.PhotoFiles
 import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
 import com.github.aroundteam2026.aroundapp.model.user.UserRepository
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.FullScreenColumn
 import com.github.aroundteam2026.aroundapp.ui.OfflineHint
 import com.github.aroundteam2026.aroundapp.ui.ProfilePhoto
 import com.github.aroundteam2026.aroundapp.ui.navigation.ProfileError
@@ -111,7 +111,10 @@ fun ExplorerProfileSetupGate(
   }
 }
 
-/** The shared setup and edit form from the light and dark Sprint 5 frames. */
+/**
+ * The shared setup and edit form from the light and dark Sprint 5 frames. It fills the screen, with
+ * the button at the bottom, and scrolls when it doesn't fit, as in landscape or above the keyboard.
+ */
 @Composable
 internal fun ProfileForm(
     model: ProfileSetupViewModel,
@@ -124,16 +127,12 @@ internal fun ProfileForm(
   val savedPictureBitmap by model.picture.collectAsStateWithLifecycle()
   val picker = rememberPicturePicker(form.photo, model::setPhoto)
 
-  Column(
-      Modifier.fillMaxSize()
-          .background(MaterialTheme.colorScheme.background)
-          .padding(
-              start = AroundSpacing.ScreenHorizontal,
-              end = AroundSpacing.ScreenHorizontal,
-              top = AroundSpacing.ScreenTop,
-              bottom = AroundSpacing.ScreenBottom,
-          )
-          .testTag(C.Tag.PROFILE_SETUP_SCREEN),
+  // Scrolls inside the safe area, which leaves out the keyboard, so the name field and the button
+  // stay reachable in landscape and with the keyboard open (#898)
+  FullScreenColumn(
+      top = AroundSpacing.ScreenTop,
+      modifier = Modifier.testTag(C.Tag.PROFILE_SETUP_SCREEN),
+      scrolls = true,
   ) {
     FormHeader(editing, backEnabled = !form.saving, onBack)
     Spacer(Modifier.height(AroundSpacing.SetupGap))
@@ -186,6 +185,8 @@ internal fun ProfileForm(
           modifier = Modifier.testTag(C.Tag.PROFILE_SETUP_ERROR),
       )
     }
+    // The button sits at the bottom, and keeps this gap above it once the form scrolls
+    Spacer(Modifier.height(AroundSpacing.ExtraLarge))
     Spacer(Modifier.weight(1f))
     // Uploading the picture and saving the profile both need the server
     if (offline) {

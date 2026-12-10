@@ -3,6 +3,7 @@ package com.github.aroundteam2026.aroundapp.model.quest
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 
 /**
@@ -14,6 +15,8 @@ class ScriptedQuestRepository(
     var questsByVenue: (String) -> Flow<List<Quest>> = { flowOf(emptyList()) },
     var activeQuestsByVenue: (String) -> Flow<List<Quest>> = { flowOf(emptyList()) },
     var quest: suspend (String) -> Quest? = { null },
+    /** Listens to a quest; by default, one answer from [quest] as it is when collected. */
+    var observedQuest: ((String) -> Flow<Quest?>)? = null,
     var create: suspend (Quest) -> Result<String> = { Result.success("created") },
     var update: suspend (Quest) -> Result<Unit> = { Result.success(Unit) },
 ) : QuestRepository {
@@ -29,6 +32,9 @@ class ScriptedQuestRepository(
   override fun observeQuestsByVenue(venueId: String) = questsByVenue(venueId)
 
   override fun observeActiveQuestsByVenue(venueId: String) = activeQuestsByVenue(venueId)
+
+  override fun observeQuest(questId: String): Flow<Quest?> =
+      observedQuest?.invoke(questId) ?: flow { emit(quest(questId)) }
 
   override suspend fun getQuest(questId: String) = quest(questId)
 

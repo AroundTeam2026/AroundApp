@@ -45,9 +45,6 @@ import com.github.aroundteam2026.aroundapp.ui.proof.ProofSender
 import com.github.aroundteam2026.aroundapp.ui.proof.ProofSenders
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -60,8 +57,8 @@ import kotlinx.coroutines.launch
 
 /**
  * Holds the Quests tab's overview of the quests the explorer [explorerUid] accepted: their pending
- * and approved reservations, each with its quest, read once, its venue, its party and the party's
- * proof.
+ * and approved reservations, each with its quest, venue and party, which it listens to, and the
+ * party's proof.
  *
  * Rows follow every change, including a photo proof queued in [proofUploadQueue] (waiting to
  * upload, or not sent once it failed for good) and which member sent the party's proof. If anything
@@ -192,45 +189,41 @@ class OverviewViewModel(
   }
 
   /**
-   * Listens to the explorer's reservations, their venues and their parties until the ViewModel is
-   * cleared or listening fails. A reservation's quest doesn't change, so each quest is read once
-   * per listening, and a missing one is remembered as missing.
+   * Listens to the explorer's reservations, their quests, venues and parties until the ViewModel is
+   * cleared or listening fails. A venue can edit a reserved quest's title and reward, so the quests
+   * are listened to, not read once; a reservation whose quest is gone is left out.
    */
   @OptIn(ExperimentalCoroutinesApi::class)
   private fun listen() {
     listening?.cancel()
-    val quests = mutableMapOf<String, Quest?>()
     listening = viewModelScope.launch {
       reservationRepository
           .observeForExplorer(explorerUid)
-          .map { reservations ->
-            val active = activeReservations(reservations)
-            quests +=
-                readQuests(active.map { it.questId }.distinct().filterNot(quests::containsKey))
-            active.mapNotNull { reservation ->
-              quests[reservation.questId]?.let { reservation to it }
-            }
-          }
-          .flatMapLatest { booked ->
-            val reservations = booked.map { (reservation, _) -> reservation }
+          .map(::activeReservations)
+          .flatMapLatest { active ->
             // The rules refuse listening to a party until the server has the explorer's
             // membership. Joining or creating a party writes its reservation in the same batch, so
             // a reservation without a pending write has it; one with a pending write counts as just
             // the explorer, and this starts over once the server confirms the write. Only an
             // approved party has a proof, and an approved one always has the membership.
-            val confirmed = reservations.filterNot { it.pendingWrite }
-            val approved = reservations.filter { it.status == ReservationStatus.APPROVED }
+            val confirmed = active.filterNot { it.pendingWrite }
+            val approved = active.filter { it.status == ReservationStatus.APPROVED }
             combine(
-                venueRepository.observeVenues(reservations.map { it.venueId }.toSet()),
+                questRepository.observeQuests(active.map { it.questId }.toSet()),
+                venueRepository.observeVenues(active.map { it.venueId }.toSet()),
                 partyRepository.observeParties(confirmed.map { it.id }),
                 completionRepository.observeForReservations(approved.map { it.id }).flatMapLatest {
                     completions ->
                   proofSenders.observe(completions).map { completions to it }
                 },
                 combine(proofUploadQueue.waiting, proofUploadQueue.failed, ::QueuedProofs),
-            ) { venues, parties, (completions, senders), queued ->
+            ) { quests, venues, parties, (completions, senders), queued ->
+              val questsById = quests.associateBy { it.id }
+              val booked = active.mapNotNull { reservation ->
+                questsById[reservation.questId]?.let { reservation to it }
+              }
               val partySizes = parties.mapValues { (_, members) -> members.count { it.isJoined } }
-              val leaves = leavesPartiesOf(reservations, parties, explorerUid)
+              val leaves = leavesPartiesOf(booked.map { it.first }, parties, explorerUid)
               overviewRows(
                   booked,
                   venues,
@@ -268,11 +261,6 @@ class OverviewViewModel(
             }
           }
     }
-  }
-
-  /** The quests with the ids [questIds], read in parallel; null for those that no longer exist. */
-  private suspend fun readQuests(questIds: List<String>): Map<String, Quest?> = coroutineScope {
-    questIds.map { id -> async { id to questRepository.getQuest(id) } }.awaitAll().toMap()
   }
 
   companion object {
