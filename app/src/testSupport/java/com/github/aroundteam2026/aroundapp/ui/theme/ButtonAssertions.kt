@@ -54,7 +54,12 @@ fun ComposeTestRule.assertButtonFitsAndCentresItsLabel(
  */
 fun ComposeTestRule.assertShowsWhole(tag: String, text: String) {
   val layout = labelLayout(tag, text)
-  assertFalse("\"$text\" is cut off", layout.hasVisualOverflow || layout.isLineEllipsized(0))
+  // Each check says which one failed, with the width the text needs and the width it got
+  val widths =
+      "needs ${layout.multiParagraph.intrinsics.maxIntrinsicWidth} px, got ${layout.size.width} px"
+  assertFalse("\"$text\" is ellipsized: $widths", layout.isLineEllipsized(0))
+  assertFalse("\"$text\" overflows its width: $widths", layout.didOverflowWidth)
+  assertFalse("\"$text\" overflows its height: $widths", layout.didOverflowHeight)
 }
 
 /**
