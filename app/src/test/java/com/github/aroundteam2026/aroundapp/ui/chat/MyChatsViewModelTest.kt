@@ -17,6 +17,7 @@ import com.github.aroundteam2026.aroundapp.model.user.FakeUserRepository
 import com.github.aroundteam2026.aroundapp.model.user.Role
 import com.github.aroundteam2026.aroundapp.model.user.User
 import com.github.aroundteam2026.aroundapp.model.user.UserRepository
+import com.github.aroundteam2026.aroundapp.ui.everyMinute
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -260,7 +261,7 @@ class MyChatsViewModelTest {
   fun theDefaultClockGivesTheTimeAgainEveryMinute() = test {
     var time = NOW
     val ticks = mutableListOf<Long>()
-    backgroundScope.launch { MyChatsViewModel.everyMinute { time }.collect { ticks += it } }
+    backgroundScope.launch { everyMinute { time }.collect { ticks += it } }
     runCurrent()
 
     time = NOW + 1
