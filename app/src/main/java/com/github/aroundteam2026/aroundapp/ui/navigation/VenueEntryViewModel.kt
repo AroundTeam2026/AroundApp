@@ -51,9 +51,9 @@ class VenueEntryViewModel(
     private val userId: String,
     private val venueRepository: VenueRepository,
 ) : ViewModel() {
-  private val mutableUiState = MutableStateFlow<VenueEntryUiState>(VenueEntryUiState.Loading)
+  private val _uiState = MutableStateFlow<VenueEntryUiState>(VenueEntryUiState.Loading)
   /** What the entry shows now; the entry observes it. */
-  val uiState: StateFlow<VenueEntryUiState> = mutableUiState.asStateFlow()
+  val uiState: StateFlow<VenueEntryUiState> = _uiState.asStateFlow()
 
   init {
     load()
@@ -61,14 +61,14 @@ class VenueEntryViewModel(
 
   /** Reads the venue again after a failure; does nothing otherwise. */
   fun onRetry() {
-    if (mutableUiState.value != VenueEntryUiState.Failed) return
-    mutableUiState.value = VenueEntryUiState.Loading
+    if (_uiState.value != VenueEntryUiState.Failed) return
+    _uiState.value = VenueEntryUiState.Loading
     load()
   }
 
   private fun load() {
     viewModelScope.launch {
-      mutableUiState.value =
+      _uiState.value =
           try {
             VenueEntryUiState.Ready(startFor(venueRepository.getVenue(userId)))
           } catch (cancelled: CancellationException) {

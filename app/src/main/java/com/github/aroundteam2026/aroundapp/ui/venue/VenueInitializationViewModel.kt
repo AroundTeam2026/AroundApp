@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** Why the form can't move on to the location, as the screen says under the name. */
@@ -94,7 +95,7 @@ class VenueInitializationViewModel(
       decodeAvatar(it, PROFILE_AVATAR_EDGE_PX)
     },
 ) : ViewModel() {
-  private val mutableUiState =
+  private val _uiState =
       MutableStateFlow(VenueInitializationUiState(isLoading = true, editing = editing))
 
   /** The name as loaded, so editing skips the write when it's unchanged. */
@@ -104,7 +105,7 @@ class VenueInitializationViewModel(
   private val upload = PictureUpload(pictures)
 
   /** What the form shows now; the screen observes it. */
-  val uiState = mutableUiState.asStateFlow()
+  val uiState = _uiState.asStateFlow()
 
   /** The saved picture, downloaded for the form. */
   private val savedPictures = ProfilePictures(viewModelScope, pictures, decodePicture)
@@ -120,44 +121,41 @@ class VenueInitializationViewModel(
         val venue = if (uid.isNullOrBlank()) null else venueRepository.getVenue(uid)
         if (venue != null) {
           loadedName = venue.name
-          mutableUiState.value =
-              uiState.value.copy(
-                  businessName = venue.name,
-                  hasVenue = true,
-                  savedPicture = venue.pictureUrl,
-              )
+          _uiState.update {
+            it.copy(businessName = venue.name, hasVenue = true, savedPicture = venue.pictureUrl)
+          }
         }
       } catch (cancelled: CancellationException) {
         throw cancelled
       } catch (_: Exception) {
-        mutableUiState.value = uiState.value.copy(error = VenueInitializationError.SAVE_FAILED)
+        _uiState.update { it.copy(error = VenueInitializationError.SAVE_FAILED) }
       } finally {
-        mutableUiState.value = uiState.value.copy(isLoading = false)
+        _uiState.update { it.copy(isLoading = false) }
       }
     }
   }
 
   /** Consumes the navigation signal so Back from location does not immediately reopen it. */
   fun onLocationNavigationHandled() {
-    mutableUiState.value = uiState.value.copy(venueId = null)
+    _uiState.update { it.copy(venueId = null) }
   }
 
   /** Sets the typed business name and clears any error, unless the name is locked. */
   fun updateBusinessName(name: String) {
     if (!uiState.value.canEditName) return
-    mutableUiState.value = uiState.value.copy(businessName = name, error = null)
+    _uiState.update { it.copy(businessName = name, error = null) }
   }
 
   /** Picks a new picture to upload on the next save; ignored while the form is locked. */
   fun setPhoto(photo: Uri) {
     if (!uiState.value.canContinue) return
-    mutableUiState.value = uiState.value.copy(photo = photo, removePhoto = false, error = null)
+    _uiState.update { it.copy(photo = photo, removePhoto = false, error = null) }
   }
 
   /** Marks the picture for removal on the next save; ignored while the form is locked. */
   fun removePhoto() {
     if (!uiState.value.canContinue) return
-    mutableUiState.value = uiState.value.copy(photo = null, removePhoto = true, error = null)
+    _uiState.update { it.copy(photo = null, removePhoto = true, error = null) }
   }
 
   /**
@@ -173,36 +171,36 @@ class VenueInitializationViewModel(
     // An existing venue's name is only checked when editing; setup keeps it as it is
     val invalid = if (state.editing || !state.hasVenue) nameError(name) else null
     if (invalid != null) {
-      mutableUiState.value = state.copy(error = invalid)
+      _uiState.update { it.copy(error = invalid) }
       return
     }
     val uid = authRepository.currentUserId.value
     if (uid.isNullOrBlank()) {
-      mutableUiState.value = state.copy(error = VenueInitializationError.SIGN_IN_REQUIRED)
+      _uiState.update { it.copy(error = VenueInitializationError.SIGN_IN_REQUIRED) }
       return
     }
 
-    mutableUiState.value = state.copy(isSaving = true, error = null)
+    _uiState.update { it.copy(isSaving = true, error = null) }
     viewModelScope.launch {
       try {
         val savedName = save(uid, name, state.editing)
         val savedPicture = savePicture(uid, state)
-        mutableUiState.value =
-            uiState.value.copy(
-                isSaving = false,
-                venueId = uid,
-                businessName = savedName,
-                hasVenue = true,
-                photo = null,
-                removePhoto = false,
-                savedPicture = savedPicture,
-            )
+        _uiState.update {
+          it.copy(
+              isSaving = false,
+              venueId = uid,
+              businessName = savedName,
+              hasVenue = true,
+              photo = null,
+              removePhoto = false,
+              savedPicture = savedPicture,
+          )
+        }
       } catch (cancelled: CancellationException) {
-        mutableUiState.value = uiState.value.copy(isSaving = false)
+        _uiState.update { it.copy(isSaving = false) }
         throw cancelled
       } catch (_: Exception) {
-        mutableUiState.value =
-            uiState.value.copy(isSaving = false, error = VenueInitializationError.SAVE_FAILED)
+        _uiState.update { it.copy(isSaving = false, error = VenueInitializationError.SAVE_FAILED) }
       }
     }
   }

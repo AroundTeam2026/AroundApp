@@ -132,10 +132,10 @@ class VenuePageViewModel(
 ) : ViewModel() {
   /** This page's own view of the reservations, by which [refusedWrites] judges refusals. */
   private val hearing = refusedWrites.hearing()
-  private val mutableUiState =
+  private val _uiState =
       MutableStateFlow(VenuePageUiState(failedQuestIds = refusedWrites.refusedQuests))
   /** What the page shows now; the page observes it. */
-  val uiState: StateFlow<VenuePageUiState> = mutableUiState.asStateFlow()
+  val uiState: StateFlow<VenuePageUiState> = _uiState.asStateFlow()
 
   /** The listeners of [listen], restarted by [onRetry]. */
   private var listening: Job? = null
@@ -212,7 +212,7 @@ class VenuePageViewModel(
   init {
     viewModelScope.launch {
       connectivityRepository.observeOffline(TAG).collect { offline ->
-        mutableUiState.update { it.copy(offline = offline) }
+        _uiState.update { it.copy(offline = offline) }
       }
     }
     listen()
@@ -221,7 +221,7 @@ class VenuePageViewModel(
     viewModelScope.launch { proofPhotos.pictures.collect { show() } }
     viewModelScope.launch {
       proofPhotos.failed.collect { failed ->
-        mutableUiState.update { it.copy(failedProofPhotos = failed) }
+        _uiState.update { it.copy(failedProofPhotos = failed) }
       }
     }
   }
@@ -246,28 +246,28 @@ class VenuePageViewModel(
 
   /** Called when the explorer taps the quest [questId]; see [VenuePageUiState.withQuestTapped]. */
   fun onQuestSelected(questId: String) {
-    mutableUiState.update { it.withQuestTapped(questId) }
+    _uiState.update { it.withQuestTapped(questId) }
   }
 
   /** Called when the explorer opens the details of the quest [questId]. */
   fun onQuestDetailsOpened(questId: String) {
-    mutableUiState.update { it.withQuestDetails(questId) }
+    _uiState.update { it.withQuestDetails(questId) }
     loadProofPhoto()
   }
 
   /** Called once the page has scrolled to [VenuePageUiState.focusQuestId]. */
   fun onFocusShown() {
-    mutableUiState.update { it.copy(focusQuestId = null) }
+    _uiState.update { it.copy(focusQuestId = null) }
   }
 
   /** Called once the page has said that the quest it was to arrive at is no longer listed. */
   fun onArrivalMissedShown() {
-    mutableUiState.update { it.copy(arrivalMissed = false) }
+    _uiState.update { it.copy(arrivalMissed = false) }
   }
 
   /** Called when the explorer closes the quest details, however they close them. */
   fun onQuestDetailsClosed() {
-    mutableUiState.update { it.withoutQuestDetails() }
+    _uiState.update { it.withoutQuestDetails() }
   }
 
   /**
@@ -281,7 +281,7 @@ class VenuePageViewModel(
    * calling this again retries. A quest accepted from its details stays picked once they close.
    */
   fun accept() {
-    val current = mutableUiState.value
+    val current = _uiState.value
     val quest = current.selectedQuest ?: return
     val id = quest.questId
     if (
@@ -292,7 +292,7 @@ class VenuePageViewModel(
     ) {
       return
     }
-    mutableUiState.update {
+    _uiState.update {
       it.copy(
           acceptingQuestIds = it.acceptingQuestIds + id,
           failedQuestIds = it.failedQuestIds - id,
@@ -314,7 +314,7 @@ class VenuePageViewModel(
           .onFailure {
             Log.w(TAG, "Accepting quest $id failed", it)
             refusing += id
-            mutableUiState.update { state ->
+            _uiState.update { state ->
               state.copy(
                   acceptingQuestIds = state.acceptingQuestIds - id,
                   failedQuestIds = state.failedQuestIds + id,
@@ -335,12 +335,12 @@ class VenuePageViewModel(
    * cancelled too, since the rules would refuse it.
    */
   fun cancel() {
-    val current = mutableUiState.value
+    val current = _uiState.value
     val reservationId = current.cancellableReservationId ?: return
     // Without the explorer's membership, cancelling for everyone might not be theirs to do
     val leaving = current.leavesParty ?: return
     if (!online.value || reservationId in current.cancellingIds) return
-    mutableUiState.update {
+    _uiState.update {
       it.copy(
           cancellingIds = it.cancellingIds + reservationId,
           failedCancelIds = it.failedCancelIds - reservationId,
@@ -348,7 +348,7 @@ class VenuePageViewModel(
     }
     viewModelScope.launch {
       canceller.cancel(reservationId, explorerUid, leaving).onFailure {
-        mutableUiState.update { state ->
+        _uiState.update { state ->
           // A reservation that left meanwhile, e.g. rejected by the venue, has nothing to mark
           val shown = reservationId in state.reservationIds.values
           state.copy(
@@ -363,9 +363,9 @@ class VenuePageViewModel(
 
   /** Called when the explorer asks to try again after a failure; does nothing otherwise. */
   fun onRetry() {
-    if (mutableUiState.value.status != VenuePageStatus.FAILED) return
+    if (_uiState.value.status != VenuePageStatus.FAILED) return
     // Whether the device is offline doesn't depend on the venue
-    mutableUiState.update {
+    _uiState.update {
       VenuePageUiState(offline = it.offline, failedQuestIds = refusedWrites.refusedQuests)
     }
     refusing.clear()
@@ -463,7 +463,7 @@ class VenuePageViewModel(
           .catch {
             Log.w(TAG, "Listening to venue $venueId failed", it)
             latest = null
-            mutableUiState.update {
+            _uiState.update {
               VenuePageUiState(status = VenuePageStatus.FAILED, offline = it.offline)
             }
           }
@@ -573,18 +573,18 @@ class VenuePageViewModel(
     val pictureUrl = venue?.pictureUrl
     pictureUrl?.let { pictures.load(listOf(it)) }
     val picture = pictureUrl?.let(pictures.pictures.value::get)
-    mutableUiState.update {
+    _uiState.update {
       it.showing(venue, picture, quests, view, refused, proofs)
           .copy(proofPhotos = proofPhotos.pictures.value)
     }
     loadProofPhoto()
     arriving?.let { questId ->
       arriving = null
-      mutableUiState.update { it.arrivingAt(questId) }
+      _uiState.update { it.arrivingAt(questId) }
     }
     focusing?.let { questId ->
       focusing = null
-      mutableUiState.update { it.focusingOn(questId) }
+      _uiState.update { it.focusingOn(questId) }
     }
   }
 
