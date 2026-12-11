@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -98,6 +99,9 @@ fun ReservationChat(
  * A spinner shows while it loads, and a retry if it can't be read. A failed send is said in a
  * snackbar, with its text back in the field.
  *
+ * It makes room for the keyboard itself, so the field and "Send" stay above it: the app resizes for
+ * the keyboard rather than sliding the whole screen up.
+ *
  * @param offline Whether the phone is offline: the messages stay readable, but the field is off and
  *   says "You're offline", as sending needs a connection.
  * @param clock The time zone and today's date, for the days and times shown.
@@ -122,7 +126,7 @@ internal fun ReservationChatContent(
     }
   }
   val venueName = state.venueName ?: stringResource(R.string.reservation_chat_unknown_venue)
-  Column(modifier.fillMaxSize()) {
+  Column(modifier.fillMaxSize().imePadding()) {
     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
       when {
         state.status == ChatStatus.LOADING ->
