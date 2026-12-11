@@ -21,7 +21,6 @@ import com.github.aroundteam2026.aroundapp.ui.quest.VenueAvatar
 import com.google.android.gms.maps.model.LatLng
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -30,8 +29,8 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Tests what the map draws for each pin. The map itself only runs on a device, so these check what
- * [QuestMarkers] hands it.
+ * Tests what the map draws for each pin, and how a tap is matched against the pins and the open
+ * card. The map itself only runs on a device, so these check what [QuestMarkers] hands it.
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -98,14 +97,22 @@ class QuestMarkersTest {
   }
 
   @Test
-  fun theSdkSelectionStillWorksBeforeTheMapOrCardCanBeHitTested() {
+  fun theSdkSelectionStillWorksBeforeTheMapCanBeHitTested() {
     val hits = hitTest()
     val pins = listOf(pin, neighbour)
 
     assertEquals(pin, hits.find(NEIGHBOUR_FLAG, pins, null, pin, project = null))
-    assertEquals(pin, hits.find(NEIGHBOUR_FLAG, pins, pin.key, pin, ::project))
+  }
+
+  @Test
+  fun anOpenCardIsHitOnlyOnceItsSizeIsKnown() {
+    val hits = hitTest()
+    val pins = listOf(pin, neighbour)
+
+    // Until the card is measured, a tap on it reaches the pin under it
+    assertEquals(neighbour, hits.find(FLAG_UNDER_CARD_BODY, pins, pin.key, project = ::project))
     hits.recordCardSize(pin.key, OPEN_CARD_SIZE)
-    assertEquals(neighbour, hits.find(NEIGHBOUR_FLAG, pins, pin.key, pin, ::project))
+    assertEquals(pin, hits.find(FLAG_UNDER_CARD_BODY, pins, pin.key, project = ::project))
   }
 
   @Test
@@ -116,41 +123,18 @@ class QuestMarkersTest {
     assertTrue(markers[0].zIndex > markers[1].zIndex)
   }
 
+  // Bug #971: the open card is drawn over the map, so the map draws no marker for its pin
   @Test
-  fun theOpenPinIsDrawnAsItsCardAboveEveryPin() {
-    val markers = markersFor(listOf(pin, neighbour), selectedPinKey = neighbour.key)
+  fun onlyThePinKeyedSelectedIsOpen() {
+    val pins = listOf(pin, neighbour)
 
-    val (closed, open) = markers
+    val (closed, open) = markersFor(pins, selectedPinKey = neighbour.key)
     assertEquals(pin, closed.pin)
     assertFalse(closed.open)
     assertEquals(neighbour, open.pin)
     assertTrue(open.open)
-    assertTrue(open.zIndex > closed.zIndex)
-  }
-
-  // Bug #960: the Maps renderer drew a card under pins with negative z-indexes
-  @Test
-  fun noMarkerIsDrawnAtANegativeZIndex() {
-    val pins = listOf(pin, neighbour)
-
-    for (selected in listOf(null, pin.key, neighbour.key)) {
-      val zIndexes = markersFor(pins, selected).map { it.zIndex }
-      assertTrue("$zIndexes with $selected open", zIndexes.all { it >= 0f })
-    }
-  }
-
-  // Bug #960: the pin's own marker, given the card's image, could stay blank
-  @Test
-  fun openingAPinReplacesItsMarkerAndClosingItBringsThePinBack() {
-    val pins = listOf(pin, neighbour)
-    val closed = markersFor(pins, selectedPinKey = null)
-    val opened = markersFor(pins, selectedPinKey = pin.key)
-
-    // Only the opened pin's marker changes, so the map draws its card as a new marker
-    assertNotEquals(closed[0].key, opened[0].key)
-    assertEquals(closed[1].key, opened[1].key)
-    // A selection that matches no pin opens no card
-    assertEquals(closed, markersFor(pins, selectedPinKey = "gone"))
+    // A selection that matches no pin opens none
+    assertEquals(markersFor(pins, selectedPinKey = null), markersFor(pins, selectedPinKey = "gone"))
   }
 
   @Test

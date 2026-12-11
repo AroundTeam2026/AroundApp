@@ -213,9 +213,22 @@ fun MapScreen(
             selectedPinKey = state.selectedPinKey,
             style = markerStyle,
             onMarkerClick = ::onMapTap,
-            onCardSize = markerHits::recordCardSize,
         )
       }
+    }
+    val openPin = state.pins.firstOrNull { it.key == state.selectedPinKey }
+    if (!explorersMode && openPin != null) {
+      QuestCardOverlay(
+          openPin,
+          anchor = {
+            // Read so the card follows the camera: the projection doesn't change when it moves
+            cameraPositionState.position
+            cameraPositionState.projection?.toScreenLocation(openPin.location.toLatLng())
+          },
+          style = markerStyle,
+          onCardSize = markerHits::recordCardSize,
+          onOpen = { openMarker(openPin) },
+      )
     }
     if (explorers != null && explorersMode) {
       ExplorersOverlay(

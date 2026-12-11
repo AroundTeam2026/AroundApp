@@ -1,4 +1,5 @@
 // Co-authored-by: OpenAI Codex <noreply@openai.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.map
 
 import android.graphics.Point
@@ -9,6 +10,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import com.github.aroundteam2026.aroundapp.ui.map.marker.MarkerStyle
@@ -17,6 +19,13 @@ import kotlin.math.roundToInt
 
 /** Both marker images stand on their bottom-centre pointer. */
 internal val QuestMarkerAnchor = Offset(0.5f, 1f)
+
+/** Where a marker of [size] standing on [anchor] has its top-left corner, in the map's pixels. */
+internal fun markerTopLeft(anchor: Point, size: IntSize): IntOffset =
+    IntOffset(
+        anchor.x - (size.width * QuestMarkerAnchor.x).roundToInt(),
+        anchor.y - (size.height * QuestMarkerAnchor.y).roundToInt(),
+    )
 
 /** Matches a tap against the painted shapes, in the same order as the marker stack. */
 internal class QuestMarkerHitTest(
@@ -43,7 +52,7 @@ internal class QuestMarkerHitTest(
       }
   private var card: Pair<String, MarkerHitArea>? = null
 
-  /** Records the measured bitmap size of the open card. Its text and chips can wrap. */
+  /** Records the measured size of the open card. Its text and chips can wrap. */
   fun recordCardSize(key: String, size: IntSize) {
     if (card?.first == key && card?.second?.size == size) return
     val path =
@@ -75,8 +84,9 @@ internal class QuestMarkerHitTest(
   }
 
   /**
-   * Returns the visible marker at [tap], or null for bare map. Uses [sdkMarker] for non-touch
-   * activation or while the map or selected card is not ready for a hit test.
+   * Returns the visible marker at [tap], or null for bare map: the open card, drawn over the map by
+   * [QuestCardOverlay], once its size is recorded, then the pins. Uses [sdkMarker] for non-touch
+   * activation or while the map is not ready for a hit test.
    */
   fun find(
       tap: Offset?,
@@ -89,7 +99,6 @@ internal class QuestMarkerHitTest(
     val open = pins.firstOrNull { it.key == selectedKey }
     if (open != null) {
       val area = card?.takeIf { it.first == open.key }?.second
-      if (area == null && sdkMarker?.key == open.key) return open
       if (area?.contains(tap, project(open)) == true) return open
     }
     return pins.firstOrNull { it.key != selectedKey && pin.contains(tap, project(it)) }
@@ -101,8 +110,7 @@ private class MarkerHitArea(val size: IntSize, path: Path) {
       Region().apply { setPath(path.asAndroidPath(), Region(0, 0, size.width, size.height)) }
 
   fun contains(tap: Offset, anchor: Point): Boolean {
-    val left = anchor.x - (size.width * QuestMarkerAnchor.x).roundToInt()
-    val top = anchor.y - (size.height * QuestMarkerAnchor.y).roundToInt()
-    return region.contains(floor(tap.x - left).toInt(), floor(tap.y - top).toInt())
+    val topLeft = markerTopLeft(anchor, size)
+    return region.contains(floor(tap.x - topLeft.x).toInt(), floor(tap.y - topLeft.y).toInt())
   }
 }
