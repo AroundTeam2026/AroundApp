@@ -41,12 +41,9 @@ import com.github.aroundteam2026.aroundapp.model.photo.testImage
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import java.io.File
-import kotlin.coroutines.CoroutineContext
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -66,12 +63,11 @@ class ProofPhotoPickerTest {
 
   private val app = ApplicationProvider.getApplicationContext<Application>()
   // Plain files instead of FileProvider, which can't find the cache under Windows paths
-  private val photos = photoFiles()
-  private val picked = mutableListOf<Uri>()
+  private val photos = PhotoFiles(app, Dispatchers.Unconfined, share = { Uri.fromFile(it) })
+  private val chosen = mutableListOf<Uri>()
   private var retakes = 0
-
-  private fun photoFiles(limitBytes: Int = Int.MAX_VALUE) =
-      PhotoFiles(app, Dispatchers.Unconfined, limitBytes, share = { Uri.fromFile(it) })
+  /** Why the screen couldn't use the last photo, as the ViewModel would say. */
+  private var screenError by mutableStateOf<ProofPhotoError?>(null)
 
   /**
    * Shows the picker with [photo]; each photo it hands over becomes the picked one. [context]
@@ -80,12 +76,10 @@ class ProofPhotoPickerTest {
   private fun show(
       results: FakeActivityResults,
       photo: Uri? = null,
-      photos: PhotoFiles = this.photos,
       context: Context? = null,
   ): FakeActivityResults {
     compose.setContent {
-      if (context == null) Picker(results, photo, photos)
-      else Picker(results, photo, photos, context)
+      if (context == null) Picker(results, photo) else Picker(results, photo, context)
     }
     compose.waitForIdle()
     return results
@@ -95,7 +89,6 @@ class ProofPhotoPickerTest {
   private fun Picker(
       results: FakeActivityResults,
       photo: Uri?,
-      photos: PhotoFiles,
       context: Context = LocalContext.current,
   ) {
     var current by remember { mutableStateOf(photo) }
@@ -107,8 +100,8 @@ class ProofPhotoPickerTest {
         ProofPhotoPicker(
             venueName = "Café Lumière",
             photo = current,
-            onPhotoPicked = {
-              picked += it
+            onPhotoChosen = {
+              chosen += it
               current = it
             },
             onRetake = {
@@ -116,6 +109,8 @@ class ProofPhotoPickerTest {
               current = null
             },
             photos = photos,
+            error = screenError,
+            onClearError = { screenError = null },
         )
       }
     }
@@ -153,8 +148,9 @@ class ProofPhotoPickerTest {
     assertEquals(1, results.inputsOf<TakePicture>().size)
   }
 
+  // The screen shrinks it and deletes the original, which would be lost here on a rotation (#910)
   @Test
-  fun aTakenPhotoIsShrunkPickedAndShownAndTheOriginalDeleted() {
+  fun aTakenPhotoIsHandedOverAsTheCamerasOriginalAndShown() {
     allowCamera()
     val results = show(FakeActivityResults(camera = photo()))
 
@@ -162,9 +158,8 @@ class ProofPhotoPickerTest {
 
     // An allowed camera opens without asking again
     assertTrue(results.inputsOf<RequestPermission>().isEmpty())
-    assertNotEquals(results.inputsOf<TakePicture>(), picked)
-    assertTrue(File(picked.single().path!!).exists())
-    assertFalse(results.cameraFile().exists())
+    assertEquals(results.inputsOf<TakePicture>(), chosen)
+    assertTrue(results.cameraFile().exists())
     node(C.Tag.PROOF_PHOTO_IMAGE).assertIsDisplayed()
     node(C.Tag.PROOF_PHOTO_RETAKE).assertIsDisplayed()
   }
@@ -176,7 +171,7 @@ class ProofPhotoPickerTest {
 
     tap(C.Tag.PROOF_PHOTO_TAKE)
 
-    assertTrue(picked.isEmpty())
+    assertTrue(chosen.isEmpty())
     assertFalse(results.cameraFile().exists())
     node(C.Tag.PROOF_PHOTO_TAKE).assertIsDisplayed()
   }
@@ -186,7 +181,7 @@ class ProofPhotoPickerTest {
     allowCamera()
     val results = FakeActivityResults(camera = photo(), holdCamera = true)
     val restoration = StateRestorationTester(compose)
-    restoration.setContent { Picker(results, photo = null, photos = photos) }
+    restoration.setContent { Picker(results, photo = null) }
     tap(C.Tag.PROOF_PHOTO_TAKE)
 
     // The camera app is still open when the activity is recreated, then returns its photo
@@ -194,26 +189,8 @@ class ProofPhotoPickerTest {
     results.finishCamera()
     compose.waitForIdle()
 
-    assertEquals(1, picked.size)
+    assertEquals(1, chosen.size)
     node(C.Tag.PROOF_PHOTO_RETAKE).assertIsDisplayed()
-  }
-
-  // Leaving cancels the copy, and with it the cleanup unless that cleanup can't be cancelled
-  @Test
-  fun leavingWhileATakenPhotoIsShrunkStillDeletesTheOriginal() {
-    allowCamera()
-    val io = HeldDispatcher()
-    val held = PhotoFiles(app, io, share = { Uri.fromFile(it) })
-    val results = FakeActivityResults(camera = photo())
-    var shown by mutableStateOf(true)
-    compose.setContent { if (shown) Picker(results, photo = null, photos = held) }
-    tap(C.Tag.PROOF_PHOTO_TAKE)
-
-    shown = false
-    do compose.waitForIdle() while (io.runHeld())
-
-    assertTrue(picked.isEmpty())
-    assertFalse(results.cameraFile().exists())
   }
 
   @Test
@@ -225,7 +202,7 @@ class ProofPhotoPickerTest {
     errorSays(R.string.proof_photo_no_camera)
     tap(C.Tag.PROOF_PHOTO_GALLERY)
 
-    assertEquals(1, picked.size)
+    assertEquals(1, chosen.size)
   }
 
   @Test
@@ -259,7 +236,7 @@ class ProofPhotoPickerTest {
     errorSays(R.string.proof_photo_no_settings)
     tap(C.Tag.PROOF_PHOTO_GALLERY)
 
-    assertEquals(1, picked.size)
+    assertEquals(1, chosen.size)
   }
 
   @Test
@@ -290,21 +267,19 @@ class ProofPhotoPickerTest {
 
     tap(C.Tag.PROOF_PHOTO_GALLERY)
 
-    assertEquals(1, picked.size)
+    assertEquals(1, chosen.size)
     node(C.Tag.PROOF_PHOTO_IMAGE).assertIsDisplayed()
   }
 
   @Test
-  fun theGalleryAsksForNoPermissionAndAShrunkCopyIsPicked() {
+  fun theGalleryAsksForNoPermissionAndItsPhotoIsHandedOver() {
     val image = testImage(app, 80, 60)
     val results = show(FakeActivityResults(gallery = image))
 
     tap(C.Tag.PROOF_PHOTO_GALLERY)
 
     assertTrue(results.inputsOf<RequestPermission>().isEmpty())
-    assertNotEquals(image, picked.single())
-    // The gallery's photo is the explorer's: it stays where it was
-    assertTrue(File(image.path!!).exists())
+    assertEquals(listOf(image), chosen)
     node(C.Tag.PROOF_PHOTO_IMAGE).assertIsDisplayed()
   }
 
@@ -314,57 +289,29 @@ class ProofPhotoPickerTest {
 
     tap(C.Tag.PROOF_PHOTO_GALLERY)
 
-    assertTrue(picked.isEmpty())
+    assertTrue(chosen.isEmpty())
     node(C.Tag.PROOF_PHOTO_GALLERY).assertIsDisplayed()
   }
 
+  // The screen's error, e.g. a photo too big once shrunk, is said until the next try
   @Test
-  fun aPhotoThatCantBeReadSaysSoAndPicksNothing() {
-    val text = File(app.cacheDir, "not-a-photo.txt").apply { writeText("hello") }
-    show(FakeActivityResults(gallery = Uri.fromFile(text)))
-
-    tap(C.Tag.PROOF_PHOTO_GALLERY)
-
-    assertTrue(picked.isEmpty())
-    errorSays(R.string.proof_photo_unreadable)
-  }
-
-  // The empty buffer of a failed compression would otherwise go off as the proof
-  @Test
-  fun aPhotoThatFailsToCompressSaysSoAndPicksNothing() {
-    val failing =
-        PhotoFiles(
-            app,
-            Dispatchers.Unconfined,
-            share = { Uri.fromFile(it) },
-            compress = { _, _ -> false },
-        )
-    show(FakeActivityResults(gallery = testImage(app, 80, 60)), photos = failing)
-
-    tap(C.Tag.PROOF_PHOTO_GALLERY)
-
-    assertTrue(picked.isEmpty())
-    errorSays(R.string.proof_photo_unreadable)
-  }
-
-  @Test
-  fun aPhotoStillTooBigOnceShrunkSaysSoAndPicksNothing() {
-    show(
-        FakeActivityResults(gallery = testImage(app, 80, 60)),
-        photos = photoFiles(limitBytes = 1),
-    )
-
-    tap(C.Tag.PROOF_PHOTO_GALLERY)
-
-    assertTrue(picked.isEmpty())
+  fun theScreensErrorIsSaidAndClearedByTheNextChoice() {
+    show(FakeActivityResults(gallery = null))
+    screenError = ProofPhotoError.TOO_BIG
+    compose.waitForIdle()
     errorSays(R.string.proof_photo_too_big)
+
+    tap(C.Tag.PROOF_PHOTO_GALLERY)
+
+    assertEquals(null, screenError)
+    node(C.Tag.PROOF_PHOTO_ERROR).assertDoesNotExist()
   }
 
   @Test
   fun retakeClearsThePhotoAndDeletesItsCopy() {
-    show(FakeActivityResults(gallery = testImage(app, 80, 60)))
-    tap(C.Tag.PROOF_PHOTO_GALLERY)
-    val copy = File(picked.single().path!!)
+    val copy = File(File(app.filesDir, "proofs").apply { mkdirs() }, "proof-old.jpg")
+    testImage(app, 80, 60).path!!.let(::File).copyTo(copy, overwrite = true)
+    show(FakeActivityResults(), photo = Uri.fromFile(copy))
 
     tap(C.Tag.PROOF_PHOTO_RETAKE)
 
@@ -402,22 +349,6 @@ class ProofPhotoPickerTest {
 
   /** A small photo, as the camera app would take it. */
   private fun photo() = Bitmap.createBitmap(80, 60, Bitmap.Config.ARGB_8888)
-}
-
-/** Holds what it's given until [runHeld], as a slow disk would, so a test can act in between. */
-private class HeldDispatcher : CoroutineDispatcher() {
-  private val held = ArrayDeque<Runnable>()
-
-  override fun dispatch(context: CoroutineContext, block: Runnable) {
-    held += block
-  }
-
-  /** Runs everything held so far, and tells whether there was anything. */
-  fun runHeld(): Boolean {
-    val any = held.isNotEmpty()
-    while (held.isNotEmpty()) held.removeFirst().run()
-    return any
-  }
 }
 
 /**

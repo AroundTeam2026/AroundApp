@@ -89,6 +89,8 @@ internal val LIST_MAX_HEIGHT = 302.dp
  * @param onAccept Called with a card's quest when its "Accept quest" is tapped.
  * @param listExtraHeight How much taller than [LIST_MAX_HEIGHT] the list may grow, e.g. while the
  *   overlay is pulled up.
+ * @param headerScrolls Whether the header scrolls away with the cards, to leave them its room in a
+ *   short area.
  */
 @Composable
 fun NearbyQuestPager(
@@ -104,6 +106,7 @@ fun NearbyQuestPager(
     acceptState: NearbyAcceptUiState? = null,
     onAccept: (NearbyQuest) -> Unit = {},
     listExtraHeight: Dp = 0.dp,
+    headerScrolls: Boolean = false,
 ) {
   // Saved, so the filters stay open over rotation; they close with the pager
   var filtersOpen by rememberSaveable { mutableStateOf(false) }
@@ -134,7 +137,7 @@ fun NearbyQuestPager(
           style = AroundTextStyles.BodyMedium,
       )
     } else {
-      QuestList(quests, locationOn, summary, listExtraHeight, header) { quest ->
+      QuestList(quests, locationOn, summary, listExtraHeight, headerScrolls, header) { quest ->
         QuestCard(
             quest,
             style,
@@ -244,6 +247,7 @@ internal fun NearbyHeader(
  *
  * @param summary The filters in words, which the header names in place of the order, or null.
  * @param extraHeight How much taller than [LIST_MAX_HEIGHT] the list may grow.
+ * @param headerScrolls Whether the header is the list's first item, scrolling away with the cards.
  */
 @Composable
 private fun QuestList(
@@ -251,19 +255,28 @@ private fun QuestList(
     locationOn: Boolean,
     summary: String?,
     extraHeight: Dp,
+    headerScrolls: Boolean,
     header: @Composable (counter: String) -> Unit,
     card: @Composable (NearbyQuest) -> Unit,
 ) {
   val count = pluralStringResource(R.plurals.map_nearby_count, quests.size, quests.size)
   val order = if (locationOn) R.string.map_nearby_closest_first else R.string.map_nearby_by_name
-  header(stringResource(R.string.map_nearby_pair, count, summary ?: stringResource(order)))
-  LocationHint(locationOn)
+  val top: @Composable () -> Unit = {
+    header(stringResource(R.string.map_nearby_pair, count, summary ?: stringResource(order)))
+    LocationHint(locationOn)
+  }
+  if (!headerScrolls) top()
   LazyColumn(
       Modifier.testTag(C.Tag.NEARBY_LIST)
           .fillMaxWidth()
           .heightIn(max = LIST_MAX_HEIGHT + extraHeight),
       verticalArrangement = Arrangement.spacedBy(AroundSpacing.ExtraLarge),
   ) {
+    if (headerScrolls) {
+      item {
+        Column(verticalArrangement = Arrangement.spacedBy(AroundSpacing.SectionGap)) { top() }
+      }
+    }
     // Keyed by quest, so the cards in view keep their place when others come and go
     items(quests, key = { it.questId }) { card(it) }
   }

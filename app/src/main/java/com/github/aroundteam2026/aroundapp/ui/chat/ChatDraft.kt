@@ -16,19 +16,19 @@ import kotlinx.coroutines.launch
  * in [scope].
  */
 internal class ChatDraft(private val scope: CoroutineScope) {
-  private val mutableText = MutableStateFlow("")
+  private val _text = MutableStateFlow("")
 
   /** The text typed so far. */
-  val text: StateFlow<String> = mutableText.asStateFlow()
+  val text: StateFlow<String> = _text.asStateFlow()
 
-  private val mutableSendFailed = MutableStateFlow(false)
+  private val _sendFailed = MutableStateFlow(false)
 
   /** Whether the last send failed, until [clearError] or the next send. */
-  val sendFailed: StateFlow<Boolean> = mutableSendFailed.asStateFlow()
+  val sendFailed: StateFlow<Boolean> = _sendFailed.asStateFlow()
 
   /** Replaces the text with [text]. */
   fun set(text: String) {
-    mutableText.value = text
+    _text.value = text
   }
 
   /**
@@ -37,10 +37,10 @@ internal class ChatDraft(private val scope: CoroutineScope) {
    * typed meanwhile, and [sendFailed] is set.
    */
   fun send(deliver: suspend (text: String) -> Unit) {
-    val text = mutableText.value.trim()
+    val text = _text.value.trim()
     if (!isValidMessageText(text)) return
-    mutableText.value = ""
-    mutableSendFailed.value = false
+    _text.value = ""
+    _sendFailed.value = false
     scope.launch {
       try {
         deliver(text)
@@ -48,16 +48,24 @@ internal class ChatDraft(private val scope: CoroutineScope) {
         throw e
       } catch (e: Exception) {
         Log.w(TAG, "Sending a message failed", e)
-        // Something typed meanwhile is kept: the failed text would replace it
-        mutableText.update { current -> current.ifBlank { text } }
-        mutableSendFailed.value = true
+        giveBack(text)
       }
     }
   }
 
+  /**
+   * Puts [text], a message that couldn't be sent, back to send again, unless something new was
+   * typed meanwhile, and sets [sendFailed].
+   */
+  fun giveBack(text: String) {
+    // Something typed meanwhile is kept: the failed text would replace it
+    _text.update { current -> current.ifBlank { text } }
+    _sendFailed.value = true
+  }
+
   /** Clears [sendFailed], once the screen has shown it. */
   fun clearError() {
-    mutableSendFailed.value = false
+    _sendFailed.value = false
   }
 
   private companion object {

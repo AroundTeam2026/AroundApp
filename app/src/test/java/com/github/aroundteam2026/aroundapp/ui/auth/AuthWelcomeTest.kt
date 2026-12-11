@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.auth.FakeAuthRepository
+import com.github.aroundteam2026.aroundapp.model.connectivity.FakeConnectivityRepository
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.navigation.pressBack
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
@@ -70,7 +71,7 @@ class AuthWelcomeTest {
           }
       )
     }
-    val viewModel = AuthViewModel(FakeAuthRepository())
+    val viewModel = AuthViewModel(FakeAuthRepository(), FakeConnectivityRepository())
     compose.setContent {
       AroundAppTheme(darkTheme = darkTheme) {
         if (fontScale == null) AuthScreen(viewModel)

@@ -11,9 +11,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -33,24 +35,27 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.GraphicsMode
 
 /** Tests the open card drawn over a stand-in for the map, which records the taps it gets. */
 @RunWith(AndroidJUnit4::class)
 class QuestCardOverlayTest {
   @get:Rule val composeTestRule = createComposeRule()
 
-  private val pin =
-      VenuePin(
-          key = "cafe",
-          venueId = "cafe",
-          venueName = "Café Lumen",
-          location = Location(46.5220, 6.6330),
-          icon = VenueAvatar.QuestFlag,
-          avatar = VenueAvatar.Initials("CL"),
-          featuredQuest = testQuest(title = "Find the hidden fox"),
-          otherQuestCount = 0,
-          distanceMeters = null,
-          areaRadiusMeters = 120,
+  private var pin by
+      mutableStateOf(
+          VenuePin(
+              key = "cafe",
+              venueId = "cafe",
+              venueName = "Café Lumen",
+              location = Location(46.5220, 6.6330),
+              icon = VenueAvatar.QuestFlag,
+              avatar = VenueAvatar.Initials("CL"),
+              featuredQuest = testQuest(title = "Find the hidden fox"),
+              otherQuestCount = 0,
+              distanceMeters = null,
+              areaRadiusMeters = 120,
+          )
       )
 
   /** Where the venue is on the map, as the camera's projection would say. */
@@ -76,6 +81,21 @@ class QuestCardOverlayTest {
   }
 
   private fun card() = composeTestRule.onNodeWithTag(C.Tag.QUEST_CARD)
+
+  // #1025: the venue's picture can arrive while its card is open
+  // Native graphics: the legacy ones can't draw a picture
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  @Test
+  fun theCardShowsTheVenuesPictureOnceItArrives() {
+    val pictureNode =
+        composeTestRule.onNodeWithTag(C.Tag.VENUE_PICTURE_AVATAR, useUnmergedTree = true)
+    pictureNode.assertDoesNotExist()
+
+    val picture = VenueAvatar.Picture(ImageBitmap(1, 1))
+    pin = pin.copy(icon = picture, avatar = picture)
+
+    pictureNode.assertIsDisplayed()
+  }
 
   /** The middle of the card's bottom edge, where its pointer's tip is, in the map's pixels. */
   private fun pointerTip(): Offset {

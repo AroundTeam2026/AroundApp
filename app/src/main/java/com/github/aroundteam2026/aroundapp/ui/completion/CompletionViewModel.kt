@@ -20,6 +20,7 @@ import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityReposi
 import com.github.aroundteam2026.aroundapp.model.location.LocationRepository
 import com.github.aroundteam2026.aroundapp.model.location.LocationRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.photo.PhotoFiles
+import com.github.aroundteam2026.aroundapp.model.photo.PhotoTooBigException
 import com.github.aroundteam2026.aroundapp.model.quest.ProofType
 import com.github.aroundteam2026.aroundapp.model.quest.Quest
 import com.github.aroundteam2026.aroundapp.model.quest.QuestRepository
@@ -45,6 +46,7 @@ import com.github.aroundteam2026.aroundapp.ui.observeOffline
 import java.io.File
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -52,6 +54,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Holds the completion of the reservation [reservationId], sent for its party by the member
@@ -64,6 +67,9 @@ import kotlinx.coroutines.launch
  * [proofUploadQueue] offline. The app's photo copies are deleted once saved and, on opening, those
  * an earlier visit left, except the queue's; if the queue can't be read, none are, as a lost queued
  * copy can't be sent. A failed load gives [CompletionFormStatus.FAILED] until [onRetry].
+ *
+ * A taken or picked photo is shrunk here, with [shrinkPhoto], `PhotoFiles.shrink` in the app,
+ * rather than in the picker, so rotating the phone meanwhile doesn't lose it (#910).
  */
 class CompletionViewModel(
     private val reservationId: String,
@@ -78,10 +84,11 @@ class CompletionViewModel(
     private val proofUploadQueue: ProofUploadQueue,
     private val discardPhoto: suspend (Uri) -> Boolean,
     private val discardStalePhotos: suspend (keep: Set<File>) -> Int,
+    private val shrinkPhoto: suspend (Uri) -> Uri,
 ) : ViewModel() {
-  private val mutableUiState = MutableStateFlow(CompletionUiState())
+  private val _uiState = MutableStateFlow(CompletionUiState())
   /** What the completion screen shows now; the screen observes it. */
-  val uiState: StateFlow<CompletionUiState> = mutableUiState.asStateFlow()
+  val uiState: StateFlow<CompletionUiState> = _uiState.asStateFlow()
 
   private var listening: Job? = null
 
@@ -100,12 +107,12 @@ class CompletionViewModel(
   init {
     viewModelScope.launch {
       connectivityRepository.observeOffline(TAG).collect { offline ->
-        mutableUiState.update { it.copy(offline = offline) }
+        _uiState.update { it.copy(offline = offline) }
       }
     }
     viewModelScope.launch {
       proofUploadQueue.waiting.collect { waiting ->
-        mutableUiState.update { it.copy(photoWaiting = reservationId in waiting) }
+        _uiState.update { it.copy(photoWaiting = reservationId in waiting) }
       }
     }
     viewModelScope.launch {
@@ -121,12 +128,56 @@ class CompletionViewModel(
 
   /** Called when the explorer types [answer] for a text proof; ignored once the form is locked. */
   fun updateAnswer(answer: String) {
-    mutableUiState.update { if (it.isEditable) it.copy(answer = answer) else it }
+    _uiState.update { if (it.isEditable) it.copy(answer = answer) else it }
   }
 
-  /** Called when the explorer takes or picks [photo]; ignored once the form is locked. */
+  /**
+   * Called with [photo], a shrunk copy, or with null when the explorer retakes it; ignored once the
+   * form is locked.
+   */
   fun pickPhoto(photo: Uri?) {
-    mutableUiState.update { if (it.isEditable) it.copy(photo = photo) else it }
+    _uiState.update { if (it.isEditable) it.copy(photo = photo) else it }
+  }
+
+  /**
+   * Called when the explorer takes or picks [source]: shrinks it, then picks the copy, or says in
+   * [CompletionUiState.photoError] why it can't. A copy the form, locked meanwhile, can't take is
+   * deleted. [source] is then deleted with [discardPhoto], which only deletes the camera's
+   * original, never a gallery photo; even when leaving the screen cancels the shrink.
+   */
+  fun usePhoto(source: Uri) {
+    _uiState.update { it.copy(preparingPhoto = true, photoError = null) }
+    viewModelScope.launch {
+      try {
+        keepPhoto(shrinkPhoto(source))
+        finishPhoto(error = null)
+      } catch (_: PhotoTooBigException) {
+        finishPhoto(ProofPhotoError.TOO_BIG)
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Exception) {
+        Log.w(TAG, "Preparing the proof photo of $reservationId failed", e)
+        finishPhoto(ProofPhotoError.UNREADABLE)
+      } finally {
+        withContext(NonCancellable) { discardPhoto(source) }
+      }
+    }
+  }
+
+  /** Ends preparing a photo, saying [error] if it couldn't be used. */
+  private fun finishPhoto(error: ProofPhotoError?) {
+    _uiState.update { it.copy(preparingPhoto = false, photoError = error) }
+  }
+
+  /** Picks [copy], or deletes it if the form is locked. */
+  private suspend fun keepPhoto(copy: Uri) {
+    pickPhoto(copy)
+    if (_uiState.value.photo != copy) discardPhoto(copy)
+  }
+
+  /** Clears [CompletionUiState.photoError], before the explorer takes or picks another photo. */
+  fun clearPhotoError() {
+    _uiState.update { it.copy(photoError = null) }
   }
 
   /**
@@ -139,14 +190,14 @@ class CompletionViewModel(
    * [CompletionUiState.sendingLater].
    */
   fun submit() {
-    val form = mutableUiState.value
+    val form = _uiState.value
     val venueId = venueId
     val questRadius = questRadiusMeters
     if (!form.canSubmit || venueId == null || questRadius == null) return
-    mutableUiState.update { it.copy(saveState = SaveState.Saving, locationError = null) }
+    _uiState.update { it.copy(saveState = SaveState.Saving, locationError = null) }
     viewModelScope.launch {
       val locationError = locationError(venueId, questRadius)
-      val current = mutableUiState.value
+      val current = _uiState.value
       when {
         locationError != null -> finishSubmit(SaveState.Idle, locationError)
         current.saveState is SaveState.Saved -> Unit
@@ -242,7 +293,7 @@ class CompletionViewModel(
       locationError: CompletionLocationError? = null,
       sendingLater: Boolean = false,
   ) {
-    mutableUiState.update {
+    _uiState.update {
       when {
         it.saveState is SaveState.Saved -> it
         it.sentByTeammate -> it.copy(saveState = SaveState.Idle, locationError = null)
@@ -285,8 +336,8 @@ class CompletionViewModel(
 
   /** Called when the explorer asks to try again after a failure to load; does nothing otherwise. */
   fun onRetry() {
-    if (mutableUiState.value.status != CompletionFormStatus.FAILED) return
-    mutableUiState.update { it.copy(status = CompletionFormStatus.LOADING) }
+    if (_uiState.value.status != CompletionFormStatus.FAILED) return
+    _uiState.update { it.copy(status = CompletionFormStatus.LOADING) }
     listen()
   }
 
@@ -337,13 +388,13 @@ class CompletionViewModel(
           }
           .catch {
             Log.w(TAG, "Loading the reservation $reservationId failed", it)
-            mutableUiState.update { state -> state.copy(status = CompletionFormStatus.FAILED) }
+            _uiState.update { state -> state.copy(status = CompletionFormStatus.FAILED) }
           }
           .collect { booked ->
             venueId = booked?.first?.venueId
             questRadiusMeters = booked?.second?.radiusMeters
             questLocation = booked?.second?.location
-            mutableUiState.update { state ->
+            _uiState.update { state ->
               if (booked == null) {
                 state.copy(status = CompletionFormStatus.UNAVAILABLE)
               } else {
@@ -367,7 +418,7 @@ class CompletionViewModel(
    */
   private fun settleSendingLater(proof: Completion) {
     if (proof.pendingWrite || proof.explorerUid != explorerUid) return
-    mutableUiState.update {
+    _uiState.update {
       when {
         !it.sendingLater -> it
         proof.status == CompletionStatus.REJECTED -> it.copy(sendingLater = false)
@@ -407,7 +458,7 @@ class CompletionViewModel(
 
   /** Shows the party's completion [id], which [sender] sent, as approved by the venue. */
   private fun showApproved(sender: String, id: String) {
-    mutableUiState.update {
+    _uiState.update {
       when {
         sender == explorerUid -> it.copy(saveState = SaveState.Saved(id))
         // A send in progress ends in finishSubmit; an earlier one's error no longer applies
@@ -429,6 +480,7 @@ class CompletionViewModel(
         viewModelFactory {
           initializer {
             val app = this[APPLICATION_KEY]!!
+            val photos = PhotoFiles(app)
             CompletionViewModel(
                 reservationId,
                 explorerUid,
@@ -440,8 +492,9 @@ class CompletionViewModel(
                 ProofPhotoRepositoryProvider.repository(app),
                 ConnectivityRepositoryProvider.repository(app),
                 ProofUploadQueueProvider.queue(app),
-                PhotoFiles(app)::discard,
-                PhotoFiles(app)::discardStale,
+                photos::discard,
+                photos::discardStale,
+                photos::shrink,
             )
           }
         }

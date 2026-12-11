@@ -5,8 +5,10 @@ package com.github.aroundteam2026.aroundapp.ui.theme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 
-// Exact Figma colors mapped to Material roles.
-// The extra panel, lavender, sage and accent-text roles are available through AroundTheme.colors.
+/**
+ * The light Figma colours as Material roles. Figma's roles that Material doesn't have are in
+ * [AroundTheme.colors].
+ */
 internal val LightColorScheme =
     lightColorScheme(
         primary = AroundColors.Purple,
@@ -59,6 +61,7 @@ internal val LightColorScheme =
         onTertiaryFixedVariant = AroundColors.Sage,
     )
 
+/** The dark Figma colours as Material roles, see [LightColorScheme]. */
 internal val DarkColorScheme =
     darkColorScheme(
         primary = AroundColors.DarkPurple,

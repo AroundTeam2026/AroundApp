@@ -15,6 +15,7 @@ import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.common.GeoBounds
 import com.github.aroundteam2026.aroundapp.ui.map.marker.MarkerStyle
 import com.github.aroundteam2026.aroundapp.ui.map.marker.QuestPin
+import com.github.aroundteam2026.aroundapp.ui.quest.VenueAvatar
 import com.google.android.gms.maps.model.LatLng
 import com.google.maps.android.compose.CameraPositionState
 import com.google.maps.android.compose.Circle
@@ -43,7 +44,7 @@ fun QuestMarkers(
 ) {
   markersFor(pins, selectedPinKey).forEach { marker ->
     val pin = marker.pin
-    key(pin.key) {
+    key(marker.key) {
       // Real metres on the ground, so the area grows as the explorer zooms in
       val area = pin.area(style)
       Circle(
@@ -73,8 +74,17 @@ fun QuestMarkers(
   }
 }
 
-/** What the map draws for [pin]: its area, and its pin at [zIndex] unless it is [open]. */
-internal data class QuestMarker(val pin: VenuePin, val open: Boolean, val zIndex: Float)
+/**
+ * What the map draws for [pin]: its area, and its pin at [zIndex] unless it is [open].
+ *
+ * The Maps SDK doesn't reliably redraw a marker that is given a new image, so the venue's picture,
+ * which arrives after the pin is drawn, changes the pin's [key]: it gets a new marker.
+ */
+internal data class QuestMarker(val pin: VenuePin, val open: Boolean, val zIndex: Float) {
+  /** Identifies the pin's marker on the map, with the venue's picture or not. */
+  val key: String
+    get() = "${pin.key}${if (pin.icon is VenueAvatar.Picture) PICTURE_KEY_SUFFIX else ""}"
+}
 
 /**
  * The marker of each of [pins], [open] for the pin keyed [selectedPinKey], drawn in list order from
@@ -84,6 +94,8 @@ internal fun markersFor(pins: List<VenuePin>, selectedPinKey: String?): List<Que
     pins.mapIndexed { index, pin ->
       QuestMarker(pin, pin.key == selectedPinKey, (pins.lastIndex - index).toFloat())
     }
+
+private const val PICTURE_KEY_SUFFIX = ":picture"
 
 /**
  * A pin's area on the map: a circle of [radiusMeters] on the ground around [center], filled with

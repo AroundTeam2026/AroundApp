@@ -71,6 +71,15 @@ class QuestPinTest {
   }
 
   @Test
+  fun aPictureFillsTheCircleInsideTheRing() {
+    composeTestRule.setContent { QuestPin(VenueAvatar.Picture(ImageBitmap(1, 1))) }
+
+    val dimensions = MarkerDefaults.dimensions
+    val inside = dimensions.pinDiameter - dimensions.pinRingWidth * 2
+    node(C.Tag.VENUE_PICTURE_AVATAR).assertWidthIsEqualTo(inside).assertHeightIsEqualTo(inside)
+  }
+
+  @Test
   fun showsTheAvatarItIsGivenCentredInTheCircle() {
     composeTestRule.setContent { QuestPin(TestAvatar("lumen")) }
 

@@ -7,6 +7,7 @@ import android.content.Context
 import android.graphics.Point
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
@@ -21,6 +22,7 @@ import com.github.aroundteam2026.aroundapp.ui.quest.VenueAvatar
 import com.google.android.gms.maps.model.LatLng
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -135,6 +137,19 @@ class QuestMarkersTest {
     assertTrue(open.open)
     // A selection that matches no pin opens none
     assertEquals(markersFor(pins, selectedPinKey = null), markersFor(pins, selectedPinKey = "gone"))
+  }
+
+  // #1025: the venue's picture, arriving after the pin is drawn, gets a new marker. The open card
+  // is
+  // drawn by Compose, so it shows the picture as it arrives (QuestCardOverlayTest)
+  @Test
+  fun aVenuesPictureArrivingReplacesItsPin() {
+    val picture = VenueAvatar.Picture(ImageBitmap(1, 1))
+    val pictured = pin.copy(icon = picture, avatar = picture)
+
+    val before = markersFor(listOf(pin), selectedPinKey = null).single()
+    val after = markersFor(listOf(pictured), selectedPinKey = null).single()
+    assertNotEquals(before.key, after.key)
   }
 
   @Test
