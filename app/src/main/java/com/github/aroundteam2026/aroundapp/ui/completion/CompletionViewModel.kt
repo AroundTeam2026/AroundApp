@@ -146,7 +146,7 @@ class CompletionViewModel(
    * original, never a gallery photo; even when leaving the screen cancels the shrink.
    */
   fun usePhoto(source: Uri) {
-    mutableUiState.update { it.copy(preparingPhoto = true, photoError = null) }
+    _uiState.update { it.copy(preparingPhoto = true, photoError = null) }
     viewModelScope.launch {
       try {
         keepPhoto(shrinkPhoto(source))
@@ -166,18 +166,18 @@ class CompletionViewModel(
 
   /** Ends preparing a photo, saying [error] if it couldn't be used. */
   private fun finishPhoto(error: ProofPhotoError?) {
-    mutableUiState.update { it.copy(preparingPhoto = false, photoError = error) }
+    _uiState.update { it.copy(preparingPhoto = false, photoError = error) }
   }
 
   /** Picks [copy], or deletes it if the form is locked. */
   private suspend fun keepPhoto(copy: Uri) {
     pickPhoto(copy)
-    if (mutableUiState.value.photo != copy) discardPhoto(copy)
+    if (_uiState.value.photo != copy) discardPhoto(copy)
   }
 
   /** Clears [CompletionUiState.photoError], before the explorer takes or picks another photo. */
   fun clearPhotoError() {
-    mutableUiState.update { it.copy(photoError = null) }
+    _uiState.update { it.copy(photoError = null) }
   }
 
   /**
