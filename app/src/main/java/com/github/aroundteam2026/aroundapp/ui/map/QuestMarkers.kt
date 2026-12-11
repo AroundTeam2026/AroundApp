@@ -8,15 +8,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntSize
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.common.GeoBounds
 import com.github.aroundteam2026.aroundapp.ui.map.marker.MarkerStyle
-import com.github.aroundteam2026.aroundapp.ui.map.marker.QuestCard
 import com.github.aroundteam2026.aroundapp.ui.map.marker.QuestPin
 import com.github.aroundteam2026.aroundapp.ui.quest.VenueAvatar
 import com.google.android.gms.maps.model.LatLng
@@ -30,12 +27,12 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.mapNotNull
 
 /**
- * Marks each of [pins] on the map: a pin, or the card of the pin keyed [selectedPinKey], over its
- * area. [onMarkerClick] reports the marker the SDK picked, and [onCardSize] the open card's size,
+ * Marks each of [pins] on the map: its area, and a pin for each but the one keyed [selectedPinKey],
+ * whose card [QuestCardOverlay] draws over the map. [onMarkerClick] reports the pin the SDK picked,
  * for the screen's hit test.
  *
- * Each marker is an image, redrawn only when what it shows changes; opening or closing a pin
- * replaces its marker (see [QuestMarker]).
+ * Each pin is an image, redrawn only when its icon changes. Opening a pin removes its marker, and
+ * closing it adds a new one.
  */
 @Composable
 @GoogleMapComposable
@@ -44,11 +41,10 @@ fun QuestMarkers(
     selectedPinKey: String?,
     style: MarkerStyle,
     onMarkerClick: (VenuePin) -> Unit,
-    onCardSize: (key: String, IntSize) -> Unit,
 ) {
   markersFor(pins, selectedPinKey).forEach { marker ->
     val pin = marker.pin
-    key(pin.key) {
+    key(marker.key) {
       // Real metres on the ground, so the area grows as the explorer zooms in
       val area = pin.area(style)
       Circle(
@@ -57,26 +53,20 @@ fun QuestMarkers(
           fillColor = area.fill,
           strokeWidth = 0f,
       )
-    }
-    // A new marker each time the pin opens or closes, rather than the same one changed
-    key(marker.key) {
-      // Keyed on what the image shows: a pin's icon, or the whole pin for its card
-      val keys: Array<Any> = if (marker.open) arrayOf(pin, style) else arrayOf(pin.icon, style)
-      MarkerComposable(
-          *keys,
-          state = rememberUpdatedMarkerState(pin.location.toLatLng()),
-          contentDescription = pin.description(),
-          anchor = QuestMarkerAnchor,
-          zIndex = marker.zIndex,
-          onClick = {
-            onMarkerClick(pin)
-            // Handled: no info window, and the camera stays put
-            true
-          },
-      ) {
-        if (marker.open) {
-          QuestCard(pin, Modifier.onSizeChanged { onCardSize(pin.key, it) }, style)
-        } else {
+      if (!marker.open) {
+        MarkerComposable(
+            pin.icon,
+            style,
+            state = rememberUpdatedMarkerState(pin.location.toLatLng()),
+            contentDescription = pin.description(),
+            anchor = QuestMarkerAnchor,
+            zIndex = marker.zIndex,
+            onClick = {
+              onMarkerClick(pin)
+              // Handled: no info window, and the camera stays put
+              true
+            },
+        ) {
           QuestPin(pin.icon, style = style)
         }
       }
@@ -85,39 +75,26 @@ fun QuestMarkers(
 }
 
 /**
- * What the map draws for [pin]: its pin, or its card while it is [open], at [zIndex].
+ * What the map draws for [pin]: its area, and its pin at [zIndex] unless it is [open].
  *
- * A pin and its card have different [key]s, so opening or closing a pin replaces its marker with a
- * new one, created with its image and [zIndex]. The Maps SDK doesn't reliably redraw a marker that
- * is given a new image: the card could stay blank. The venue's picture, which arrives after the
- * marker is drawn, changes the key too, so it also gets a new marker.
+ * The Maps SDK doesn't reliably redraw a marker that is given a new image, so the venue's picture,
+ * which arrives after the pin is drawn, changes the pin's [key]: it gets a new marker.
  */
 internal data class QuestMarker(val pin: VenuePin, val open: Boolean, val zIndex: Float) {
-  /** Identifies the marker on the map: the pin's or its card's, with the venue's picture or not. */
+  /** Identifies the pin's marker on the map, with the venue's picture or not. */
   val key: String
-    get() {
-      val prefix = if (open) CARD_KEY_PREFIX else PIN_KEY_PREFIX
-      val shown = if (open) pin.avatar else pin.icon
-      return "$prefix${pin.key}${if (shown is VenueAvatar.Picture) PICTURE_KEY_SUFFIX else ""}"
-    }
+    get() = "${pin.key}${if (pin.icon is VenueAvatar.Picture) PICTURE_KEY_SUFFIX else ""}"
 }
 
 /**
- * The marker of each of [pins]: the card of the pin keyed [selectedPinKey], above every pin, and a
- * pin for the others, drawn in list order from top to bottom, like the hit test.
- *
- * No z-index is negative: the Maps renderer drew a card under pins with negative z-indexes,
- * whatever the card's own. So the last pin is at 0, each earlier one a step above, and the card
- * above them all.
+ * The marker of each of [pins], [open] for the pin keyed [selectedPinKey], drawn in list order from
+ * top to bottom, like the hit test: the last pin is at 0, and each earlier one a step above.
  */
 internal fun markersFor(pins: List<VenuePin>, selectedPinKey: String?): List<QuestMarker> =
     pins.mapIndexed { index, pin ->
-      val open = pin.key == selectedPinKey
-      QuestMarker(pin, open, if (open) pins.size.toFloat() else (pins.lastIndex - index).toFloat())
+      QuestMarker(pin, pin.key == selectedPinKey, (pins.lastIndex - index).toFloat())
     }
 
-private const val PIN_KEY_PREFIX = "pin:"
-private const val CARD_KEY_PREFIX = "card:"
 private const val PICTURE_KEY_SUFFIX = ":picture"
 
 /**
