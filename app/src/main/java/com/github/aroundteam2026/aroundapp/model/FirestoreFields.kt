@@ -6,6 +6,7 @@ import android.util.Log
 import com.github.aroundteam2026.aroundapp.model.common.Location
 import com.google.android.gms.tasks.Task
 import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.GeoPoint
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
@@ -43,3 +44,18 @@ internal suspend fun Task<*>.confirmWithin(
     WriteConfirmation.CONFIRMED
   } ?: WriteConfirmation.QUEUED
 }
+
+/**
+ * Runs [block], but if the rules refuse it (`PERMISSION_DENIED`), returns what [onRefusal] makes of
+ * that refusal instead. Any other failure is thrown.
+ */
+internal suspend fun <T> catchingRefusal(
+    onRefusal: (FirebaseFirestoreException) -> T,
+    block: suspend () -> T,
+): T =
+    try {
+      block()
+    } catch (e: FirebaseFirestoreException) {
+      if (e.code != FirebaseFirestoreException.Code.PERMISSION_DENIED) throw e
+      onRefusal(e)
+    }

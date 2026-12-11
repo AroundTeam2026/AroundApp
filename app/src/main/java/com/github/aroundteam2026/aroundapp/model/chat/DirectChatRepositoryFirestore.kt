@@ -3,6 +3,7 @@ package com.github.aroundteam2026.aroundapp.model.chat
 
 import android.util.Log
 import com.github.aroundteam2026.aroundapp.model.WriteConfirmation
+import com.github.aroundteam2026.aroundapp.model.catchingRefusal
 import com.github.aroundteam2026.aroundapp.model.confirmWithin
 import com.github.aroundteam2026.aroundapp.model.required
 import com.google.firebase.Timestamp
@@ -10,7 +11,6 @@ import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.DocumentSnapshot.ServerTimestampBehavior
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.snapshots
 import java.util.Date
@@ -57,7 +57,7 @@ class DirectChatRepositoryFirestore(
     val id = directChatId(myUid, otherUid)
     val document = chats.document(id)
     var reopening = false
-    try {
+    catchingRefusal(onRefusal = { if (!reopening) throw it }) {
       db.runTransaction { transaction ->
             val chat = transaction.get(document).toChat()
             if (chat == null || now() >= chat.closesAt - CLOCK_TOLERANCE_MS) {
@@ -74,8 +74,6 @@ class DirectChatRepositoryFirestore(
             }
           }
           .await()
-    } catch (e: FirebaseFirestoreException) {
-      if (!reopening || e.code != FirebaseFirestoreException.Code.PERMISSION_DENIED) throw e
     }
     id
   }
@@ -131,7 +129,7 @@ class DirectChatRepositoryFirestore(
     require(senderUid in chat.memberUids) { "$senderUid isn't a member of chat $chatId" }
     check(now() < chat.closesAt + CLOCK_TOLERANCE_MS) { "Chat $chatId is closed" }
     val document = messagesOf(chatId).document()
-    try {
+    catchingRefusal(onRefusal = { throw IllegalStateException("Chat $chatId is closed", it) }) {
       document
           .set(
               mapOf(
@@ -142,9 +140,6 @@ class DirectChatRepositoryFirestore(
               )
           )
           .confirmWithin(confirmTimeoutMs, TAG, "message ${document.path}")
-    } catch (e: FirebaseFirestoreException) {
-      if (e.code != FirebaseFirestoreException.Code.PERMISSION_DENIED) throw e
-      throw IllegalStateException("Chat $chatId is closed", e)
     }
   }
 
