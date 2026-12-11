@@ -30,39 +30,44 @@ import com.github.aroundteam2026.aroundapp.ui.rememberSettingsOpener
  * and "Choose from gallery", then the photo with "Retake".
  *
  * "Take photo" asks for the camera first, and after a refusal the box offers the phone's settings.
- * Every photo is shrunk by [PhotoFiles.shrink] before [onPhotoPicked] gets it, and one that can't
- * be shown is dropped through [onRetake]. [ProofPhotoPickerState] makes those decisions; this only
- * wires the launchers to it.
+ * A taken or picked photo goes as it is to [onPhotoChosen], which shrinks it and owns it from then
+ * on, and a photo that can't be shown is dropped through [onRetake]. [ProofPhotoPickerState] makes
+ * those decisions; this only wires the launchers to it.
  *
  * @param venueName The venue the proof is for, named in the box's text.
- * @param photo The picked photo, as [onPhotoPicked] gave it, or null while there is none.
- * @param onPhotoPicked Receives the shrunk copy of a taken or picked photo.
+ * @param photo The picked photo, shrunk, or null while there is none.
+ * @param onPhotoChosen Receives a taken or picked photo, before it is shrunk: the camera's
+ *   original, or the gallery's photo.
  * @param onRetake Clears [photo], so the explorer can take or pick another one.
- * @param photos Prepares the photos.
+ * @param photos Makes the camera's files, and previews and deletes the photos.
+ * @param enabled False while a photo is prepared or the form is locked, which locks the box.
  * @param questTitle The quest the photo is for, said when the photo is opened full screen.
+ * @param error Why [onPhotoChosen] couldn't use the last photo, or null; the picker's own errors
+ *   come first.
+ * @param onClearError Clears [error], as the explorer takes or picks another photo.
  */
 @Composable
 fun ProofPhotoPicker(
     venueName: String,
     photo: Uri?,
-    onPhotoPicked: (Uri) -> Unit,
+    onPhotoChosen: (Uri) -> Unit,
     onRetake: () -> Unit,
     modifier: Modifier = Modifier,
     photos: PhotoFiles = rememberPhotoFiles(),
     enabled: Boolean = true,
     questTitle: String = "",
+    error: ProofPhotoError? = null,
+    onClearError: () -> Unit = {},
 ) {
   val context = LocalContext.current
   val settings = rememberSettingsOpener()
   val state = rememberProofPhotoPickerState(photos)
   val camera =
       rememberLauncherForActivityResult(TakePicture()) { taken ->
-        state.onCameraResult(taken, onPhotoPicked)
+        state.onCameraResult(taken, onPhotoChosen)
       }
   val gallery =
-      rememberLauncherForActivityResult(PickVisualMedia()) { picked ->
-        picked?.let { state.use(it, onPhotoPicked) }
-      }
+      rememberLauncherForActivityResult(PickVisualMedia()) { picked -> picked?.let(onPhotoChosen) }
   val openCamera = {
     try {
       camera.launch(state.newCameraTarget())
@@ -88,16 +93,18 @@ fun ProofPhotoPicker(
       picked = photo != null,
       preview = preview,
       cameraRefused = state.cameraRefused,
-      error = state.error,
-      enabled = enabled && !state.shrinking,
+      error = state.error ?: error,
+      enabled = enabled,
       questTitle = questTitle,
       onTakePhoto = {
         state.clearError()
+        onClearError()
         if (cameraAllowed(context)) openCamera()
         else askForCamera.launch(Manifest.permission.CAMERA)
       },
       onChooseFromGallery = {
         state.clearError()
+        onClearError()
         gallery.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
       },
       onOpenSettings = {

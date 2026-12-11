@@ -5,6 +5,7 @@ package com.github.aroundteam2026.aroundapp.ui.completion
 
 import android.net.Uri
 import androidx.core.net.toFile
+import androidx.lifecycle.ViewModelStore
 import com.github.aroundteam2026.aroundapp.model.TEST_EXPLORER_NAME
 import com.github.aroundteam2026.aroundapp.model.WriteConfirmation
 import com.github.aroundteam2026.aroundapp.model.common.Location
@@ -12,6 +13,7 @@ import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityReposi
 import com.github.aroundteam2026.aroundapp.model.connectivity.FakeConnectivityRepository
 import com.github.aroundteam2026.aroundapp.model.location.FakeLocationRepository
 import com.github.aroundteam2026.aroundapp.model.party.FakePartyRepository
+import com.github.aroundteam2026.aroundapp.model.photo.PhotoTooBigException
 import com.github.aroundteam2026.aroundapp.model.quest.FakeQuestRepository
 import com.github.aroundteam2026.aroundapp.model.quest.ProofType
 import com.github.aroundteam2026.aroundapp.model.quest.Quest
@@ -110,6 +112,8 @@ class CompletionViewModelTest {
   private val connectivity = FakeConnectivityRepository()
   private var connectivityRepository: ConnectivityRepository = connectivity
   private val discarded = mutableListOf<Uri>()
+  /** Shrinks a taken or picked photo, as PhotoFiles would: into [PHOTO] by default. */
+  private var shrink: suspend (Uri) -> Uri = { PHOTO }
   private val queue = FakeProofUploadQueue()
 
   /** The copies each stale-photo cleanup was told to keep. */
@@ -135,6 +139,7 @@ class CompletionViewModelTest {
           keptOnCleanup += it
           0
         },
+        shrinkPhoto = { shrink(it) },
     )
   }
 
@@ -217,6 +222,105 @@ class CompletionViewModelTest {
     viewModel.pickPhoto(null)
     assertEquals(null, state.photo)
     assertFalse(state.canSubmit)
+  }
+
+  // #910: the shrink runs in the ViewModel, so a rotation meanwhile, which only recreates the
+  // picker, can't lose the photo
+  @Test
+  fun aChosenPhotoIsPreparedThenPickedAndItsSourceDeleted() = test {
+    open("photo")
+    val shrunk = CompletableDeferred<Uri>()
+    shrink = { shrunk.await() }
+
+    viewModel.usePhoto(OTHER_PHOTO)
+    runCurrent()
+    assertTrue(state.preparingPhoto)
+    assertFalse(state.canSubmit)
+    shrunk.complete(PHOTO)
+    runCurrent()
+
+    assertFalse(state.preparingPhoto)
+    assertEquals(PHOTO, state.photo)
+    assertTrue(state.canSubmit)
+    // discardPhoto only deletes the camera's original; a gallery photo like this one is left alone
+    assertEquals(listOf(OTHER_PHOTO), discarded)
+  }
+
+  @Test
+  fun aPhotoTooBigOnceShrunkSaysSoPicksNothingAndDeletesItsSource() = test {
+    open("photo")
+    shrink = { throw PhotoTooBigException() }
+
+    viewModel.usePhoto(OTHER_PHOTO)
+    runCurrent()
+
+    assertEquals(ProofPhotoError.TOO_BIG, state.photoError)
+    assertEquals(null, state.photo)
+    assertFalse(state.preparingPhoto)
+    assertEquals(listOf(OTHER_PHOTO), discarded)
+  }
+
+  @Test
+  fun anUnreadablePhotoSaysSoUntilTheErrorIsCleared() = test {
+    open("photo")
+    shrink = { throw IOException("Not a photo") }
+    viewModel.usePhoto(OTHER_PHOTO)
+    runCurrent()
+    assertEquals(ProofPhotoError.UNREADABLE, state.photoError)
+    assertEquals(null, state.photo)
+
+    viewModel.clearPhotoError()
+
+    assertEquals(null, state.photoError)
+  }
+
+  @Test
+  fun anotherPhotoClearsTheLastPhotosError() = test {
+    open("photo")
+    shrink = { throw IOException("Not a photo") }
+    viewModel.usePhoto(OTHER_PHOTO)
+    runCurrent()
+    shrink = { PHOTO }
+
+    viewModel.usePhoto(OTHER_PHOTO)
+
+    assertEquals(null, state.photoError)
+    runCurrent()
+    assertEquals(PHOTO, state.photo)
+  }
+
+  // Otherwise the copy stays on the phone until discardStale, a week later
+  @Test
+  fun aCopyTheFormLockedMeanwhileCantTakeIsDeleted() = test {
+    open("photo")
+    val shrunk = CompletableDeferred<Uri>()
+    shrink = { shrunk.await() }
+    viewModel.usePhoto(OTHER_PHOTO)
+    runCurrent()
+
+    fakeCompletions.submit(reservationId, VENUE_ID, FRIEND, Proof.Text("At the door")).getOrThrow()
+    fakeCompletions.approve(completionId(reservationId)).getOrThrow()
+    runCurrent()
+    shrunk.complete(PHOTO)
+    runCurrent()
+
+    assertTrue(state.sentByTeammate)
+    assertEquals(null, state.photo)
+    assertEquals(listOf(PHOTO, OTHER_PHOTO), discarded)
+  }
+
+  // Leaving the screen cancels the shrink, but the camera's original is still deleted
+  @Test
+  fun leavingWhileAPhotoIsPreparedStillDeletesItsSource() = test {
+    open("photo")
+    shrink = { CompletableDeferred<Uri>().await() }
+    viewModel.usePhoto(OTHER_PHOTO)
+    runCurrent()
+
+    ViewModelStore().apply { put("completion", viewModel) }.clear()
+    runCurrent()
+
+    assertEquals(listOf(OTHER_PHOTO), discarded)
   }
 
   @Test

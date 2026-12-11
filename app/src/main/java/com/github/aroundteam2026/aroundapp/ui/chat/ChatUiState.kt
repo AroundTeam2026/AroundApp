@@ -24,6 +24,8 @@ enum class ChatStatus {
  * @property sentAt When it was sent, in epoch milliseconds.
  * @property mine Whether the signed-in explorer sent it.
  * @property pending Whether it is waiting to send: the server doesn't have it yet, e.g. offline.
+ * @property notSent Whether the server refused it after it waited to send, e.g. as the chat closed
+ *   meanwhile (#915). Only this phone still shows it; the other explorer never got it.
  */
 data class ChatMessageItem(
     val id: String,
@@ -31,6 +33,7 @@ data class ChatMessageItem(
     val sentAt: Long,
     val mine: Boolean,
     val pending: Boolean,
+    val notSent: Boolean = false,
 )
 
 /**

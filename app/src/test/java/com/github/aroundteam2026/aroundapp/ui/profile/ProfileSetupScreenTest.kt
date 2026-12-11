@@ -313,8 +313,23 @@ class ProfileSetupScreenTest {
     compose.onNodeWithTag(C.Tag.PROFILE_SETUP_CONTINUE).performClick()
     compose
         .onNodeWithTag(C.Tag.PROFILE_SETUP_ERROR)
-        .assertTextEquals("Use 100 characters or fewer.")
+        .assertTextEquals("Use ${ProfileSetupViewModel.MAX_NAME_LENGTH} characters or fewer.")
     compose.onNodeWithTag(C.Tag.APP).assertDoesNotExist()
+  }
+
+  @Test
+  fun nameLimitMessageTakesItsNumberFromItsArgument() {
+    // Fails if the limit is written into the string again instead of passed from the constant
+    val resources = compose.activity.resources
+    val message = R.plurals.profile_setup_name_too_long
+    assertEquals(
+        "Use $SINGULAR_LIMIT character or fewer.",
+        resources.getQuantityString(message, SINGULAR_LIMIT, SINGULAR_LIMIT),
+    )
+    assertEquals(
+        "Use $PLURAL_LIMIT characters or fewer.",
+        resources.getQuantityString(message, PLURAL_LIMIT, PLURAL_LIMIT),
+    )
   }
 
   @Test
@@ -457,5 +472,11 @@ class ProfileSetupScreenTest {
   private companion object {
     /** The keyboard's height, in pixels; dp too, at the tests' mdpi density. */
     const val KEYBOARD_HEIGHT = 300
+
+    /** A name limit that picks the plural's "one" form. */
+    const val SINGULAR_LIMIT = 1
+
+    /** A name limit that picks the plural's "other" form, and differs from the real one. */
+    const val PLURAL_LIMIT = 30
   }
 }
