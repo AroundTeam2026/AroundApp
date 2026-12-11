@@ -70,8 +70,8 @@ class ReservationRepositoryFirestore(
    * code they counted last, so two lookups that overlap, as when the explorer types a new code
    * while the last one is still looked up, would refuse each other's read (#1014). It only orders
    * this device's lookups, as [ReservationRepositoryProvider] shares one repository: the same user
-   * looking codes up on two devices at once still could, which would need the rules to accept any
-   * code counted in the window.
+   * looking codes up on two devices at once could still be refused. Fixing that would need the
+   * rules to accept any code counted in the window.
    */
   private val lookupLock = Mutex()
 

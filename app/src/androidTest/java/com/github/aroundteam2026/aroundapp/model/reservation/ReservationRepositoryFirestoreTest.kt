@@ -514,6 +514,32 @@ class ReservationRepositoryFirestoreTest {
   }
 
   /**
+   * #1014: a lookup cancelled while it counts, as `JoinPartyViewModel` cancels one when the typed
+   * code changes, lets the next lookup count while its own count is still on its way, and that
+   * count reaching the server then refuses the next lookup's read. A cancelled lookup only stops
+   * once its count is on the server, and the next lookup finds its code.
+   */
+  @Test
+  fun findReservationIdByCode_afterALookupCancelledWhileCounting_findsItsCode() =
+      withTimeoutBlocking {
+        val id = createAndSync()
+        val code = fetchAsVenue(id).partyCode!!
+        val cancelled = newPartyCode()
+        // Runs until the lookup waits for the server, so it is cancelled while counting
+        val first =
+            launch(start = CoroutineStart.UNDISPATCHED) {
+              explorerRepository.findReservationIdByCode(cancelled)
+            }
+
+        first.cancelAndJoin()
+        val lookups =
+            explorerDb.document("$PARTY_CODE_LOOKUPS/$explorerUid").get(Source.SERVER).await()
+
+        assertEquals(cancelled, lookups.getString("code"))
+        assertEquals(id, explorerRepository.findReservationIdByCode(code).getOrThrow())
+      }
+
+  /**
    * Bug (#542): an explorer at the limit stays locked out once the hour is over, instead of their
    * next lookup starting a new hour.
    */
