@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -50,6 +51,7 @@ import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.map.marker.assertDpEquals
 import com.github.aroundteam2026.aroundapp.ui.navigation.LocalShowOfflineBanner
 import com.github.aroundteam2026.aroundapp.ui.venuepage.AcceptStatus
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -76,9 +78,10 @@ class MapScreenNearbyTest {
               testQuest(id = "bar-1", venueId = "bar"),
           )
       )
+  private val location = FakeLocationRepository(Location(46.5220, 6.6330))
   private val viewModel =
       MapViewModel(
-          FakeLocationRepository(Location(46.5220, 6.6330)),
+          location,
           ScriptedQuestRepository.of(quests),
           FakeVenueRepository(
               listOf(
@@ -193,6 +196,44 @@ class MapScreenNearbyTest {
     show(locationOn = true)
 
     openNearby()
+
+    node(C.Tag.NEARBY_COUNTER)
+        .assertTextEquals(
+            nearbyHeader(context, 2, context.getString(R.string.map_nearby_closest_first))
+        )
+    node(C.Tag.NEARBY_LOCATION_HINT).assertDoesNotExist()
+  }
+
+  // #905: the permission alone isn't a position, as when the phone's location is off
+  @Test
+  fun withThePermissionButNoPositionTheQuestsAreByVenueNameAndTheDistanceIsOff() {
+    location.location = null
+    show(locationOn = true)
+
+    openNearby()
+
+    node(C.Tag.NEARBY_COUNTER)
+        .assertTextEquals(nearbyHeader(context, 2, context.getString(R.string.map_nearby_by_name)))
+    node(C.Tag.NEARBY_LOCATION_HINT).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithContentDescription(context.getString(R.string.map_nearby_filters))
+        .performClick()
+    composeTestRule
+        .onNodeWithText(context.getString(R.string.map_nearby_filter_500_m))
+        .assertIsNotEnabled()
+  }
+
+  @Test
+  fun theQuestsTurnClosestFirstOnceThePositionArrives() {
+    val fix = CompletableDeferred<Unit>()
+    location.gate = fix
+    show(locationOn = true)
+    openNearby()
+    node(C.Tag.NEARBY_COUNTER)
+        .assertTextEquals(nearbyHeader(context, 2, context.getString(R.string.map_nearby_by_name)))
+
+    fix.complete(Unit)
+    composeTestRule.waitForIdle()
 
     node(C.Tag.NEARBY_COUNTER)
         .assertTextEquals(

@@ -38,6 +38,10 @@ private val ERROR_BORDER_WIDTH = 1.dp
  *
  * @param applyShadow Adds the caller's shadow using the same shape as the banner surface and
  *   border.
+ * @param isError Outlines the banner and colours its title in the error colour, and its icon too
+ *   unless [iconTint] is given.
+ * @param iconTint The icon's colour; the title's unless given.
+ * @param action Drawn after the texts, such as a button; none by default.
  */
 @Composable
 internal fun StatusBanner(

@@ -47,4 +47,6 @@
     <string name="chat_load_failed">This chat couldn\'t be loaded.</string>
     <!-- When a message couldn't be sent; its text is back in the field -->
     <string name="chat_send_failed">Your message couldn\'t be sent. Try sending it again.</string>
+    <!-- Under a message the server refused after it waited to send, e.g. as the chat closed -->
+    <string name="chat_not_sent">Not sent</string>
 </resources>

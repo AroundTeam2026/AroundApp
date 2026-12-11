@@ -52,14 +52,16 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
  * One chat message, as in Figma's M3 · Message: the user's own [mine] messages on the right in a
  * purple bubble, the others' on the left after their [avatar].
  *
- * Under the bubble is [time], or "Waiting to send" with the bubble faded while [pending]. A party
- * code in [text] is a link when [onPartyCode] is given. The explorers' chat and the reservation
- * chat share it.
+ * Under the bubble is [time], or "Waiting to send" with the bubble faded while [pending]. A
+ * [notSent] message, refused by the server after it waited, stays faded and says "Not sent" in the
+ * error colour instead (#915). A party code in [text] is a link when [onPartyCode] is given. The
+ * explorers' chat and the reservation chat share it.
  *
  * @param time When it was sent, already formatted for the phone's locale and clock setting.
  * @param avatar The sender's avatar, shown before the other person's messages only.
  * @param sender Who wrote it, above the bubble, when the chat has several senders; none by default.
  * @param fromVenue Whether the venue wrote it, which tints the bubble lilac as in Figma.
+ * @param notSent Whether the server refused it, so the other person never got it; false by default.
  * @param onPartyCode Called with the code as stored when a party code in [text] is tapped; without
  *   it, as in the reservation chat, codes aren't links.
  */
@@ -74,6 +76,7 @@ internal fun ChatBubble(
     sender: (@Composable () -> Unit)? = null,
     fromVenue: Boolean = false,
     onPartyCode: ((code: String) -> Unit)? = null,
+    notSent: Boolean = false,
 ) {
   val linked = remember(text, onPartyCode) { withPartyCodeLinks(text, onPartyCode) }
   val colors = MaterialTheme.colorScheme
@@ -92,7 +95,7 @@ internal fun ChatBubble(
       Text(
           linked,
           // Faded first, so the bubble fades with its text
-          Modifier.alpha(if (pending) PENDING_ALPHA else 1f)
+          Modifier.alpha(if (pending || notSent) PENDING_ALPHA else 1f)
               .clip(if (mine) MINE_SHAPE else THEIRS_SHAPE)
               .background(
                   when {
@@ -108,8 +111,12 @@ internal fun ChatBubble(
           style = AroundTextStyles.ChatMessage,
       )
       Text(
-          if (pending) stringResource(R.string.waiting_to_send) else time,
-          color = colors.onSurfaceVariant,
+          when {
+            notSent -> stringResource(R.string.chat_not_sent)
+            pending -> stringResource(R.string.waiting_to_send)
+            else -> time
+          },
+          color = if (notSent) colors.error else colors.onSurfaceVariant,
           style = AroundTextStyles.Timestamp,
       )
     }

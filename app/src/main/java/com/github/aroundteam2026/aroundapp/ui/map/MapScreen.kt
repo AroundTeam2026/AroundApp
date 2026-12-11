@@ -134,9 +134,10 @@ fun MapScreen(
     explorers?.viewModel?.onLocationPermissionResult(granted)
   }
   RequestLocationPermission(onLocationResult)
-  // Rewards that expired while the phone slept are dropped as soon as the map is back
-  LifecycleResumeEffect(viewModel) {
+  // Rewards and explorers whose time ran out while the phone slept go as soon as the map is back
+  LifecycleResumeEffect(viewModel, explorers?.viewModel) {
     viewModel.onResume()
+    explorers?.viewModel?.onResume()
     onPauseOrDispose {}
   }
   val turnOnLocation = rememberTurnOnLocation(onLocationResult)
@@ -240,7 +241,8 @@ fun MapScreen(
     } else if (state.showsNearby) {
       NearbyQuestOverlay(
           state.nearby,
-          locationOn = state.showsUserLocation,
+          // The permission alone isn't a position: the phone's location may be off (#905)
+          locationOn = state.positionKnown,
           // The quests stay open, so Back from the details finds them where they were
           onOpenQuest = { onOpenQuest(it.venueId, it.questId) },
           onShowOnMap = viewModel::onShowOnMap,
