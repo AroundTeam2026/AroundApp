@@ -447,6 +447,48 @@ class MapScreenNearbyTest {
     assertDpEquals("top", mapTop + PULLED_UP_TOP, node(C.Tag.NEARBY_OVERLAY).getBoundsInRoot().top)
   }
 
+  // #906: on a phone in landscape the map is too short for a whole card under the banners, so the
+  // pulled-up sheet covers them, drawn over them: its close button takes the tap over the location
+  // banner
+  @Test
+  @Config(qualifiers = LANDSCAPE_PHONE_MAP)
+  fun onAPhoneInLandscapeThePulledUpSheetCoversTheBannerAndItsCloseButtonWorks() {
+    manyQuests()
+    show()
+    openNearby()
+    node(C.Tag.LOCATION_BANNER).assertIsDisplayed()
+
+    pullUp()
+
+    val mapTop = node(C.Tag.MAP).getBoundsInRoot().top
+    assertDpEquals("top", mapTop, node(C.Tag.NEARBY_OVERLAY).getBoundsInRoot().top)
+    close().performClick()
+    composeTestRule.waitForIdle()
+    assertOverlayClosed()
+  }
+
+  // The sheet covers the banners there, so the snackbar shows over the map's bottom instead
+  @Test
+  @Config(qualifiers = LANDSCAPE_PHONE_MAP)
+  fun onAPhoneInLandscapeARefusalIsStillTold() {
+    val remembered =
+        FakeRefusedWritesStore().apply { put(RecordedWrite("r1", "bar-1", WriteState.REFUSED)) }
+    val accept =
+        NearbyAcceptViewModel(
+            FakeReservationRepository({ 0L }),
+            testUsers(EXPLORER),
+            EXPLORER,
+            FakeConnectivityRepository(),
+            refusedWrites = RefusedWrites(remembered),
+        )
+
+    show(acceptViewModel = accept)
+
+    composeTestRule
+        .onNodeWithText(context.getString(R.string.accept_quest_refused_notice))
+        .assertIsDisplayed()
+  }
+
   @Test
   fun backClosesTheOverlayAndStaysOnTheMap() {
     show()
