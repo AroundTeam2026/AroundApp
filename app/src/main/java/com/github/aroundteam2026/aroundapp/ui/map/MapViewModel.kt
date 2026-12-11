@@ -2,6 +2,7 @@
 package com.github.aroundteam2026.aroundapp.ui.map
 
 import android.util.Log
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
@@ -20,10 +21,15 @@ import com.github.aroundteam2026.aroundapp.model.quest.Quest
 import com.github.aroundteam2026.aroundapp.model.quest.QuestRepository
 import com.github.aroundteam2026.aroundapp.model.quest.QuestRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.quest.nextExpiryAfter
+import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
+import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.venue.Venue
 import com.github.aroundteam2026.aroundapp.model.venue.VenueRepository
 import com.github.aroundteam2026.aroundapp.model.venue.VenueRepositoryProvider
 import com.github.aroundteam2026.aroundapp.ui.observeOffline
+import com.github.aroundteam2026.aroundapp.ui.picture.ProfilePictures
+import com.github.aroundteam2026.aroundapp.ui.picture.decodeAvatar
+import com.github.aroundteam2026.aroundapp.ui.quest.VenueAvatar
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -38,6 +44,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.runningReduce
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
@@ -94,6 +101,9 @@ data class MapUiState(
  * [onResume] after the phone slept. A failed load shows until [onRetry], except offline: the map
  * keeps what it had, and back online reloads what failed by itself, saying it failed only if that
  * reload fails or doesn't answer within [RELOAD_TIMEOUT_MILLIS].
+ *
+ * Each venue's picture downloads through [pictureRepository], decoded by [decodePicture]; until it
+ * arrives, or without a repository, its pin shows the quest flag and its card its initials.
  */
 class MapViewModel(
     private val locationRepository: LocationRepository,
@@ -101,6 +111,8 @@ class MapViewModel(
     private val venueRepository: VenueRepository,
     connectivityRepository: ConnectivityRepository,
     private val clock: () -> Long = System::currentTimeMillis,
+    pictureRepository: UserPictureRepository? = null,
+    decodePicture: suspend (ByteArray) -> ImageBitmap? = { decodeAvatar(it) },
 ) : ViewModel() {
   private val _uiState =
       MutableStateFlow(
@@ -149,21 +161,34 @@ class MapViewModel(
           .observeOffline(TAG)
           .map { offline -> !offline }
           .stateIn(viewModelScope, SharingStarted.Eagerly, true)
+  /** The venues' pictures, each downloaded once; declared before [content], which loads them. */
+  private val pictures = ProfilePictures(viewModelScope, pictureRepository, decodePicture)
   /**
    * The pins of every venue with valid quests, on screen or not, and the nearby list, built
    * together from each snapshot of [mapData], so the screen never shows one newer than the other.
+   * Each snapshot loads its venues' pictures, trying a failed one again, and each picture that
+   * arrives shows on its venue's pin, card and nearby quests.
    */
   private val content =
       mapData()
-          .map {
+          // Every venue the map knows, on screen or not: few enough for now. With many more, load
+          // only the pins on screen
+          .onEach { data -> pictures.load(data.venues.value.values.mapNotNull { it.pictureUrl }) }
+          .combine(pictures.pictures) { data, loaded ->
+            val iconOf = { venue: Venue? -> venuePicture(venue, loaded) ?: VenueAvatar.QuestFlag }
+            val avatarOf = { venue: Venue?, name: String ->
+              venuePicture(venue, loaded) ?: INITIALS_AVATAR(venue, name)
+            }
+            val quests = data.quests.value
+            val venues = data.venues.value
             MapContent(
-                pins = buildVenuePins(it.quests.value, it.venues.value, it.now, from = it.here),
-                nearby = nearbyQuests(it.quests.value, it.venues.value, it.now, from = it.here),
-                positionKnown = it.here != null,
-                questsFailed = it.quests.failed,
-                venuesFailed = it.venues.failed,
-                questsAttempt = it.quests.attempt,
-                venuesAttempt = it.venues.attempt,
+                pins = buildVenuePins(quests, venues, data.now, data.here, iconOf, avatarOf),
+                nearby = nearbyQuests(quests, venues, data.now, data.here, avatarOf = avatarOf),
+                positionKnown = data.here != null,
+                questsFailed = data.quests.failed,
+                venuesFailed = data.venues.failed,
+                questsAttempt = data.quests.attempt,
+                venuesAttempt = data.venues.attempt,
             )
           }
           .stateIn(viewModelScope, SharingStarted.Eagerly, MapContent(emptyList(), emptyList()))
@@ -508,6 +533,7 @@ class MapViewModel(
             QuestRepositoryProvider.repository,
             VenueRepositoryProvider.repository,
             ConnectivityRepositoryProvider.repository(app),
+            pictureRepository = UserPictureRepositoryProvider.repository(app),
         )
       }
     }

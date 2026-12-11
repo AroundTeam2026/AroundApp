@@ -7,6 +7,7 @@ import android.content.Context
 import android.graphics.Point
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
@@ -151,6 +152,19 @@ class QuestMarkersTest {
     assertEquals(closed[1].key, opened[1].key)
     // A selection that matches no pin opens no card
     assertEquals(closed, markersFor(pins, selectedPinKey = "gone"))
+  }
+
+  // #1025: as in #960, the venue's picture, arriving after the marker is drawn, gets a new marker
+  @Test
+  fun aVenuesPictureArrivingReplacesItsPinOrCard() {
+    val picture = VenueAvatar.Picture(ImageBitmap(1, 1))
+    val pictured = pin.copy(icon = picture, avatar = picture)
+
+    for (open in listOf(false, true)) {
+      val before = markersFor(listOf(pin), selectedPinKey = pin.key.takeIf { open }).single()
+      val after = markersFor(listOf(pictured), selectedPinKey = pin.key.takeIf { open }).single()
+      assertNotEquals("open = $open", before.key, after.key)
+    }
   }
 
   @Test

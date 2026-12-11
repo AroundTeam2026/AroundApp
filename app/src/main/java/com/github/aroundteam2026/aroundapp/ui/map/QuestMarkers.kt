@@ -18,6 +18,7 @@ import com.github.aroundteam2026.aroundapp.model.common.GeoBounds
 import com.github.aroundteam2026.aroundapp.ui.map.marker.MarkerStyle
 import com.github.aroundteam2026.aroundapp.ui.map.marker.QuestCard
 import com.github.aroundteam2026.aroundapp.ui.map.marker.QuestPin
+import com.github.aroundteam2026.aroundapp.ui.quest.VenueAvatar
 import com.google.android.gms.maps.model.LatLng
 import com.google.maps.android.compose.CameraPositionState
 import com.google.maps.android.compose.Circle
@@ -88,12 +89,17 @@ fun QuestMarkers(
  *
  * A pin and its card have different [key]s, so opening or closing a pin replaces its marker with a
  * new one, created with its image and [zIndex]. The Maps SDK doesn't reliably redraw a marker that
- * is given a new image: the card could stay blank.
+ * is given a new image: the card could stay blank. The venue's picture, which arrives after the
+ * marker is drawn, changes the key too, so it also gets a new marker.
  */
 internal data class QuestMarker(val pin: VenuePin, val open: Boolean, val zIndex: Float) {
-  /** Identifies the marker on the map: the pin's or its card's. */
+  /** Identifies the marker on the map: the pin's or its card's, with the venue's picture or not. */
   val key: String
-    get() = "${if (open) CARD_KEY_PREFIX else PIN_KEY_PREFIX}${pin.key}"
+    get() {
+      val prefix = if (open) CARD_KEY_PREFIX else PIN_KEY_PREFIX
+      val shown = if (open) pin.avatar else pin.icon
+      return "$prefix${pin.key}${if (shown is VenueAvatar.Picture) PICTURE_KEY_SUFFIX else ""}"
+    }
 }
 
 /**
@@ -112,6 +118,7 @@ internal fun markersFor(pins: List<VenuePin>, selectedPinKey: String?): List<Que
 
 private const val PIN_KEY_PREFIX = "pin:"
 private const val CARD_KEY_PREFIX = "card:"
+private const val PICTURE_KEY_SUFFIX = ":picture"
 
 /**
  * A pin's area on the map: a circle of [radiusMeters] on the ground around [center], filled with
