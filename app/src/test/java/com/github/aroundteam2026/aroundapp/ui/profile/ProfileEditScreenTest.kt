@@ -199,7 +199,7 @@ class ProfileEditScreenTest {
         .onNodeWithTag(C.Tag.PROFILE_SETUP_ERROR)
         .assertTextEquals("Couldn't save your changes. Check your connection and try again.")
     compose.onNodeWithTag(C.Tag.PROFILE_SETUP_NAME).assertTextContains("Bea")
-    compose.onNodeWithTag(C.Tag.PROFILE_EDIT_BACK).performClick()
+    compose.onNodeWithTag(C.Tag.PROFILE_FORM_BACK).performClick()
     compose.onNodeWithTag(C.Tag.PROFILE_SETUP_NAME).assertDoesNotExist()
   }
 
