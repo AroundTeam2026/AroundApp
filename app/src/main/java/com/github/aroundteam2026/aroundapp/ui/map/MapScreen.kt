@@ -95,7 +95,11 @@ fun MapScreen(
   var explorersListOpen by rememberSaveable { mutableStateOf(false) }
   val explorersMode = explorers != null && mode.value == MapMode.EXPLORERS
   val explorersState = explorers?.viewModel?.uiState?.collectAsState()?.value
-  val explorersFailed = explorersState?.status == ExplorersStatus.FAILED
+  // Offline, the offline banner says why, and the explorers load again once back online
+  val explorersFailed =
+      explorersState != null &&
+          explorersState.status == ExplorersStatus.FAILED &&
+          !explorersState.offline
   val aroundExplorers = explorersState?.explorers.orEmpty()
   // One set of pictures for the pins, the list and the profile sheet, loaded by the ViewModel
   val explorerPictures = explorers?.viewModel?.pictures?.collectAsState()?.value.orEmpty()
@@ -269,10 +273,23 @@ fun MapScreen(
         verticalArrangement = Arrangement.spacedBy(AroundSpacing.Medium),
     ) {
       if (showOfflineBanner) OfflineBanner()
-      if (state.loadFailed) VenuesErrorBanner(viewModel::onRetry, retrying = state.retrying)
+      if (state.loadFailed) {
+        LoadErrorBanner(
+            stringResource(R.string.map_venues_failed),
+            viewModel::onRetry,
+            C.Tag.VENUES_ERROR_BANNER,
+            C.Tag.VENUES_TRY_AGAIN,
+            retrying = state.retrying,
+        )
+      }
       // The open list says it in its own sheet
       if (explorers != null && explorersFailed && explorersMode && !explorersListOpen) {
-        ExplorersErrorBanner(explorers.viewModel::onRetry)
+        LoadErrorBanner(
+            stringResource(R.string.map_explorers_failed),
+            explorers.viewModel::onRetry,
+            C.Tag.EXPLORERS_ERROR_BANNER,
+            C.Tag.EXPLORERS_TRY_AGAIN,
+        )
       }
       if (state.locationRefused) LocationBanner(turnOnLocation)
       TopControls(mode.takeIf { explorers != null }, chats, state.showsUserLocation)
