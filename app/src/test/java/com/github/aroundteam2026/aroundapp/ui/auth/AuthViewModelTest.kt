@@ -7,6 +7,7 @@ import androidx.lifecycle.viewmodel.CreationExtras
 import com.github.aroundteam2026.aroundapp.model.auth.AuthError
 import com.github.aroundteam2026.aroundapp.model.auth.AuthRepository
 import com.github.aroundteam2026.aroundapp.model.auth.FakeAuthRepository
+import com.github.aroundteam2026.aroundapp.model.connectivity.FakeConnectivityRepository
 import com.github.aroundteam2026.aroundapp.model.user.FakePendingRoleStore
 import com.github.aroundteam2026.aroundapp.model.user.FakeUserRepository
 import com.github.aroundteam2026.aroundapp.model.user.PendingRole
@@ -35,6 +36,7 @@ import org.junit.Test
 class AuthViewModelTest {
 
   private val dispatcher = StandardTestDispatcher()
+  private val connectivity = FakeConnectivityRepository()
   private lateinit var repo: FakeAuthRepository
   private lateinit var vm: AuthViewModel
 
@@ -43,7 +45,7 @@ class AuthViewModelTest {
     // viewModelScope runs on Dispatchers.Main, which unit tests must replace.
     Dispatchers.setMain(dispatcher)
     repo = FakeAuthRepository()
-    vm = AuthViewModel(repo)
+    vm = AuthViewModel(repo, connectivity)
   }
 
   @After
@@ -245,7 +247,8 @@ class AuthViewModelTest {
   fun factoryCreatesAViewModelBackedByTheGivenRepository() =
       runTest(dispatcher) {
         val created =
-            AuthViewModel.factory(repo).create(AuthViewModel::class.java, CreationExtras.Empty)
+            AuthViewModel.factory(repo, connectivity)
+                .create(AuthViewModel::class.java, CreationExtras.Empty)
         val uid = repo.addAccount("ada@around.test", PASSWORD)
         created.onEmailChange("ada@around.test")
         created.onPasswordChange(PASSWORD)
@@ -352,7 +355,7 @@ class AuthViewModelTest {
                 return repo.signInWithGoogle(idToken)
               }
             }
-        val form = AuthViewModel(observed, setup)
+        val form = AuthViewModel(observed, connectivity, setup)
         form.beginGoogleSignIn()
         form.onGoogleCredential(GoogleCredentialResult.Token("token"))
         advanceUntilIdle()
@@ -374,7 +377,7 @@ class AuthViewModelTest {
                 return repo.signUpWithGoogle(idToken)
               }
             }
-        val form = AuthViewModel(observed, setup)
+        val form = AuthViewModel(observed, connectivity, setup)
         assertTrue(form.beginGoogleSignIn(Role.VENUE))
         form.onGoogleCredential(GoogleCredentialResult.Token("token"))
         advanceUntilIdle()
@@ -394,7 +397,12 @@ class AuthViewModelTest {
                 return repo.signUpWithGoogle(idToken)
               }
             }
-        val form = AuthViewModel(delayed, ProfileSetup(delayed, FakeUserRepository(), pending))
+        val form =
+            AuthViewModel(
+                delayed,
+                connectivity,
+                ProfileSetup(delayed, FakeUserRepository(), pending),
+            )
         assertTrue(form.beginGoogleSignIn(Role.VENUE))
         form.onGoogleCredential(GoogleCredentialResult.Token("token"))
         runCurrent()
@@ -411,7 +419,8 @@ class AuthViewModelTest {
   fun googleSignupDoesNotAuthenticateWhenTheRoleCannotBeSaved() =
       runTest(dispatcher) {
         val pending = FakePendingRoleStore().apply { failSave = true }
-        val form = AuthViewModel(repo, ProfileSetup(repo, FakeUserRepository(), pending))
+        val form =
+            AuthViewModel(repo, connectivity, ProfileSetup(repo, FakeUserRepository(), pending))
         assertTrue(form.beginGoogleSignIn(Role.VENUE))
         form.onGoogleCredential(GoogleCredentialResult.Token("token"))
         advanceUntilIdle()
@@ -442,10 +451,47 @@ class AuthViewModelTest {
       }
 
   @Test
+  fun offlineGoogleSignInShowsTheNetworkErrorWithoutOpeningTheChooser() =
+      runTest(dispatcher) {
+        connectivity.online.value = false
+        runCurrent()
+        listOf(null, Role.EXPLORER, Role.VENUE).forEach { role ->
+          vm.onModeChange()
+          assertFalse(role.toString(), vm.beginGoogleSignIn(role))
+          assertEquals(role.toString(), AuthFormError.NETWORK, vm.uiState.value.error)
+          // Nothing waits for Google, so a late result is ignored
+          vm.onGoogleCredential(GoogleCredentialResult.Token("token"))
+          advanceUntilIdle()
+          assertNull(repo.currentUserId.value)
+        }
+      }
+
+  @Test
+  fun googleChooserEndingAfterTheConnectionDropsShowsTheNetworkError() =
+      runTest(dispatcher) {
+        listOf(
+                GoogleCredentialResult.Cancelled,
+                GoogleCredentialResult.Unavailable,
+                GoogleCredentialResult.Failed,
+            )
+            .forEach { result ->
+              connectivity.online.value = true
+              runCurrent()
+              assertTrue(vm.beginGoogleSignIn())
+              connectivity.online.value = false
+              runCurrent()
+              vm.onGoogleCredential(result)
+              assertEquals(result.toString(), AuthFormError.NETWORK, vm.uiState.value.error)
+              assertFalse(vm.uiState.value.isLoading)
+            }
+      }
+
+  @Test
   fun failedGooglePreparationNeverAuthenticates() =
       runTest(dispatcher) {
         val pending = FakePendingRoleStore().apply { failNextClear = true }
-        val form = AuthViewModel(repo, ProfileSetup(repo, FakeUserRepository(), pending))
+        val form =
+            AuthViewModel(repo, connectivity, ProfileSetup(repo, FakeUserRepository(), pending))
         form.beginGoogleSignIn()
         form.onGoogleCredential(GoogleCredentialResult.Token("token"))
         advanceUntilIdle()
@@ -483,7 +529,7 @@ class AuthViewModelTest {
                 return repo.signInWithGoogle(idToken)
               }
             }
-        val form = AuthViewModel(delayed)
+        val form = AuthViewModel(delayed, connectivity)
         form.beginGoogleSignIn()
         form.onGoogleCredential(GoogleCredentialResult.Token("token"))
         form.onGoogleCredential(GoogleCredentialResult.Token("duplicate"))

@@ -58,6 +58,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -193,10 +194,63 @@ class ProfileSetupScreenTest {
     compose.onNodeWithTag(C.Tag.PROFILE_SETUP_SCREEN).assertIsDisplayed()
   }
 
+  @Test
+  fun theBackArrowSignsOutToSignIn() {
+    newExplorer()
+    var signOuts = 0
+    showSetup(onSignOut = { signOuts++ })
+
+    compose
+        .onNodeWithTag(C.Tag.PROFILE_FORM_BACK)
+        .assert(hasContentDescription("Back to sign-in"))
+        .performClick()
+
+    assertEquals(1, signOuts)
+  }
+
+  @Test
+  fun systemBackSignsOutToSignIn() {
+    newExplorer()
+    var signOuts = 0
+    showSetup(onSignOut = { signOuts++ })
+    compose.onNodeWithTag(C.Tag.PROFILE_SETUP_SCREEN).assertIsDisplayed()
+
+    compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+
+    assertEquals(1, signOuts)
+  }
+
+  // Leaving mid-save would sign out under a profile write; system back must not close the app
+  // either
+  @Test
+  fun whileSavingNeitherWayBackSignsOutNorClosesTheApp() {
+    newExplorer()
+    val pending =
+        object : UserRepository by users {
+          override suspend fun updateProfile(
+              uid: String,
+              displayName: String,
+              pictureUrl: String?,
+          ): Result<Unit> = awaitCancellation()
+        }
+    var signOuts = 0
+    showSetup(repository = pending, onSignOut = { signOuts++ })
+    compose.onNodeWithTag(C.Tag.PROFILE_SETUP_NAME).performTextInput("Ada")
+    compose.onNodeWithTag(C.Tag.PROFILE_SETUP_CONTINUE).performClick()
+
+    compose.onNodeWithTag(C.Tag.PROFILE_FORM_BACK).assertIsNotEnabled()
+    compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+    compose.waitForIdle()
+
+    assertEquals(0, signOuts)
+    assertFalse(compose.activity.isFinishing)
+  }
+
   private fun showSetup(
       repository: UserRepository = users,
       pictures: FakeUserPictureRepository = FakeUserPictureRepository(),
       results: FakeActivityResults = FakeActivityResults(),
+      onSignOut: () -> Unit = {},
   ) {
     compose.setContent {
       CompositionLocalProvider(LocalActivityResultRegistryOwner provides results) {
@@ -206,7 +260,7 @@ class ProfileSetupScreenTest {
               repository,
               pictures,
               connectivity = connectivity,
-              onSignOut = {},
+              onSignOut = onSignOut,
           ) {
             Text("Explorer home", modifier = Modifier.testTag(C.Tag.APP))
           }

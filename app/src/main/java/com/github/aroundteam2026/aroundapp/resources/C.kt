@@ -28,7 +28,7 @@ object C {
     const val PROFILE_HISTORY = "profile_history"
     const val HISTORY_SCREEN = "history_screen"
     const val HISTORY_BACK = "history_back"
-    const val PROFILE_EDIT_BACK = "profile_edit_back"
+    const val PROFILE_FORM_BACK = "profile_form_back"
     const val ROLE_PROFILE_ERROR = "role_profile_error"
     const val RETRY_OR_SIGN_OUT_MESSAGE = "retry_or_sign_out_message"
     const val RETRY_OR_SIGN_OUT_RETRY = "retry_or_sign_out_retry"

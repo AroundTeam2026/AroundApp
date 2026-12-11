@@ -10,7 +10,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 
-/** Why a text field's value is refused, in the error colour, announced when it changes. */
+/** An error line under a field or form, in the error colour, announced when it changes. */
 @Composable
 fun FieldError(text: String, modifier: Modifier = Modifier) {
   Text(

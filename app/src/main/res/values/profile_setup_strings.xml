@@ -25,6 +25,7 @@
     <string name="profile_edit_save">Save changes</string>
     <string name="profile_edit_save_failed">Couldn\'t save your changes. Check your connection and try again.</string>
     <string name="profile_edit_back">Back to profile</string>
+    <string name="profile_setup_back">Back to sign-in</string>
     <string name="profile_edit_subtitle">Your name and picture</string>
     <string name="profile_explorer_since">Explorer · since %1$s</string>
 </resources>
