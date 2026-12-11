@@ -98,6 +98,11 @@ data class AuthUiState(
  * `currentUserId` updates, and navigation reacts to that. Google sign-in reports
  * [AuthFormError.NETWORK] while the device is offline, since Google's own page only says so outside
  * the app.
+ *
+ * @param connectivity Tells whether the device is online, so Google sign-in can fail at once
+ *   offline.
+ * @param registration Records the role chosen at sign-up before the account exists, so it isn't
+ *   lost if the app stops in between. Null for a form that only authenticates.
  */
 class AuthViewModel(
     private val repository: AuthRepository,
@@ -110,7 +115,7 @@ class AuthViewModel(
   private var awaitingGoogleCredential = false
   private var googleRegistrationRole: Role? = null
 
-  /** Registration paths need [registration]; auth-only callers keep the existing form. */
+  /** Whether a chosen role can be saved, so the explorer's form also links to the venue's. */
   val supportsRegistration: Boolean = registration != null
 
   private val _uiState = MutableStateFlow(AuthUiState())
@@ -170,8 +175,8 @@ class AuthViewModel(
    * Reserves the form while the UI opens the Google chooser. Offline, shows [AuthFormError.NETWORK]
    * instead, so the chooser never opens.
    *
-   * @param role the selected signup role, or null for ordinary sign-in.
-   * @return whether the UI should open the chooser.
+   * @param role The selected signup role, or null for ordinary sign-in.
+   * @return Whether to open the chooser; false while another request runs, or offline.
    */
   fun beginGoogleSignIn(role: Role? = null): Boolean {
     if (_uiState.value.isLoading) return false

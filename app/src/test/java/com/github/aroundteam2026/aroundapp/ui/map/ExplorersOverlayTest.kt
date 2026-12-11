@@ -30,9 +30,11 @@ import com.github.aroundteam2026.aroundapp.ui.map.TestExplorers.LENA
 import com.github.aroundteam2026.aroundapp.ui.map.TestExplorers.TOM
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 
 /** Tests what the map's Explorers mode adds over the map: its empty note and the profile sheet. */
 @RunWith(AndroidJUnit4::class)
@@ -329,4 +331,20 @@ class ExplorersOverlayTest {
   }
 
   private fun string(id: Int) = ApplicationProvider.getApplicationContext<Context>().getString(id)
+
+  // #906: on a phone in landscape the sheet had no room to be pulled up, leaving a strip of a card
+  @Test
+  @Config(qualifiers = LANDSCAPE_PHONE_MAP)
+  fun onAPhoneInLandscapeThePulledUpListShowsAWholeCard() {
+    show(loaded(LENA, TOM), listOpen = true)
+
+    compose.onNodeWithTag(C.Tag.NEARBY_GRABBER, useUnmergedTree = true).performTouchInput {
+      swipe(center, center - Offset(0f, 600.dp.toPx()), durationMillis = 1_000L)
+    }
+    compose.waitForIdle()
+
+    val list = compose.onNodeWithTag(C.Tag.EXPLORERS_LIST).getBoundsInRoot()
+    val card = compose.onAllNodesWithTag(C.Tag.EXPLORER_CARD)[0].getBoundsInRoot()
+    assertTrue("card $card, list $list", card.top >= list.top && card.bottom <= list.bottom)
+  }
 }

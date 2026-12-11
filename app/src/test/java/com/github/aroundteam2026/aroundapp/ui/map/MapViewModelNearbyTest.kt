@@ -30,6 +30,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -109,6 +110,7 @@ class MapViewModelNearbyTest {
 
     assertEquals(listOf("geneva-1", "bar-1", "cafe-1"), nearbyIds)
     assertTrue(nearby.all { it.distanceMeters == null })
+    assertFalse(viewModel.uiState.value.positionKnown)
   }
 
   @Test
@@ -118,6 +120,9 @@ class MapViewModelNearbyTest {
     located()
 
     assertEquals(listOf("geneva-1", "bar-1", "cafe-1"), nearbyIds)
+    // As with the phone's location off: the permission alone isn't a position (#905)
+    assertTrue(viewModel.uiState.value.showsUserLocation)
+    assertFalse(viewModel.uiState.value.positionKnown)
   }
 
   @Test
@@ -129,6 +134,7 @@ class MapViewModelNearbyTest {
     assertEquals(listOf("cafe-1", "bar-1"), nearbyIds)
     assertEquals(here.distanceTo(cafeLocation), nearby[0].distanceMeters!!, 1e-6)
     assertEquals(here.distanceTo(barLocation), nearby[1].distanceMeters!!, 1e-6)
+    assertTrue(viewModel.uiState.value.positionKnown)
   }
 
   @Test
