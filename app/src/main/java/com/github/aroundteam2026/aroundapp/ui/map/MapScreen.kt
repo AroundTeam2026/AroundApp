@@ -95,6 +95,7 @@ fun MapScreen(
   var explorersListOpen by rememberSaveable { mutableStateOf(false) }
   val explorersMode = explorers != null && mode.value == MapMode.EXPLORERS
   val explorersState = explorers?.viewModel?.uiState?.collectAsState()?.value
+  val explorersFailed = explorersState?.status == ExplorersStatus.FAILED
   val aroundExplorers = explorersState?.explorers.orEmpty()
   // One set of pictures for the pins, the list and the profile sheet, loaded by the ViewModel
   val explorerPictures = explorers?.viewModel?.pictures?.collectAsState()?.value.orEmpty()
@@ -270,8 +271,8 @@ fun MapScreen(
       if (showOfflineBanner) OfflineBanner()
       if (state.loadFailed) VenuesErrorBanner(viewModel::onRetry, retrying = state.retrying)
       // The open list says it in its own sheet
-      if (explorersMode && !explorersListOpen && explorersState?.status == ExplorersStatus.FAILED) {
-        ExplorersErrorBanner({ explorers?.viewModel?.onRetry() })
+      if (explorers != null && explorersFailed && explorersMode && !explorersListOpen) {
+        ExplorersErrorBanner(explorers.viewModel::onRetry)
       }
       if (state.locationRefused) LocationBanner(turnOnLocation)
       TopControls(mode.takeIf { explorers != null }, chats, state.showsUserLocation)
