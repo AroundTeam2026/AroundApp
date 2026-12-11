@@ -196,6 +196,62 @@ class ExplorersOverlayTest {
     compose.onNodeWithTag(C.Tag.EXPLORER_PROFILE_SHEET).assertDoesNotExist()
   }
 
+  // #912: the pick is forgotten once the picked explorer leaves a loaded list
+  @Test
+  fun aPickedExplorerWhoLeavesTheListIsDismissed() {
+    var state by mutableStateOf(loaded(LENA, TOM))
+    compose.setContent {
+      AroundAppTheme {
+        ExplorersOverlay(state, "tom", onStartChat = {}, onDismiss = { dismissals++ })
+      }
+    }
+    compose.waitForIdle()
+    assertEquals(0, dismissals)
+
+    state = loaded(LENA)
+    compose.waitForIdle()
+
+    assertEquals(1, dismissals)
+  }
+
+  // A reload or a lost position doesn't mean the explorer left
+  @Test
+  fun aPickedExplorerIsKeptWhileTheListIsNotLoaded() {
+    var state by mutableStateOf(loaded(LENA, TOM))
+    compose.setContent {
+      AroundAppTheme {
+        ExplorersOverlay(state, "tom", onStartChat = {}, onDismiss = { dismissals++ })
+      }
+    }
+
+    for (status in ExplorersStatus.entries - ExplorersStatus.LOADED) {
+      state = NearbyExplorersUiState(status)
+      compose.waitForIdle()
+    }
+
+    assertEquals(0, dismissals)
+  }
+
+  // #912's steps, with the map's pick: the sheet doesn't open on its own when they show up again
+  @Test
+  fun anExplorerWhoLeftAndCameBackDoesNotReopenTheirSheet() {
+    var state by mutableStateOf(loaded(LENA, TOM))
+    var selected by mutableStateOf<String?>("tom")
+    compose.setContent {
+      AroundAppTheme {
+        ExplorersOverlay(state, selected, onStartChat = {}, onDismiss = { selected = null })
+      }
+    }
+    compose.onNodeWithTag(C.Tag.EXPLORER_PROFILE_SHEET).assertIsDisplayed()
+
+    state = loaded(LENA)
+    compose.waitForIdle()
+    state = loaded(LENA, TOM)
+    compose.waitForIdle()
+
+    compose.onNodeWithTag(C.Tag.EXPLORER_PROFILE_SHEET).assertDoesNotExist()
+  }
+
   @Test
   fun startChatGivesTheExplorersUid() {
     show(loaded(LENA, TOM), selectedUid = "tom")
