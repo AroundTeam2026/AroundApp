@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isNotEnabled
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -91,8 +92,8 @@ class OfflineExplorerJourneyTest : TestCase() {
     }
     step("The quest's details open from the cache, but it can't be accepted") {
       composeTestRule.openTheShownQuest(venueName, questTitle)
-      composeTestRule.waitFor(hasTestTag(C.Tag.ACCEPT_QUEST_BUTTON))
-      composeTestRule.onNodeWithTag(C.Tag.ACCEPT_QUEST_BUTTON).assertIsNotEnabled()
+      // A screen opened offline shows the phone offline only after OFFLINE_HINT_DELAY_MS
+      composeTestRule.waitFor(hasTestTag(C.Tag.ACCEPT_QUEST_BUTTON) and isNotEnabled())
       composeTestRule.onNodeWithTag(C.Tag.VENUE_PAGE_BACK).performClick()
     }
     step("The profile can't be saved") {
@@ -182,8 +183,8 @@ class OfflineExplorerJourneyTest : TestCase() {
       composeTestRule.waitFor(hasTestTag(C.Tag.OFFLINE_BANNER))
       composeTestRule.seeTheQuestsCard(reservationId, questTitle, R.string.overview_status_approved)
       val cancel = hasTestTag(C.Tag.CANCEL_RESERVATION) and inTheCardOf(reservationId)
-      composeTestRule.waitFor(cancel)
-      composeTestRule.onNode(cancel, useUnmergedTree = true).assertIsNotEnabled()
+      // Its screen shows the phone offline only after OFFLINE_HINT_DELAY_MS
+      composeTestRule.waitFor(cancel and isNotEnabled())
     }
     step("The explorer sends a written answer from the quest's details, still offline") {
       composeTestRule.onNodeWithTag("${C.Tag.OVERVIEW_ROW}_$reservationId").performClick()
