@@ -53,7 +53,7 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
 
 /** Why the last photo couldn't be used, which the box says under its buttons. */
-internal enum class ProofPhotoError {
+enum class ProofPhotoError {
   /** The phone has no app that takes photos. */
   NO_CAMERA,
   /** The taken or picked photo couldn't be read as an image. */
