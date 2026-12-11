@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -180,7 +181,7 @@ internal fun ProfileForm(
     errorTextOf(form.error, editing, picker.failed)?.let { errorText ->
       Spacer(Modifier.height(AroundSpacing.Small))
       Text(
-          stringResource(errorText),
+          errorText,
           color = MaterialTheme.colorScheme.error,
           modifier = Modifier.testTag(C.Tag.PROFILE_SETUP_ERROR),
       )
@@ -351,15 +352,29 @@ internal fun PictureRow(
   }
 }
 
-/** The message under the name field for [error], or for a photo that couldn't be prepared. */
-@StringRes
-internal fun errorTextOf(error: ProfileSetupError?, editing: Boolean, photoError: Boolean): Int? =
+/**
+ * The message under the name field for [error], or for a photo that couldn't be prepared. The name
+ * limit comes from [ProfileSetupViewModel.MAX_NAME_LENGTH], so the message follows it.
+ */
+@Composable
+internal fun errorTextOf(
+    error: ProfileSetupError?,
+    editing: Boolean,
+    photoError: Boolean,
+): String? =
     when (error) {
-      ProfileSetupError.NAME_REQUIRED -> R.string.profile_setup_name_required
-      ProfileSetupError.NAME_TOO_LONG -> R.string.profile_setup_name_too_long
+      ProfileSetupError.NAME_REQUIRED -> stringResource(R.string.profile_setup_name_required)
+      ProfileSetupError.NAME_TOO_LONG ->
+          pluralStringResource(
+              R.plurals.profile_setup_name_too_long,
+              ProfileSetupViewModel.MAX_NAME_LENGTH,
+              ProfileSetupViewModel.MAX_NAME_LENGTH,
+          )
       ProfileSetupError.SAVE_FAILED ->
-          if (editing) R.string.profile_edit_save_failed else R.string.profile_setup_save_failed
-      null -> if (photoError) R.string.profile_setup_photo_failed else null
+          stringResource(
+              if (editing) R.string.profile_edit_save_failed else R.string.profile_setup_save_failed
+          )
+      null -> if (photoError) stringResource(R.string.profile_setup_photo_failed) else null
     }
 
 /** The label of the form's main button. */

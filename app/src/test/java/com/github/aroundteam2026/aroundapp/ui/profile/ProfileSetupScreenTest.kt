@@ -259,8 +259,17 @@ class ProfileSetupScreenTest {
     compose.onNodeWithTag(C.Tag.PROFILE_SETUP_CONTINUE).performClick()
     compose
         .onNodeWithTag(C.Tag.PROFILE_SETUP_ERROR)
-        .assertTextEquals("Use 100 characters or fewer.")
+        .assertTextEquals("Use ${ProfileSetupViewModel.MAX_NAME_LENGTH} characters or fewer.")
     compose.onNodeWithTag(C.Tag.APP).assertDoesNotExist()
+  }
+
+  @Test
+  fun nameLimitMessageTakesItsNumberFromItsArgument() {
+    // Fails if the limit is written into the string again instead of passed from the constant
+    val resources = compose.activity.resources
+    val message = R.plurals.profile_setup_name_too_long
+    assertEquals("Use 1 character or fewer.", resources.getQuantityString(message, 1, 1))
+    assertEquals("Use 30 characters or fewer.", resources.getQuantityString(message, 30, 30))
   }
 
   @Test
