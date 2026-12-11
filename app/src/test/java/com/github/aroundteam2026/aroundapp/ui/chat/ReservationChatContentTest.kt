@@ -3,20 +3,27 @@
 package com.github.aroundteam2026.aroundapp.ui.chat
 
 import android.content.Context
+import android.view.View
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.aroundteam2026.aroundapp.R
@@ -29,6 +36,7 @@ import java.time.Instant
 import java.time.ZoneOffset
 import kotlin.time.Duration.Companion.hours
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -279,7 +287,48 @@ class ReservationChatContentTest {
     assertEquals(1, errorsShown)
   }
 
+  // The app resizes for the keyboard rather than panning, so the chat makes room for it itself
+  @Test
+  fun withTheKeyboardOpen_theFieldAndSendStayAboveIt() {
+    lateinit var view: View
+    compose.setContent {
+      view = LocalView.current
+      AroundAppTheme {
+        ReservationChatContent(
+            loaded(venueMessage),
+            onInputChange = {},
+            onSend = {},
+            onRetry = {},
+            onSendErrorShown = {},
+            clock = clock,
+            offline = false,
+        )
+      }
+    }
+    // As Android gives the window for a focused field
+    val keyboard =
+        WindowInsetsCompat.Builder()
+            .setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, KEYBOARD_HEIGHT_PX))
+            .setVisible(WindowInsetsCompat.Type.ime(), true)
+            .build()
+    compose.runOnUiThread { ViewCompat.dispatchApplyWindowInsets(view, keyboard) }
+
+    val keyboardTop =
+        compose.onRoot().getUnclippedBoundsInRoot().bottom -
+            with(compose.density) { KEYBOARD_HEIGHT_PX.toDp() }
+    for (tag in listOf(C.Tag.CHAT_INPUT, C.Tag.CHAT_SEND)) {
+      val bottom = compose.onNodeWithTag(tag).getUnclippedBoundsInRoot().bottom
+      assertTrue(
+          "$tag ends at $bottom, under the keyboard's top at $keyboardTop",
+          bottom <= keyboardTop,
+      )
+    }
+  }
+
   private companion object {
+    /** The keyboard's height, in pixels. */
+    const val KEYBOARD_HEIGHT_PX = 600
+
     /** Longer than the short snackbar lasts */
     const val SNACKBAR_SHORT_MS = 5_000L
   }
