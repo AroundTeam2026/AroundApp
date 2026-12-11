@@ -1,15 +1,18 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.map
 
+import com.github.aroundteam2026.aroundapp.model.common.Location
 import com.github.aroundteam2026.aroundapp.model.quest.DiscountUnit
 import com.github.aroundteam2026.aroundapp.model.quest.Reward
+import com.github.aroundteam2026.aroundapp.model.testQuest
 import com.github.aroundteam2026.aroundapp.ui.quest.TestAvatar
+import com.github.aroundteam2026.aroundapp.ui.quest.VenueAvatar
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Tests which nearby quests [NearbyFilters] let through. */
+/** Tests which nearby quests and pins [NearbyFilters] let through. */
 class NearbyFiltersTest {
 
   private val discount = Reward.Discount(15.0, DiscountUnit.PERCENT, specifics = null)
@@ -92,4 +95,35 @@ class NearbyFiltersTest {
     assertFalse(filters.matches(quest(discount, distanceMeters = 600.0)))
     assertFalse(filters.matches(quest(other, distanceMeters = 400.0)))
   }
+
+  @Test
+  fun aPinMatchesWhenOneOfItsQuestsDoes() {
+    val pin = pin(listOf(null, other, discount), distanceMeters = 400.0)
+
+    assertTrue(NearbyFilters(DistanceFilter.WITHIN_500_M, RewardFilter.DISCOUNT).matches(pin))
+    assertFalse(
+        NearbyFilters(DistanceFilter.WITHIN_500_M).matches(pin.copy(distanceMeters = 600.0))
+    )
+    assertFalse(NearbyFilters(reward = RewardFilter.DISCOUNT).matches(pin(listOf(null, other))))
+  }
+
+  @Test
+  fun withoutTheExplorersPositionTheDistanceLetsEveryPinThrough() {
+    assertTrue(NearbyFilters(DistanceFilter.WITHIN_500_M).matches(pin(listOf(null))))
+  }
+
+  private fun pin(rewards: List<Reward?>, distanceMeters: Double? = null) =
+      VenuePin(
+          key = "venue",
+          venueId = "venue",
+          venueName = "Café Lumen",
+          location = Location(46.5220, 6.6330),
+          icon = VenueAvatar.QuestFlag,
+          avatar = TestAvatar("venue"),
+          featuredQuest = testQuest(reward = rewards.first()),
+          otherQuestCount = rewards.size - 1,
+          rewards = rewards,
+          distanceMeters = distanceMeters,
+          areaRadiusMeters = 120,
+      )
 }

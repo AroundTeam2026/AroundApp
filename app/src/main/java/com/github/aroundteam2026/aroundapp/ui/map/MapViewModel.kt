@@ -52,14 +52,15 @@ import kotlinx.coroutines.launch
  * @property showsUserLocation Whether to draw the explorer's position, which needs the permission.
  * @property locationRefused Whether the explorer refused the location permission, so the map says
  *   it is off. False until they answer.
- * @property pins The venues to mark: those on screen with valid quests, and the open one wherever
- *   it is.
+ * @property pins The venues to mark: those on screen with a valid quest that passes [filters], and
+ *   the open one wherever it is and whatever its quests.
  * @property selectedPinKey The [VenuePin.key] of the pin whose card is open, or null when every pin
  *   is closed.
  * @property nearby The valid quests for the list: those within [MapViewModel.NEARBY_RADIUS_METERS]
  *   of the explorer, nearest first, or, while their position is unknown, every valid quest by venue
  *   name, with no distance. Only those that pass [filters] are listed.
- * @property filters The filters the explorer chose for the list. They don't hide any pin.
+ * @property filters The filters the explorer chose for the list. They also hide the pins without a
+ *   matching quest, except the open one, so its card doesn't vanish while read.
  * @property showsNearby Whether the nearby quests are open over the map. They and a card are never
  *   open together.
  * @property loadFailed Whether the quests or their venues failed to load, so the map has no pins
@@ -118,7 +119,7 @@ class MapViewModel(
   private val explorer = MutableStateFlow<Location?>(null)
   /** The [VenuePin.key] of the pin whose card the explorer opened, or null. */
   private val selectedPinKey = MutableStateFlow<String?>(null)
-  /** The filters of the nearby list. */
+  /** The filters of the nearby list and the pins. */
   private val filters = MutableStateFlow(NearbyFilters())
   /** The quests' attempt: each new value listens to them again (see [reload]). */
   private val questAttempts = MutableStateFlow(0)
@@ -165,8 +166,9 @@ class MapViewModel(
 
   init {
     viewModelScope.launch {
-      // The venues on screen get a pin, and the open one keeps it wherever it is: the card is far
-      // bigger than the pin, so it can still be on screen when its venue isn't
+      // The venues on screen with a quest that passes the filters get a pin, and the open one keeps
+      // it wherever it is and whatever its quests: the card is far bigger than the pin, so it can
+      // still be on screen when its venue isn't, and it mustn't vanish while the explorer reads it
       combine(content, visibleArea, selectedPinKey, filters, combine(reloads, online, ::Pair)) {
               current,
               area,
@@ -175,7 +177,9 @@ class MapViewModel(
               (asked, isOnline) ->
             val selected = opened?.takeIf { id -> current.pins.any { it.key == id } }
             val shown =
-                current.pins.filter { (area != null && it.location in area) || it.key == selected }
+                current.pins.filter {
+                  it.key == selected || (area != null && it.location in area && chosen.matches(it))
+                }
             val listed = current.nearby.filter(chosen::matches)
             val waiting = current.awaiting(asked)
             // One error for both: without quests there are no venues to load either. Offline,

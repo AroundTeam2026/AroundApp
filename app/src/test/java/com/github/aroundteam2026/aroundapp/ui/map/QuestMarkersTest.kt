@@ -48,6 +48,7 @@ class QuestMarkersTest {
           avatar = VenueAvatar.Initials("CL"),
           featuredQuest = testQuest(title = "Find the hidden fox"),
           otherQuestCount = 0,
+          rewards = listOf(null),
           distanceMeters = null,
           areaRadiusMeters = 120,
       )

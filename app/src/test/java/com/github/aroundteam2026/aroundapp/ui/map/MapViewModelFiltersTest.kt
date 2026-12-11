@@ -25,7 +25,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 
-/** Tests the nearby quest filters of [MapViewModel]: they narrow the list, not the map. */
+/** Tests the nearby quest filters of [MapViewModel]: they narrow the list and the pins. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class MapViewModelFiltersTest {
 
@@ -81,6 +81,9 @@ class MapViewModelFiltersTest {
   private val listed
     get() = state.nearby.map { it.questId }
 
+  private val pinned
+    get() = state.pins.map { it.key }.toSet()
+
   @Before fun setUp() = Dispatchers.setMain(dispatcher)
 
   @After fun tearDown() = Dispatchers.resetMain()
@@ -100,7 +103,7 @@ class MapViewModelFiltersTest {
   }
 
   @Test
-  fun filtersNarrowTheListButNotThePins() = test {
+  fun aDistanceNarrowsTheListAndThePinsUntilCleared() = test {
     val filters = NearbyFilters(distance = DistanceFilter.WITHIN_1_KM)
 
     viewModel.onFiltersChange(filters)
@@ -108,7 +111,47 @@ class MapViewModelFiltersTest {
 
     assertEquals(filters, state.filters)
     assertEquals(listOf("cafe-1", "bar-1"), listed)
-    assertEquals(setOf("cafe", "bar", "museum"), state.pins.map { it.venueId }.toSet())
+    assertEquals(setOf("cafe", "bar"), pinned)
+
+    viewModel.onFiltersChange(NearbyFilters())
+    runCurrent()
+
+    assertEquals(setOf("cafe", "bar", "museum"), pinned)
+  }
+
+  @Test
+  fun aRewardKeepsThePinsWithAMatchingQuestEvenIfNotFeatured() = test {
+    // The museum's newest quest, which its pin features, has no reward; an older one has a discount
+    quests.value =
+        quests.value +
+            testQuest(id = "museum-0", venueId = "museum", reward = discount, createdAt = 0)
+    viewModel.onFiltersChange(NearbyFilters(reward = RewardFilter.DISCOUNT))
+    runCurrent()
+
+    assertEquals(setOf("cafe", "museum"), pinned)
+    assertEquals("museum-1", state.pins.single { it.key == "museum" }.featuredQuest.id)
+  }
+
+  @Test
+  fun theOpenCardsPinStaysWhenItStopsMatchingUntilClosed() = test {
+    viewModel.onNearbyOpen()
+    viewModel.onFiltersChange(NearbyFilters(reward = RewardFilter.DISCOUNT))
+    viewModel.onNearbyClose()
+    runCurrent()
+    viewModel.onPinClick("cafe")
+    runCurrent()
+
+    // The café's discount becomes a free entry while its card is open
+    quests.value = listOf(cafe.copy(reward = Reward.Other("Free entry")), bar, museum)
+    runCurrent()
+
+    assertEquals("cafe", state.selectedPinKey)
+    assertEquals(setOf("cafe"), pinned)
+
+    viewModel.onMapClick()
+    runCurrent()
+
+    assertEquals(emptySet<String>(), pinned)
   }
 
   @Test
