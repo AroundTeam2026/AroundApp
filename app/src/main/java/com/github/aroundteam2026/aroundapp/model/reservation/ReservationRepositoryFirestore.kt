@@ -67,11 +67,11 @@ class ReservationRepositoryFirestore(
 
   /**
    * Held by each lookup from counting its code to reading it. The rules only let a user read the
-   * code they counted last, so two lookups that overlap, as when the explorer types a new code
-   * while the last one is still looked up, would refuse each other's read (#1014). It only orders
-   * this device's lookups, as [ReservationRepositoryProvider] shares one repository: the same user
-   * looking codes up on two devices at once could still be refused. Fixing that would need the
-   * rules to accept any code counted in the window.
+   * code they counted last, and refuse a count made from an older one (see [countLookup]). So two
+   * lookups that overlap, as when the explorer types a new code while the last one is still looked
+   * up, would refuse each other's read or count (#1014). It only orders this device's lookups, as
+   * [ReservationRepositoryProvider] shares one repository: the same user looking codes up on two
+   * devices at once could still be refused.
    */
   private val lookupLock = Mutex()
 
@@ -192,10 +192,12 @@ class ReservationRepositoryFirestore(
   }
 
   /**
-   * Counts [code] in the signed-in user's `party_code_lookups` document, in a transaction so
-   * concurrent lookups all count. Past [MAX_PARTY_CODE_LOOKUPS] it starts a new window, which the
-   * rules refuse until an hour after the current one began: a [TooManyPartyCodeLookupsException].
-   * Fails without a signed-in user or a connection.
+   * Counts [code] in the signed-in user's `party_code_lookups` document, in a transaction that adds
+   * one to the count it reads. If another count lands in between, the rules refuse this one, which
+   * the transaction doesn't retry, so [readCode] runs one count at a time. Past
+   * [MAX_PARTY_CODE_LOOKUPS] it starts a new window, which the rules refuse until an hour after the
+   * current one began: a [TooManyPartyCodeLookupsException]. Fails without a signed-in user or a
+   * connection.
    */
   private suspend fun countLookup(code: String) {
     val uid =
