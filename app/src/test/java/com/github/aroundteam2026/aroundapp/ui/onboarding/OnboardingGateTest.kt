@@ -137,7 +137,8 @@ class OnboardingGateTest {
   private fun assertShownWhole(title: String, body: String) {
     compose.waitForIdle()
     val dotsTop = compose.onNodeWithTag(C.Tag.ONBOARDING_DOTS).getUnclippedBoundsInRoot().top
-    for (node in listOf(compose.onNodeWithText(title), compose.onNodeWithText(body, true))) {
+    for (node in
+        listOf(compose.onNodeWithText(title), compose.onNodeWithText(body, substring = true))) {
       val bounds = node.assertIsDisplayed().getUnclippedBoundsInRoot()
       assertTrue("$bounds should end above the dots at $dotsTop", bounds.bottom <= dotsTop)
     }
