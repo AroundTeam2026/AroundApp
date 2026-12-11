@@ -1,6 +1,7 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.map
 
+import androidx.compose.ui.graphics.ImageBitmap
 import com.github.aroundteam2026.aroundapp.model.common.Location
 import com.github.aroundteam2026.aroundapp.model.common.distanceTo
 import com.github.aroundteam2026.aroundapp.model.quest.Quest
@@ -90,12 +91,19 @@ fun buildVenuePins(
 internal fun pinKey(quest: Quest): String = if (quest.location == null) quest.venueId else quest.id
 
 /**
- * What the map shows for a venue: its name's initials, as the map doesn't download the venues'
- * pictures. The pins and the nearby pager both default to it, so a venue looks the same in both.
+ * What the map shows for a venue without a downloaded picture: its name's initials. The pins and
+ * the nearby pager both default to it, so a venue looks the same in both.
  */
 internal val INITIALS_AVATAR: (Venue?, venueName: String) -> VenueAvatar = { _, name ->
   VenueAvatar.Initials(initialsOf(name))
 }
+
+/**
+ * [venue]'s picture once [pictures], keyed by location, holds it; null while the venue has none,
+ * its picture is still downloading, or its download failed.
+ */
+internal fun venuePicture(venue: Venue?, pictures: Map<String, ImageBitmap>): VenueAvatar? =
+    venue?.pictureUrl?.let(pictures::get)?.let(VenueAvatar::Picture)
 
 /** Newest first, ties going to the smallest id, so the order never depends on the repository's. */
 internal val NEWEST_FIRST: Comparator<Quest> =
