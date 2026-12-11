@@ -8,6 +8,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -134,33 +135,42 @@ internal fun OnboardingScreen(onDone: () -> Unit, modifier: Modifier = Modifier)
   }
 }
 
-/** One page, centred, scrolling when it doesn't fit, as in landscape. */
+/**
+ * One page, centred. On a short page, as on a phone in landscape, the icon tile is left out so the
+ * title and text fit; past that, as with a large font, the page scrolls.
+ */
 @Composable
 private fun PageContent(page: OnboardingPage) {
-  FullHeightScrollColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
-    IconTile(
-        page.icon,
-        size = PAGE_TILE,
-        iconSize = PAGE_ICON,
-        color = AroundTheme.colors.lavender,
-        shape = AroundShapes.large,
-        tint = AroundTheme.colors.accentText,
-    )
-    Spacer(Modifier.height(AroundSpacing.SetupGap))
-    Text(
-        stringResource(page.title),
-        modifier = Modifier.semantics { heading() },
-        style = MaterialTheme.typography.displayMedium,
-        color = MaterialTheme.colorScheme.onBackground,
-        textAlign = TextAlign.Center,
-    )
-    Spacer(Modifier.height(AroundSpacing.Medium))
-    Text(
-        stringResource(page.body),
-        style = MaterialTheme.typography.bodyLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
-    )
+  BoxWithConstraints {
+    val showsTile = maxHeight >= TILE_MIN_PAGE_HEIGHT
+    FullHeightScrollColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
+      if (showsTile) {
+        IconTile(
+            page.icon,
+            size = PAGE_TILE,
+            iconSize = PAGE_ICON,
+            color = AroundTheme.colors.lavender,
+            shape = AroundShapes.large,
+            tint = AroundTheme.colors.accentText,
+            modifier = Modifier.testTag(C.Tag.ONBOARDING_TILE),
+        )
+        Spacer(Modifier.height(AroundSpacing.SetupGap))
+      }
+      Text(
+          stringResource(page.title),
+          modifier = Modifier.semantics { heading() },
+          style = MaterialTheme.typography.displayMedium,
+          color = MaterialTheme.colorScheme.onBackground,
+          textAlign = TextAlign.Center,
+      )
+      Spacer(Modifier.height(AroundSpacing.Medium))
+      Text(
+          stringResource(page.body),
+          style = MaterialTheme.typography.bodyLarge,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          textAlign = TextAlign.Center,
+      )
+    }
   }
 }
 
@@ -193,6 +203,12 @@ private fun PageDots(count: Int, current: Int) {
 
 private val PAGE_TILE = 96.dp
 private val PAGE_ICON = 48.dp
+
+/**
+ * The shortest page that keeps the icon tile. The tile and its gap take 124 dp, and a page on a
+ * phone in landscape is only about 160 dp tall, so there the title and text come first.
+ */
+private val TILE_MIN_PAGE_HEIGHT = 300.dp
 private val DOT = 8.dp
 
 @Preview(name = "Light", widthDp = 413, heightDp = 917)

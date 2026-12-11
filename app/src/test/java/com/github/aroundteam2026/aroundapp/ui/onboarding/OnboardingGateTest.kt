@@ -11,6 +11,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -106,6 +107,40 @@ class OnboardingGateTest {
     compose.onNodeWithText(HomeProbe.TEXT).assertIsDisplayed()
     assertEquals(1, home.starts)
     assertTrue(ALICE in store.seen)
+  }
+
+  @Test
+  fun aTallPageShowsItsIconTile() {
+    show()
+
+    compose.onNodeWithTag(C.Tag.ONBOARDING_TILE).assertIsDisplayed()
+    assertShownWhole("Find quests around you", "Cafés, bars and restaurants post quests.")
+  }
+
+  /** A phone in landscape, where the pages are only about 160 dp tall (#902). */
+  @Test
+  @Config(qualifiers = "w917dp-h340dp-land-mdpi")
+  fun inLandscapeEachPageShowsItsWholeTitleAndText() {
+    show()
+
+    assertShownWhole("Find quests around you", "Cafés, bars and restaurants post quests.")
+    compose.onNodeWithTag(C.Tag.ONBOARDING_TILE).assertDoesNotExist()
+    compose.onNodeWithTag(C.Tag.ONBOARDING_NEXT).performClick()
+    assertShownWhole("Go with others", "Accept a quest and share its party code")
+    compose.onNodeWithTag(C.Tag.ONBOARDING_NEXT).performClick()
+    assertShownWhole("Prove it and get your reward", "Send a photo or an answer at the venue.")
+  }
+
+  /**
+   * The page's [title] and the text starting with [body] show whole, above the dots, unscrolled.
+   */
+  private fun assertShownWhole(title: String, body: String) {
+    compose.waitForIdle()
+    val dotsTop = compose.onNodeWithTag(C.Tag.ONBOARDING_DOTS).getUnclippedBoundsInRoot().top
+    for (node in listOf(compose.onNodeWithText(title), compose.onNodeWithText(body, true))) {
+      val bounds = node.assertIsDisplayed().getUnclippedBoundsInRoot()
+      assertTrue("$bounds should end above the dots at $dotsTop", bounds.bottom <= dotsTop)
+    }
   }
 
   @Test
