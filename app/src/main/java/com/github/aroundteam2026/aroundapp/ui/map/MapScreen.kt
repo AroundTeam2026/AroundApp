@@ -222,20 +222,23 @@ fun MapScreen(
         )
       }
     }
-    val openPin = state.pins.firstOrNull { it.key == state.selectedPinKey }
-    if (!explorersMode && openPin != null) {
-      QuestCardOverlay(
-          openPin,
-          anchor = {
-            // Read so the card follows the camera: the projection doesn't change when it moves
-            cameraPositionState.position
-            cameraPositionState.projection?.toScreenLocation(openPin.location.toLatLng())
-          },
-          style = markerStyle,
-          onCardSize = markerHits::recordCardSize,
-          onOpen = { openMarker(openPin) },
-      )
-    }
+    // Explorers mode shows no pins, so no card either
+    val openKey = state.selectedPinKey.takeUnless { explorersMode }
+    state.pins
+        .firstOrNull { it.key == openKey }
+        ?.let { openPin ->
+          QuestCardOverlay(
+              openPin,
+              anchor = {
+                // Read so the card follows the camera: the projection doesn't change when it moves
+                cameraPositionState.position
+                cameraPositionState.projection?.toScreenLocation(openPin.location.toLatLng())
+              },
+              style = markerStyle,
+              onCardSize = markerHits::recordCardSize,
+              onOpen = { openMarker(openPin) },
+          )
+        }
     if (explorers != null && explorersMode) {
       ExplorersOverlay(
           explorersState ?: NearbyExplorersUiState(),
