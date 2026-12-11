@@ -61,7 +61,8 @@ class DirectChatRepositoryFirestore(
       db.runTransaction { transaction ->
             val chat = transaction.get(document).toChat()
             if (chat == null || now() >= chat.closesAt - CLOCK_TOLERANCE_MS) {
-              reopening = chat != null
+              // Only inside the window: further past closesAt, a refusal is a real failure
+              reopening = chat != null && now() < chat.closesAt + CLOCK_TOLERANCE_MS
               transaction.set(
                   document,
                   mapOf(

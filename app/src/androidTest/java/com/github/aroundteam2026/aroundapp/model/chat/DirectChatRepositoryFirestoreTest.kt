@@ -12,6 +12,8 @@ import com.github.aroundteam2026.aroundapp.testing.withTimeoutBlocking
 import com.github.aroundteam2026.aroundapp.testing.writeBypassingRules
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED
 import com.google.firebase.firestore.Source
 import java.util.Date
 import kotlinx.coroutines.CoroutineStart
@@ -154,6 +156,18 @@ class DirectChatRepositoryFirestoreTest {
     assertEquals(id, behind.startChat(me, other).getOrThrow())
     behind.observeChat(id).first { it != null && it.closesAt > closesAt.toDate().time }
     assertEquals(WriteConfirmation.CONFIRMED, behind.send(id, me, "reopened").getOrThrow())
+  }
+
+  @Test
+  fun startChat_phoneFarAhead_failsToReopenAChatClosedLongAgo() = withTimeoutBlocking {
+    val id = directChatId(me, other)
+    writeBypassingRules("direct_chats/$id", chat(listOf(me, other).sorted(), PAST))
+    // Its new closesAt is 10 minutes off, more than the 5 the rules allow
+    val farAhead =
+        DirectChatRepositoryFirestore(myDb, now = { System.currentTimeMillis() + 10 * MINUTE })
+
+    val error = farAhead.startChat(me, other).exceptionOrNull()
+    assertEquals(PERMISSION_DENIED, (error as FirebaseFirestoreException).code)
   }
 
   @Test
