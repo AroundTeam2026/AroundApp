@@ -6,7 +6,6 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -32,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -65,8 +65,8 @@ import kotlin.time.Duration
 /**
  * The chat with another explorer, as in the FF.1 frames: who it is with and how long it stays open,
  * the messages by day, "Explore quests", and the field, or "This chat has closed" once it closed.
- * In a short window, such as a phone in landscape with its keyboard open, "Explore quests" moves
- * into the header so the messages and the field keep their room.
+ * In a short window, such as a phone in landscape, "Explore quests" moves into the header so the
+ * messages and the field keep their room, with or without the keyboard.
  *
  * A spinner shows while it loads, and a retry if it can't be read. A failed send is said in a
  * snackbar, with its text back in the field.
@@ -142,41 +142,40 @@ internal fun ChatContent(
       actions.onSendErrorShown()
     }
   }
-  BoxWithConstraints(
+  // The window's own height, not what the keyboard leaves: portrait stays as it is, and nothing
+  // moves while the keyboard slides in
+  val short = LocalWindowInfo.current.containerDpSize.height < SHORT_WINDOW
+  Column(
       Modifier.fillMaxSize()
           .background(MaterialTheme.colorScheme.background)
           .safeDrawingPadding()
           .testTag(C.Tag.CHAT_SCREEN)
   ) {
-    // The height left under the insets, the keyboard's included
-    val short = maxHeight < SHORT_WINDOW
-    Column(Modifier.fillMaxSize()) {
-      // Weighted, so measured after the field below: in a short window, the messages give up
-      // their room before the field and "Send" do
-      Column(Modifier.weight(1f)) {
-        Header(state, actions.onBack, onExploreQuests = actions.onExploreQuests.takeIf { short })
-        if (showOfflineBanner) {
-          OfflineBanner(Modifier.padding(horizontal = AroundSpacing.Large))
-        }
-        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-          ChatBody(state, actions, clock, formats)
-        }
+    // Weighted, so measured after the field below: in a short window, the messages give up
+    // their room before the field and "Send" do
+    Column(Modifier.weight(1f)) {
+      Header(state, actions.onBack, onExploreQuests = actions.onExploreQuests.takeIf { short })
+      if (showOfflineBanner) {
+        OfflineBanner(Modifier.padding(horizontal = AroundSpacing.Large))
       }
-      SnackbarHost(snackbar)
-      if (!short) {
-        ExploreQuests(actions.onExploreQuests)
+      Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+        ChatBody(state, actions, clock, formats)
       }
-      if (state.status == ChatStatus.LOADED && state.closed) {
-        ChatClosedBar()
-      } else {
-        ChatComposer(
-            state.input,
-            actions.onInputChange,
-            state.canSend,
-            actions.onSend,
-            tooLong = state.inputTooLong,
-        )
-      }
+    }
+    SnackbarHost(snackbar)
+    if (!short) {
+      ExploreQuests(actions.onExploreQuests)
+    }
+    if (state.status == ChatStatus.LOADED && state.closed) {
+      ChatClosedBar()
+    } else {
+      ChatComposer(
+          state.input,
+          actions.onInputChange,
+          state.canSend,
+          actions.onSend,
+          tooLong = state.inputTooLong,
+      )
     }
   }
 }
@@ -553,7 +552,8 @@ private val EXPLORE_ICON_SIZE = 24.dp
 private val COMPACT_EXPLORE_ICON_SIZE = 20.dp
 
 /**
- * Below this height, as on a phone in landscape or when the keyboard leaves little room, "Explore
- * quests" moves into the header. The messages would otherwise get a thin strip, or none.
+ * Below this window height, as on a phone in landscape, "Explore quests" moves into the header:
+ * with the keyboard open, the messages would otherwise get a thin strip, or none. It is Material's
+ * compact height: phones in landscape are under it, phones in portrait and tablets are over it.
  */
-private val SHORT_WINDOW = 400.dp
+private val SHORT_WINDOW = 480.dp

@@ -176,6 +176,7 @@ private val FIELD_SHAPE = RoundedCornerShape(22.dp)
 /** How many lines the field grows to before it scrolls. */
 private const val FIELD_MAX_LINES = 5
 
-private val SEND_SIZE = 44.dp
+/** The send button's side, which the field is at least as tall as. */
+internal val SEND_SIZE = 44.dp
 
 private val SEND_ICON_SIZE = 20.dp

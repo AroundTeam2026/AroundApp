@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -292,31 +293,54 @@ class ChatScreenTest {
   }
 
   @Test
-  fun inATallWindow_exploreQuestsSitsBetweenTheMessagesAndTheField() {
-    show(OPEN)
+  fun inPortrait_evenWithTheKeyboardOpen_exploreQuestsSitsBetweenTheMessagesAndTheField() {
+    // The default window, a phone in portrait, with about the room its keyboard leaves
+    compose.setContent {
+      AroundAppTheme {
+        Box(Modifier.fillMaxWidth().height(PORTRAIT_KEYBOARD_HEIGHT)) {
+          ChatContent(OPEN, actions, CLOCK, false)
+        }
+      }
+    }
 
+    compose.onNodeWithTag(C.Tag.CHAT_SEND).assertIsDisplayed().assertHeightIsAtLeast(SEND_SIZE)
     val explore = bounds(C.Tag.CHAT_EXPLORE_QUESTS)
     assertTrue(explore.top >= bounds(C.Tag.CHAT_MESSAGES).bottom)
     assertTrue(explore.bottom <= bounds(C.Tag.CHAT_INPUT).top)
   }
 
   @Test
+  // The window, a phone in landscape, is what makes it short: the Box is what its keyboard leaves
   @Config(qualifiers = "w800dp-h360dp")
-  fun inAShortWindow_theFieldAndSendKeepTheirHeight_andExploreQuestsMovesToTheHeader() {
-    // About the room a phone's keyboard leaves in landscape, with and without the offline banner
+  fun inLandscape_theFieldShowsWhatIsTyped_andExploreQuestsMovesToTheHeader() {
     var offline by mutableStateOf(false)
+    var input by mutableStateOf("")
+    val typing =
+        ChatActions(
+            actions.onBack,
+            actions.onExploreQuests,
+            actions.onPartyCode,
+            onInputChange = { input = it },
+            actions.onSend,
+            actions.onRetry,
+            actions.onSendErrorShown,
+        )
     compose.setContent {
       AroundAppTheme {
-        Box(Modifier.fillMaxWidth().height(SHORT_WINDOW)) {
-          ChatContent(OPEN, actions, CLOCK, offline)
+        Box(Modifier.fillMaxWidth().height(LANDSCAPE_KEYBOARD_HEIGHT)) {
+          ChatContent(OPEN.copy(input = input), typing, CLOCK, offline)
         }
       }
     }
 
+    compose.onNodeWithTag(C.Tag.CHAT_INPUT).performTextInput("Hi")
+
+    // With and without the offline banner
     for (isOffline in listOf(false, true)) {
       offline = isOffline
+      compose.onNodeWithTag(C.Tag.CHAT_INPUT).assert(hasText("Hi"))
       for (tag in listOf(C.Tag.CHAT_INPUT, C.Tag.CHAT_SEND)) {
-        compose.onNodeWithTag(tag).assertIsDisplayed().assertHeightIsAtLeast(SEND_HEIGHT)
+        compose.onNodeWithTag(tag).assertIsDisplayed().assertHeightIsAtLeast(SEND_SIZE)
       }
       compose.onNodeWithTag(C.Tag.CHAT_BACK).assertIsDisplayed()
       compose.onNodeWithTag(C.Tag.CHAT_EXPLORE_QUESTS).assertIsDisplayed()
@@ -460,10 +484,10 @@ class ChatScreenTest {
   private companion object {
 
     /** About the height a phone's keyboard leaves the chat in landscape (#917). */
-    val SHORT_WINDOW = 200.dp
+    val LANDSCAPE_KEYBOARD_HEIGHT = 200.dp
 
-    /** The send button's side, which the field is at least as tall as. */
-    val SEND_HEIGHT = 44.dp
+    /** About the height a small phone's keyboard leaves the chat in portrait. */
+    val PORTRAIT_KEYBOARD_HEIGHT = 300.dp
 
     /** Longer than a short snackbar stays. */
     const val SNACKBAR_SHORT_MS = 5_000L
