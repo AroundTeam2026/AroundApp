@@ -170,7 +170,7 @@ A chat between two explorers who met nearby (E16), open for 24 hours. Each pair 
 |---|---|---|
 | `memberUids` | array of 2 strings | The two explorers, sorted, as in the id. |
 | `createdAt` | timestamp | When the chat started or last reopened. |
-| `closesAt` | timestamp | 24 hours after `createdAt` (`CHAT_DURATION`), by the phone's clock, so the rules allow 5 minutes either way. After it the chat is read-only. |
+| `closesAt` | timestamp | 24 hours after `createdAt` (`CHAT_DURATION`), by the phone's clock, so the rules allow 5 minutes either way. After it the chat is read-only. Within those 5 minutes of it a phone's clock can't tell whether the chat closed, so the app lets the rules decide by the server's. |
 
 ### `direct_chats/{chatId}/direct_messages/{messageId}`
 

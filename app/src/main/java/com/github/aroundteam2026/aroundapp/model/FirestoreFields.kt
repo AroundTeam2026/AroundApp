@@ -6,6 +6,7 @@ import android.util.Log
 import com.github.aroundteam2026.aroundapp.model.common.Location
 import com.google.android.gms.tasks.Task
 import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.GeoPoint
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.tasks.await
@@ -67,3 +68,18 @@ private enum class Answer {
   QUEUED,
   REFUSED,
 }
+
+/**
+ * Runs [block], but if the rules refuse it (`PERMISSION_DENIED`), returns what [onRefusal] makes of
+ * that refusal instead. Any other failure is thrown.
+ */
+internal suspend fun <T> catchingRefusal(
+    onRefusal: (FirebaseFirestoreException) -> T,
+    block: suspend () -> T,
+): T =
+    try {
+      block()
+    } catch (e: FirebaseFirestoreException) {
+      if (e.code != FirebaseFirestoreException.Code.PERMISSION_DENIED) throw e
+      onRefusal(e)
+    }
