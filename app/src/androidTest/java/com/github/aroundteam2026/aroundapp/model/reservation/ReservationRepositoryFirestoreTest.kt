@@ -30,6 +30,8 @@ import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Source
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
@@ -488,6 +490,28 @@ class ReservationRepositoryFirestoreTest {
             error is TooManyPartyCodeLookupsException,
         )
       }
+
+  /**
+   * #1014: lookups that overlap, as when the explorer types a new code while the last one is still
+   * looked up, refuse each other's read, because the rules only let a user read the code they
+   * counted last. Every lookup started at once gets its own answer: the reservation of the code
+   * that exists, not found for the others.
+   */
+  @Test
+  fun findReservationIdByCode_manyAtOnce_eachGetsItsOwnAnswer() = withTimeoutBlocking {
+    val id = createAndSync()
+    val code = fetchAsVenue(id).partyCode!!
+    val unknown = List(MAX_PARTY_CODE_LOOKUPS - 1) { newPartyCode() }
+
+    val results =
+        (unknown + code).map { async { explorerRepository.findReservationIdByCode(it) } }.awaitAll()
+
+    assertEquals(id, results.last().getOrThrow())
+    for ((typed, result) in unknown.zip(results)) {
+      val error = result.exceptionOrNull()
+      assertTrue("$typed: $error", error is PartyCodeNotFoundException)
+    }
+  }
 
   /**
    * Bug (#542): an explorer at the limit stays locked out once the hour is over, instead of their
