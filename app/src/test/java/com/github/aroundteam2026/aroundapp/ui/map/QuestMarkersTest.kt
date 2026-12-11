@@ -39,6 +39,8 @@ import org.robolectric.annotation.GraphicsMode
 class QuestMarkersTest {
   @get:Rule val composeTestRule = createComposeRule()
 
+  private val fox = testQuest(title = "Find the hidden fox")
+
   private val pin =
       VenuePin(
           key = "cafe",
@@ -47,8 +49,9 @@ class QuestMarkersTest {
           location = Location(46.5220, 6.6330),
           icon = VenueAvatar.QuestFlag,
           avatar = VenueAvatar.Initials("CL"),
-          featuredQuest = testQuest(title = "Find the hidden fox"),
+          featuredQuest = fox,
           otherQuestCount = 0,
+          quests = listOf(fox),
           distanceMeters = null,
           areaRadiusMeters = 120,
       )

@@ -22,6 +22,9 @@ import com.github.aroundteam2026.aroundapp.ui.quest.initialsOf
  * @property avatar What the card shows for the venue.
  * @property featuredQuest The quest the card shows: the venue's pick, or else its newest.
  * @property otherQuestCount How many other valid quests the venue has.
+ * @property quests The pin's valid quests: [featuredQuest] first, then the others newest first.
+ *   With filters set, the card features the first that passes them (see
+ *   [NearbyFilters.firstMatch]).
  * @property distanceMeters How far the pin is from the explorer, or null when their position is
  *   unknown.
  * @property areaRadiusMeters Radius drawn around the pin: the venue's area, or the quest's unlock
@@ -36,6 +39,7 @@ data class VenuePin(
     val avatar: VenueAvatar,
     val featuredQuest: Quest,
     val otherQuestCount: Int,
+    val quests: List<Quest>,
     val distanceMeters: Double?,
     val areaRadiusMeters: Int,
 )
@@ -78,6 +82,7 @@ fun buildVenuePins(
               avatar = avatarOf(venue, shown.name),
               featuredQuest = shown.featured,
               otherQuestCount = own.size - 1,
+              quests = listOf(shown.featured) + (own - shown.featured).sortedWith(NEWEST_FIRST),
               distanceMeters = from?.distanceTo(shown.location),
               areaRadiusMeters =
                   if (first.location == null) venue.radiusMeters else first.radiusMeters,
