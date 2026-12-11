@@ -56,10 +56,10 @@ class VenueQuestsViewModel(
     private val questRepository: QuestRepository,
     private val refusedWrites: (venueId: String) -> RefusedQuestWrites,
 ) : ViewModel() {
-  private val mutableRefusalNotice = MutableStateFlow(false)
+  private val _refusalNotice = MutableStateFlow(false)
 
   /** Whether the venue should be told that the server refused a change to its quests. */
-  val refusalNotice: StateFlow<Boolean> = mutableRefusalNotice.asStateFlow()
+  val refusalNotice: StateFlow<Boolean> = _refusalNotice.asStateFlow()
 
   /** The writes of the venue being listed, to record that the venue was told. */
   private var writes: RefusedQuestWrites? = null
@@ -79,7 +79,7 @@ class VenueQuestsViewModel(
                   .observeQuestsByVenue(venueId)
                   .map<List<Quest>, VenueQuestsUiState> { quests ->
                     venueWrites.hear(quests)
-                    mutableRefusalNotice.value = venueWrites.hasUnreportedRefusal
+                    _refusalNotice.value = venueWrites.hasUnreportedRefusal
                     VenueQuestsUiState.Loaded(quests.sortedByDescending(Quest::createdAt))
                   }
                   // The repository's flow throws if the backend stops the listener
@@ -100,7 +100,7 @@ class VenueQuestsViewModel(
   /** Records that the venue was told about the refusals, so they aren't told again. */
   fun onRefusalNoticeShown() {
     writes?.markReported()
-    mutableRefusalNotice.value = false
+    _refusalNotice.value = false
   }
 
   /**
