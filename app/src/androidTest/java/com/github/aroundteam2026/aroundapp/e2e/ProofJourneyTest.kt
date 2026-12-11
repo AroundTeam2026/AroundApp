@@ -9,7 +9,6 @@ import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.github.aroundteam2026.aroundapp.R
@@ -18,18 +17,11 @@ import com.github.aroundteam2026.aroundapp.model.reservation.Completion
 import com.github.aroundteam2026.aroundapp.model.reservation.CompletionRepositoryFirestore
 import com.github.aroundteam2026.aroundapp.model.reservation.CompletionStatus
 import com.github.aroundteam2026.aroundapp.model.reservation.Proof
-import com.github.aroundteam2026.aroundapp.model.reservation.ReservationRepositoryFirestore
-import com.github.aroundteam2026.aroundapp.model.reservation.ReservationStatus
 import com.github.aroundteam2026.aroundapp.model.reservation.completionId
-import com.github.aroundteam2026.aroundapp.model.reservation.newPendingReservation
-import com.github.aroundteam2026.aroundapp.model.user.Role
-import com.github.aroundteam2026.aroundapp.model.user.User
-import com.github.aroundteam2026.aroundapp.model.user.UserRepositoryFirestore
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.testing.SETUP_TIMEOUT_MS
 import com.github.aroundteam2026.aroundapp.ui.review.RejectReason
 import com.google.firebase.Firebase
-import com.google.firebase.auth.auth
 import com.google.firebase.firestore.firestore
 import com.kaspersky.kaspresso.testcases.api.testcase.TestCase
 import java.util.UUID
@@ -70,8 +62,6 @@ class ProofJourneyTest : TestCase() {
 
   /** The seeded venue's id, its owner's uid. */
   private lateinit var venueId: String
-  /** The seeded explorer's uid. */
-  private lateinit var explorerUid: String
   /** The seeded reservation's id, which Firestore assigns. */
   private lateinit var reservationId: String
 
@@ -91,23 +81,8 @@ class ProofJourneyTest : TestCase() {
       val app = seedApp()
       val quest = seedVenueAndQuest(app, venueEmail, venueName, questTitle, HERE, ProofType.TEXT)
       venueId = quest.venueId
-      val auth = Firebase.auth(app)
-      val db = Firebase.firestore(app)
-      explorerUid =
-          auth.createUserWithEmailAndPassword(explorerEmail, E2E_PASSWORD).await().user!!.uid
-      UserRepositoryFirestore(db)
-          .createUser(User(explorerUid, EXPLORER_NAME, Role.EXPLORER, 0L))
-          .getOrThrow()
-      val reservations = ReservationRepositoryFirestore(db)
-      val pending =
-          newPendingReservation(quest.questId, venueId, EXPLORER_NAME, System.currentTimeMillis())
-      reservationId = reservations.createReservation(pending, explorerUid).getOrThrow()
-      db.waitForPendingWrites().await()
-      auth.signOut()
-      // Only the venue may approve it
-      auth.signInWithEmailAndPassword(venueEmail, E2E_PASSWORD).await()
-      reservations.updateStatus(reservationId, ReservationStatus.APPROVED).getOrThrow()
-      auth.signOut()
+      reservationId =
+          seedReservation(app, quest, venueEmail, explorerEmail, EXPLORER_NAME, approved = true)
     }
   }
 
@@ -172,34 +147,12 @@ class ProofJourneyTest : TestCase() {
   private fun sendTheProof() {
     composeTestRule.signIn(explorerEmail, landsOn = C.Tag.NAV_BAR)
     openTheQuestsDetails()
-    // Offered once the details know the reservation is approved and has no proof yet
-    composeTestRule.waitFor(hasTestTag(C.Tag.SUBMIT_PROOF_BUTTON))
-    composeTestRule.onNodeWithTag(C.Tag.SUBMIT_PROOF_BUTTON).performClick()
-    // The answer's field shows once the form has loaded the reservation and its quest
-    composeTestRule.waitFor(hasTestTag(C.Tag.COMPLETION_ANSWER))
-    composeTestRule.onNodeWithTag(C.Tag.COMPLETION_ANSWER).performTextInput(ANSWER)
-    composeTestRule.closeKeyboard()
-    // Sending checks that a fresh fix of the device is inside the quest's radius, then closes the
-    // form
-    whileReportingLocation(HERE) {
-      composeTestRule.onNodeWithTag(C.Tag.COMPLETION_SUBMIT).assertIsEnabled().performClick()
-      composeTestRule.waitUntilGone(C.Tag.COMPLETION_SCREEN)
-    }
+    composeTestRule.sendAWrittenProof(ANSWER)
     val sent = context.getString(R.string.quest_detail_proof_pending_title)
     composeTestRule.waitFor(
         hasTestTag(C.Tag.QUEST_DETAIL_PROOF_STATUS) and hasAnyDescendant(hasText(sent))
     )
-    val proof = runBlocking {
-      withTimeout(SETUP_TIMEOUT_MS) {
-        // The app writes without waiting for the server; a write the rules refuse is rolled back,
-        // so it never shows up below and the test times out
-        Firebase.firestore.waitForPendingWrites().await()
-        CompletionRepositoryFirestore(Firebase.firestore)
-            .observeForReservation(reservationId)
-            .first { it.isNotEmpty() }
-            .single()
-      }
-    }
+    val proof = serverProofOf(reservationId)
     assertEquals(proofId, proof.id)
     assertEquals(Proof.Text(ANSWER), proof.proof)
     assertEquals(CompletionStatus.PENDING, proof.status)
