@@ -15,6 +15,8 @@ import com.github.aroundteam2026.aroundapp.R
  * @param title What failed to load, such as "Couldn't load quests".
  * @param onTryAgain Called when the explorer taps "Try again", tagged [tryAgainTag].
  * @param tag The banner's test tag.
+ * @param tryAgainTag The "Try again" button's test tag.
+ * @param modifier Places the banner; the map stacks it with its other banners at the top.
  * @param retrying Whether a retry waits for its answer, so "Try again" can't be tapped yet.
  */
 @Composable

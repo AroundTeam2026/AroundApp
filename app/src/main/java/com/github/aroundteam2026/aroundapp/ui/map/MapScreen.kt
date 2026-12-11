@@ -95,11 +95,7 @@ fun MapScreen(
   var explorersListOpen by rememberSaveable { mutableStateOf(false) }
   val explorersMode = explorers != null && mode.value == MapMode.EXPLORERS
   val explorersState = explorers?.viewModel?.uiState?.collectAsState()?.value
-  // Offline, the offline banner says why, and the explorers load again once back online
-  val explorersFailed =
-      explorersState != null &&
-          explorersState.status == ExplorersStatus.FAILED &&
-          !explorersState.offline
+  val explorersFailed = explorersState?.showsLoadError == true
   val aroundExplorers = explorersState?.explorers.orEmpty()
   // One set of pictures for the pins, the list and the profile sheet, loaded by the ViewModel
   val explorerPictures = explorers?.viewModel?.pictures?.collectAsState()?.value.orEmpty()
@@ -283,7 +279,7 @@ fun MapScreen(
         )
       }
       // The open list says it in its own sheet
-      if (explorers != null && explorersFailed && explorersMode && !explorersListOpen) {
+      if (explorersMode && explorersFailed && !explorersListOpen) {
         LoadErrorBanner(
             stringResource(R.string.map_explorers_failed),
             explorers.viewModel::onRetry,

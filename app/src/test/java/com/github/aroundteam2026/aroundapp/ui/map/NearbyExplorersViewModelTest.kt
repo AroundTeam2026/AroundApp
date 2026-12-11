@@ -338,12 +338,14 @@ class NearbyExplorersViewModelTest {
     presences.failing = true
     located()
     assertEquals(NearbyExplorersUiState(ExplorersStatus.FAILED), state)
+    assertTrue(state.showsLoadError)
 
     presences.failing = false
     viewModel.onRetry()
     runCurrent()
 
     assertEquals(listOf("lea"), state.explorers.map { it.uid })
+    assertFalse(state.showsLoadError)
     assertEquals(2, presences.asked.size)
   }
 
@@ -505,6 +507,8 @@ class NearbyExplorersViewModelTest {
     located()
     goOffline()
     assertEquals(NearbyExplorersUiState(ExplorersStatus.FAILED, offline = true), state)
+    // The offline banner says why instead
+    assertFalse(state.showsLoadError)
 
     presences.failing = false
     connectivity.online.value = true
