@@ -3,6 +3,7 @@
 package com.github.aroundteam2026.aroundapp.ui.profile
 
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
@@ -47,6 +48,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -77,7 +79,8 @@ import kotlinx.coroutines.launch
 /**
  * Holds Explorer home until the signed-in account has a saved display name.
  *
- * @param onSignOut Called from the load-error state, the way out when the profile can't be read.
+ * @param onSignOut The way back to sign-in: from the setup form's back arrow and system back, and
+ *   from the load-error state, when the profile can't be read.
  * @param home Explorer home, given the profile's ViewModel so the Profile tab can edit it.
  */
 @Composable
@@ -103,7 +106,7 @@ fun ExplorerProfileSetupGate(
         ) {
           CircularProgressIndicator()
         }
-    ProfileSetupDestination.SETUP -> ProfileForm(model)
+    ProfileSetupDestination.SETUP -> ProfileForm(model, onBack = onSignOut)
     ProfileSetupDestination.HOME -> home(model)
     // The same message, retry and sign-out as a failed role read: a missing profile can't be fixed
     // by retrying, so signing out must stay possible
@@ -114,18 +117,24 @@ fun ExplorerProfileSetupGate(
 /**
  * The shared setup and edit form from the light and dark Sprint 5 frames. It fills the screen, with
  * the button at the bottom, and scrolls when it doesn't fit, as in landscape or above the keyboard.
+ *
+ * @param onBack Called from the back arrow, and at setup from system back too, unless the profile
+ *   is saving. When editing, the dialog the form is drawn in handles system back itself.
  */
 @Composable
 internal fun ProfileForm(
     model: ProfileSetupViewModel,
     editing: Boolean = false,
-    onBack: () -> Unit = {},
+    onBack: () -> Unit,
 ) {
   val form by model.form.collectAsStateWithLifecycle()
   val profile by model.profile.collectAsStateWithLifecycle()
   val offline by model.offline.collectAsStateWithLifecycle()
   val savedPictureBitmap by model.picture.collectAsStateWithLifecycle()
   val picker = rememberPicturePicker(form.photo, model::setPhoto)
+  // Without it, system back at setup closed the app and left the user signed in (#997). While
+  // saving, it still takes back, so the app doesn't close mid-save
+  if (!editing) BackHandler { if (!form.saving) onBack() }
 
   // Scrolls inside the safe area, which leaves out the keyboard, so the name field and the button
   // stay reachable in landscape and with the keyboard open (#898)
@@ -180,7 +189,7 @@ internal fun ProfileForm(
     errorTextOf(form.error, editing, picker.failed)?.let { errorText ->
       Spacer(Modifier.height(AroundSpacing.Small))
       Text(
-          stringResource(errorText),
+          errorText,
           color = MaterialTheme.colorScheme.error,
           modifier = Modifier.testTag(C.Tag.PROFILE_SETUP_ERROR),
       )
@@ -202,21 +211,23 @@ internal fun ProfileForm(
   }
 }
 
-/** The title and copy of the form; in edit mode, with a back arrow above them. */
+/**
+ * The title and copy of the form, with a back arrow above them: to the profile when [editing], to
+ * sign-in at setup.
+ */
 @Composable
 private fun FormHeader(editing: Boolean, backEnabled: Boolean, onBack: () -> Unit) {
-  if (editing) {
-    IconButton(
-        onClick = onBack,
-        enabled = backEnabled,
-        modifier = Modifier.testTag(C.Tag.PROFILE_EDIT_BACK),
-    ) {
-      Icon(painterResource(R.drawable.ic_chevron_left), stringResource(R.string.profile_edit_back))
-    }
-    Spacer(Modifier.height(EDIT_TITLE_GAP))
-  } else {
-    Spacer(Modifier.height(SETUP_TITLE_GAP))
+  IconButton(
+      onClick = onBack,
+      enabled = backEnabled,
+      modifier = Modifier.testTag(C.Tag.PROFILE_FORM_BACK),
+  ) {
+    Icon(
+        painterResource(R.drawable.ic_chevron_left),
+        stringResource(if (editing) R.string.profile_edit_back else R.string.profile_setup_back),
+    )
   }
+  Spacer(Modifier.height(TITLE_GAP))
   Text(
       stringResource(if (editing) R.string.profile_edit_title else R.string.profile_setup_title),
       style = AroundTextStyles.SetupTitle,
@@ -351,15 +362,29 @@ internal fun PictureRow(
   }
 }
 
-/** The message under the name field for [error], or for a photo that couldn't be prepared. */
-@StringRes
-internal fun errorTextOf(error: ProfileSetupError?, editing: Boolean, photoError: Boolean): Int? =
+/**
+ * The message under the name field for [error], or for a photo that couldn't be prepared. The name
+ * limit comes from [ProfileSetupViewModel.MAX_NAME_LENGTH], so the message follows it.
+ */
+@Composable
+internal fun errorTextOf(
+    error: ProfileSetupError?,
+    editing: Boolean,
+    photoError: Boolean,
+): String? =
     when (error) {
-      ProfileSetupError.NAME_REQUIRED -> R.string.profile_setup_name_required
-      ProfileSetupError.NAME_TOO_LONG -> R.string.profile_setup_name_too_long
+      ProfileSetupError.NAME_REQUIRED -> stringResource(R.string.profile_setup_name_required)
+      ProfileSetupError.NAME_TOO_LONG ->
+          pluralStringResource(
+              R.plurals.profile_setup_name_too_long,
+              ProfileSetupViewModel.MAX_NAME_LENGTH,
+              ProfileSetupViewModel.MAX_NAME_LENGTH,
+          )
       ProfileSetupError.SAVE_FAILED ->
-          if (editing) R.string.profile_edit_save_failed else R.string.profile_setup_save_failed
-      null -> if (photoError) R.string.profile_setup_photo_failed else null
+          stringResource(
+              if (editing) R.string.profile_edit_save_failed else R.string.profile_setup_save_failed
+          )
+      null -> if (photoError) stringResource(R.string.profile_setup_photo_failed) else null
     }
 
 /** The label of the form's main button. */
@@ -418,8 +443,7 @@ internal fun ProfileAvatar(
 }
 
 // The form's own geometry, from the Figma setup and edit frames
-private val SETUP_TITLE_GAP = 80.dp
-private val EDIT_TITLE_GAP = 36.dp
+private val TITLE_GAP = 36.dp
 private val PHOTO_ACTIONS_GAP = 6.dp
 /** The photo buttons' least height, as in Figma; they grow when their label wraps. */
 internal val PHOTO_BUTTON_HEIGHT = 44.dp

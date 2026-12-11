@@ -59,6 +59,9 @@ import kotlinx.coroutines.launch
  * @property showsUserLocation Whether to draw the explorer's position, which needs the permission.
  * @property locationRefused Whether the explorer refused the location permission, so the map says
  *   it is off. False until they answer.
+ * @property positionKnown Whether the explorer's position is known, so [nearby] is closest first
+ *   with distances. False without the permission, until the first fix, and while the phone's
+ *   location is off, even with the permission.
  * @property pins The venues to mark: those on screen with valid quests, and the open one wherever
  *   it is.
  * @property selectedPinKey The [VenuePin.key] of the pin whose card is open, or null when every pin
@@ -79,6 +82,7 @@ data class MapUiState(
     val areaToFrame: GeoBounds?,
     val showsUserLocation: Boolean = false,
     val locationRefused: Boolean = false,
+    val positionKnown: Boolean = false,
     val pins: List<VenuePin> = emptyList(),
     val selectedPinKey: String? = null,
     val nearby: List<NearbyQuest> = emptyList(),
@@ -180,6 +184,7 @@ class MapViewModel(
             MapContent(
                 pins = buildVenuePins(quests, venues, data.now, data.here, iconOf, avatarOf),
                 nearby = nearbyQuests(quests, venues, data.now, data.here, avatarOf = avatarOf),
+                positionKnown = data.here != null,
                 questsFailed = data.quests.failed,
                 venuesFailed = data.venues.failed,
                 questsAttempt = data.quests.attempt,
@@ -207,9 +212,18 @@ class MapViewModel(
             // "Try again" couldn't help: the offline banner shows instead. Back online, it waits
             // for what was loaded again, which needed no tap
             val failed = current.failed && isOnline && waiting.all { it.tapped }
-            ShownMap(shown, opened, selected, listed, chosen, failed, waiting.any { it.tapped })
+            ShownMap(
+                shown,
+                opened,
+                selected,
+                listed,
+                current.positionKnown,
+                chosen,
+                failed,
+                waiting.any { it.tapped },
+            )
           }
-          .collect { (shown, opened, selected, nearby, chosen, failed, retrying) ->
+          .collect { (shown, opened, selected, nearby, positionKnown, chosen, failed, retrying) ->
             // A venue left without valid quests closes its card for good
             if (selected == null && opened != null) selectedPinKey.compareAndSet(opened, null)
             // One update, so the pins and the list always come from the same snapshot
@@ -218,6 +232,7 @@ class MapViewModel(
                   pins = shown,
                   selectedPinKey = selected,
                   nearby = nearby,
+                  positionKnown = positionKnown,
                   filters = chosen,
                   loadFailed = failed,
                   retrying = retrying,
@@ -438,12 +453,14 @@ class MapViewModel(
   )
 
   /**
-   * Every venue's pin and the nearby list, built from the same snapshot of [mapData], whether the
-   * quests or the venues failed to load, and the attempt of each that answered.
+   * Every venue's pin and the nearby list, built from the same snapshot of [mapData], whether that
+   * snapshot knew the explorer's position, whether the quests or the venues failed to load, and the
+   * attempt of each that answered.
    */
   private data class MapContent(
       val pins: List<VenuePin>,
       val nearby: List<NearbyQuest>,
+      val positionKnown: Boolean = false,
       val questsFailed: Boolean = false,
       val venuesFailed: Boolean = false,
       val questsAttempt: Int = 0,
@@ -466,14 +483,15 @@ class MapViewModel(
   /**
    * What the screen shows: the [pins] on screen, the card the explorer [opened], the one still
    * [selected] (null once its venue has no valid quest left), the [nearby] list that passes the
-   * [filters], whether the quests or their venues [failed] to load while online, and whether a
-   * retry is [retrying].
+   * [filters], whether the explorer's position is known ([positionKnown]), whether the quests or
+   * their venues [failed] to load while online, and whether a retry is [retrying].
    */
   private data class ShownMap(
       val pins: List<VenuePin>,
       val opened: String?,
       val selected: String?,
       val nearby: List<NearbyQuest>,
+      val positionKnown: Boolean,
       val filters: NearbyFilters,
       val failed: Boolean,
       val retrying: Boolean,

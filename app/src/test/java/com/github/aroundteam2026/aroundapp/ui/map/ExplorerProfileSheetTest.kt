@@ -28,6 +28,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.test.core.app.ApplicationProvider
@@ -36,8 +37,10 @@ import com.github.aroundteam2026.aroundapp.model.chat.CHAT_DURATION
 import com.github.aroundteam2026.aroundapp.model.common.Location
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
+import com.github.aroundteam2026.aroundapp.ui.theme.LANDSCAPE_PHONE
 import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -86,6 +89,12 @@ class ExplorerProfileSheetTest {
   private fun string(id: Int, vararg args: Any) = context.getString(id, *args)
 
   private fun startChat() = compose.onNodeWithTag(C.Tag.EXPLORER_PROFILE_START_CHAT)
+
+  /** The height of "Start chat", in pixels, whether or not all of it is shown. */
+  private fun startChatHeight() = startChat().fetchSemanticsNode().size.height.toFloat()
+
+  /** How much of "Start chat"'s height is inside the sheet, in pixels. */
+  private fun startChatShownHeight() = startChat().fetchSemanticsNode().boundsInWindow.height
 
   @Test
   fun showsTheNameTheWalkingTimeAndWhenTheyAreFreeUntil() {
@@ -167,6 +176,21 @@ class ExplorerProfileSheetTest {
 
     startChat().assertIsEnabled().performClick()
 
+    assertEquals(listOf("lena"), chats)
+  }
+
+  // The sheet is never taller than the window, so in landscape its edge cuts "Start chat" and the
+  // sheet must scroll to show all of it (#916)
+  @Test
+  @Config(qualifiers = "en-rGB-$LANDSCAPE_PHONE")
+  fun inLandscapeTheSheetScrollsToShowAllOfStartChat() {
+    show()
+    assertTrue(startChatShownHeight() < startChatHeight())
+
+    startChat().performScrollTo()
+
+    assertEquals(startChatHeight(), startChatShownHeight(), 0.5f)
+    startChat().performClick()
     assertEquals(listOf("lena"), chats)
   }
 

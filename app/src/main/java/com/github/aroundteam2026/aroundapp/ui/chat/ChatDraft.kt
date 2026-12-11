@@ -48,11 +48,19 @@ internal class ChatDraft(private val scope: CoroutineScope) {
         throw e
       } catch (e: Exception) {
         Log.w(TAG, "Sending a message failed", e)
-        // Something typed meanwhile is kept: the failed text would replace it
-        mutableText.update { current -> current.ifBlank { text } }
-        mutableSendFailed.value = true
+        giveBack(text)
       }
     }
+  }
+
+  /**
+   * Puts [text], a message that couldn't be sent, back to send again, unless something new was
+   * typed meanwhile, and sets [sendFailed].
+   */
+  fun giveBack(text: String) {
+    // Something typed meanwhile is kept: the failed text would replace it
+    mutableText.update { current -> current.ifBlank { text } }
+    mutableSendFailed.value = true
   }
 
   /** Clears [sendFailed], once the screen has shown it. */
