@@ -71,7 +71,7 @@ import kotlinx.coroutines.delay
  * now below its quest's size, [DashboardReservation.shortOfSize], says how many to expect, as the
  * Figma component `S8 · Reservation row · approved, short`. An approved one whose chat is open,
  * [DashboardReservation.chatOpen], ends with "Message the party", as the S9 frame "Dashboard · chat
- * icon and Message the party" (#865). Reservations have no visit time yet, so no slot is shown.
+ * icon and Message the party". Reservations have no visit time yet, so no slot is shown.
  *
  * @param reservation The reservation to draw.
  * @param onDecline Declines it; only a pending reservation offers it.
@@ -528,10 +528,16 @@ private val PILL_END = 11.dp
 private val PILL_VERTICAL = 5.dp
 private val PILL_ICON_GAP = 5.dp
 private val PILL_ICON_SIZE = 10.dp
+
+/** The height of Decline and Approve, as in Figma, unless a label wraps. */
 internal val ROW_BUTTON_HEIGHT = 44.dp
+
 private val BUTTON_ICON_SIZE = 12.dp
 private val BUTTON_ICON_GAP = 6.dp
+
+/** The height of "Message the party", unless its label wraps. */
 internal val MESSAGE_BUTTON_HEIGHT = 40.dp
+
 private val MESSAGE_ICON_SIZE = 18.dp
 private val MESSAGE_ICON_GAP = 8.dp
 

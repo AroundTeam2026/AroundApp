@@ -53,17 +53,15 @@ import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 
 /**
- * The signed-in venue's open chats, for its Messages (#873): the chats of its approved reservations
- * that have a message, newest message first, each with the party's leader, the quest and the newest
- * message, following them as they change. A chat leaves the list at the first tick of [now] (epoch
- * milliseconds, every minute by default) after it closes, and at once when its reservation is
- * cancelled. If the chats can't be read, the state says so, and [retry] listens again.
+ * The signed-in venue's open chats for its Messages: the chats of its approved reservations that
+ * have a message, newest message first, each with the party's leader, the quest and the newest
+ * message.
  *
- * The leader is who made the reservation, named by their profile or else as stored with the
- * reservation. A profile or picture that can't be read leaves the row without it, but the
- * reservations, quests and parties are needed to build any row: if one can't be read, the list
- * fails. The pictures of the listed leaders are downloaded through [pictureRepository], each once,
- * and decoded by [decode]; one that failed is tried again whenever the list changes.
+ * A chat leaves the list at the first tick of [now] (epoch milliseconds, every minute by default)
+ * after it closes, which a cancelled one does at its cancellation. The leader is who made the
+ * reservation, named by their profile or else as stored with it. A profile or picture that fails
+ * only leaves its row without it; a failing reservation, quest or party listener fails the list
+ * until [retry].
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class VenueMessagesViewModel(
@@ -229,12 +227,16 @@ private fun leaderUidsOf(
 ): Set<String> = reservations.mapNotNullTo(HashSet()) { leaderUidOf(it, parties) }
 
 /**
- * One open chat in the venue's Messages, as the S9 frames (#865) show it: the chat of the
- * reservation [reservationId], with its party's leader, [leaderName] (null while unknown) and
- * picture, which is at [leaderPictureUrl] and shows as [leaderPicture] once downloaded: null while
- * missing or not downloaded, when their initials show instead. Then the title of the reserved
- * quest, null if it was deleted or can't be read, and the newest message, [lastMessage], sent at
- * [lastMessageAt] (epoch milliseconds), by the venue if [lastMessageByVenue].
+ * One open chat in the venue's Messages, as the S9 frames show it.
+ *
+ * @property reservationId The reservation whose chat it is.
+ * @property leaderName The party leader's name, or null while unknown.
+ * @property leaderPictureUrl Where the leader's picture is stored, or null without one.
+ * @property leaderPicture The leader's picture once downloaded; while null, their initials show.
+ * @property questTitle The reserved quest's title, or null if it was deleted or can't be read.
+ * @property lastMessage The newest message's text.
+ * @property lastMessageByVenue Whether the venue sent the newest message.
+ * @property lastMessageAt When the newest message was sent, in epoch milliseconds.
  */
 data class VenueMessageRow(
     val reservationId: String,
@@ -248,8 +250,11 @@ data class VenueMessageRow(
 )
 
 /**
- * The venue's open chats, newest message first, as of [now] (epoch milliseconds): the times on the
- * rows count from it, and a chat closed by then has left [rows].
+ * The venue's open chats, newest message first.
+ *
+ * @property status Where loading the chats stands.
+ * @property rows The chats still open at [now].
+ * @property now When the list was worked out, in epoch milliseconds; the rows' times count from it.
  */
 data class VenueMessagesUiState(
     val status: ChatStatus = ChatStatus.LOADING,

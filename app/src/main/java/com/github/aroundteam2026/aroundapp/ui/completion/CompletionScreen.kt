@@ -59,6 +59,7 @@ import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.quest.ProofType
 import com.github.aroundteam2026.aroundapp.model.reservation.MAX_TEXT_ANSWER_LENGTH
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.FieldError
 import com.github.aroundteam2026.aroundapp.ui.OfflineHint
 import com.github.aroundteam2026.aroundapp.ui.SaveState
 import com.github.aroundteam2026.aroundapp.ui.navigation.OfflineBanner
@@ -74,7 +75,11 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
 import com.github.aroundteam2026.aroundapp.ui.theme.DISABLED_ALPHA
 
-/** The proof form. Navigation supplies the reservation's ViewModel and the venue's display name. */
+/**
+ * The proof form of the reservation [viewModel] holds, at [venueName]. It asks for precise location
+ * before submitting, and calls [onSubmitted] with the completion's id once the proof is saved.
+ * System back does nothing while the proof is saving.
+ */
 @Composable
 fun CompletionScreen(
     viewModel: CompletionViewModel,
@@ -114,7 +119,16 @@ fun CompletionScreen(
   )
 }
 
-/** Stateless screen; the photo slot is shared with #330 and replaceable in previews and tests. */
+/**
+ * Stateless proof form for [state]. [photoPicker] draws the photo slot, so previews and tests can
+ * replace the picker.
+ *
+ * @param onRequestLocation Called by the button under a location error, which asks for precise
+ *   location or opens the settings that fix it.
+ * @param preciseLocationRefused Whether the explorer refused precise location, which the location
+ *   error then says.
+ * @param locationServicesEnabled Whether the phone's location is on.
+ */
 @Composable
 fun CompletionContent(
     state: CompletionUiState,
@@ -157,11 +171,11 @@ fun CompletionContent(
         CompletionFormStatus.LOADING ->
             CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
         CompletionFormStatus.FAILED -> {
-          CompletionMessage(stringResource(R.string.completion_load_failed))
+          FieldError(stringResource(R.string.completion_load_failed))
           TextButton(onClick = onRetry) { Text(stringResource(R.string.try_again)) }
         }
         CompletionFormStatus.UNAVAILABLE ->
-            CompletionMessage(stringResource(R.string.completion_unavailable))
+            FieldError(stringResource(R.string.completion_unavailable))
         CompletionFormStatus.READY -> {
           if (showOfflineHint) OfflineHint(message = R.string.offline_photo_sent_later)
           CompletionQuestTitle(venueName, state.questTitle)
@@ -360,7 +374,7 @@ private fun CompletionAnswerField(state: CompletionUiState, onAnswerChange: (Str
       supportingText =
           if (state.answerTooLong) {
             {
-              CompletionMessage(
+              FieldError(
                   pluralStringResource(
                       R.plurals.completion_answer_too_long,
                       MAX_TEXT_ANSWER_LENGTH,
@@ -393,13 +407,12 @@ private fun CompletionLocation(
     onRequestLocation: () -> Unit,
 ) {
   if (preciseLocationRefused) {
-    CompletionMessage(stringResource(R.string.completion_precise_required))
+    FieldError(stringResource(R.string.completion_precise_required))
   } else {
     when (state.locationError) {
-      CompletionLocationError.TOO_FAR ->
-          CompletionMessage(stringResource(R.string.completion_too_far))
+      CompletionLocationError.TOO_FAR -> FieldError(stringResource(R.string.completion_too_far))
       CompletionLocationError.UNAVAILABLE ->
-          CompletionMessage(stringResource(R.string.completion_location_unavailable))
+          FieldError(stringResource(R.string.completion_location_unavailable))
       null -> Unit
     }
   }
@@ -422,16 +435,6 @@ private fun CompletionLocation(
       )
     }
   }
-}
-
-@Composable
-private fun CompletionMessage(message: String) {
-  Text(
-      message,
-      Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-      style = AroundTextStyles.Caption,
-      color = MaterialTheme.colorScheme.error,
-  )
 }
 
 /** The outlined error panel from the send-failed frame. The proof stays editable for retry. */
@@ -472,6 +475,7 @@ private val ERROR_BORDER_WIDTH = 1.dp
     heightDp = 917,
     uiMode = Configuration.UI_MODE_NIGHT_YES,
 )
+/** The form of a text quest, in light and dark mode. */
 @Composable
 internal fun CompletionTextPreview() {
   CompletionPreview(ProofType.TEXT)
@@ -484,6 +488,7 @@ internal fun CompletionTextPreview() {
     heightDp = 917,
     uiMode = Configuration.UI_MODE_NIGHT_YES,
 )
+/** The form of a photo quest, in light and dark mode. */
 @Composable
 internal fun CompletionPhotoPreview() {
   CompletionPreview(ProofType.PHOTO)

@@ -93,6 +93,7 @@ internal fun QuestActionBar(
  * - Ready: the button calls [onAccept]. Failed: an error shows above it, and it says "Try again".
  * - Accepting: a pulsing skeleton that can't be tapped takes the button's place.
  * - Accepted: disabled, saying the venue is yet to approve. Unavailable: disabled, saying why.
+ * - Waiting to send: disabled, with a note that it is sent once the device is back online.
  * - Offline: disabled; the app-wide offline banner says why.
  * - A quest that needs more people says how many, whatever the state. Before it is accepted, that
  *   count leaves out the explorer, who isn't in the party yet, and the bar says so: "You + 3 more".
@@ -209,8 +210,9 @@ private fun SubmitProofButton(onSubmitProof: () -> Unit) {
 
 /**
  * The button that accepts a quest, as [status] says: "Accept quest", a pulsing placeholder while
- * accepting, "Try again" after a failure, or "Accepted", disabled. Without [enabled], it can't be
- * tapped. The venue page's bar and the map's nearby quests both use it.
+ * accepting, "Try again" after a failure, or, disabled, "Accepted" or "Waiting to send" while the
+ * server hasn't confirmed it. Without [enabled], it can't be tapped. The venue page's bar and the
+ * map's nearby quests both use it.
  *
  * @param tag Tags the button, or the placeholder that stands for it.
  * @param acceptedLabel What it says once accepted; a narrow button passes a shorter one.

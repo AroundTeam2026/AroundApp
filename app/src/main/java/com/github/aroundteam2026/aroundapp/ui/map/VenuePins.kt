@@ -43,10 +43,8 @@ data class VenuePin(
  * One pin per venue with quests valid at [now], plus one per such quest away from its venue,
  * ordered by key (see [pinKey]).
  *
- * A pin features the venue's [Venue.featuredQuestId] when it is one of the venue's valid quests,
- * else its newest valid quest (ties go to the smallest id). It takes the venue's name, location and
- * area radius from [venues]; a venue missing from it, or without a location yet, gets no pin. A
- * quest with its own location gets its own pin there, drawing its own radius.
+ * A pin features the venue's [Venue.featuredQuestId] when it is valid, else its newest valid quest.
+ * A venue missing from [venues] or without a location gets no pin.
  *
  * @param venues The known venues, by id.
  * @param from The explorer's position, to tell how far each pin is, or null when unknown.
@@ -92,8 +90,8 @@ fun buildVenuePins(
 internal fun pinKey(quest: Quest): String = if (quest.location == null) quest.venueId else quest.id
 
 /**
- * What the map shows for a venue until venues have images: its name's initials. The pins and the
- * nearby pager both default to it, so a venue looks the same in both.
+ * What the map shows for a venue: its name's initials, as the map doesn't download the venues'
+ * pictures. The pins and the nearby pager both default to it, so a venue looks the same in both.
  */
 internal val INITIALS_AVATAR: (Venue?, venueName: String) -> VenueAvatar = { _, name ->
   VenueAvatar.Initials(initialsOf(name))

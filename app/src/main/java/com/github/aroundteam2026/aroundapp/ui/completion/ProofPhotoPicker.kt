@@ -27,14 +27,12 @@ import com.github.aroundteam2026.aroundapp.ui.rememberSettingsOpener
 
 /**
  * The proof photo of a photo quest, as the Figma "Photo" box of `S4 · Submit proof`: "Take photo"
- * and "Choose from gallery" before a photo, then the photo with "Retake".
+ * and "Choose from gallery", then the photo with "Retake".
  *
- * "Take photo" asks for the camera permission first; after a refusal, the box offers the phone's
- * settings, and "Take photo" returns once the camera is allowed there. The gallery needs no
- * permission and always works. Every photo goes through [PhotoFiles.shrink] before [onPhotoPicked]
- * gets it, and the camera's original and a retaken copy are deleted, off the main thread. A picked
- * photo that can't be shown is dropped through [onRetake], and the box says why. Those decisions
- * are [ProofPhotoPickerState]'s; this only wires the launchers and the box to it.
+ * "Take photo" asks for the camera first, and after a refusal the box offers the phone's settings.
+ * Every photo is shrunk by [PhotoFiles.shrink] before [onPhotoPicked] gets it, and one that can't
+ * be shown is dropped through [onRetake]. [ProofPhotoPickerState] makes those decisions; this only
+ * wires the launchers to it.
  *
  * @param venueName The venue the proof is for, named in the box's text.
  * @param photo The picked photo, as [onPhotoPicked] gave it, or null while there is none.

@@ -41,15 +41,14 @@ import kotlinx.coroutines.launch
 /**
  * Holds the Join a party screen of the explorer [explorerUid].
  *
- * It looks a party code up once it is long enough and shows the party it leads to, or why it can't
- * be joined. [join], the screen's button, joins the party found; with none found, it looks the
- * typed code up, which also retries a failed lookup. When a join is refused, it looks the party up
- * again to say why, e.g. that it filled up meanwhile. A join the server hasn't confirmed yet, e.g.
- * the device went offline, shows as [JoinPartyUiState.Join.SENDING] until it does, or until it
- * refuses it, which shows why as a join refused at once does.
+ * It looks a code up once it is long enough and shows its party, or why it can't be joined. [join]
+ * joins the party found, or else looks the typed code up again, which retries a failed lookup. A
+ * refused join looks the party up again to say why, e.g. that it filled up meanwhile. A join the
+ * server hasn't confirmed, e.g. offline, shows as [JoinPartyUiState.Join.SENDING] until it does or
+ * refuses it.
  *
- * @param code A party code the screen opens with, as when the explorer tapped one in a chat: it is
- *   filled in and looked up at once, as if typed. Null for an empty field.
+ * @param code A party code the screen opens with, as tapped in a chat: filled in and looked up at
+ *   once. Null for an empty field.
  */
 class JoinPartyViewModel(
     private val explorerUid: String,

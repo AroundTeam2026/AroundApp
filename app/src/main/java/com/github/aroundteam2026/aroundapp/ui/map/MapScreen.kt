@@ -51,34 +51,30 @@ import com.google.maps.android.compose.MapProperties
 import com.google.maps.android.compose.MapUiSettings
 
 /**
- * The Explorer's map, styled for light and dark mode without Google's place icons (see [mapStyle]),
- * framing [MapViewModel.NEARBY_RADIUS_METERS] around the explorer.
+ * The explorer's map, framing [MapViewModel.NEARBY_RADIUS_METERS] around them, without Google's
+ * place icons (see [mapStyle]).
  *
- * It asks for the location permission if needed; while the location is off, a banner's "Turn on"
- * asks again or opens the settings, and while the venues fail to load, another's "Try again" loads
- * them again. Each venue on screen with valid quests gets a pin that opens into a card; the card
- * opens the venue's page and tapping the map closes it. A "Nearby quests" pill opens the nearby
- * quests over the map, closed by Back or by opening a card. Tapping a quest opens its details, its
- * pin frames its venue and opens its card, and filters narrow the list, not the pins. Pulled up,
- * the nearby quests stop under the banners, so the banners never cover their header.
+ * Each venue on screen with valid quests has a pin that opens into a card, which opens the venue's
+ * page; a tap on the map closes it. The "Nearby quests" pill opens the nearby quests over the map,
+ * closed by Back or by opening a card; pulled up, they stop under the banners. Banners offer to
+ * turn the location on or, when the venues failed to load, to try again.
  *
  * @param cameraPositionState Where the camera is; tests pass their own to read it.
- * @param onFocusQuest Opens the page of the venue with this id, scrolled to the quest with this id,
- *   which it picks without opening its details, when the quest's card is tapped.
- * @param onOpenQuest Opens the details of the quest with this id on its venue's page, when the
- *   quest is tapped in the nearby quests.
- * @param acceptViewModel Accepts the nearby quests from their "Accept quest"; without it, they
- *   offer none. It also says once, in a snackbar under the banners, that the server refused a
- *   booking the explorer hadn't been told about.
- * @param explorers Adds the Quests / Explorers switch under the banners: in Explorers mode the
- *   quests, their pins and the nearby quests are hidden, each explorer around has a pin that opens
- *   their profile sheet, and a note says when there are none. The mode survives rotation, and the
- *   quests come back as they were when switching back. Without it, the map only shows quests.
- *   "Start chat" on a sheet starts the chat through its view model, closes the sheet and then calls
- *   [MapExplorers.onChatStarted]; if it fails, the sheet stays open and says so.
+ * @param onFocusQuest Opens the page of the venue with this id, scrolled to the quest with this id
+ *   without opening its details, when the quest's card is tapped.
+ * @param onOpenQuest Opens the details of the quest with this id on its venue's page, when it is
+ *   tapped in the nearby quests.
+ * @param acceptViewModel Accepts the nearby quests from their "Accept quest", and says once in a
+ *   snackbar that the server refused a booking. Without it, there is no "Accept quest".
+ * @param explorers Adds the Quests / Explorers switch. Explorers mode hides the quests and pins
+ *   each explorer around, whose sheet's "Start chat" calls [MapExplorers.onChatStarted] once the
+ *   chat started; switching back shows the quests as they were. Without it, the map only shows
+ *   quests.
+ * @param chats Adds the round chat button, whose badge counts the open chats and which opens "My
+ *   chats". Without it, there is none.
  * @param mode The mode the map is in, which the caller may also set. Survives rotation by default.
- * @param showOfflineBanner Overlays the shared offline banner at the top of the map; by default,
- *   while the shell says the device is offline.
+ * @param showOfflineBanner Overlays the offline banner at the top of the map; by default, while the
+ *   shell says the device is offline.
  */
 @Composable
 fun MapScreen(
@@ -138,9 +134,10 @@ fun MapScreen(
     explorers?.viewModel?.onLocationPermissionResult(granted)
   }
   RequestLocationPermission(onLocationResult)
-  // Rewards that expired while the phone slept are dropped as soon as the map is back
-  LifecycleResumeEffect(viewModel) {
+  // Rewards and explorers whose time ran out while the phone slept go as soon as the map is back
+  LifecycleResumeEffect(viewModel, explorers?.viewModel) {
     viewModel.onResume()
+    explorers?.viewModel?.onResume()
     onPauseOrDispose {}
   }
   val turnOnLocation = rememberTurnOnLocation(onLocationResult)
@@ -292,7 +289,7 @@ private val LOCATE_ROOM = 48.dp
 
 /**
  * The row under the banners: the Quests / Explorers switch when [mode] is given, and the chat
- * button of [chats] at the end (#736), left of Google's my-location button while it [locates].
+ * button of [chats] at the end, left of Google's my-location button while it [locates].
  */
 @Composable
 private fun TopControls(mode: MutableState<MapMode>?, chats: MapChats?, locates: Boolean) {

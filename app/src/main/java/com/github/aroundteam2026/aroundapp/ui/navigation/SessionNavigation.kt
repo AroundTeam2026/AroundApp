@@ -17,6 +17,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.aroundteam2026.aroundapp.model.auth.AuthRepository
+import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationRegistrationProvider
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationTokenRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.presence.PresenceRepositoryProvider
@@ -62,7 +63,9 @@ fun SessionNavigation(
       AroundApp(explorerUid = userId, onSignOut = profileViewModel::signOut)
     },
     authFlow: @Composable () -> Unit = {
-      val authViewModel: AuthViewModel = viewModel(factory = AuthViewModel.factory(repository))
+      val connectivity = ConnectivityRepositoryProvider.repository(LocalContext.current)
+      val authViewModel: AuthViewModel =
+          viewModel(factory = AuthViewModel.factory(repository, connectivity))
       AuthScreen(authViewModel)
     },
 ) {

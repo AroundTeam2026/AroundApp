@@ -82,18 +82,14 @@ data class MapUiState(
 )
 
 /**
- * Holds the map's state. The map starts on [DEFAULT_MAP_CENTER], then frames [NEARBY_RADIUS_METERS]
- * around the explorer once their position is known.
+ * Holds the map's state: the pins of the venues on screen with valid quests, at most one open into
+ * its card, and the valid quests near the explorer, built from the same data.
  *
- * It marks every venue on screen that has valid quests, keeping up as quests and venues change and
- * as rewards expire, by [clock], and catching up on those that expired while the phone slept when
- * the screen calls [onResume]. At most one pin is open into its card at a time. It also lists the
- * valid quests near the explorer, from the same quests, venues and position as the pins. If the
- * quests or their venues fail to load, it says so until [onRetry] loads them.
- *
- * Offline, it keeps what it last loaded and doesn't say that loading failed, as the app's offline
- * banner explains it; back online, it loads again whatever failed, without [onRetry], and says it
- * failed only if that reload fails or doesn't answer within [RELOAD_TIMEOUT_MILLIS].
+ * The map starts on [DEFAULT_MAP_CENTER], then frames [NEARBY_RADIUS_METERS] around the explorer
+ * once located. Pins follow quests, venues and rewards expiring by [clock], catching up on
+ * [onResume] after the phone slept. A failed load shows until [onRetry], except offline: the map
+ * keeps what it had, and back online reloads what failed by itself, saying it failed only if that
+ * reload fails or doesn't answer within [RELOAD_TIMEOUT_MILLIS].
  */
 class MapViewModel(
     private val locationRepository: LocationRepository,
@@ -343,20 +339,17 @@ class MapViewModel(
     }
   }
 
-  /**
-   * The active quests, their venues, the explorer's position and the time, again whenever quests or
-   * their venues change, when a reward expires, once the explorer is located, and each time the map
-   * resumes, as the wait for a reward to expire stops while the phone sleeps. Without quests there
-   * are none; without venues there are none either, as each quest is shown under its venue's name.
-   * A failure to load the quests or the venues is logged and reported in [Loaded.failed] until they
-   * load, on [onRetry] or, for the venues, for a new set of venues. Each answer carries the
-   * [Loaded.attempt] of the listener that gave it.
-   *
-   * The quests are listened to once, for both the pins and the nearby list, and their venues again
-   * only when the set of venues changes, as each new listener costs Firestore reads. A failure
-   * while offline keeps what was last loaded (see [keptOffline]).
-   */
   // NOSONAR below: Sonar's S1874 takes Flow.catch for deprecated code, but it isn't deprecated
+  /**
+   * The active quests, their venues, the explorer's position and the time: again on every change,
+   * when a reward expires, once located and at each [onResume]. Without quests or venues there are
+   * none, as each quest shows under its venue's name.
+   *
+   * A failed load is logged and reported in [Loaded.failed] until it loads, keeping what was last
+   * loaded while offline (see [keptOffline]). The quests are listened to once for both the pins and
+   * the list, and the venues again only when their set changes, as each listener costs Firestore
+   * reads.
+   */
   @OptIn(ExperimentalCoroutinesApi::class)
   private fun mapData(): Flow<MapData> {
     val quests =

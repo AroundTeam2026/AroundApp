@@ -76,7 +76,7 @@ enum class ExplorersStatus {
 }
 
 /**
- * What the map's Explorers mode shows, as its pins (E50.5 #731) and its list (E50.6 #732).
+ * What the map's Explorers mode shows, as its pins (E50.5) and its list (E50.6).
  *
  * @property status Where the search stands. Only [ExplorersStatus.LOADED] has [explorers].
  * @property explorers The explorers available within [NEARBY_RADIUS_METERS] of the user who pass
@@ -99,27 +99,16 @@ data class NearbyExplorersUiState(
 )
 
 /**
- * Holds the explorers the user [explorerUid] can meet around them.
+ * Holds the explorers the user [explorerUid] can meet around them, for the map's Explorers mode.
  *
- * Once the user is located, it lists the explorers visible within [NEARBY_RADIUS_METERS], with the
- * names and pictures of their profiles, and keeps up as they show or hide themselves. The position
- * is looked up again each time the map comes back, the Explorers mode is shown or the list is
- * opened, and the explorers are listed again from it once the user moved more than [MOVED_METERS].
- * An explorer leaves the list when their time runs out, by [clock], without waiting for the
- * repository: its documents are only deleted later.
- *
- * Offline, it keeps the explorers last heard of and says it is offline. Back online, a listing that
- * failed loads again without [onRetry], as the map's quests do. It lists only those who pass the
- * [ExplorerFilters] picked, kept here to survive rotation.
- *
- * [startChat] opens a chat with an explorer through [chatRepository], one at a time, and announces
- * it on [chatStarted]. While it waits, [NearbyExplorersUiState.startingChat] is set; if it fails,
- * [NearbyExplorersUiState.startChatFailedFor] says for whom, until the next try or
- * [clearChatStart].
- *
- * While the Explorers mode is shown (see [onExplorersShown]), it downloads the listed explorers'
- * pictures through [pictureRepository], each once, and decodes them by [decodePicture] into
- * [pictures], which their pins, cards and profile sheet share.
+ * Once located, it lists the visible explorers within [NEARBY_RADIUS_METERS] who pass the
+ * [ExplorerFilters] picked, named by their profiles, and drops each when their time runs out by
+ * [clock], before the repository deletes them, catching up on [onResume] after the phone slept. The
+ * position is looked up again when the map comes back, the mode is shown or the list opened, and
+ * the list restarts only past [MOVED_METERS]. Offline it keeps the explorers last heard of; back
+ * online, a failed listing loads again without [onRetry]. [startChat] opens one chat at a time and
+ * announces it on [chatStarted]. While the mode is shown, the listed explorers' pictures download
+ * into [pictures], each once.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class NearbyExplorersViewModel(
@@ -138,6 +127,8 @@ class NearbyExplorersViewModel(
   private val position = MutableStateFlow<Position>(Position.Locating)
   /** Each new value listens to the explorers again (see [onRetry]). */
   private val attempts = MutableStateFlow(0)
+  /** How many times the map resumed: each new value reads the clock again (see [onResume]). */
+  private val resumes = MutableStateFlow(0)
   private val filters = MutableStateFlow(ExplorerFilters())
   private var lookup: Job? = null
 
@@ -178,8 +169,8 @@ class NearbyExplorersViewModel(
           .stateIn(viewModelScope, SharingStarted.Eagerly, NearbyExplorersUiState())
 
   /**
-   * How many chats the explorer has open, for the map's chat button (#736). Reads the chat
-   * documents only, not their messages, and counts again when the next one closes.
+   * How many chats the explorer has open, for the map's chat button. Reads the chat documents only,
+   * not their messages, and counts again when the next one closes.
    */
   val openChatCount: StateFlow<Int> =
   // Asked for only once the button listens, so building the ViewModel queries nothing
@@ -203,7 +194,7 @@ class NearbyExplorersViewModel(
 
   /** What the Explorers mode shows now; the map observes it. */
   val uiState: StateFlow<NearbyExplorersUiState> =
-      combine(search, filters, offline, chat) { found, chosen, isOffline, starting ->
+      combine(search, filters, offline, chat, resumes) { found, chosen, isOffline, starting, _ ->
             found.copy(
                 offline = isOffline,
                 filters = chosen,
@@ -266,6 +257,16 @@ class NearbyExplorersViewModel(
     } else {
       relocate()
     }
+  }
+
+  /**
+   * Called each time the map resumes. The waits that drop an explorer once their time runs out, or
+   * gets shorter than [ExplorerFilters.freeFor], don't count while the phone sleeps, so the
+   * explorers are worked out again from [clock] now, rather than once the rest of those waits runs
+   * out.
+   */
+  fun onResume() {
+    resumes.update { it + 1 }
   }
 
   /** Lists only the explorers who pass [chosen]. */
@@ -344,6 +345,8 @@ class NearbyExplorersViewModel(
           .flatMapLatest { others ->
             userRepository.observeProfiles(others.map { it.uid }).map { others to it }
           }
+          // Restarts the wait below on each resume, without listening to the explorers again
+          .combine(resumes) { listed, _ -> listed }
           .transformLatest { (others, profiles) ->
             // Lists them again each time someone's time runs out, so they leave the list on time
             while (true) {

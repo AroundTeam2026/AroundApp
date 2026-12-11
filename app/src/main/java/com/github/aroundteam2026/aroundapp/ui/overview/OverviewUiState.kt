@@ -13,8 +13,9 @@ import com.github.aroundteam2026.aroundapp.ui.quest.VenueAvatar
  * tab shows the [activeRows], the history the [completedRows].
  *
  * @property status Whether the overview is loading, shown, or failed.
- * @property rows One row per pending or approved reservation, completed ones included, soonest slot
- *   first. Empty until [status] is [OverviewStatus.LOADED], and may stay empty then.
+ * @property rows One row per pending or approved reservation whose quest and venue still exist,
+ *   completed ones included, soonest slot first. Empty until [status] is [OverviewStatus.LOADED],
+ *   and may stay empty then.
  * @property cancellingIds Ids of the reservations being cancelled right now, among [rows].
  * @property failedCancelIds Ids of the reservations whose last cancel failed, among [rows].
  * @property offline Whether the device is offline, so cancelling, which needs a connection, is
@@ -31,12 +32,12 @@ data class OverviewUiState(
     /** The reservations whose unsent proof couldn't be tried again, e.g. as its photo is gone. */
     val failedProofRetryIds: Set<String> = emptySet(),
 ) {
-  /** The [rows] still to do, for the Quests tab (#944): all but the completed ones, in order. */
+  /** The [rows] still to do, for the Quests tab: all but the completed ones, in order. */
   val activeRows: List<OverviewRow> = rows.filterNot { it.status == OverviewRowStatus.COMPLETED }
 
   /**
-   * The [rows] of the quest history (#739): the quests whose proof the venue approved, the most
-   * recently completed first, ties going to the smallest id.
+   * The [rows] of the quest history: the quests whose proof the venue approved, the most recently
+   * completed first, ties going to the smallest id.
    */
   val completedRows: List<OverviewRow> =
       rows
@@ -100,7 +101,7 @@ data class OverviewRow(
     val proofFailure: UploadFailure? = null,
     /**
      * When the proof the venue approved was sent, in epoch milliseconds, while [status] is
-     * [OverviewRowStatus.COMPLETED]; null otherwise. The quest history is sorted by it (#739).
+     * [OverviewRowStatus.COMPLETED]; null otherwise. The quest history is sorted by it.
      */
     val completedAt: Long? = null,
 )
@@ -146,14 +147,14 @@ enum class OverviewRowStatus(val cancellable: Boolean, val proofReplaceable: Boo
   /** The venue rejected the proof. */
   PROOF_REJECTED(cancellable = false, proofReplaceable = true),
   /**
-   * The photo proof queued offline failed for good and wasn't sent (#624). The party has no proof
-   * the venue sees, so it can be cancelled, as [UPLOAD_WAITING]; a new proof can replace it, and a
+   * The photo proof queued offline failed for good and wasn't sent. The party has no proof the
+   * venue sees, so it can be cancelled, as [UPLOAD_WAITING]; a new proof can replace it, and a
    * [UploadFailure.RETRYABLE] one can be tried again.
    */
   PROOF_NOT_SENT(cancellable = true, proofReplaceable = true),
 }
 
-/** Where trying a row's unsent proof again stands (#624). */
+/** Where trying a row's unsent proof again stands. */
 enum class ProofRetryStatus {
   NONE,
   RETRYING,

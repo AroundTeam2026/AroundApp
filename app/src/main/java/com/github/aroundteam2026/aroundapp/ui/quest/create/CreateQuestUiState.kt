@@ -64,19 +64,22 @@ internal fun shownQuestTextError(value: String, maxLength: Int, touched: Boolean
 }
 
 /**
- * The quest form being filled in by a venue.
+ * The quest form a venue fills in.
  *
- * Errors are derived from the values, so they can never disagree with them. A
- * [QuestTextError.BLANK] error is only shown once its field has been edited, so the form doesn't
- * open full of errors; [QuestTextError.TOO_LONG] shows at once.
+ * Errors are derived from the values, so they never disagree with them. [QuestTextError.BLANK]
+ * shows only once its field was edited, so the form doesn't open full of errors;
+ * [QuestTextError.TOO_LONG] shows at once. The completion rules always hold a valid value, so only
+ * an invalid [reward] blocks [canSubmit].
  *
- * The completion rules always hold a valid value, so they never block [canSubmit]; an invalid
- * [reward] does.
- *
- * @property titleTouched Whether [title] has been edited; likewise for the other `Touched` flags.
+ * @property title The quest's title, as typed.
+ * @property description What the quest is about, as typed.
+ * @property requirements What explorers must do to complete it, as typed.
+ * @property titleTouched Whether [title] has been edited.
+ * @property descriptionTouched Whether [description] has been edited.
+ * @property requirementsTouched Whether [requirements] has been edited.
  * @property proofType The kind of proof explorers submit.
  * @property radiusMeters Distance within which a visit counts, always within [QuestLimits].
- * @property customRadius Whether the venue chose a custom radius rather than one of [RadiusPreset],
+ * @property customRadius Whether the venue chose a custom radius rather than a [RadiusPreset],
  *   which shows the radius slider.
  * @property venueName The venue's name, to say where the quest happens; empty until it is loaded.
  * @property venueLocation Where the venue is, to centre the radius map; null until it is loaded, or
@@ -85,27 +88,27 @@ internal fun shownQuestTextError(value: String, maxLength: Int, touched: Boolean
  *   location, or null to keep it at the venue's.
  * @property addressQuery What the venue typed to find the quest's address.
  * @property addressSearch What that search found.
- * @property venueLoadFailed Whether reading the venue failed, so the form explains why it can't be
+ * @property venueLoadFailed Whether reading the venue failed, so the form says why it can't be
  *   saved and offers to read it again.
- * @property retryingVenue Whether the venue is being read again after it failed; the explanation
- *   stays meanwhile, and another retry can't start.
+ * @property retryingVenue Whether the venue is being read again; the explanation stays meanwhile,
+ *   and another retry can't start.
  * @property minPartySize Smallest party allowed, never below [QuestLimits.MIN_PARTY_SIZE].
  * @property exactPartySize Whether the party must have exactly [minPartySize] people rather than at
  *   least that many.
  * @property reward The reward explorers get, if any.
  * @property saveState Where saving the quest stands.
- * @property editing Whether the form edits an existing quest rather than creating one; it then says
- *   "Edit quest" and "Save changes", and shows saving and failure above its button.
+ * @property editing Whether the form edits an existing quest: it then says "Edit quest" and "Save
+ *   changes", and shows saving and failure above its button.
  * @property questUnavailable Whether the quest being edited no longer exists or isn't the venue's,
- *   so the form has nothing to edit and closes.
+ *   so the form closes.
  * @property questLoadFailed Whether reading the quest being edited failed, so the form offers to
  *   read it again.
  * @property partySizeLocked Whether the party size can't change, as the quest being edited has
  *   pending reservations.
  * @property proofTypeLocked Whether the proof type can't change, as the quest being edited has
- *   reservations explorers made for it; also true until its reservations are read.
+ *   reservations; also true until they are read.
  * @property hasActiveReservations Whether the quest being edited is known to have pending or
- *   approved reservations, so explorers will see the edits; false until its reservations are read.
+ *   approved reservations, so explorers will see the edits; false until they are read.
  */
 data class CreateQuestUiState(
     val title: String = "",

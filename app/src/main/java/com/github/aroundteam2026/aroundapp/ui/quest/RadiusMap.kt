@@ -60,13 +60,12 @@ import com.google.maps.android.compose.rememberCameraPositionState
 import com.google.maps.android.compose.rememberUpdatedMarkerState
 
 /**
- * The radius map alone, read out as [description]: the pin of the venue or its quest at [center]
- * and the circle of [radiusMeters] around it, with [overlay] on top. A quest away from its venue
- * also shows the venue's own pin, small and round, at [venue].
+ * The radius map alone, read out as [description]: the pin of the venue or its quest at [center],
+ * the circle of [radiusMeters] around it, and [overlay] on top; a quest away from its venue also
+ * shows the venue's own small pin at [venue].
  *
  * With [onMoved], tapping the map or dragging the pin calls it with where the pin goes, and the map
- * can be dragged and pinch-zoomed, even inside a scrolling screen. Without it, the map stays still,
- * as on the quest details.
+ * can be dragged and zoomed, even inside a scrolling screen. Without it, the map stays still.
  */
 @Composable
 internal fun RadiusMap(
@@ -193,6 +192,7 @@ private fun VenueMarker(location: Location) {
  * again.
  */
 internal class RadiusMapFraming(initial: Location) {
+  /** Where the camera centres the circle. */
   var center by mutableStateOf(initial)
     private set
 
@@ -210,11 +210,11 @@ internal class RadiusMapFraming(initial: Location) {
   }
 }
 
+// Only built in code, through the map's mapViewFactory, so it needs no constructor for layouts
 /**
  * A map view that, while [movable], keeps the touches that start on it: a scrolling screen around
  * it would otherwise take its vertical drags and pinches to scroll itself.
  */
-// Only built in code, through the map's mapViewFactory, so it needs no constructor for layouts
 @SuppressLint("ViewConstructor")
 private class KeepTouchesMapView(
     context: Context,

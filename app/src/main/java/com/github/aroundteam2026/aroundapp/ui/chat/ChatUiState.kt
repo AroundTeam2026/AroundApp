@@ -19,9 +19,11 @@ enum class ChatStatus {
 /**
  * A message as the chat screen shows it.
  *
+ * @property id The message's id, which keys its row.
+ * @property text What the message says.
+ * @property sentAt When it was sent, in epoch milliseconds.
  * @property mine Whether the signed-in explorer sent it.
  * @property pending Whether it is waiting to send: the server doesn't have it yet, e.g. offline.
- * @property sentAt When it was sent, in epoch milliseconds.
  */
 data class ChatMessageItem(
     val id: String,
@@ -34,6 +36,7 @@ data class ChatMessageItem(
 /**
  * What the chat screen shows.
  *
+ * @property status Whether the chat could be read.
  * @property messages The messages, oldest first.
  * @property otherName The other explorer's name, or null until read or if their profile is gone.
  * @property otherPicture The other explorer's picture, or null until downloaded or without one.

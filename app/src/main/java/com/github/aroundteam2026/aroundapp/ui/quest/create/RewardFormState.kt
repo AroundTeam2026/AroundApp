@@ -45,10 +45,11 @@ private val AMOUNT_FORMAT = Regex("[0-9]+([.,][0-9]*)?|[.,][0-9]+")
 /**
  * The reward part of the quest form. No [type] means the quest has no reward.
  *
- * The values of every type are kept apart, so switching back to a type restores what was typed and
- * nothing carries over to another type. Errors follow the text fields: [QuestTextError.BLANK] only
- * once the field has been edited.
+ * The values of each type are kept apart, so switching back to a type restores what was typed and
+ * nothing carries over to another. As in the text fields, [QuestTextError.BLANK] shows only once
+ * its field was edited.
  *
+ * @property type The kind of reward, or null for none.
  * @property discountAmount The discount as typed, for [RewardType.DISCOUNT]; a comma counts as a
  *   decimal point, and there is no thousands separator.
  * @property discountUnit Whether [discountAmount] is in percent or francs.
@@ -58,8 +59,9 @@ private val AMOUNT_FORMAT = Regex("[0-9]+([.,][0-9]*)?|[.,][0-9]+")
  * @property description The reward itself, for [RewardType.OTHER].
  * @property expiryDate The last day the reward can be used, or null if it never expires.
  * @property expiryInPast Whether [expiryDate] had already passed when it was picked.
- * @property discountAmountTouched Whether [discountAmount] has been edited; likewise for the other
- *   `Touched` flags.
+ * @property discountAmountTouched Whether [discountAmount] has been edited.
+ * @property itemNameTouched Whether [itemName] has been edited.
+ * @property descriptionTouched Whether [description] has been edited.
  */
 data class RewardFormState(
     val type: RewardType? = null,

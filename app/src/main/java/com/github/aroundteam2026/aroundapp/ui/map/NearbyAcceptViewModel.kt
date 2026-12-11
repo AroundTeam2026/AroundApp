@@ -76,16 +76,13 @@ data class NearbyAcceptUiState(
 }
 
 /**
- * Accepts the map's nearby quests for the explorer [explorerUid], as the bar of a venue's page
- * does.
+ * Accepts the map's nearby quests for the explorer [explorerUid], as a venue page's bar does.
  *
- * It keeps up with the explorer's reservations: a quest with one that still stands is accepted. A
- * quest being accepted stays so until the server answered and its reservation shows up, and one
- * whose reservation the server hasn't confirmed yet is waiting to send. One whose booking failed
- * shows the failure until it is accepted again, and so does one whose reservation the server
- * refused after the app wrote it. If the reservations can't be read, accepting is unavailable until
- * the map is opened again. While [NearbyAcceptUiState.offline] says the device is offline, which it
- * follows from [connectivityRepository] as the offline banner does, accepting can't be tapped.
+ * A quest with a reservation that still stands is accepted; one being booked stays so until the
+ * server answers and its reservation is listed, and one the server hasn't confirmed is waiting to
+ * send. A failed booking, or one the server refused later, shows as failed until accepted again.
+ * Accepting is off while the reservations can't be read, until the map opens again, and while
+ * [connectivityRepository] says the device is offline.
  */
 class NearbyAcceptViewModel(
     private val reservationRepository: ReservationRepository,
@@ -144,7 +141,7 @@ class NearbyAcceptViewModel(
             refusing.retainAll { quest ->
               reservations.any { it.questId == quest && it.status == ReservationStatus.PENDING }
             }
-            show()
+            show(fromListener = true)
           }
     }
   }
@@ -153,8 +150,11 @@ class NearbyAcceptViewModel(
    * Shows what the reservations last listed: a quest with one that still stands is accepted, unless
    * its booking is [unconfirmed] or [refusing]. A reservation the server refused after the app
    * wrote it shows as failed.
+   *
+   * Only a new list, [fromListener], turns accepting on: a booking's result can come back after
+   * listening failed, and must leave accepting off.
    */
-  private fun show() {
+  private fun show(fromListener: Boolean) {
     val listed = latest ?: return
     hearing.refusedIn(listed)
     // All of them, not only the newly refused: the venue page may have heard the refusal first
@@ -169,7 +169,7 @@ class NearbyAcceptViewModel(
           acceptingQuestIds = it.acceptingQuestIds - accepted - refused,
           failedQuestIds = it.failedQuestIds - accepted + refused,
           refusalNotice = it.refusalNotice || refusedWrites.hasUnreportedRefusal,
-          available = true,
+          available = it.available || fromListener,
       )
     }
   }
@@ -211,7 +211,7 @@ class NearbyAcceptViewModel(
           .onSuccess { reservationId ->
             // The quest stays "accepting" until the reservation shows up in the listener
             refusedWrites.record(reservationId, id)
-            show()
+            show(fromListener = false)
           }
           .onFailure {
             Log.w(TAG, "Accepting quest $id failed", it)
@@ -222,7 +222,7 @@ class NearbyAcceptViewModel(
                   failedQuestIds = state.failedQuestIds + id,
               )
             }
-            show()
+            show(fromListener = false)
           }
     }
   }
