@@ -29,62 +29,30 @@ class ProofPhotoPickerStateTest {
   // Camera targets as plain files, so a test can write the "taken" photo into them
   private val photos = PhotoFiles(app, Dispatchers.Unconfined, share = Uri::fromFile)
   private val state = ProofPhotoPickerState(photos, scope)
-  private val picked = mutableListOf<Uri>()
+  private val chosen = mutableListOf<Uri>()
 
   private fun Uri.file() = File(path!!)
 
+  // The ViewModel shrinks it and deletes the original: it would be lost here on a rotation (#910)
   @Test
-  fun aPickedPhotoIsShrunkAndGivenToThePicker() {
-    val source = testImage(app, 80, 60)
-
-    state.use(source) { picked += it }
-
-    assertEquals(File(app.filesDir, "proofs"), picked.single().file().parentFile)
-    assertNull(state.error)
-    assertFalse(state.shrinking)
-    // A photo from the gallery isn't ours to delete
-    assertTrue(source.file().exists())
-  }
-
-  @Test
-  fun somethingThatIsNotAPhotoSaysItIsUnreadable() {
-    val text = Uri.fromFile(File(app.cacheDir, "not-a-photo.txt").apply { writeText("hello") })
-
-    state.use(text) { picked += it }
-
-    assertEquals(ProofPhotoError.UNREADABLE, state.error)
-    assertEquals(emptyList<Uri>(), picked)
-  }
-
-  @Test
-  fun aPhotoStillTooBigSaysSo() {
-    val tiny = PhotoFiles(app, Dispatchers.Unconfined, limitBytes = 1)
-    val tooBig = ProofPhotoPickerState(tiny, scope)
-
-    tooBig.use(testImage(app, 80, 60)) { picked += it }
-
-    assertEquals(ProofPhotoError.TOO_BIG, tooBig.error)
-  }
-
-  @Test
-  fun aTakenPhotoIsUsedAndTheCamerasOriginalDeleted() {
+  fun aTakenPhotoIsHandedOverAsTheCamerasOriginal() {
     val target = state.newCameraTarget()
     testImage(app, 80, 60).file().copyTo(target.file(), overwrite = true)
 
-    state.onCameraResult(taken = true) { picked += it }
+    state.onCameraResult(taken = true) { chosen += it }
 
-    assertEquals(1, picked.size)
-    assertFalse(target.file().exists())
+    assertEquals(listOf(target), chosen)
+    assertTrue(target.file().exists())
   }
 
   @Test
   fun cancellingTheCameraDeletesItsEmptyFile() {
     val target = state.newCameraTarget().file().apply { writeText("") }
 
-    state.onCameraResult(taken = false) { picked += it }
+    state.onCameraResult(taken = false) { chosen += it }
 
     assertFalse(target.exists())
-    assertEquals(emptyList<Uri>(), picked)
+    assertEquals(emptyList<Uri>(), chosen)
   }
 
   @Test
@@ -111,8 +79,8 @@ class ProofPhotoPickerStateTest {
 
     assertTrue(restored.cameraRefused)
     assertEquals(ProofPhotoError.NO_SETTINGS, restored.error)
-    restored.onCameraResult(taken = true) { picked += it }
-    assertEquals(1, picked.size)
+    restored.onCameraResult(taken = true) { chosen += it }
+    assertEquals(1, chosen.size)
   }
 
   @Test

@@ -29,6 +29,9 @@ import com.github.aroundteam2026.aroundapp.ui.SaveState
  *   upload: a new proof then replaces it through the queue, so the older one can't overwrite it.
  * @property sendingLater Whether the explorer's submit is written but not confirmed by the server,
  *   e.g. offline: the form is locked, says it is waiting to send, and stays open.
+ * @property preparingPhoto Whether a taken or picked photo is being shrunk; the photo box is locked
+ *   meanwhile.
+ * @property photoError Why the last taken or picked photo couldn't be used, or null.
  */
 data class CompletionUiState(
     val status: CompletionFormStatus = CompletionFormStatus.LOADING,
@@ -43,6 +46,8 @@ data class CompletionUiState(
     val offline: Boolean = false,
     val photoWaiting: Boolean = false,
     val sendingLater: Boolean = false,
+    val preparingPhoto: Boolean = false,
+    val photoError: ProofPhotoError? = null,
 ) {
   /**
    * Whether the form can still be changed: the quest is ready, nothing is saving, saved or waiting

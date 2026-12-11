@@ -15,21 +15,18 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.net.toUri
 import com.github.aroundteam2026.aroundapp.model.photo.PhotoFiles
-import com.github.aroundteam2026.aroundapp.model.photo.PhotoTooBigException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
  * What [ProofPhotoPicker] decides about its photos, so each flow is tested without the composable:
- * shrinking a photo, the camera's target file, a refused camera, each failure as [error], and
- * deleting the copies that are ours.
+ * the camera's target file, a refused camera, the camera's and settings' failures as [error], and
+ * deleting the files that are ours. Shrinking a photo isn't its job: it would be lost with [scope]
+ * when the phone rotates (#910), so the screen's ViewModel does it.
  *
- * @param photos Prepares and deletes the photos.
- * @param scope Runs the shrinking and the deletes; the picker's, so leaving the screen cancels a
- *   shrink, though never a delete.
+ * @param photos Makes the camera's files, previews and deletes the photos.
+ * @param scope Runs the deletes; the picker's.
  */
 @Stable
 internal class ProofPhotoPickerState(
@@ -43,12 +40,8 @@ internal class ProofPhotoPickerState(
   var cameraRefused by mutableStateOf(cameraRefused)
     private set
 
-  /** Why the last photo couldn't be used, or null. */
+  /** Why the camera, the settings or the photo's preview failed, or null. */
   var error by mutableStateOf(error)
-    private set
-
-  /** Whether a photo is being shrunk; the box is disabled meanwhile. */
-  var shrinking by mutableStateOf(false)
     private set
 
   /**
@@ -56,38 +49,17 @@ internal class ProofPhotoPickerState(
    */
   private var cameraTarget: Uri? = cameraTarget
 
-  /**
-   * Shrinks [source] and gives the copy to [onPhotoPicked], or says in [error] why it couldn't.
-   * [source] is then deleted if it is ours, the camera's original; a photo from the gallery isn't.
-   */
-  fun use(source: Uri, onPhotoPicked: (Uri) -> Unit) {
-    shrinking = true
-    error = null
-    scope.launch {
-      try {
-        onPhotoPicked(photos.shrink(source))
-      } catch (cancelled: CancellationException) {
-        throw cancelled
-      } catch (_: PhotoTooBigException) {
-        error = ProofPhotoError.TOO_BIG
-      } catch (_: Exception) {
-        error = ProofPhotoError.UNREADABLE
-      } finally {
-        shrinking = false
-        // Even once the screen is gone, which cancels this coroutine
-        withContext(NonCancellable) { photos.discard(source) }
-      }
-    }
-  }
-
   /** A new file for the camera app to write into, kept until [onCameraResult]. */
   fun newCameraTarget(): Uri = photos.newCameraTarget().also { cameraTarget = it }
 
-  /** The camera app closed: uses its photo if one was [taken], or else deletes the empty file. */
-  fun onCameraResult(taken: Boolean, onPhotoPicked: (Uri) -> Unit) {
+  /**
+   * The camera app closed: gives its photo to [onPhotoChosen] if one was [taken], or else deletes
+   * the empty file.
+   */
+  fun onCameraResult(taken: Boolean, onPhotoChosen: (Uri) -> Unit) {
     val target = cameraTarget ?: return
     cameraTarget = null
-    if (taken) use(target, onPhotoPicked) else scope.launch { photos.discard(target) }
+    if (taken) onPhotoChosen(target) else scope.launch { photos.discard(target) }
   }
 
   /** No app could take the photo: deletes the empty file, and says so. */
