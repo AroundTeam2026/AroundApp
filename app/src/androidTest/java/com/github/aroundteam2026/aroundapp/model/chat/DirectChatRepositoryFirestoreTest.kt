@@ -128,6 +128,35 @@ class DirectChatRepositoryFirestoreTest {
   }
 
   @Test
+  fun startChatAndSend_phoneAhead_keepAChatTheServerHasOpen() = withTimeoutBlocking {
+    val id = directChatId(me, other)
+    // Open 2 more minutes by the server's clock, closed by a phone 3 minutes ahead
+    writeBypassingRules("direct_chats/$id", chat(listOf(me, other).sorted(), inMinutes(2)))
+    val started = readBypassingRules("direct_chats/$id").toString()
+    val ahead =
+        DirectChatRepositoryFirestore(myDb, now = { System.currentTimeMillis() + 3 * MINUTE })
+
+    assertEquals(id, ahead.startChat(me, other).getOrThrow())
+    assertEquals(started, readBypassingRules("direct_chats/$id").toString())
+    assertEquals(WriteConfirmation.CONFIRMED, ahead.send(id, me, "still open").getOrThrow())
+  }
+
+  @Test
+  fun startChatAndSend_phoneBehind_reopenAChatTheServerHasClosed() = withTimeoutBlocking {
+    val id = directChatId(me, other)
+    // Closed 2 minutes ago by the server's clock, open by a phone 3 minutes behind
+    val closesAt = inMinutes(-2)
+    writeBypassingRules("direct_chats/$id", chat(listOf(me, other).sorted(), closesAt))
+    val behind =
+        DirectChatRepositoryFirestore(myDb, now = { System.currentTimeMillis() - 3 * MINUTE })
+
+    assertTrue(behind.send(id, me, "too late").exceptionOrNull() is IllegalStateException)
+    assertEquals(id, behind.startChat(me, other).getOrThrow())
+    behind.observeChat(id).first { it != null && it.closesAt > closesAt.toDate().time }
+    assertEquals(WriteConfirmation.CONFIRMED, behind.send(id, me, "reopened").getOrThrow())
+  }
+
+  @Test
   fun observeOpenChatsOf_leavesOutClosedMalformedAndOthersChats() = withTimeoutBlocking {
     val id = mine.startChat(me, other).getOrThrow()
     val open = Timestamp(Date(System.currentTimeMillis() + 60_000))
@@ -145,6 +174,9 @@ class DirectChatRepositoryFirestoreTest {
   private fun chat(members: List<String>, closesAt: Timestamp) =
       mapOf("memberUids" to members, "createdAt" to PAST, "closesAt" to closesAt)
 
+  private fun inMinutes(minutes: Int) =
+      Timestamp(Date(System.currentTimeMillis() + minutes * MINUTE))
+
   private companion object {
     const val MY_APP = "direct-chat-test-me"
     const val OTHER_APP = "direct-chat-test-other"
@@ -152,6 +184,9 @@ class DirectChatRepositoryFirestoreTest {
     /** Short enough for a test that goes offline, long enough for the emulator to answer. */
     const val SHORT_TIMEOUT_MS = 1_000L
 
-    val PAST = Timestamp(Date(System.currentTimeMillis() - 60_000))
+    const val MINUTE = 60_000L
+
+    /** Long enough ago that the phone's own clock tells a chat closed then is closed. */
+    val PAST = Timestamp(Date(System.currentTimeMillis() - 60 * MINUTE))
   }
 }

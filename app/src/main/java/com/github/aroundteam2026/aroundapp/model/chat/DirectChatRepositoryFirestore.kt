@@ -10,6 +10,7 @@ import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.DocumentSnapshot.ServerTimestampBehavior
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.snapshots
 import java.util.Date
@@ -34,6 +35,7 @@ import kotlinx.coroutines.tasks.await
  * @param confirmTimeoutMs How long [send] waits for the server, in milliseconds, before it returns
  *   [WriteConfirmation.QUEUED].
  * @param now Clock for `closesAt` and for telling whether a chat is open, in epoch milliseconds.
+ *   Near `closesAt` the rules decide instead, by the server's clock.
  */
 class DirectChatRepositoryFirestore(
     private val db: FirebaseFirestore,
@@ -46,23 +48,34 @@ class DirectChatRepositoryFirestore(
   /**
    * Reads the chat and, unless it is open, writes it anew in one transaction, so two explorers
    * starting it at once get the same chat. `createdAt` is the server's time, as the rules require.
+   *
+   * Within [CLOCK_TOLERANCE_MS] of `closesAt` the phone's clock can't tell whether the chat closed,
+   * so it tries to reopen it and the rules decide by the server's: a refusal means it is still
+   * open.
    */
   override suspend fun startChat(myUid: String, otherUid: String): Result<String> = attempt {
     val id = directChatId(myUid, otherUid)
     val document = chats.document(id)
-    db.runTransaction { transaction ->
-          if (transaction.get(document).toChat()?.isOpenAt(now()) != true) {
-            transaction.set(
-                document,
-                mapOf(
-                    MEMBER_UIDS to listOf(myUid, otherUid).sorted(),
-                    CREATED_AT to FieldValue.serverTimestamp(),
-                    CLOSES_AT to (now() + CHAT_DURATION.inWholeMilliseconds).toTimestamp(),
-                ),
-            )
+    var reopening = false
+    try {
+      db.runTransaction { transaction ->
+            val chat = transaction.get(document).toChat()
+            if (chat == null || now() >= chat.closesAt - CLOCK_TOLERANCE_MS) {
+              reopening = chat != null
+              transaction.set(
+                  document,
+                  mapOf(
+                      MEMBER_UIDS to listOf(myUid, otherUid).sorted(),
+                      CREATED_AT to FieldValue.serverTimestamp(),
+                      CLOSES_AT to (now() + CHAT_DURATION.inWholeMilliseconds).toTimestamp(),
+                  ),
+              )
+            }
           }
-        }
-        .await()
+          .await()
+    } catch (e: FirebaseFirestoreException) {
+      if (!reopening || e.code != FirebaseFirestoreException.Code.PERMISSION_DENIED) throw e
+    }
     id
   }
 
@@ -98,7 +111,10 @@ class DirectChatRepositoryFirestore(
    * chat's own never reaches its subcollection.
    *
    * Fails before any write with [IllegalArgumentException] for an invalid text or a non-member,
-   * [NoSuchElementException] for a missing chat and [IllegalStateException] for a closed one.
+   * [NoSuchElementException] for a missing chat and [IllegalStateException] for one closed over
+   * [CLOCK_TOLERANCE_MS] ago. Closer to `closesAt` the rules decide by the server's clock, and fail
+   * a message sent too late with [IllegalStateException] too, if they answer within
+   * [confirmTimeoutMs].
    */
   override suspend fun send(
       chatId: String,
@@ -112,18 +128,23 @@ class DirectChatRepositoryFirestore(
         chats.document(chatId).get().await().toChat()
             ?: throw NoSuchElementException("No chat $chatId")
     require(senderUid in chat.memberUids) { "$senderUid isn't a member of chat $chatId" }
-    check(chat.isOpenAt(now())) { "Chat $chatId is closed" }
+    check(now() < chat.closesAt + CLOCK_TOLERANCE_MS) { "Chat $chatId is closed" }
     val document = messagesOf(chatId).document()
-    document
-        .set(
-            mapOf(
-                SENDER_UID to senderUid,
-                TEXT to text,
-                SENT_AT to FieldValue.serverTimestamp(),
-                CLOSES_AT to chat.closesAt.toTimestamp(),
-            )
-        )
-        .confirmWithin(confirmTimeoutMs, TAG, "message ${document.path}")
+    try {
+      document
+          .set(
+              mapOf(
+                  SENDER_UID to senderUid,
+                  TEXT to text,
+                  SENT_AT to FieldValue.serverTimestamp(),
+                  CLOSES_AT to chat.closesAt.toTimestamp(),
+              )
+          )
+          .confirmWithin(confirmTimeoutMs, TAG, "message ${document.path}")
+    } catch (e: FirebaseFirestoreException) {
+      if (e.code != FirebaseFirestoreException.Code.PERMISSION_DENIED) throw e
+      throw IllegalStateException("Chat $chatId is closed", e)
+    }
   }
 
   /** Queries the chats [uid] is a member of, and keeps those open at [now], newest first. */
@@ -193,6 +214,12 @@ class DirectChatRepositoryFirestore(
 
     /** Long enough for the server to answer on a slow connection, short for a waiting explorer. */
     const val CONFIRM_TIMEOUT_MS = 5_000L
+
+    /**
+     * How far a phone's clock may be from the server's, in milliseconds: the rules let a chat's
+     * `closesAt`, set by the phone's clock, be 5 minutes off.
+     */
+    const val CLOCK_TOLERANCE_MS = 5 * 60_000L
 
     const val DIRECT_CHATS = "direct_chats"
     const val DIRECT_MESSAGES = "direct_messages"
