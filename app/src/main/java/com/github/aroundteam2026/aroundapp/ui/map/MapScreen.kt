@@ -241,7 +241,8 @@ fun MapScreen(
     } else if (state.showsNearby) {
       NearbyQuestOverlay(
           state.nearby,
-          locationOn = state.showsUserLocation,
+          // The permission alone isn't a position: the phone's location may be off (#905)
+          locationOn = state.positionKnown,
           // The quests stay open, so Back from the details finds them where they were
           onOpenQuest = { onOpenQuest(it.venueId, it.questId) },
           onShowOnMap = viewModel::onShowOnMap,
