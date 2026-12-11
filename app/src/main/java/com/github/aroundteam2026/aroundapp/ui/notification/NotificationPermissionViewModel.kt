@@ -33,8 +33,9 @@ enum class NotificationPrompt {
  * from install, so there is nothing to ask. An answer, "Not now" or "Turn on notifications", is
  * remembered before Android's dialog opens, so a refusal there isn't asked about again either.
  *
- * @param sdkInt the phone's Android version, `Build.VERSION.SDK_INT` outside tests.
- * @param isGranted whether notifications are already allowed.
+ * @param store Remembers that the user answered.
+ * @param sdkInt The phone's Android version, `Build.VERSION.SDK_INT` outside tests.
+ * @param isGranted Whether notifications are already allowed.
  */
 class NotificationPermissionViewModel(
     private val store: NotificationPromptStore,
@@ -43,6 +44,7 @@ class NotificationPermissionViewModel(
 ) : ViewModel() {
 
   private val _prompt = MutableStateFlow(NotificationPrompt.CHECKING)
+  /** Where the prompt stands now; the gate observes it. */
   val prompt: StateFlow<NotificationPrompt> = _prompt.asStateFlow()
 
   init {
@@ -82,6 +84,7 @@ class NotificationPermissionViewModel(
   }
 
   companion object {
+    /** Builds the ViewModel from its parameters, for `viewModel(factory = ...)`. */
     fun factory(
         store: NotificationPromptStore,
         sdkInt: Int,

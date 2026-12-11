@@ -1,4 +1,5 @@
 // Co-authored-by: OpenAI Codex <noreply@openai.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui
 
 import android.util.Log
@@ -17,8 +18,12 @@ import kotlinx.coroutines.flow.stateIn
 internal const val OFFLINE_HINT_DELAY_MS = 2_000L
 
 /**
- * Ignores brief disconnects during network handover and reports reconnection immediately. If
- * observation fails, allow actions and let the repositories report any request failures.
+ * Whether to show the device as offline: only once a disconnect has lasted [OFFLINE_HINT_DELAY_MS],
+ * so switching from Wi-Fi to mobile data doesn't flash a hint, but online again at once. If
+ * observing fails, it says online: actions stay possible, and the repositories report those that
+ * fail.
+ *
+ * @param logTag The caller's log tag, for a failure to observe.
  */
 @OptIn(FlowPreview::class)
 internal fun ConnectivityRepository.observeOffline(logTag: String): Flow<Boolean> =
@@ -35,6 +40,9 @@ internal fun ConnectivityRepository.observeOffline(logTag: String): Flow<Boolean
  * Whether the device is online right now, with no delay: for an action that needs a connection,
  * which can't succeed from the first moment of a disconnect, while [observeOffline] holds back what
  * a screen shows. Online until the connectivity is known, and if observing it fails.
+ *
+ * @param scope Keeps observing for as long as it lives, such as a ViewModel's.
+ * @param logTag The caller's log tag, for a failure to observe.
  */
 internal fun ConnectivityRepository.observeOnlineNow(
     scope: CoroutineScope,

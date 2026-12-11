@@ -1,6 +1,7 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.map
 
+import androidx.compose.ui.graphics.ImageBitmap
 import com.github.aroundteam2026.aroundapp.model.common.Location
 import com.github.aroundteam2026.aroundapp.model.common.distanceTo
 import com.github.aroundteam2026.aroundapp.model.quest.Quest
@@ -21,6 +22,9 @@ import com.github.aroundteam2026.aroundapp.ui.quest.initialsOf
  * @property avatar What the card shows for the venue.
  * @property featuredQuest The quest the card shows: the venue's pick, or else its newest.
  * @property otherQuestCount How many other valid quests the venue has.
+ * @property quests The pin's valid quests: [featuredQuest] first, then the others newest first.
+ *   With filters set, the card features the first that passes them (see
+ *   [NearbyFilters.firstMatch]).
  * @property distanceMeters How far the pin is from the explorer, or null when their position is
  *   unknown.
  * @property areaRadiusMeters Radius drawn around the pin: the venue's area, or the quest's unlock
@@ -35,6 +39,7 @@ data class VenuePin(
     val avatar: VenueAvatar,
     val featuredQuest: Quest,
     val otherQuestCount: Int,
+    val quests: List<Quest>,
     val distanceMeters: Double?,
     val areaRadiusMeters: Int,
 )
@@ -77,6 +82,7 @@ fun buildVenuePins(
               avatar = avatarOf(venue, shown.name),
               featuredQuest = shown.featured,
               otherQuestCount = own.size - 1,
+              quests = listOf(shown.featured) + (own - shown.featured).sortedWith(NEWEST_FIRST),
               distanceMeters = from?.distanceTo(shown.location),
               areaRadiusMeters =
                   if (first.location == null) venue.radiusMeters else first.radiusMeters,
@@ -90,12 +96,19 @@ fun buildVenuePins(
 internal fun pinKey(quest: Quest): String = if (quest.location == null) quest.venueId else quest.id
 
 /**
- * What the map shows for a venue: its name's initials, as the map doesn't download the venues'
- * pictures. The pins and the nearby pager both default to it, so a venue looks the same in both.
+ * What the map shows for a venue without a downloaded picture: its name's initials. The pins and
+ * the nearby pager both default to it, so a venue looks the same in both.
  */
 internal val INITIALS_AVATAR: (Venue?, venueName: String) -> VenueAvatar = { _, name ->
   VenueAvatar.Initials(initialsOf(name))
 }
+
+/**
+ * [venue]'s picture once [pictures], keyed by location, holds it; null while the venue has none,
+ * its picture is still downloading, or its download failed.
+ */
+internal fun venuePicture(venue: Venue?, pictures: Map<String, ImageBitmap>): VenueAvatar? =
+    venue?.pictureUrl?.let(pictures::get)?.let(VenueAvatar::Picture)
 
 /** Newest first, ties going to the smallest id, so the order never depends on the repository's. */
 internal val NEWEST_FIRST: Comparator<Quest> =

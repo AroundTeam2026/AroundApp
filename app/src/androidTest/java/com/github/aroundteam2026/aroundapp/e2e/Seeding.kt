@@ -9,6 +9,9 @@ import com.github.aroundteam2026.aroundapp.model.quest.Quest
 import com.github.aroundteam2026.aroundapp.model.quest.QuestLimits
 import com.github.aroundteam2026.aroundapp.model.quest.QuestRepositoryFirestore
 import com.github.aroundteam2026.aroundapp.model.quest.QuestStatus
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationRepositoryFirestore
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationStatus
+import com.github.aroundteam2026.aroundapp.model.reservation.newPendingReservation
 import com.github.aroundteam2026.aroundapp.model.user.Role
 import com.github.aroundteam2026.aroundapp.model.user.User
 import com.github.aroundteam2026.aroundapp.model.user.UserRepositoryFirestore
@@ -93,6 +96,44 @@ suspend fun seedVenueAndQuest(
   db.waitForPendingWrites().await()
   auth.signOut()
   return SeededQuest(uid, questId)
+}
+
+/**
+ * Creates the explorer account [explorerEmail] named [explorerName] through [app], and their
+ * reservation of [quest], which its venue, signed in as [venueEmail], then approves if [approved].
+ * Waits until the server has them, and leaves [app] signed out.
+ *
+ * @return the reservation's id, which Firestore assigns.
+ */
+suspend fun seedReservation(
+    app: FirebaseApp,
+    quest: SeededQuest,
+    venueEmail: String,
+    explorerEmail: String,
+    explorerName: String,
+    approved: Boolean,
+): String {
+  val auth = Firebase.auth(app)
+  val db = Firebase.firestore(app)
+  val explorerUid =
+      auth.createUserWithEmailAndPassword(explorerEmail, E2E_PASSWORD).await().user!!.uid
+  // The rules want the reservation to carry the explorer's name, from their profile
+  UserRepositoryFirestore(db)
+      .createUser(User(explorerUid, explorerName, Role.EXPLORER, 0L))
+      .getOrThrow()
+  val reservations = ReservationRepositoryFirestore(db)
+  val pending =
+      newPendingReservation(quest.questId, quest.venueId, explorerName, System.currentTimeMillis())
+  val reservationId = reservations.createReservation(pending, explorerUid).getOrThrow()
+  db.waitForPendingWrites().await()
+  auth.signOut()
+  if (approved) {
+    // Only the venue may approve it
+    auth.signInWithEmailAndPassword(venueEmail, E2E_PASSWORD).await()
+    reservations.updateStatus(reservationId, ReservationStatus.APPROVED).getOrThrow()
+    auth.signOut()
+  }
+  return reservationId
 }
 
 /**

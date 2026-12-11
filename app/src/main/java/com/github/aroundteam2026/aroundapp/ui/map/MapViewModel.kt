@@ -2,6 +2,7 @@
 package com.github.aroundteam2026.aroundapp.ui.map
 
 import android.util.Log
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
@@ -20,10 +21,15 @@ import com.github.aroundteam2026.aroundapp.model.quest.Quest
 import com.github.aroundteam2026.aroundapp.model.quest.QuestRepository
 import com.github.aroundteam2026.aroundapp.model.quest.QuestRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.quest.nextExpiryAfter
+import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
+import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.venue.Venue
 import com.github.aroundteam2026.aroundapp.model.venue.VenueRepository
 import com.github.aroundteam2026.aroundapp.model.venue.VenueRepositoryProvider
 import com.github.aroundteam2026.aroundapp.ui.observeOffline
+import com.github.aroundteam2026.aroundapp.ui.picture.ProfilePictures
+import com.github.aroundteam2026.aroundapp.ui.picture.decodeAvatar
+import com.github.aroundteam2026.aroundapp.ui.quest.VenueAvatar
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -38,6 +44,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.runningReduce
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
@@ -52,14 +59,19 @@ import kotlinx.coroutines.launch
  * @property showsUserLocation Whether to draw the explorer's position, which needs the permission.
  * @property locationRefused Whether the explorer refused the location permission, so the map says
  *   it is off. False until they answer.
- * @property pins The venues to mark: those on screen with valid quests, and the open one wherever
- *   it is.
+ * @property positionKnown Whether the explorer's position is known, so [nearby] is closest first
+ *   with distances. False without the permission, until the first fix, and while the phone's
+ *   location is off, even with the permission.
+ * @property pins The venues to mark: those on screen with a valid quest that passes [filters], and
+ *   the open one wherever it is and whatever its quests. Each features its first quest that passes
+ *   them, so its card shows what the explorer filtered for.
  * @property selectedPinKey The [VenuePin.key] of the pin whose card is open, or null when every pin
  *   is closed.
  * @property nearby The valid quests for the list: those within [MapViewModel.NEARBY_RADIUS_METERS]
  *   of the explorer, nearest first, or, while their position is unknown, every valid quest by venue
  *   name, with no distance. Only those that pass [filters] are listed.
- * @property filters The filters the explorer chose for the list. They don't hide any pin.
+ * @property filters The filters the explorer chose for the list. They also hide the pins without a
+ *   matching quest, except the open one, so its card doesn't vanish while read.
  * @property showsNearby Whether the nearby quests are open over the map. They and a card are never
  *   open together.
  * @property loadFailed Whether the quests or their venues failed to load, so the map has no pins
@@ -72,6 +84,7 @@ data class MapUiState(
     val areaToFrame: GeoBounds?,
     val showsUserLocation: Boolean = false,
     val locationRefused: Boolean = false,
+    val positionKnown: Boolean = false,
     val pins: List<VenuePin> = emptyList(),
     val selectedPinKey: String? = null,
     val nearby: List<NearbyQuest> = emptyList(),
@@ -90,6 +103,9 @@ data class MapUiState(
  * [onResume] after the phone slept. A failed load shows until [onRetry], except offline: the map
  * keeps what it had, and back online reloads what failed by itself, saying it failed only if that
  * reload fails or doesn't answer within [RELOAD_TIMEOUT_MILLIS].
+ *
+ * Each venue's picture downloads through [pictureRepository], decoded by [decodePicture]; until it
+ * arrives, or without a repository, its pin shows the quest flag and its card its initials.
  */
 class MapViewModel(
     private val locationRepository: LocationRepository,
@@ -97,6 +113,8 @@ class MapViewModel(
     private val venueRepository: VenueRepository,
     connectivityRepository: ConnectivityRepository,
     private val clock: () -> Long = System::currentTimeMillis,
+    pictureRepository: UserPictureRepository? = null,
+    decodePicture: suspend (ByteArray) -> ImageBitmap? = { decodeAvatar(it) },
 ) : ViewModel() {
   private val _uiState =
       MutableStateFlow(
@@ -118,7 +136,7 @@ class MapViewModel(
   private val explorer = MutableStateFlow<Location?>(null)
   /** The [VenuePin.key] of the pin whose card the explorer opened, or null. */
   private val selectedPinKey = MutableStateFlow<String?>(null)
-  /** The filters of the nearby list. */
+  /** The filters of the nearby list and the pins. */
   private val filters = MutableStateFlow(NearbyFilters())
   /** The quests' attempt: each new value listens to them again (see [reload]). */
   private val questAttempts = MutableStateFlow(0)
@@ -145,28 +163,44 @@ class MapViewModel(
           .observeOffline(TAG)
           .map { offline -> !offline }
           .stateIn(viewModelScope, SharingStarted.Eagerly, true)
+  /** The venues' pictures, each downloaded once; declared before [content], which loads them. */
+  private val pictures = ProfilePictures(viewModelScope, pictureRepository, decodePicture)
   /**
    * The pins of every venue with valid quests, on screen or not, and the nearby list, built
    * together from each snapshot of [mapData], so the screen never shows one newer than the other.
+   * Each snapshot loads its venues' pictures, trying a failed one again, and each picture that
+   * arrives shows on its venue's pin, card and nearby quests.
    */
   private val content =
       mapData()
-          .map {
+          // Every venue the map knows, on screen or not: few enough for now. With many more, load
+          // only the pins on screen
+          .onEach { data -> pictures.load(data.venues.value.values.mapNotNull { it.pictureUrl }) }
+          .combine(pictures.pictures) { data, loaded ->
+            val iconOf = { venue: Venue? -> venuePicture(venue, loaded) ?: VenueAvatar.QuestFlag }
+            val avatarOf = { venue: Venue?, name: String ->
+              venuePicture(venue, loaded) ?: INITIALS_AVATAR(venue, name)
+            }
+            val quests = data.quests.value
+            val venues = data.venues.value
             MapContent(
-                pins = buildVenuePins(it.quests.value, it.venues.value, it.now, from = it.here),
-                nearby = nearbyQuests(it.quests.value, it.venues.value, it.now, from = it.here),
-                questsFailed = it.quests.failed,
-                venuesFailed = it.venues.failed,
-                questsAttempt = it.quests.attempt,
-                venuesAttempt = it.venues.attempt,
+                pins = buildVenuePins(quests, venues, data.now, data.here, iconOf, avatarOf),
+                nearby = nearbyQuests(quests, venues, data.now, data.here, avatarOf = avatarOf),
+                positionKnown = data.here != null,
+                questsFailed = data.quests.failed,
+                venuesFailed = data.venues.failed,
+                questsAttempt = data.quests.attempt,
+                venuesAttempt = data.venues.attempt,
             )
           }
           .stateIn(viewModelScope, SharingStarted.Eagerly, MapContent(emptyList(), emptyList()))
 
   init {
     viewModelScope.launch {
-      // The venues on screen get a pin, and the open one keeps it wherever it is: the card is far
-      // bigger than the pin, so it can still be on screen when its venue isn't
+      // The venues on screen with a quest that passes the filters get a pin featuring it, and the
+      // open one keeps its pin wherever it is and whatever its quests: the card is far bigger than
+      // the pin, so it can still be on screen when its venue isn't, and it mustn't vanish while the
+      // explorer reads it
       combine(content, visibleArea, selectedPinKey, filters, combine(reloads, online, ::Pair)) {
               current,
               area,
@@ -175,16 +209,34 @@ class MapViewModel(
               (asked, isOnline) ->
             val selected = opened?.takeIf { id -> current.pins.any { it.key == id } }
             val shown =
-                current.pins.filter { (area != null && it.location in area) || it.key == selected }
+                current.pins.mapNotNull { pin ->
+                  val match = chosen.firstMatch(pin)
+                  val onScreen = area != null && pin.location in area
+                  when {
+                    match != null && (onScreen || pin.key == selected) ->
+                        pin.copy(featuredQuest = match)
+                    pin.key == selected -> pin
+                    else -> null
+                  }
+                }
             val listed = current.nearby.filter(chosen::matches)
             val waiting = current.awaiting(asked)
             // One error for both: without quests there are no venues to load either. Offline,
             // "Try again" couldn't help: the offline banner shows instead. Back online, it waits
             // for what was loaded again, which needed no tap
             val failed = current.failed && isOnline && waiting.all { it.tapped }
-            ShownMap(shown, opened, selected, listed, chosen, failed, waiting.any { it.tapped })
+            ShownMap(
+                shown,
+                opened,
+                selected,
+                listed,
+                current.positionKnown,
+                chosen,
+                failed,
+                waiting.any { it.tapped },
+            )
           }
-          .collect { (shown, opened, selected, nearby, chosen, failed, retrying) ->
+          .collect { (shown, opened, selected, nearby, positionKnown, chosen, failed, retrying) ->
             // A venue left without valid quests closes its card for good
             if (selected == null && opened != null) selectedPinKey.compareAndSet(opened, null)
             // One update, so the pins and the list always come from the same snapshot
@@ -193,6 +245,7 @@ class MapViewModel(
                   pins = shown,
                   selectedPinKey = selected,
                   nearby = nearby,
+                  positionKnown = positionKnown,
                   filters = chosen,
                   loadFailed = failed,
                   retrying = retrying,
@@ -413,12 +466,14 @@ class MapViewModel(
   )
 
   /**
-   * Every venue's pin and the nearby list, built from the same snapshot of [mapData], whether the
-   * quests or the venues failed to load, and the attempt of each that answered.
+   * Every venue's pin and the nearby list, built from the same snapshot of [mapData], whether that
+   * snapshot knew the explorer's position, whether the quests or the venues failed to load, and the
+   * attempt of each that answered.
    */
   private data class MapContent(
       val pins: List<VenuePin>,
       val nearby: List<NearbyQuest>,
+      val positionKnown: Boolean = false,
       val questsFailed: Boolean = false,
       val venuesFailed: Boolean = false,
       val questsAttempt: Int = 0,
@@ -441,14 +496,15 @@ class MapViewModel(
   /**
    * What the screen shows: the [pins] on screen, the card the explorer [opened], the one still
    * [selected] (null once its venue has no valid quest left), the [nearby] list that passes the
-   * [filters], whether the quests or their venues [failed] to load while online, and whether a
-   * retry is [retrying].
+   * [filters], whether the explorer's position is known ([positionKnown]), whether the quests or
+   * their venues [failed] to load while online, and whether a retry is [retrying].
    */
   private data class ShownMap(
       val pins: List<VenuePin>,
       val opened: String?,
       val selected: String?,
       val nearby: List<NearbyQuest>,
+      val positionKnown: Boolean,
       val filters: NearbyFilters,
       val failed: Boolean,
       val retrying: Boolean,
@@ -490,6 +546,7 @@ class MapViewModel(
             QuestRepositoryProvider.repository,
             VenueRepositoryProvider.repository,
             ConnectivityRepositoryProvider.repository(app),
+            pictureRepository = UserPictureRepositoryProvider.repository(app),
         )
       }
     }

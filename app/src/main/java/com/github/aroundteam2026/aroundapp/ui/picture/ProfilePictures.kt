@@ -39,15 +39,15 @@ internal class ProfilePictures(
       decode: suspend (ByteArray) -> ImageBitmap? = { decodeAvatar(it) },
   ) : this(scope, repository?.let { it::download }, decode)
 
-  private val mutablePictures = MutableStateFlow<Map<String, ImageBitmap>>(emptyMap())
+  private val _pictures = MutableStateFlow<Map<String, ImageBitmap>>(emptyMap())
 
   /** The pictures downloaded so far, keyed by their location. */
-  val pictures: StateFlow<Map<String, ImageBitmap>> = mutablePictures.asStateFlow()
+  val pictures: StateFlow<Map<String, ImageBitmap>> = _pictures.asStateFlow()
 
-  private val mutableFailed = MutableStateFlow<Set<String>>(emptySet())
+  private val _failed = MutableStateFlow<Set<String>>(emptySet())
 
   /** The locations whose last download failed or wasn't an image, until [load] tries again. */
-  val failed: StateFlow<Set<String>> = mutableFailed.asStateFlow()
+  val failed: StateFlow<Set<String>> = _failed.asStateFlow()
 
   /** The locations downloaded or being downloaded, so each is fetched once. */
   private val requested = HashSet<String>()
@@ -57,14 +57,14 @@ internal class ProfilePictures(
     val download = download ?: return
     for (location in locations) {
       if (!requested.add(location)) continue
-      mutableFailed.update { it - location }
+      _failed.update { it - location }
       scope.launch {
         download(location)
             .mapCatching { checkNotNull(decode(it)) { "Not an image" } }
-            .onSuccess { picture -> mutablePictures.update { it + (location to picture) } }
+            .onSuccess { picture -> _pictures.update { it + (location to picture) } }
             .onFailure {
               requested.remove(location)
-              mutableFailed.update { it + location }
+              _failed.update { it + location }
               Log.w(TAG, "Showing the picture $location failed", it)
             }
       }

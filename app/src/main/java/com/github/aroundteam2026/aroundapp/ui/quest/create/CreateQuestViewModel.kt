@@ -66,7 +66,7 @@ class CreateQuestViewModel(
     private val reservationRepository: ReservationRepository? = null,
 ) : ViewModel() {
   // Locked until the quest's reservations are known
-  private val mutableUiState =
+  private val _uiState =
       MutableStateFlow(
           CreateQuestUiState(
               editing = questId != null,
@@ -75,7 +75,7 @@ class CreateQuestViewModel(
           )
       )
   /** The form as the venue has filled it in so far. */
-  val uiState: StateFlow<CreateQuestUiState> = mutableUiState.asStateFlow()
+  val uiState: StateFlow<CreateQuestUiState> = _uiState.asStateFlow()
 
   /** Whether the venue has chosen a radius, which the venue's own radius must not overwrite. */
   private var radiusChosen = false
@@ -87,7 +87,7 @@ class CreateQuestViewModel(
   private val addressSearch =
       AddressSearchController(viewModelScope, addressSearchRepository) { change ->
         // Not through edit: a search that ends during a save must still stop showing as running
-        mutableUiState.update { it.copy(addressSearch = change(it.addressSearch)) }
+        _uiState.update { it.copy(addressSearch = change(it.addressSearch)) }
       }
 
   /** Where the address picked last is, while the field still shows it. */
@@ -122,7 +122,7 @@ class CreateQuestViewModel(
 
   /** Sets the kind of proof explorers submit to [type]. */
   fun updateProofType(type: ProofType) {
-    if (!mutableUiState.value.proofTypeLocked) edit { it.copy(proofType = type) }
+    if (!_uiState.value.proofTypeLocked) edit { it.copy(proofType = type) }
   }
 
   /** Sets the radius to the preset [meters] and hides the slider. */
@@ -163,7 +163,7 @@ class CreateQuestViewModel(
    * nothing while the quest is at the venue, or being saved.
    */
   fun moveQuest(location: Location) {
-    if (saving || mutableUiState.value.atVenue) return
+    if (saving || _uiState.value.atVenue) return
     addressSearch.dismiss()
     val drifted =
         pickedAddress?.let {
@@ -184,7 +184,7 @@ class CreateQuestViewModel(
   /** Searches the address field at once, however short, unless it is blank: the search key. */
   fun searchAddress() {
     if (saving) return
-    addressSearch.searchNow(mutableUiState.value.addressQuery, ::searchArea)
+    addressSearch.searchNow(_uiState.value.addressQuery, ::searchArea)
   }
 
   /** Moves the quest to [suggestion], whose address the field then shows. */
@@ -261,7 +261,7 @@ class CreateQuestViewModel(
    * error instead. The form keeps its values whether the save succeeds or fails.
    */
   fun submit() {
-    val form = mutableUiState.value
+    val form = _uiState.value
     val venue = venue
     val edited = editedQuest
     if (!form.canSave || venue == null) return
@@ -274,7 +274,7 @@ class CreateQuestViewModel(
         form.toQuest(venue, clock.zone).let {
           if (edited == null) it else it.copy(id = edited.id, status = edited.status)
         }
-    mutableUiState.update { it.copy(saveState = SaveState.Saving) }
+    _uiState.update { it.copy(saveState = SaveState.Saving) }
     viewModelScope.launch {
       val result =
           try {
@@ -286,13 +286,13 @@ class CreateQuestViewModel(
             Result.failure(e)
           }
       val saveState = result.fold({ SaveState.Saved(it) }, { SaveState.Failed })
-      mutableUiState.update { it.copy(saveState = saveState) }
+      _uiState.update { it.copy(saveState = saveState) }
     }
   }
 
   /** Forgets a failed save once the venue has been told about it, so it is told only once. */
   fun clearSaveError() {
-    mutableUiState.update {
+    _uiState.update {
       if (it.saveState == SaveState.Failed) it.copy(saveState = SaveState.Idle) else it
     }
   }
@@ -302,25 +302,25 @@ class CreateQuestViewModel(
    * otherwise, or while a retry is already under way.
    */
   fun retryVenue() {
-    val form = mutableUiState.value
+    val form = _uiState.value
     if (!form.venueLoadFailed || form.retryingVenue) return
-    mutableUiState.update { it.copy(retryingVenue = true) }
+    _uiState.update { it.copy(retryingVenue = true) }
     viewModelScope.launch { loadVenue() }
   }
 
   /** Reads the quest again after it couldn't be read. Does nothing otherwise. */
   fun retryQuest() {
-    if (questId == null || !mutableUiState.value.questLoadFailed) return
-    mutableUiState.update { it.copy(questLoadFailed = false) }
+    if (questId == null || !_uiState.value.questLoadFailed) return
+    _uiState.update { it.copy(questLoadFailed = false) }
     viewModelScope.launch { loadQuest(questId) }
   }
 
   /** Where the address search looks first: around the quest, once the venue is loaded. */
-  private fun searchArea() = mutableUiState.value.location?.boundsWithin(SEARCH_AREA_METERS)
+  private fun searchArea() = _uiState.value.location?.boundsWithin(SEARCH_AREA_METERS)
 
   /** Whether the quest is being saved, so the form can't change. */
   private val saving: Boolean
-    get() = mutableUiState.value.saveState == SaveState.Saving
+    get() = _uiState.value.saveState == SaveState.Saving
 
   /**
    * Reads the quest [id] and fills the form in with it. Flags a failed read, to retry, and a quest
@@ -334,16 +334,16 @@ class CreateQuestViewModel(
           throw cancelled
         } catch (e: Exception) {
           Log.w(TAG, "Reading quest $id failed", e)
-          mutableUiState.update { it.copy(questLoadFailed = true) }
+          _uiState.update { it.copy(questLoadFailed = true) }
           return
         }
     if (quest == null || quest.venueId != authRepository.currentUserId.value) {
-      mutableUiState.update { it.copy(questUnavailable = true) }
+      _uiState.update { it.copy(questUnavailable = true) }
       return
     }
     editedQuest = quest
     radiusChosen = true
-    mutableUiState.update { it.filledWith(quest, clock.zone, LocalDate.now(clock)) }
+    _uiState.update { it.filledWith(quest, clock.zone, LocalDate.now(clock)) }
   }
 
   /**
@@ -357,7 +357,7 @@ class CreateQuestViewModel(
     try {
       reservations.observeForVenue(venueId).collect { all ->
         val ofQuest = all.filter { it.questId == id }
-        mutableUiState.update { it.lockedBy(ofQuest, editedQuest) }
+        _uiState.update { it.lockedBy(ofQuest, editedQuest) }
       }
     } catch (cancelled: CancellationException) {
       throw cancelled
@@ -393,7 +393,7 @@ class CreateQuestViewModel(
   private fun isPast(date: LocalDate?) = date != null && date.isBefore(LocalDate.now(clock))
 
   private fun editPartySize(transform: (CreateQuestUiState) -> CreateQuestUiState) {
-    if (!mutableUiState.value.partySizeLocked) edit(transform)
+    if (!_uiState.value.partySizeLocked) edit(transform)
   }
 
   private fun updateReward(transform: (RewardFormState) -> RewardFormState) {
@@ -407,7 +407,7 @@ class CreateQuestViewModel(
    */
   private fun edit(transform: (CreateQuestUiState) -> CreateQuestUiState) {
     if (questId != null && editedQuest == null) return
-    mutableUiState.update { if (it.saveState == SaveState.Saving) it else transform(it) }
+    _uiState.update { if (it.saveState == SaveState.Saving) it else transform(it) }
   }
 
   /**
@@ -425,13 +425,13 @@ class CreateQuestViewModel(
         } catch (e: Exception) {
           Log.w(TAG, "Reading venue $venueId failed", e)
           // The form stays filled in; without the venue's location it can't be saved until a retry
-          mutableUiState.update { it.copy(venueLoadFailed = true, retryingVenue = false) }
+          _uiState.update { it.copy(venueLoadFailed = true, retryingVenue = false) }
           return
         }
-    mutableUiState.update { it.copy(venueLoadFailed = false, retryingVenue = false) }
+    _uiState.update { it.copy(venueLoadFailed = false, retryingVenue = false) }
     this.venue = venue ?: return
     val radius = clampRadius(venue.radiusMeters)
-    mutableUiState.update {
+    _uiState.update {
       val placed = it.copy(venueName = venue.name, venueLocation = venue.location)
       if (radiusChosen) placed
       else placed.copy(radiusMeters = radius, customRadius = !RadiusPreset.isPreset(radius))

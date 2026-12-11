@@ -30,9 +30,11 @@ import com.github.aroundteam2026.aroundapp.ui.map.TestExplorers.LENA
 import com.github.aroundteam2026.aroundapp.ui.map.TestExplorers.TOM
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 
 /** Tests what the map's Explorers mode adds over the map: its empty note and the profile sheet. */
 @RunWith(AndroidJUnit4::class)
@@ -196,6 +198,62 @@ class ExplorersOverlayTest {
     compose.onNodeWithTag(C.Tag.EXPLORER_PROFILE_SHEET).assertDoesNotExist()
   }
 
+  // #912: the pick is forgotten once the picked explorer leaves a loaded list
+  @Test
+  fun aPickedExplorerWhoLeavesTheListIsDismissed() {
+    var state by mutableStateOf(loaded(LENA, TOM))
+    compose.setContent {
+      AroundAppTheme {
+        ExplorersOverlay(state, "tom", onStartChat = {}, onDismiss = { dismissals++ })
+      }
+    }
+    compose.waitForIdle()
+    assertEquals(0, dismissals)
+
+    state = loaded(LENA)
+    compose.waitForIdle()
+
+    assertEquals(1, dismissals)
+  }
+
+  // A reload or a lost position doesn't mean the explorer left
+  @Test
+  fun aPickedExplorerIsKeptWhileTheListIsNotLoaded() {
+    var state by mutableStateOf(loaded(LENA, TOM))
+    compose.setContent {
+      AroundAppTheme {
+        ExplorersOverlay(state, "tom", onStartChat = {}, onDismiss = { dismissals++ })
+      }
+    }
+
+    for (status in ExplorersStatus.entries - ExplorersStatus.LOADED) {
+      state = NearbyExplorersUiState(status)
+      compose.waitForIdle()
+    }
+
+    assertEquals(0, dismissals)
+  }
+
+  // #912's steps, with the map's pick: the sheet doesn't open on its own when they show up again
+  @Test
+  fun anExplorerWhoLeftAndCameBackDoesNotReopenTheirSheet() {
+    var state by mutableStateOf(loaded(LENA, TOM))
+    var selected by mutableStateOf<String?>("tom")
+    compose.setContent {
+      AroundAppTheme {
+        ExplorersOverlay(state, selected, onStartChat = {}, onDismiss = { selected = null })
+      }
+    }
+    compose.onNodeWithTag(C.Tag.EXPLORER_PROFILE_SHEET).assertIsDisplayed()
+
+    state = loaded(LENA)
+    compose.waitForIdle()
+    state = loaded(LENA, TOM)
+    compose.waitForIdle()
+
+    compose.onNodeWithTag(C.Tag.EXPLORER_PROFILE_SHEET).assertDoesNotExist()
+  }
+
   @Test
   fun startChatGivesTheExplorersUid() {
     show(loaded(LENA, TOM), selectedUid = "tom")
@@ -273,4 +331,20 @@ class ExplorersOverlayTest {
   }
 
   private fun string(id: Int) = ApplicationProvider.getApplicationContext<Context>().getString(id)
+
+  // #906: on a phone in landscape the sheet had no room to be pulled up, leaving a strip of a card
+  @Test
+  @Config(qualifiers = LANDSCAPE_PHONE_MAP)
+  fun onAPhoneInLandscapeThePulledUpListShowsAWholeCard() {
+    show(loaded(LENA, TOM), listOpen = true)
+
+    compose.onNodeWithTag(C.Tag.NEARBY_GRABBER, useUnmergedTree = true).performTouchInput {
+      swipe(center, center - Offset(0f, 600.dp.toPx()), durationMillis = 1_000L)
+    }
+    compose.waitForIdle()
+
+    val list = compose.onNodeWithTag(C.Tag.EXPLORERS_LIST).getBoundsInRoot()
+    val card = compose.onAllNodesWithTag(C.Tag.EXPLORER_CARD)[0].getBoundsInRoot()
+    assertTrue("card $card, list $list", card.top >= list.top && card.bottom <= list.bottom)
+  }
 }

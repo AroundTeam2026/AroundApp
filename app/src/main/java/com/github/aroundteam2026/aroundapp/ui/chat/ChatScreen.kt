@@ -301,6 +301,7 @@ private fun LazyListScope.messageItems(
           )
         },
         onPartyCode = onPartyCode,
+        notSent = message.notSent,
     )
   }
 }

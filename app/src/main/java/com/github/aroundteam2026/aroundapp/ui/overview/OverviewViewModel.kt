@@ -78,9 +78,9 @@ class OverviewViewModel(
     private val connectivityRepository: ConnectivityRepository,
     private val proofUploadQueue: ProofUploadQueue,
 ) : ViewModel() {
-  private val mutableUiState = MutableStateFlow(OverviewUiState())
+  private val _uiState = MutableStateFlow(OverviewUiState())
   /** What the overview shows now; the screen observes it. */
-  val uiState: StateFlow<OverviewUiState> = mutableUiState.asStateFlow()
+  val uiState: StateFlow<OverviewUiState> = _uiState.asStateFlow()
 
   private var listening: Job? = null
 
@@ -101,7 +101,7 @@ class OverviewViewModel(
   private fun watchConnectivity() {
     viewModelScope.launch {
       connectivityRepository.observeOffline(TAG).collect { offline ->
-        mutableUiState.update { it.copy(offline = offline) }
+        _uiState.update { it.copy(offline = offline) }
       }
     }
   }
@@ -114,7 +114,7 @@ class OverviewViewModel(
    * the row to waiting to upload.
    */
   fun retryProof(reservationId: String) {
-    val current = mutableUiState.value
+    val current = _uiState.value
     val row = current.rows.find { it.reservationId == reservationId }
     if (
         row?.status != OverviewRowStatus.PROOF_NOT_SENT ||
@@ -123,7 +123,7 @@ class OverviewViewModel(
     ) {
       return
     }
-    mutableUiState.update {
+    _uiState.update {
       it.copy(
           retryingProofIds = it.retryingProofIds + reservationId,
           failedProofRetryIds = it.failedProofRetryIds - reservationId,
@@ -132,7 +132,7 @@ class OverviewViewModel(
     viewModelScope.launch {
       proofUploadQueue.retry(reservationId).onFailure { error ->
         Log.w(TAG, "Trying the proof of $reservationId again failed", error)
-        mutableUiState.update {
+        _uiState.update {
           it.copy(
               retryingProofIds = it.retryingProofIds - reservationId,
               failedProofRetryIds = it.failedProofRetryIds + reservationId,
@@ -153,13 +153,13 @@ class OverviewViewModel(
    * would refuse it.
    */
   fun cancel(reservationId: String) {
-    val current = mutableUiState.value
+    val current = _uiState.value
     val row =
         current.rows.find { it.reservationId == reservationId }?.takeIf { it.status.cancellable }
     // Without the explorer's membership, cancelling for everyone might not be theirs to do
     val leaving = row?.leave
     if (!online.value || reservationId in current.cancellingIds || leaving == null) return
-    mutableUiState.update {
+    _uiState.update {
       it.copy(
           cancellingIds = it.cancellingIds + reservationId,
           failedCancelIds = it.failedCancelIds - reservationId,
@@ -167,7 +167,7 @@ class OverviewViewModel(
     }
     viewModelScope.launch {
       canceller.cancel(reservationId, explorerUid, leaving).onFailure {
-        mutableUiState.update { state ->
+        _uiState.update { state ->
           // A row that left meanwhile, e.g. rejected by the venue, has nothing to mark
           val shown = state.rows.any { row -> row.reservationId == reservationId }
           state.copy(
@@ -182,9 +182,9 @@ class OverviewViewModel(
 
   /** Called when the explorer asks to try again after a failure; does nothing otherwise. */
   fun retry() {
-    if (mutableUiState.value.status != OverviewStatus.FAILED) return
+    if (_uiState.value.status != OverviewStatus.FAILED) return
     // Whether the device is offline doesn't depend on the overview
-    mutableUiState.update { OverviewUiState(offline = it.offline) }
+    _uiState.update { OverviewUiState(offline = it.offline) }
     listen()
   }
 
@@ -237,7 +237,7 @@ class OverviewViewModel(
           }
           .catch {
             Log.w(TAG, "Listening to the reservations of $explorerUid failed", it)
-            mutableUiState.update {
+            _uiState.update {
               OverviewUiState(status = OverviewStatus.FAILED, offline = it.offline)
             }
           }
@@ -249,7 +249,7 @@ class OverviewViewModel(
                 rows
                     .filter { it.status == OverviewRowStatus.PROOF_NOT_SENT }
                     .map { it.reservationId }
-            mutableUiState.update {
+            _uiState.update {
               it.copy(
                   status = OverviewStatus.LOADED,
                   rows = rows,

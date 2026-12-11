@@ -12,7 +12,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -54,7 +56,8 @@ import java.time.format.DateTimeFormatter
  *
  * "Start chat" is off offline, with the hint saying why, and while [starting], so a second tap
  * doesn't open two; a line above it says when [startFailed]. Dragging it down, tapping outside it
- * or its close button calls [onDismiss].
+ * or its close button calls [onDismiss]. Where it doesn't fit, as in landscape on a phone, it
+ * scrolls.
  *
  * @param picture The explorer's picture, or null without one or until loaded.
  * @param offline Whether the device is offline.
@@ -112,6 +115,8 @@ internal fun ExplorerProfileContent(
   val colors = MaterialTheme.colorScheme
   Column(
       Modifier.fillMaxWidth()
+          // The sheet is never taller than the window, so in landscape it scrolls to "Start chat"
+          .verticalScroll(rememberScrollState())
           .padding(horizontal = AroundSpacing.CardPadding)
           .padding(bottom = AroundSpacing.ExtraLarge),
       horizontalAlignment = Alignment.CenterHorizontally,
