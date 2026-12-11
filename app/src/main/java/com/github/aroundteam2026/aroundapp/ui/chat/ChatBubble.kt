@@ -53,7 +53,9 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
  * a purple bubble; the other person's sit on the left in a panel bubble, after their [avatar].
  *
  * Under the bubble is [time], or "Waiting to send" while the message is [pending], with the bubble
- * faded. Built on its own so the party and venue chat (E42) can reuse it.
+ * faded. A message the server refused after it waited, [notSent], stays faded and says "Not sent"
+ * in the error colour instead (#915). Built on its own so the party and venue chat (E42) can reuse
+ * it.
  *
  * A party code in [text] is underlined and can be tapped, when [onPartyCode] is given (#742).
  *
@@ -62,6 +64,7 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
  * @param sender Who wrote it, above the bubble, when the chat has several senders (E42); none by
  *   default.
  * @param fromVenue Whether the venue wrote it, which tints the bubble lilac as in Figma.
+ * @param notSent Whether the server refused it, so the other person never got it; false by default.
  * @param onPartyCode Called with the code as stored when a party code in [text] is tapped; without
  *   it, as in the reservation chat, codes aren't links.
  */
@@ -76,6 +79,7 @@ internal fun ChatBubble(
     sender: (@Composable () -> Unit)? = null,
     fromVenue: Boolean = false,
     onPartyCode: ((code: String) -> Unit)? = null,
+    notSent: Boolean = false,
 ) {
   val linked = remember(text, onPartyCode) { withPartyCodeLinks(text, onPartyCode) }
   val colors = MaterialTheme.colorScheme
@@ -94,7 +98,7 @@ internal fun ChatBubble(
       Text(
           linked,
           // Faded first, so the bubble fades with its text
-          Modifier.alpha(if (pending) PENDING_ALPHA else 1f)
+          Modifier.alpha(if (pending || notSent) PENDING_ALPHA else 1f)
               .clip(if (mine) MINE_SHAPE else THEIRS_SHAPE)
               .background(
                   when {
@@ -110,8 +114,12 @@ internal fun ChatBubble(
           style = AroundTextStyles.ChatMessage,
       )
       Text(
-          if (pending) stringResource(R.string.waiting_to_send) else time,
-          color = colors.onSurfaceVariant,
+          when {
+            notSent -> stringResource(R.string.chat_not_sent)
+            pending -> stringResource(R.string.waiting_to_send)
+            else -> time
+          },
+          color = if (notSent) colors.error else colors.onSurfaceVariant,
           style = AroundTextStyles.Timestamp,
       )
     }

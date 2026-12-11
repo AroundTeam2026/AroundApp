@@ -14,7 +14,8 @@ import kotlinx.coroutines.flow.update
  *
  * Like the real one, it keeps one chat per pair, reopens a closed chat, and refuses what the rules
  * refuse: a closed chat, a sender who isn't a member, an invalid text. It doesn't check that both
- * members are explorers. Not thread-safe; use one instance per test.
+ * members are explorers. A message queued offline is refused, as the rules do, if its chat has
+ * closed by the time the phone is back online (#915). Not thread-safe; use one instance per test.
  *
  * @param now Clock for the chats' times and `sentAt`, in epoch milliseconds.
  */
@@ -24,23 +25,31 @@ class FakeDirectChatRepository(private val now: () -> Long = System::currentTime
   var forcedFailure: Throwable? = null
 
   /**
+   * While non-null, going back online refuses every pending message with it, as the rules would for
+   * a reason the phone couldn't see, e.g. its clock running behind the server's (#956).
+   */
+  var refusalOnReconnect: Throwable? = null
+
+  /**
    * Whether the phone is offline. Then [startChat] fails, and [send] returns
-   * [WriteConfirmation.QUEUED] with a pending message. Going back online confirms those messages.
+   * [WriteConfirmation.QUEUED] with a pending message. Going back online confirms those messages,
+   * except those whose chat closed meanwhile: they are removed and their `onRefusedLater` called.
    */
   var offline = false
     set(value) {
       field = value
-      if (!value) {
-        messages.update { all ->
-          all.mapValues { (_, list) ->
-            list.map { it.copy(message = it.message.copy(pendingWrite = false)) }
-          }
-        }
-      }
+      if (!value) reconnect()
     }
 
-  /** A message with the `closesAt` of the chat it was sent in, as Firestore stores it. */
-  private data class StoredMessage(val message: ChatMessage, val closesAt: Long)
+  /**
+   * A message with the `closesAt` of the chat it was sent in, as Firestore stores it, and what to
+   * call if the server refuses it while it is pending.
+   */
+  private data class StoredMessage(
+      val message: ChatMessage,
+      val closesAt: Long,
+      val onRefusedLater: (Throwable) -> Unit = {},
+  )
 
   private val chats = MutableStateFlow<Map<String, DirectChat>>(emptyMap())
   private val messages = MutableStateFlow<Map<String, List<StoredMessage>>>(emptyMap())
@@ -91,6 +100,7 @@ class FakeDirectChatRepository(private val now: () -> Long = System::currentTime
       chatId: String,
       senderUid: String,
       text: String,
+      onRefusedLater: (Throwable) -> Unit,
   ): Result<WriteConfirmation> {
     forcedFailure?.let {
       return Result.failure(it)
@@ -121,9 +131,39 @@ class FakeDirectChatRepository(private val now: () -> Long = System::currentTime
             pendingWrite = offline,
         )
     messages.update {
-      it + (chatId to it[chatId].orEmpty() + StoredMessage(message, chat.closesAt))
+      it + (chatId to it[chatId].orEmpty() + StoredMessage(message, chat.closesAt, onRefusedLater))
     }
     return Result.success(if (offline) WriteConfirmation.QUEUED else WriteConfirmation.CONFIRMED)
+  }
+
+  /**
+   * Sends the pending messages, as Firestore does on reconnecting: the rules accept those whose
+   * chat is still open at [now] and refuse the others, which leave the chat.
+   */
+  private fun reconnect() {
+    val time = now()
+    val refused = mutableListOf<StoredMessage>()
+    messages.update { all ->
+      all.mapValues { (_, list) ->
+        list.mapNotNull { stored ->
+          when {
+            !stored.message.pendingWrite -> stored
+            refusalOnReconnect == null && time < stored.closesAt ->
+                stored.copy(message = stored.message.copy(pendingWrite = false))
+            else -> {
+              refused += stored
+              null
+            }
+          }
+        }
+      }
+    }
+    refused.forEach {
+      it.onRefusedLater(
+          refusalOnReconnect
+              ?: IllegalStateException("Chat closed before message ${it.message.id} was sent")
+      )
+    }
   }
 
   /** Filters at [now] each time the chats change. */
