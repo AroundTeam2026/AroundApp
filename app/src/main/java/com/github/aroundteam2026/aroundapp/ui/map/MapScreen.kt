@@ -96,6 +96,7 @@ fun MapScreen(
   var explorersListOpen by rememberSaveable { mutableStateOf(false) }
   val explorersMode = explorers != null && mode.value == MapMode.EXPLORERS
   val explorersState = explorers?.viewModel?.uiState?.collectAsState()?.value
+  val explorersFailed = explorersState?.showsLoadError == true
   val aroundExplorers = explorersState?.explorers.orEmpty()
   // One set of pictures for the pins, the list and the profile sheet, loaded by the ViewModel
   val explorerPictures = explorers?.viewModel?.pictures?.collectAsState()?.value.orEmpty()
@@ -282,9 +283,8 @@ fun MapScreen(
           Modifier.align(Alignment.BottomEnd).padding(AroundSpacing.Large),
       )
     }
-    // The location banner comes last, under the offline or failure one, which says why pins may be
-    // missing. Drawn after the nearby quests, so the banners stay visible and usable over the dim,
-    // except in a short map, whose pulled-up sheet covers them
+    // Drawn after the nearby quests, so the banners stay visible and usable over the dim, except in
+    // a short map, whose pulled-up sheet covers them
     Column(
         Modifier.align(Alignment.TopCenter)
             .fillMaxWidth()
@@ -292,9 +292,19 @@ fun MapScreen(
             .padding(AroundSpacing.Large),
         verticalArrangement = Arrangement.spacedBy(AroundSpacing.Medium),
     ) {
-      if (showOfflineBanner) OfflineBanner()
-      if (state.loadFailed) VenuesErrorBanner(viewModel::onRetry, retrying = state.retrying)
-      if (state.locationRefused) LocationBanner(turnOnLocation)
+      MapBanners(
+          state,
+          showOfflineBanner,
+          viewModel::onRetry,
+          turnOnLocation,
+          // The open list says it in its own sheet
+          onRetryExplorers =
+              if (explorersMode && explorersFailed && !explorersListOpen) {
+                explorers.viewModel::onRetry
+              } else {
+                null
+              },
+      )
       TopControls(mode.takeIf { explorers != null }, chats, state.showsUserLocation)
       if (!short) SnackbarHost(snackbarHostState)
     }
@@ -314,6 +324,43 @@ internal fun mapUiSettings(showsUserLocation: Boolean) =
 
 /** Room for Google's my-location button, as wide as it is, and the gap the frames leave. */
 private val LOCATE_ROOM = 48.dp
+
+/**
+ * The banners at the top of the map, in the caller's column, each saying why pins may be missing:
+ * offline, the quests or the explorers failed to load, then the location, which comes last.
+ *
+ * @param onRetry Loads the quests again.
+ * @param turnOnLocation Asks to turn the location on.
+ * @param onRetryExplorers Loads the explorers again; `null` hides their failure banner.
+ */
+@Composable
+private fun MapBanners(
+    state: MapUiState,
+    showOffline: Boolean,
+    onRetry: () -> Unit,
+    turnOnLocation: () -> Unit,
+    onRetryExplorers: (() -> Unit)?,
+) {
+  if (showOffline) OfflineBanner()
+  if (state.loadFailed) {
+    LoadErrorBanner(
+        stringResource(R.string.map_venues_failed),
+        onRetry,
+        C.Tag.VENUES_ERROR_BANNER,
+        C.Tag.VENUES_TRY_AGAIN,
+        retrying = state.retrying,
+    )
+  }
+  if (onRetryExplorers != null) {
+    LoadErrorBanner(
+        stringResource(R.string.map_explorers_failed),
+        onRetryExplorers,
+        C.Tag.EXPLORERS_ERROR_BANNER,
+        C.Tag.EXPLORERS_TRY_AGAIN,
+    )
+  }
+  if (state.locationRefused) LocationBanner(turnOnLocation)
+}
 
 /**
  * The row under the banners: the Quests / Explorers switch when [mode] is given, and the chat

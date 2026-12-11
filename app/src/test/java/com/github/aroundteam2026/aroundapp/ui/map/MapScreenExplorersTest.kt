@@ -7,6 +7,7 @@ import android.Manifest.permission.ACCESS_FINE_LOCATION
 import android.app.Application
 import android.content.Context
 import android.net.Uri
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.compose.runtime.Composable
@@ -49,8 +50,10 @@ import com.github.aroundteam2026.aroundapp.model.user.User
 import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
 import com.github.aroundteam2026.aroundapp.model.venue.FakeVenueRepository
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.OFFLINE_HINT_DELAY_MS
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import java.io.IOException
+import java.time.Duration
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -89,13 +92,15 @@ class MapScreenExplorersTest {
 
   /** Where the explorers' pictures come from; set before the map is first shown. */
   private var pictures: UserPictureRepository = FakeUserPictureRepository()
+  /** Whether the explorers' search finds the phone online. */
+  private val explorersConnectivity = FakeConnectivityRepository()
   private val explorersViewModel by lazy {
     NearbyExplorersViewModel(
         explorerUid = "me",
         locationRepository = explorerLocations,
         presenceRepository = listings,
         userRepository = users,
-        connectivityRepository = FakeConnectivityRepository(),
+        connectivityRepository = explorersConnectivity,
         chatRepository = chats,
         pictureRepository = pictures,
     )
@@ -343,6 +348,54 @@ class MapScreenExplorersTest {
 
     node(C.Tag.EXPLORERS_SHEET_EMPTY).assertIsDisplayed()
     node(C.Tag.EXPLORERS_RETRY).assertDoesNotExist()
+  }
+
+  // With the list closed, the map itself says the load failed, as for the quests (#949)
+  @Test
+  fun aFailedLoadShowsABannerWhoseTryAgainLoadsTheExplorers() {
+    listings.refusals = 1
+    show()
+    pickExplorers()
+    node(C.Tag.EXPLORERS_ERROR_BANNER).assertIsDisplayed()
+    composeTestRule.onNodeWithText(string(R.string.map_explorers_failed)).assertIsDisplayed()
+    composeTestRule.onNodeWithText(string(R.string.map_load_failed_detail)).assertIsDisplayed()
+    node(C.Tag.EXPLORERS_EMPTY).assertDoesNotExist()
+
+    node(C.Tag.EXPLORERS_TRY_AGAIN).performClick()
+    composeTestRule.waitForIdle()
+
+    node(C.Tag.EXPLORERS_ERROR_BANNER).assertDoesNotExist()
+    node(C.Tag.EXPLORERS_EMPTY).assertIsDisplayed()
+  }
+
+  @Test
+  fun theFailureBannerShowsNeitherInQuestsModeNorOverTheOpenList() {
+    listings.refusals = 1
+    show()
+    pickExplorers()
+    node(C.Tag.EXPLORERS_ERROR_BANNER).assertIsDisplayed()
+
+    pickQuests()
+    node(C.Tag.EXPLORERS_ERROR_BANNER).assertDoesNotExist()
+
+    openExplorersList()
+    node(C.Tag.EXPLORERS_ERROR_BANNER).assertDoesNotExist()
+    node(C.Tag.EXPLORERS_STATUS).assertTextEquals(string(R.string.explorers_failed))
+  }
+
+  // Offline, the offline banner says why, and "Try again" can't help: they load once back online
+  @Test
+  fun offlineAFailedLoadShowsNoBanner() {
+    explorersConnectivity.online.value = false
+    listings.refusals = 1
+    show()
+    // The map counts the device offline once the disconnect lasted a moment
+    shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(OFFLINE_HINT_DELAY_MS))
+    pickExplorers()
+
+    node(C.Tag.EXPLORERS_ERROR_BANNER).assertDoesNotExist()
+    openExplorersList()
+    node(C.Tag.EXPLORERS_STATUS).assertTextEquals(string(R.string.explorers_failed))
   }
 
   // Location turned on from the quick settings doesn't leave the app: only "Try again" finds it

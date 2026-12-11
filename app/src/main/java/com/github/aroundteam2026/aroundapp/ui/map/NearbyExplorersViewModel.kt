@@ -96,7 +96,14 @@ data class NearbyExplorersUiState(
     val filters: ExplorerFilters = ExplorerFilters(),
     val startingChat: Boolean = false,
     val startChatFailedFor: String? = null,
-)
+) {
+  /**
+   * Whether the map says the explorers failed to load, with a "Try again". Not offline: the offline
+   * banner says why, and the explorers load again by themselves once back online.
+   */
+  val showsLoadError: Boolean
+    get() = status == ExplorersStatus.FAILED && !offline
+}
 
 /**
  * Holds the explorers the user [explorerUid] can meet around them, for the map's Explorers mode.
