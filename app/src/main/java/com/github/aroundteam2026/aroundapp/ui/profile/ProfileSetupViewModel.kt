@@ -24,6 +24,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
@@ -91,11 +92,11 @@ class ProfileSetupViewModel(
   private val _profile = MutableStateFlow<User?>(null)
 
   /** The saved profile as last read, or null while loading or after a load error. */
-  val profile: StateFlow<User?> = _profile
+  val profile: StateFlow<User?> = _profile.asStateFlow()
   private val _editing = MutableStateFlow(false)
 
   /** Whether the edit form is open over the Profile tab. */
-  val editing: StateFlow<Boolean> = _editing
+  val editing: StateFlow<Boolean> = _editing.asStateFlow()
 
   /**
    * Where the gate goes: [ProfileSetupDestination.ERROR] if the profile can't be read or is
@@ -123,7 +124,7 @@ class ProfileSetupViewModel(
 
   private val _form = MutableStateFlow(ProfileSetupFormState())
   /** The form's name, picture, saving flag and error. */
-  val form: StateFlow<ProfileSetupFormState> = _form
+  val form: StateFlow<ProfileSetupFormState> = _form.asStateFlow()
   private val upload = PictureUpload(pictures)
   private val savedPictures = ProfilePictures(viewModelScope, pictures, decodePicture)
 
@@ -136,21 +137,19 @@ class ProfileSetupViewModel(
 
   /** Edits the name and clears the error; ignored while saving. */
   fun setName(name: String) {
-    if (!form.value.saving) _form.update { it.copy(name = name, error = null) }
+    _form.update { if (it.saving) it else it.copy(name = name, error = null) }
   }
 
   /** Picks a new picture, or none, to upload on the next save; ignored while saving. */
   fun setPhoto(photo: Uri?) {
-    if (!form.value.saving) {
-      _form.update { it.copy(photo = photo, removePhoto = false, error = null) }
+    _form.update {
+      if (it.saving) it else it.copy(photo = photo, removePhoto = false, error = null)
     }
   }
 
   /** Marks the picture for removal on the next save; ignored while saving. */
   fun removePhoto() {
-    if (!form.value.saving) {
-      _form.update { it.copy(photo = null, removePhoto = true, error = null) }
-    }
+    _form.update { if (it.saving) it else it.copy(photo = null, removePhoto = true, error = null) }
   }
 
   /** Opens the edit form with the saved name; only once the profile is complete. */

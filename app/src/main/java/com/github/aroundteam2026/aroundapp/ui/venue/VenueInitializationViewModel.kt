@@ -105,7 +105,7 @@ class VenueInitializationViewModel(
   private val upload = PictureUpload(pictures)
 
   /** What the form shows now; the screen observes it. */
-  val uiState = _uiState.asStateFlow()
+  val uiState: StateFlow<VenueInitializationUiState> = _uiState.asStateFlow()
 
   /** The saved picture, downloaded for the form. */
   private val savedPictures = ProfilePictures(viewModelScope, pictures, decodePicture)
@@ -142,20 +142,21 @@ class VenueInitializationViewModel(
 
   /** Sets the typed business name and clears any error, unless the name is locked. */
   fun updateBusinessName(name: String) {
-    if (!uiState.value.canEditName) return
-    _uiState.update { it.copy(businessName = name, error = null) }
+    _uiState.update { if (it.canEditName) it.copy(businessName = name, error = null) else it }
   }
 
   /** Picks a new picture to upload on the next save; ignored while the form is locked. */
   fun setPhoto(photo: Uri) {
-    if (!uiState.value.canContinue) return
-    _uiState.update { it.copy(photo = photo, removePhoto = false, error = null) }
+    _uiState.update {
+      if (it.canContinue) it.copy(photo = photo, removePhoto = false, error = null) else it
+    }
   }
 
   /** Marks the picture for removal on the next save; ignored while the form is locked. */
   fun removePhoto() {
-    if (!uiState.value.canContinue) return
-    _uiState.update { it.copy(photo = null, removePhoto = true, error = null) }
+    _uiState.update {
+      if (it.canContinue) it.copy(photo = null, removePhoto = true, error = null) else it
+    }
   }
 
   /**
