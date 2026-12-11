@@ -33,6 +33,7 @@ fun OfflineHint(modifier: Modifier = Modifier) {
 /**
  * Shows the offline hint with copy for the action that needs a connection.
  *
+ * @param message The string saying what needs a connection, or what happens until there is one.
  * @param tag The banner's test tag, so a screen's hint and the app-wide `OfflineBanner` can be told
  *   apart when both show.
  */

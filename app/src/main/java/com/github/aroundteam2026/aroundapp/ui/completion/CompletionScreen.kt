@@ -110,10 +110,12 @@ fun CompletionScreen(
         ProofPhotoPicker(
             venueName,
             state.photo,
-            viewModel::pickPhoto,
+            viewModel::usePhoto,
             { viewModel.pickPhoto(null) },
-            enabled = state.isEditable,
+            enabled = state.isEditable && !state.preparingPhoto,
             questTitle = state.questTitle,
+            error = state.photoError,
+            onClearError = viewModel::clearPhotoError,
         )
       },
   )

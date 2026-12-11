@@ -275,6 +275,7 @@ class CompletionDestinationTest {
             FakeProofUploadQueue(),
             discardPhoto = { true },
             discardStalePhotos = { 0 },
+            shrinkPhoto = { it },
         )
       }
     }

@@ -119,6 +119,7 @@ class DirectChatRepositoryFirestore(
       chatId: String,
       senderUid: String,
       text: String,
+      onRefusedLater: (Throwable) -> Unit,
   ): Result<WriteConfirmation> = attempt {
     require(isValidMessageText(text)) {
       "A message is not blank and at most $MAX_MESSAGE_LENGTH characters"
@@ -139,7 +140,7 @@ class DirectChatRepositoryFirestore(
                   CLOSES_AT to chat.closesAt.toTimestamp(),
               )
           )
-          .confirmWithin(confirmTimeoutMs, TAG, "message ${document.path}")
+          .confirmWithin(confirmTimeoutMs, TAG, "message ${document.path}", onRefusedLater)
     }
   }
 

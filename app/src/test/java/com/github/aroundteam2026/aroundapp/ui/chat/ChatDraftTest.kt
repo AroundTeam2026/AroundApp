@@ -48,4 +48,28 @@ class ChatDraftTest {
         assertFalse(draft.sendFailed.value)
         assertEquals("", draft.text.value)
       }
+
+  // #915: a message refused after it waited to send comes back the same way
+  @Test
+  fun giveBack_onAnEmptyField_putsTheTextBackAndShowsTheError() =
+      runTest(UnconfinedTestDispatcher()) {
+        val draft = ChatDraft(this)
+
+        draft.giveBack("On our way")
+
+        assertTrue(draft.sendFailed.value)
+        assertEquals("On our way", draft.text.value)
+      }
+
+  @Test
+  fun giveBack_keepsWhatWasTypedMeanwhile() =
+      runTest(UnconfinedTestDispatcher()) {
+        val draft = ChatDraft(this)
+        draft.set("Running late")
+
+        draft.giveBack("On our way")
+
+        assertTrue(draft.sendFailed.value)
+        assertEquals("Running late", draft.text.value)
+      }
 }

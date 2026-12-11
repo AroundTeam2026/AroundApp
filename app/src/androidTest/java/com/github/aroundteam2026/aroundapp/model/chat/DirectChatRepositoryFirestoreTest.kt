@@ -16,6 +16,7 @@ import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED
 import com.google.firebase.firestore.Source
 import java.util.Date
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
@@ -116,6 +117,35 @@ class DirectChatRepositoryFirestoreTest {
       myDb.enableNetwork().await()
     }
     mine.observeMessages(id).first { it.singleOrNull()?.pendingWrite == false }
+  }
+
+  // #915: a queued message the rules refuse on reconnecting, as its chat closed meanwhile, must
+  // reach the caller, which was told it would be sent
+  @Test
+  fun send_offline_untilTheChatCloses_reportsTheRefusal() = withTimeoutBlocking {
+    val id = mine.startChat(me, other).getOrThrow()
+    val pending =
+        async(start = CoroutineStart.UNDISPATCHED) {
+          mine.observeMessages(id).first { it.singleOrNull()?.pendingWrite == true }
+        }
+    mine.observeChat(id).first { it != null }
+    val refusal = CompletableDeferred<Throwable>()
+    myDb.disableNetwork().await()
+    try {
+      val sent = mine.send(id, me, "too late", onRefusedLater = { refusal.complete(it) })
+      assertEquals(WriteConfirmation.QUEUED, sent.getOrThrow())
+      pending.await()
+      // The chat closes on the server while the phone is offline
+      close(id)
+    } finally {
+      myDb.enableNetwork().await()
+    }
+
+    val error = refusal.await()
+    assertEquals(
+        FirebaseFirestoreException.Code.PERMISSION_DENIED,
+        (error as? FirebaseFirestoreException)?.code,
+    )
   }
 
   @Test

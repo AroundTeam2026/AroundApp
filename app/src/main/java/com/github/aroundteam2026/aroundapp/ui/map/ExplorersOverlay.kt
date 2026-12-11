@@ -13,6 +13,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
@@ -41,7 +44,9 @@ class MapExplorers(
  * What the Explorers mode shows over the map: the "Nearby explorers" pill, which opens the nearby
  * sheet with the explorers of [state]; a note over the pill when [state] has none, because nobody
  * is around or passes its filters; and the profile sheet of the explorer picked by [selectedUid],
- * as long as they are still listed. [onDismiss] is called when the profile sheet is closed.
+ * as long as they are still listed. [onDismiss] is called when the profile sheet is closed, and
+ * when the picked explorer is no longer in the loaded list, so their sheet doesn't come back on its
+ * own once they show up again.
  *
  * @param listOpen Whether the nearby sheet is open; [onListOpenChange] opens and closes it.
  * @param onFiltersChange Called with the filters the user picks in the sheet.
@@ -111,19 +116,22 @@ internal fun ExplorersOverlay(
         )
       }
     }
-    state.explorers
-        .firstOrNull { it.uid == selectedUid }
-        ?.let {
-          ExplorerProfileSheet(
-              it,
-              pictureOf(it, explorerPictures),
-              state.offline,
-              onStartChat,
-              onDismiss,
-              starting = state.startingChat,
-              startFailed = state.startChatFailedFor == it.uid,
-          )
-        }
+    val picked = state.explorers.firstOrNull { it.uid == selectedUid }
+    // A reload or a lost position doesn't mean they left, so only a loaded list forgets them
+    val pickedLeft = selectedUid != null && picked == null && state.status == ExplorersStatus.LOADED
+    val currentOnDismiss by rememberUpdatedState(onDismiss)
+    LaunchedEffect(pickedLeft) { if (pickedLeft) currentOnDismiss() }
+    picked?.let {
+      ExplorerProfileSheet(
+          it,
+          pictureOf(it, explorerPictures),
+          state.offline,
+          onStartChat,
+          onDismiss,
+          starting = state.startingChat,
+          startFailed = state.startChatFailedFor == it.uid,
+      )
+    }
   }
 }
 
