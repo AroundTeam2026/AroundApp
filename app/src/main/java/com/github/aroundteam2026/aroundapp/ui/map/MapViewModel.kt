@@ -53,7 +53,8 @@ import kotlinx.coroutines.launch
  * @property locationRefused Whether the explorer refused the location permission, so the map says
  *   it is off. False until they answer.
  * @property pins The venues to mark: those on screen with a valid quest that passes [filters], and
- *   the open one wherever it is and whatever its quests.
+ *   the open one wherever it is and whatever its quests. Each features its first quest that passes
+ *   them, so its card shows what the explorer filtered for.
  * @property selectedPinKey The [VenuePin.key] of the pin whose card is open, or null when every pin
  *   is closed.
  * @property nearby The valid quests for the list: those within [MapViewModel.NEARBY_RADIUS_METERS]
@@ -166,9 +167,10 @@ class MapViewModel(
 
   init {
     viewModelScope.launch {
-      // The venues on screen with a quest that passes the filters get a pin, and the open one keeps
-      // it wherever it is and whatever its quests: the card is far bigger than the pin, so it can
-      // still be on screen when its venue isn't, and it mustn't vanish while the explorer reads it
+      // The venues on screen with a quest that passes the filters get a pin featuring it, and the
+      // open one keeps its pin wherever it is and whatever its quests: the card is far bigger than
+      // the pin, so it can still be on screen when its venue isn't, and it mustn't vanish while the
+      // explorer reads it
       combine(content, visibleArea, selectedPinKey, filters, combine(reloads, online, ::Pair)) {
               current,
               area,
@@ -177,8 +179,15 @@ class MapViewModel(
               (asked, isOnline) ->
             val selected = opened?.takeIf { id -> current.pins.any { it.key == id } }
             val shown =
-                current.pins.filter {
-                  it.key == selected || (area != null && it.location in area && chosen.matches(it))
+                current.pins.mapNotNull { pin ->
+                  val match = chosen.firstMatch(pin)
+                  val onScreen = area != null && pin.location in area
+                  when {
+                    match != null && (onScreen || pin.key == selected) ->
+                        pin.copy(featuredQuest = match)
+                    pin.key == selected -> pin
+                    else -> null
+                  }
                 }
             val listed = current.nearby.filter(chosen::matches)
             val waiting = current.awaiting(asked)

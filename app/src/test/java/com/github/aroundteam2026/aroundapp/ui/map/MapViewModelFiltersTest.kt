@@ -84,6 +84,9 @@ class MapViewModelFiltersTest {
   private val pinned
     get() = state.pins.map { it.key }.toSet()
 
+  /** The id of the quest the pin [key]'s card features. */
+  private fun featuredBy(key: String) = state.pins.single { it.key == key }.featuredQuest.id
+
   @Before fun setUp() = Dispatchers.setMain(dispatcher)
 
   @After fun tearDown() = Dispatchers.resetMain()
@@ -120,7 +123,7 @@ class MapViewModelFiltersTest {
   }
 
   @Test
-  fun aRewardKeepsThePinsWithAMatchingQuestEvenIfNotFeatured() = test {
+  fun aRewardKeepsThePinsWithAMatchingQuestAndFeaturesIt() = test {
     // The museum's newest quest, which its pin features, has no reward; an older one has a discount
     quests.value =
         quests.value +
@@ -129,7 +132,12 @@ class MapViewModelFiltersTest {
     runCurrent()
 
     assertEquals(setOf("cafe", "museum"), pinned)
-    assertEquals("museum-1", state.pins.single { it.key == "museum" }.featuredQuest.id)
+    assertEquals("museum-0", featuredBy("museum"))
+
+    viewModel.onFiltersChange(NearbyFilters())
+    runCurrent()
+
+    assertEquals("museum-1", featuredBy("museum"))
   }
 
   @Test

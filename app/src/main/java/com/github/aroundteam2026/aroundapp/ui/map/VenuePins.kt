@@ -4,7 +4,6 @@ package com.github.aroundteam2026.aroundapp.ui.map
 import com.github.aroundteam2026.aroundapp.model.common.Location
 import com.github.aroundteam2026.aroundapp.model.common.distanceTo
 import com.github.aroundteam2026.aroundapp.model.quest.Quest
-import com.github.aroundteam2026.aroundapp.model.quest.Reward
 import com.github.aroundteam2026.aroundapp.model.quest.isValidAt
 import com.github.aroundteam2026.aroundapp.model.venue.Venue
 import com.github.aroundteam2026.aroundapp.ui.quest.VenueAvatar
@@ -22,8 +21,9 @@ import com.github.aroundteam2026.aroundapp.ui.quest.initialsOf
  * @property avatar What the card shows for the venue.
  * @property featuredQuest The quest the card shows: the venue's pick, or else its newest.
  * @property otherQuestCount How many other valid quests the venue has.
- * @property rewards The reward of each of the pin's valid quests, null for one without, which the
- *   filters match (see [NearbyFilters.matches]).
+ * @property quests The pin's valid quests: [featuredQuest] first, then the others newest first.
+ *   With filters set, the card features the first that passes them (see
+ *   [NearbyFilters.firstMatch]).
  * @property distanceMeters How far the pin is from the explorer, or null when their position is
  *   unknown.
  * @property areaRadiusMeters Radius drawn around the pin: the venue's area, or the quest's unlock
@@ -38,7 +38,7 @@ data class VenuePin(
     val avatar: VenueAvatar,
     val featuredQuest: Quest,
     val otherQuestCount: Int,
-    val rewards: List<Reward?>,
+    val quests: List<Quest>,
     val distanceMeters: Double?,
     val areaRadiusMeters: Int,
 )
@@ -81,7 +81,7 @@ fun buildVenuePins(
               avatar = avatarOf(venue, shown.name),
               featuredQuest = shown.featured,
               otherQuestCount = own.size - 1,
-              rewards = own.map { it.reward },
+              quests = listOf(shown.featured) + (own - shown.featured).sortedWith(NEWEST_FIRST),
               distanceMeters = from?.distanceTo(shown.location),
               areaRadiusMeters =
                   if (first.location == null) venue.radiusMeters else first.radiusMeters,

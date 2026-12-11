@@ -1,6 +1,7 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.map
 
+import com.github.aroundteam2026.aroundapp.model.quest.Quest
 import com.github.aroundteam2026.aroundapp.model.quest.Reward
 
 /**
@@ -45,8 +46,12 @@ data class NearbyFilters(
   fun matches(quest: NearbyQuest): Boolean =
       isNear(quest.distanceMeters) && isRewarded(quest.reward)
 
-  /** Whether [pin] has a quest that passes both filters. Its quests are all as far as it is. */
-  fun matches(pin: VenuePin): Boolean = isNear(pin.distanceMeters) && pin.rewards.any(::isRewarded)
+  /**
+   * The first of [pin]'s quests that passes both filters, which its card features, or null when
+   * none does. Its quests are all as far as it is.
+   */
+  fun firstMatch(pin: VenuePin): Quest? =
+      if (isNear(pin.distanceMeters)) pin.quests.firstOrNull { isRewarded(it.reward) } else null
 
   private fun isNear(meters: Double?): Boolean {
     val max = distance.maxMeters
