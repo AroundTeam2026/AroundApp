@@ -117,8 +117,11 @@ private fun ComposeTestRule.seeTheCard(
 /**
  * From the details of a quest whose reservation the venue approved, sends [answer] as its written
  * proof with the device at [HERE], inside the quest's radius, and waits for the form to close.
+ *
+ * @param offline Whether the phone is offline: the form then stays open, saying the proof waits to
+ *   send, which this waits for instead.
  */
-fun ComposeTestRule.sendAWrittenProof(answer: String) {
+fun ComposeTestRule.sendAWrittenProof(answer: String, offline: Boolean = false) {
   // Offered once the details know the reservation is approved and has no proof yet
   waitFor(hasTestTag(C.Tag.SUBMIT_PROOF_BUTTON))
   onNodeWithTag(C.Tag.SUBMIT_PROOF_BUTTON).performClick()
@@ -127,10 +130,18 @@ fun ComposeTestRule.sendAWrittenProof(answer: String) {
   onNodeWithTag(C.Tag.COMPLETION_ANSWER).performTextInput(answer)
   closeKeyboard()
   // Sending checks that a fresh fix of the device is inside the quest's radius, then closes the
-  // form
+  // form once the server has the proof
   whileReportingLocation(HERE) {
     onNodeWithTag(C.Tag.COMPLETION_SUBMIT).assertIsEnabled().performClick()
-    waitUntilGone(C.Tag.COMPLETION_SCREEN)
+    if (offline) {
+      val note =
+          InstrumentationRegistry.getInstrumentation()
+              .targetContext
+              .getString(R.string.waiting_to_send_note)
+      waitFor(hasTestTag(C.Tag.COMPLETION_HINT) and hasText(note))
+    } else {
+      waitUntilGone(C.Tag.COMPLETION_SCREEN)
+    }
   }
 }
 

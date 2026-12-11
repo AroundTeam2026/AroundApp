@@ -189,7 +189,7 @@ class OfflineExplorerJourneyTest : TestCase() {
     step("The explorer sends a written answer from the quest's details, still offline") {
       composeTestRule.onNodeWithTag("${C.Tag.OVERVIEW_ROW}_$reservationId").performClick()
       composeTestRule.waitFor(hasTestTag(C.Tag.QUEST_DETAIL_SCREEN))
-      composeTestRule.sendAWrittenProof(ANSWER)
+      composeTestRule.sendAWrittenProof(ANSWER, offline = true)
     }
     step("Back online, the server has the proof, waiting for the venue") {
       connection.goOnline()
