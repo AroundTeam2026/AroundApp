@@ -345,8 +345,12 @@ class CompletionScreenFlowTest {
     )
     compose.onNodeWithTag(C.Tag.PROOF_PHOTO_GALLERY).performClick()
     compose.waitUntil { viewModel.uiState.value.preparingPhoto }
+    // Locked while the photo is prepared, so a second pick can't start a second shrink, and the
+    // lock survives the rotation, since it lives in the ViewModel
+    compose.onNodeWithTag(C.Tag.PROOF_PHOTO_GALLERY).assertIsNotEnabled()
 
     restoration.emulateSavedInstanceStateRestore()
+    compose.onNodeWithTag(C.Tag.PROOF_PHOTO_GALLERY).assertIsNotEnabled()
     shrunk.complete(Unit)
 
     compose.onNodeWithTag(C.Tag.PROOF_PHOTO_RETAKE).assertIsDisplayed()
