@@ -38,26 +38,35 @@ fun QuestCardOverlay(
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-  QuestCard(
-      pin,
-      modifier
-          // The map shows no marker outside itself either
-          .clipToBounds()
-          .layout { measurable, constraints ->
-            val card = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
-            // As large as the map, so the card is placed in the map's own pixels
-            layout(constraints.maxWidth, constraints.maxHeight) {
-              anchor()?.let { card.place(markerTopLeft(it, IntSize(card.width, card.height))) }
-            }
-          }
-          .onSizeChanged { onCardSize(pin.key, it) }
-          .semantics(mergeDescendants = true) {
-            role = Role.Button
-            onClick {
-              onOpen()
-              true
-            }
-          },
-      style,
-  )
+  QuestCard(pin, modifier.overTheMap(anchor, pin.key, onCardSize, onOpen), style)
 }
+
+/**
+ * Lays the card keyed [key] out over the whole map, standing on [anchor], reports its size to
+ * [onCardSize], and lets screen readers open it with [onOpen]. A plain function rather than
+ * composable code, so its lambdas aren't remembered: the card is only composed again when its pin
+ * or style changes.
+ */
+private fun Modifier.overTheMap(
+    anchor: () -> Point?,
+    key: String,
+    onCardSize: (key: String, IntSize) -> Unit,
+    onOpen: () -> Unit,
+): Modifier =
+    // The map shows no marker outside itself either
+    clipToBounds()
+        .layout { measurable, constraints ->
+          val card = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+          // As large as the map, so the card is placed in the map's own pixels
+          layout(constraints.maxWidth, constraints.maxHeight) {
+            anchor()?.let { card.place(markerTopLeft(it, IntSize(card.width, card.height))) }
+          }
+        }
+        .onSizeChanged { onCardSize(key, it) }
+        .semantics(mergeDescendants = true) {
+          role = Role.Button
+          onClick {
+            onOpen()
+            true
+          }
+        }
