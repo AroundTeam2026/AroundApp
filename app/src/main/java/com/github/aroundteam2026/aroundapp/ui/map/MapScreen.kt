@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.aroundteam2026.aroundapp.R
@@ -180,6 +181,10 @@ fun MapScreen(
   BoxWithConstraints(Modifier.fillMaxSize().testTag(C.Tag.MAP_SCREEN)) {
     val width = constraints.maxWidth
     val height = constraints.maxHeight
+    // A short map's pulled-up nearby sheet covers the banners, so it's drawn over them, and the
+    // snackbar shows over it
+    val short = maxHeight < SHORT_MAP_HEIGHT
+    val sheetLayer = Modifier.zIndex(if (short) 1f else 0f)
     GoogleMap(
         modifier = Modifier.fillMaxSize().testTag(C.Tag.MAP).observeMapTaps(mapTaps),
         cameraPositionState = cameraPositionState,
@@ -227,6 +232,7 @@ fun MapScreen(
             pickedExplorer = null
             explorers.viewModel.clearChatStart()
           },
+          modifier = sheetLayer,
           listOpen = explorersListOpen,
           onListOpenChange = {
             explorersListOpen = it
@@ -249,6 +255,7 @@ fun MapScreen(
           filters = state.filters,
           onFiltersChange = viewModel::onFiltersChange,
           pulledUpTop = maxOf(PULLED_UP_TOP, with(density) { bannersHeight.toDp() }),
+          modifier = sheetLayer,
           acceptState = acceptState,
           onAccept = { acceptViewModel?.accept(it) },
       )
@@ -259,7 +266,8 @@ fun MapScreen(
       )
     }
     // The location banner comes last, under the offline or failure one, which says why pins may be
-    // missing. Drawn after the nearby quests, so the banners stay visible and usable over the dim
+    // missing. Drawn after the nearby quests, so the banners stay visible and usable over the dim,
+    // except in a short map, whose pulled-up sheet covers them
     Column(
         Modifier.align(Alignment.TopCenter)
             .fillMaxWidth()
@@ -271,7 +279,10 @@ fun MapScreen(
       if (state.loadFailed) VenuesErrorBanner(viewModel::onRetry, retrying = state.retrying)
       if (state.locationRefused) LocationBanner(turnOnLocation)
       TopControls(mode.takeIf { explorers != null }, chats, state.showsUserLocation)
-      SnackbarHost(snackbarHostState)
+      if (!short) SnackbarHost(snackbarHostState)
+    }
+    if (short) {
+      SnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter).zIndex(2f))
     }
   }
 }
