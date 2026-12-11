@@ -269,6 +269,10 @@ fun MapScreen(
     ) {
       if (showOfflineBanner) OfflineBanner()
       if (state.loadFailed) VenuesErrorBanner(viewModel::onRetry, retrying = state.retrying)
+      // The open list says it in its own sheet
+      if (explorersMode && !explorersListOpen && explorersState?.status == ExplorersStatus.FAILED) {
+        ExplorersErrorBanner({ explorers?.viewModel?.onRetry() })
+      }
       if (state.locationRefused) LocationBanner(turnOnLocation)
       TopControls(mode.takeIf { explorers != null }, chats, state.showsUserLocation)
       SnackbarHost(snackbarHostState)

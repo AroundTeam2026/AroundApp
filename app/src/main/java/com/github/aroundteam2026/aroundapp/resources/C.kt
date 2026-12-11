@@ -211,6 +211,8 @@ object C {
     const val EXPLORER_PIN = "explorer_pin"
     const val EXPLORER_PIN_PICTURE = "explorer_pin_picture"
     const val EXPLORERS_EMPTY = "explorers_empty"
+    const val EXPLORERS_ERROR_BANNER = "explorers_error_banner"
+    const val EXPLORERS_TRY_AGAIN = "explorers_try_again"
     const val EXPLORERS_BUTTON = "explorers_button"
     const val EXPLORERS_LIST = "explorers_list"
     const val EXPLORERS_RETRY = "explorers_retry"

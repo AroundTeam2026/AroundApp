@@ -345,6 +345,37 @@ class MapScreenExplorersTest {
     node(C.Tag.EXPLORERS_RETRY).assertDoesNotExist()
   }
 
+  // With the list closed, the map itself says the load failed, as for the quests (#949)
+  @Test
+  fun aFailedLoadShowsABannerWhoseTryAgainLoadsTheExplorers() {
+    listings.refusals = 1
+    show()
+    pickExplorers()
+    node(C.Tag.EXPLORERS_ERROR_BANNER).assertIsDisplayed()
+    node(C.Tag.EXPLORERS_EMPTY).assertDoesNotExist()
+
+    node(C.Tag.EXPLORERS_TRY_AGAIN).performClick()
+    composeTestRule.waitForIdle()
+
+    node(C.Tag.EXPLORERS_ERROR_BANNER).assertDoesNotExist()
+    node(C.Tag.EXPLORERS_EMPTY).assertIsDisplayed()
+  }
+
+  @Test
+  fun theFailureBannerShowsNeitherInQuestsModeNorOverTheOpenList() {
+    listings.refusals = 1
+    show()
+    pickExplorers()
+    node(C.Tag.EXPLORERS_ERROR_BANNER).assertIsDisplayed()
+
+    pickQuests()
+    node(C.Tag.EXPLORERS_ERROR_BANNER).assertDoesNotExist()
+
+    openExplorersList()
+    node(C.Tag.EXPLORERS_ERROR_BANNER).assertDoesNotExist()
+    node(C.Tag.EXPLORERS_STATUS).assertTextEquals(string(R.string.explorers_failed))
+  }
+
   // Location turned on from the quick settings doesn't leave the app: only "Try again" finds it
   @Test
   fun tryAgainFindsThePositionOnceItIsKnown() {
