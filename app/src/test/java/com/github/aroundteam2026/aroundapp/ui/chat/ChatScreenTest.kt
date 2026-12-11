@@ -3,10 +3,17 @@ package com.github.aroundteam2026.aroundapp.ui.chat
 
 import android.content.Context
 import android.text.format.DateFormat
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -19,6 +26,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performFirstLinkClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.aroundteam2026.aroundapp.R
@@ -48,9 +56,11 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /** The chat screen in each state, and what its buttons and field call. */
@@ -283,6 +293,62 @@ class ChatScreenTest {
   }
 
   @Test
+  fun inPortrait_evenWithTheKeyboardOpen_exploreQuestsSitsBetweenTheMessagesAndTheField() {
+    // The default window, a phone in portrait, with about the room its keyboard leaves
+    compose.setContent {
+      AroundAppTheme {
+        Box(Modifier.fillMaxWidth().height(PORTRAIT_KEYBOARD_HEIGHT)) {
+          ChatContent(OPEN, actions, CLOCK, false)
+        }
+      }
+    }
+
+    compose.onNodeWithTag(C.Tag.CHAT_SEND).assertIsDisplayed().assertHeightIsAtLeast(SEND_SIZE)
+    val explore = bounds(C.Tag.CHAT_EXPLORE_QUESTS)
+    assertTrue(explore.top >= bounds(C.Tag.CHAT_MESSAGES).bottom)
+    assertTrue(explore.bottom <= bounds(C.Tag.CHAT_INPUT).top)
+  }
+
+  @Test
+  // The window, a phone in landscape, is what makes it short: the Box is what its keyboard leaves
+  @Config(qualifiers = "w800dp-h360dp")
+  fun inLandscape_theFieldShowsWhatIsTyped_andExploreQuestsMovesToTheHeader() {
+    var offline by mutableStateOf(false)
+    var input by mutableStateOf("")
+    val typing =
+        ChatActions(
+            actions.onBack,
+            actions.onExploreQuests,
+            actions.onPartyCode,
+            onInputChange = { input = it },
+            actions.onSend,
+            actions.onRetry,
+            actions.onSendErrorShown,
+        )
+    compose.setContent {
+      AroundAppTheme {
+        Box(Modifier.fillMaxWidth().height(LANDSCAPE_KEYBOARD_HEIGHT)) {
+          ChatContent(OPEN.copy(input = input), typing, CLOCK, offline)
+        }
+      }
+    }
+
+    compose.onNodeWithTag(C.Tag.CHAT_INPUT).performTextInput("Hi")
+
+    // With and without the offline banner
+    for (isOffline in listOf(false, true)) {
+      offline = isOffline
+      compose.onNodeWithTag(C.Tag.CHAT_INPUT).assert(hasText("Hi"))
+      for (tag in listOf(C.Tag.CHAT_INPUT, C.Tag.CHAT_SEND)) {
+        compose.onNodeWithTag(tag).assertIsDisplayed().assertHeightIsAtLeast(SEND_SIZE)
+      }
+      compose.onNodeWithTag(C.Tag.CHAT_BACK).assertIsDisplayed()
+      compose.onNodeWithTag(C.Tag.CHAT_EXPLORE_QUESTS).assertIsDisplayed()
+      assertTrue(bounds(C.Tag.CHAT_EXPLORE_QUESTS).bottom <= bounds(C.Tag.CHAT_MESSAGES).top)
+    }
+  }
+
+  @Test
   fun backCallsItsCallback() {
     show(OPEN)
 
@@ -408,11 +474,20 @@ class ChatScreenTest {
     compose.onNodeWithTag(C.Tag.CHAT_EMPTY).assertDoesNotExist()
   }
 
+  private fun bounds(tag: String): Rect =
+      compose.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
+
   private fun androidx.compose.ui.test.SemanticsNodeInteraction.assertTextIs(expected: String) {
     assertEquals(expected, fetchSemanticsNode().text())
   }
 
   private companion object {
+
+    /** About the height a phone's keyboard leaves the chat in landscape (#917). */
+    val LANDSCAPE_KEYBOARD_HEIGHT = 200.dp
+
+    /** About the height a small phone's keyboard leaves the chat in portrait. */
+    val PORTRAIT_KEYBOARD_HEIGHT = 300.dp
 
     /** Longer than a short snackbar stays. */
     const val SNACKBAR_SHORT_MS = 5_000L
