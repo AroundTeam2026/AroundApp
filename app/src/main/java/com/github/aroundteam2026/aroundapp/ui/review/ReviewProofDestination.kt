@@ -48,7 +48,10 @@ fun NavGraphBuilder.reviewProofDestination(
   }
 }
 
-/** The app's ViewModel of the proof [completionId], with the app's repositories. */
+/**
+ * Builds the factory of the [ReviewProofViewModel] of the proof [completionId], with the app's
+ * repositories: what the app passes to [reviewProofDestination].
+ */
 internal fun defaultReviewProofFactory(completionId: String) =
     ReviewProofViewModel.factory(completionId)
 

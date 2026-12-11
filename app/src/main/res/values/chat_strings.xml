@@ -5,6 +5,12 @@
     <string name="chat_message_hint">Message</string>
     <!-- The send button's description for screen readers -->
     <string name="chat_send">Send</string>
+    <!-- Above the message field when the message is too long to send. %1$d: the most characters
+         a message can have -->
+    <plurals name="chat_message_too_long">
+        <item quantity="one">Use %1$d character or fewer.</item>
+        <item quantity="other">Use %1$d characters or fewer.</item>
+    </plurals>
     <!-- Replaces the message field once the chat's 24 hours are up -->
     <string name="chat_closed">This chat has closed</string>
     <!-- Under the other explorer's name while the chat is open: %1$d is a whole number of hours -->
@@ -18,9 +24,13 @@
     <string name="chat_window">You and %1$s can chat for %2$d h, until %3$s.</string>
     <!-- The same when the other explorer's name is unknown -->
     <string name="chat_window_no_name">You can chat for %1$d h, until %2$s.</string>
+    <!-- Above the messages once the chat has closed. %1$s: when it closed, e.g. "today at 3:45" -->
+    <string name="chat_window_closed">This chat closed %1$s.</string>
     <!-- When a chat closes. %1$s: a time, e.g. "14:20" -->
     <string name="chat_until_today">today at %1$s</string>
     <string name="chat_until_tomorrow">tomorrow at %1$s</string>
+    <!-- When a closed chat closed, the day before -->
+    <string name="chat_until_yesterday">yesterday at %1$s</string>
     <!-- %1$s: a date, e.g. "Wed, Dec 2"; %2$s: a time -->
     <string name="chat_until_date">%1$s at %2$s</string>
     <!-- The day above yesterday's messages -->

@@ -9,27 +9,26 @@ import com.github.aroundteam2026.aroundapp.model.reservation.MAX_TEXT_ANSWER_LEN
 import com.github.aroundteam2026.aroundapp.ui.SaveState
 
 /**
- * What the completion screen shows: the quest and the proof it asks for, what the explorer has
- * filled in so far, and where submitting stands.
+ * What the completion screen shows: the quest and the proof it asks for, what the explorer filled
+ * in, and where submitting stands.
  *
  * @property status Whether the quest is loading, ready to complete, or why it can't be.
- * @property questTitle The quest's title, shown above the form; empty until [status] is
- *   [CompletionFormStatus.READY].
+ * @property questTitle The quest's title; empty until [status] is [CompletionFormStatus.READY].
  * @property proofType The kind of proof the quest asks for; null until it is known.
  * @property answer The written answer typed so far, for a [ProofType.TEXT] quest.
- * @property photo The photo picked so far, for a [ProofType.PHOTO] quest, or null when none is.
- * @property saveState Where submitting stands: [SaveState.Saved] once the proof is submitted, also
- *   when it was submitted earlier.
- * @property locationError Why the last location check blocked submission, or null otherwise.
+ * @property photo The photo picked so far, for a [ProofType.PHOTO] quest, or null.
+ * @property saveState Where submitting stands: [SaveState.Saved] once the proof is submitted, now
+ *   or earlier.
+ * @property requirements What the quest asks the explorer to do; empty until [status] is
+ *   [CompletionFormStatus.READY].
+ * @property locationError Why the last location check blocked submitting, or null.
+ * @property sentByTeammate Whether the venue approved the proof another member sent: the form is
+ *   locked, and [saveState] isn't [SaveState.Saved], which is kept for this explorer's own proof.
  * @property offline Whether the device has no validated internet connection.
- * @property photoWaiting Whether a photo this party queued for the reservation is still waiting to
+ * @property photoWaiting Whether a photo the party queued for the reservation still waits to
  *   upload: a new proof then replaces it through the queue, so the older one can't overwrite it.
- * @property sentByTeammate Whether the venue approved the proof another member of the party sent:
- *   the form is locked, and [saveState] doesn't become [SaveState.Saved], which is kept for a proof
- *   this explorer sent.
- * @property sendingLater Whether the explorer's submit is written, but the server hasn't confirmed
- *   it yet, e.g. because the connection dropped: the form is locked and says it is waiting to send,
- *   and [saveState] doesn't become [SaveState.Saved], so the screen stays open.
+ * @property sendingLater Whether the explorer's submit is written but not confirmed by the server,
+ *   e.g. offline: the form is locked, says it is waiting to send, and stays open.
  */
 data class CompletionUiState(
     val status: CompletionFormStatus = CompletionFormStatus.LOADING,

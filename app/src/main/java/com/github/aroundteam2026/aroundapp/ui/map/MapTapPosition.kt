@@ -18,10 +18,12 @@ private const val MAX_MAP_TAP_AGE_MILLIS = 2_000L
 internal class MapTapPosition {
   private var latest: Pair<Offset, Long>? = null
 
+  /** Forgets the last tap, e.g. once a gesture turned out not to be a tap. */
   fun clear() {
     latest = null
   }
 
+  /** Keeps [point], in map pixels, as the last tap, with when it happened. */
   fun record(point: Offset) {
     latest = point to SystemClock.uptimeMillis()
   }

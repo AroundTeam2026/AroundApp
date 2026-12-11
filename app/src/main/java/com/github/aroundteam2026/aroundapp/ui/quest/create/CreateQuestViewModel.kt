@@ -46,20 +46,15 @@ import kotlinx.coroutines.launch
 /**
  * Holds the quest form of the signed-in venue, to create a quest, or to edit the quest [questId].
  *
- * Values are kept as typed and trimmed on save, so editing never moves the cursor; edits are
- * ignored while saving. The radius starts at the venue's own once loaded, unless already chosen,
- * and is [QuestLimits.DEFAULT_RADIUS_METERS] until then. The venue's location centres the radius
- * map and places the saved quest; if the venue can't be read, the form says so and [retryVenue]
- * reads it again. The venue can place the quest somewhere else instead, by searching its address
- * with [addressSearchRepository] and moving its pin. [clock] rejects a reward expiry that has
- * passed.
- *
- * To edit, the form reads the quest and fills itself in with it, keeping its radius over the
- * venue's. Saving then updates that quest, keeping its id and status. A failed read can be retried
- * with [retryQuest]; a quest that no longer exists, or isn't the venue's, makes
- * [CreateQuestUiState.questUnavailable] close the screen. [reservationRepository] locks the party
- * size while the quest has pending reservations, which the venue could no longer approve, and the
- * proof type while it has any, which explorers reserved for.
+ * Values are kept as typed and trimmed on save, so editing never moves the cursor, and edits are
+ * ignored while saving. The radius starts at the venue's own unless already chosen. The venue's
+ * location centres the map and places the quest, unless the venue moves the pin or picks an address
+ * through [addressSearchRepository]; a venue that can't be read is read again by [retryVenue]. To
+ * edit, the form fills itself in with the quest, and saving keeps its id and status; [retryQuest]
+ * reads it again after a failure, and a quest that is gone or not the venue's closes the screen.
+ * [reservationRepository] locks the party size while the quest has pending reservations, which the
+ * venue could no longer approve, and the proof type while it has any, which explorers reserved for.
+ * [clock] rejects a reward expiry that has passed.
  */
 class CreateQuestViewModel(
     private val authRepository: AuthRepository,

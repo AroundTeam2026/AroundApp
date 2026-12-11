@@ -26,16 +26,12 @@ import com.github.aroundteam2026.aroundapp.ui.quest.QuestChips
 import com.github.aroundteam2026.aroundapp.ui.quest.QuestLine
 
 /**
- * A venue's open marker: a card with the venue's avatar on the left, then its featured quest's
- * title, the venue's name, and chips for the quest's reward, the party size it needs and how far
- * the venue is, when they apply. Last comes how many more quests the venue has. A pointer below,
- * whose tip is the bottom centre, marks the venue.
+ * A venue's open marker: a card with the venue's avatar, its featured quest's title, the venue's
+ * name, the quest's chips and how many more quests it has, above a pointer whose tip, at the bottom
+ * centre, marks the venue.
  *
- * The card is always [MarkerDimensions.cardWidth] wide: long text is cut off, and chips that don't
- * fit move to the next line, rather than widening it.
- *
- * [QuestMarkerHitTest] mirrors the rounded body above the centred pointer. Keep it in sync when
- * changing how the body and pointer are laid out.
+ * It is always [MarkerDimensions.cardWidth] wide: long text is cut off and chips wrap.
+ * [QuestMarkerHitTest] mirrors its body and pointer, so keep the two in sync.
  */
 @Composable
 fun QuestCard(

@@ -118,7 +118,8 @@ class MyChatsScreenTest {
     inRow("b", C.Tag.MY_CHATS_PREVIEW).assertDoesNotExist()
     // Never "0 min left" while it is still open
     inRow("c", C.Tag.MY_CHATS_TIME_LEFT).assertTextEquals(minutesLeft(1))
-    text(app.getString(R.string.my_chats_footer, CHAT_DURATION.inWholeHours)).assertIsDisplayed()
+    // Each row says how long it has left, so no footer repeats it
+    compose.onNodeWithText("Newest first", substring = true).assertDoesNotExist()
 
     compose.onNodeWithTag("${C.Tag.MY_CHATS_ROW}_c").performClick()
     compose.onNodeWithTag(C.Tag.MY_CHATS_BACK).performClick()

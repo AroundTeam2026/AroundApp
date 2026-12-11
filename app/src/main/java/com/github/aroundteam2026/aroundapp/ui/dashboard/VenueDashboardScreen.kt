@@ -75,7 +75,8 @@ import kotlinx.coroutines.launch
  * The venue's Dashboard tab, as the Figma frame `Venue dashboard`: a header with the venue and
  * today's date, the pending and active quests counts, then the proofs to review, the reservations
  * that need an answer, the approved ones and the proofs the venue rejected, as `M2 · Dashboard ·
- * rejected proofs`. Approve and Decline answer a pending reservation: its buttons are disabled
+ * rejected proofs`. The header's chat button calls [onOpenMessages], which opens the venue's open
+ * chats with explorers. Approve and Decline answer a pending reservation: its buttons are disabled
  * while the answer is saved, and a failed answer shows a snackbar once. Offline, both buttons are
  * disabled. Tapping a proof, to review or rejected, calls [onOpenProof] with its completion's id,
  * and "Message the party" on an approved reservation calls [onOpenChat] with its id. With
@@ -126,9 +127,9 @@ fun VenueDashboardScreen(
 /**
  * Stateless dashboard showing [state]. [onApprove] and [onDecline] take a reservation's id;
  * [onRetry] listens again after a failure; [onOpenProof] takes a proof's completion id;
- * [onOpenMessages] opens the venue's open chats from the header's chat button (#873), and
- * [onOpenChat] the chat of an approved reservation's id, from its "Message the party" (#874).
- * [snackbarHostState] shows a failed answer. [clock] dates the header and the rows.
+ * [onOpenMessages] opens the venue's open chats from the header's chat button, and [onOpenChat] the
+ * chat of an approved reservation's id, from its "Message the party". [snackbarHostState] shows a
+ * failed answer. [clock] dates the header and the rows.
  */
 @Composable
 internal fun VenueDashboardContent(
@@ -478,14 +479,17 @@ internal const val PENDING_SHOWN_FIRST = 3
 
 /** How many rejected proofs show before "Show all", as for the pending reservations. */
 internal const val REJECTED_SHOWN_FIRST = 3
+
 /** The weekday, day and month, in the order of the device's language. */
 private const val DAY_SKELETON = "EEEdMMM"
 
 /**
- * Start the list keys of the proof rows, to review and rejected. A proof's completion id is its
- * reservation's id, which also keys the reservation's row, and keys must be unique in the list.
+ * Starts the list key of each proof to review. A proof's completion id is its reservation's id,
+ * which also keys the reservation's row, and keys must be unique in the list.
  */
 private const val PROOF_KEY_PREFIX = "proof:"
+
+/** Starts the list key of each rejected proof, for the same reason as [PROOF_KEY_PREFIX]. */
 private const val REJECTED_KEY_PREFIX = "rejected:"
 private val TEXT_GAP = 2.dp
 // Figma's counts are 26 sp, between the app's page and sheet titles

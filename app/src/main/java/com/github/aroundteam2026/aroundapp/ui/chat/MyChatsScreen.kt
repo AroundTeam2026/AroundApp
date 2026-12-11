@@ -30,9 +30,9 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * "My chats" (#736), as the FF.1 frames (#720) draw it: the explorer's open chats in one card,
- * newest first, each with the other explorer's picture (from the [viewModel]'s pictures), name,
- * newest message and time left. Without an open chat, it suggests finding explorers on the map.
+ * "My chats", as the FF.1 frames draw it: the explorer's open chats in one card, newest first, each
+ * with the other explorer's picture (from the [viewModel]'s pictures), name, newest message and
+ * time left. Without an open chat, it suggests finding explorers on the map.
  */
 @Composable
 fun MyChatsScreen(
@@ -80,17 +80,14 @@ internal fun MyChatsContent(
   }
 }
 
-/** The chats in one card, then the line saying how they are ordered and how long they last. */
+/** The chats in one card, newest first. Each row says how long it has left, so no footer. */
 @Composable
 private fun Chats(
     state: MyChatsUiState,
     loaded: Map<String, ImageBitmap>,
     onOpenChat: (chatId: String) -> Unit,
 ) {
-  ChatList(
-      C.Tag.MY_CHATS_LIST,
-      stringResource(R.string.my_chats_footer, CHAT_DURATION.inWholeHours),
-  ) {
+  ChatList(C.Tag.MY_CHATS_LIST) {
     state.rows.forEach { row -> ChatRow(row, state.now, loaded, onOpenChat) }
   }
 }
@@ -160,6 +157,6 @@ private fun Empty(onFindExplorers: () -> Unit) =
         },
     )
 
-// Sizes from the FF.1 frames (#720)
+// Sizes from the FF.1 frames
 private val EMPTY_BUTTON_WIDTH = 240.dp
 private val EMPTY_BUTTON_HEIGHT = 52.dp

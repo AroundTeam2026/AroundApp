@@ -74,7 +74,7 @@ fun NavGraphBuilder.venuePageDestination(
 /**
  * A venue's page as the app shows it to the explorer [explorerUid], with the app's repositories.
  * Once a reservation is approved, its quest's details have a Messages tab with the reservation's
- * chat (#872).
+ * chat.
  *
  * @param questId A quest of the venue whose details the page opens at once, or null.
  * @param focusQuestId A quest of the venue the page scrolls to and picks, or null.

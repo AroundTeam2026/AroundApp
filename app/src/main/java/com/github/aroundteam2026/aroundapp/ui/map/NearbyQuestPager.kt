@@ -67,29 +67,26 @@ private val SMALL_BUTTON_SIZE = 36.dp
 internal val LIST_MAX_HEIGHT = 302.dp
 
 /**
- * The quests near the explorer, listed one card under the other in the order of [quests], under a
- * header that counts them.
+ * The quests near the explorer, one card under the other in the order of [quests], under a header
+ * that counts them. Past [LIST_MAX_HEIGHT], the list scrolls.
  *
- * Tapping a card opens its quest's details; under it, the pin shows the quest on the map instead,
- * and with [acceptState], "Accept quest" accepts it as the bar of its venue's page does. Past
- * [LIST_MAX_HEIGHT], the list scrolls. When [quests] change, the cards in view stay in view
- * wherever they moved, and quests arriving after the list emptied start from the top. Without
- * [locationOn], a hint asks for the location, which orders the quests closest first; with no
- * quests, an empty state replaces the list.
+ * A card opens its quest's details, its pin shows the quest on the map, and with [acceptState] its
+ * "Accept quest" accepts it as a venue page's bar does. Cards in view stay in view when [quests]
+ * change. Without [locationOn], a hint asks for the location; without quests, an empty state shows.
  *
  * @param quests The quests to list, already ordered.
- * @param locationOn Whether the explorer's location is on, so [quests] are ordered closest first
- *   rather than by venue name.
- * @param onOpenQuest Called with a card's quest when the explorer taps the card.
- * @param onShowOnMap Called with a card's quest when the explorer taps its pin.
+ * @param locationOn Whether the location is on, so [quests] are closest first rather than by venue
+ *   name.
+ * @param onOpenQuest Called with a card's quest when the card is tapped.
+ * @param onShowOnMap Called with a card's quest when its pin is tapped.
  * @param style How the cards look; by default, as in Figma, in the theme's colours.
- * @param onClose Called when the explorer taps the close button, which shows only when given.
+ * @param onClose Called by the close button, which shows only when given.
  * @param filters The filters [quests] already passed; while one is set, the header names them in
  *   place of the order.
- * @param onFiltersChange Called with the filters the explorer picks. The filter button, which opens
- *   and closes the filters under the header, shows only when given.
+ * @param onFiltersChange Called with the filters the explorer picks. The filter button shows only
+ *   when given.
  * @param acceptState Where accepting each quest stands. "Accept quest" shows only when given.
- * @param onAccept Called with a card's quest when the explorer taps its "Accept quest".
+ * @param onAccept Called with a card's quest when its "Accept quest" is tapped.
  * @param listExtraHeight How much taller than [LIST_MAX_HEIGHT] the list may grow, e.g. while the
  *   overlay is pulled up.
  */

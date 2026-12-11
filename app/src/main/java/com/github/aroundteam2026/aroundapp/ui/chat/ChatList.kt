@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.chat
 
 import androidx.compose.foundation.clickable
@@ -33,8 +34,8 @@ import com.github.aroundteam2026.aroundapp.ui.RoundBackButton
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 
-// The pieces "My chats" (#736) and the venue's Messages (#873) share, as the FF.1 frames (#720) and
-// the S9 frames (#865) draw them alike.
+// The pieces "My chats" and the venue's Messages share, as the FF.1 frames and the S9 frames draw
+// them alike.
 
 /**
  * The back button, tagged [backTag], and [title] centred between it and a spacer as wide.
@@ -67,15 +68,15 @@ internal fun ChatListHeader(
 }
 
 /**
- * The chats' rows in one card, then the [footer] line saying how they are ordered. The card's tag
- * is [listTag]; its rows are [ChatRowFrame]s. [modifier] is applied to the scrolling column that
- * holds the card and the footer.
+ * The chats' rows in one card, then the [footer] line saying how they are ordered, if there is one.
+ * The card's tag is [listTag]; its rows are [ChatRowFrame]s. [modifier] is applied to the scrolling
+ * column that holds the card and the footer.
  */
 @Composable
 internal fun ChatList(
     listTag: String,
-    footer: String,
     modifier: Modifier = Modifier,
+    footer: String? = null,
     rows: @Composable ColumnScope.() -> Unit,
 ) {
   Column(
@@ -95,11 +96,13 @@ internal fun ChatList(
     ) {
       Column(content = rows)
     }
-    Text(
-        footer,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        style = AroundTextStyles.Caption,
-    )
+    if (footer != null) {
+      Text(
+          footer,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          style = AroundTextStyles.Caption,
+      )
+    }
   }
 }
 

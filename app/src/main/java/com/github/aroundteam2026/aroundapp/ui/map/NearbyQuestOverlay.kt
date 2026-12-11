@@ -75,6 +75,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
 // The overlay's own geometry, from Figma (frames 2006:688 and 2015:852)
+/** The "Nearby quests" pill's least height; it grows when its label wraps. */
 internal val NEARBY_BUTTON_HEIGHT = 48.dp
 private val BUTTON_ICON_SIZE = 20.dp
 private val BUTTON_START_PADDING = 16.dp
@@ -185,29 +186,22 @@ fun NearbyQuestOverlay(
 }
 
 /**
- * The sheet the nearby quests and the nearby explorers share: a rounded sheet over the map, under a
- * grabber. At rest it isn't modal, so the map stays usable around it.
+ * The sheet the nearby quests and explorers share: a rounded sheet under a grabber, not modal at
+ * rest, so the map stays usable around it.
  *
- * Dragged up, from the grabber, the header or the list, the sheet grows until it spans the width,
- * sits on the bottom edge and stops [pulledUpTop] under the top; only then does the list scroll.
- * The map behind it dims as it grows, and a tap there takes it back to rest. Let go partway, it
- * settles where a fling heads to, or else at rest or pulled up, whichever is nearer. Pulled up,
- * Back takes it back to rest too, and it never grows past its stop, even if its content does.
- * TalkBack pulls it up and back with the grabber's expand and collapse actions. How far it is
- * pulled up survives recreation.
+ * Dragged up from the grabber, the header or the list, it grows to full width until [pulledUpTop]
+ * under the top, dimming the map, and only then does the list scroll; Back or a tap on the map
+ * takes it back to rest. Let go partway, it settles where a fling heads, or else at the nearer end.
+ * From rest, a drag down past a third of its height or a fling down closes it. TalkBack uses the
+ * grabber's expand and collapse actions, and how far it is pulled up survives recreation.
  *
- * Dragged down, the list scrolls back to its top first, then the sheet shrinks back to rest. From
- * rest, the explorer closes it by dragging it down past a third of its height or flinging it down;
- * a shorter drag springs it back.
- *
- * @param onClose Called when the sheet is closed by dragging or flinging it down.
- * @param pulledUpTop How far under the top the pulled-up sheet stops: [PULLED_UP_TOP] in Figma, or
- *   lower, so whatever the map shows above it, such as its banners, stays visible. If it changes
- *   while the sheet is pulled up, the sheet follows it.
- * @param modifier Places the sheet over the map's whole area; at rest it keeps its own margin
- *   inside it, along the bottom edge.
- * @param content What the sheet holds. It is given how much taller than at rest its list may grow
- *   as the sheet is pulled up, so the list can take the whole travel.
+ * @param onClose Called when the sheet is dragged or flung closed.
+ * @param pulledUpTop How far under the top the pulled-up sheet stops: [PULLED_UP_TOP], or lower so
+ *   the map's banners stay visible. A pulled-up sheet follows a change.
+ * @param modifier Places the sheet over the map's whole area; at rest it keeps its own margin along
+ *   the bottom edge.
+ * @param content What the sheet holds, given how much taller than at rest its list may grow as the
+ *   sheet is pulled up.
  */
 @Composable
 internal fun NearbySheet(

@@ -17,17 +17,15 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * The profile pictures of the party members a screen shows, as the venue's dashboard and the quest
- * details do, and there the party's proof photos too. Each is fetched by [download] once, in
- * [scope], and decoded by [decode]; until it arrives, or if that fails, the member shows their
- * initials, or the proof its status only. A failed download is forgotten, so the next [load] tries
- * it again, since a download mostly fails for a passing reason such as no network. Without
- * [download], nothing is downloaded.
+ * The pictures a screen shows, downloaded in its ViewModel: the profile pictures of the explorers,
+ * members and venues it lists, and on the quest details the party's proof photo, with its own
+ * [download] and full-size [decode], so the name is older than that use.
  *
- * The name stays from when it only held profile pictures: the quest details also download their
- * party's proof photo through it (#555), with its own [download] and full-size [decode].
- *
- * Not thread-safe: call [load] from [scope]'s thread, as a ViewModel does from its own scope.
+ * Each is fetched by [download] once, in [scope], and decoded by [decode]; until then, or if that
+ * fails, the screen shows initials or a placeholder. A failed download is forgotten, so the next
+ * [load] tries again, as downloads mostly fail for a passing reason such as no network. Without
+ * [download], nothing is downloaded. Not thread-safe: call [load] from [scope]'s thread, as a
+ * ViewModel does.
  */
 internal class ProfilePictures(
     private val scope: CoroutineScope,

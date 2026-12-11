@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.chat
 
 import androidx.compose.foundation.background
@@ -30,12 +31,12 @@ import java.time.ZoneId
 import java.util.Date
 
 /**
- * The venue's Messages (#873), as the S9 frames (#865) draw it: its open chats in one card, newest
- * message first, each with the party leader's picture and name, the quest, the newest message and
- * when it was sent. Without an open chat, it says when one shows up.
+ * The venue's Messages, as the S9 frames draw it: its open chats in one card, newest message first,
+ * each with the party leader's picture and name, the quest, the newest message and when it was
+ * sent.
  *
- * Offline, the saved chats still show, under the app's offline banner, which this screen places
- * where the frames draw it, as [showOfflineBanner] says.
+ * Without an open chat, it says when one shows up. Offline, the saved chats still show, under the
+ * offline banner, which this screen places where the frames draw it, as [showOfflineBanner] says.
  *
  * @param onBack Returns to the Dashboard.
  * @param onOpenChat Opens the chat of the reservation with the given id.
@@ -106,7 +107,10 @@ internal fun VenueMessagesContent(
                 below = null,
             )
         else ->
-            ChatList(C.Tag.VENUE_MESSAGES_LIST, stringResource(R.string.venue_messages_footer)) {
+            ChatList(
+                C.Tag.VENUE_MESSAGES_LIST,
+                footer = stringResource(R.string.venue_messages_footer),
+            ) {
               state.rows.forEach { row -> MessageRow(row, state.now, zone, formats, onOpenChat) }
             }
       }

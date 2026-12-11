@@ -2,6 +2,7 @@
 package com.github.aroundteam2026.aroundapp.ui.chat
 
 import androidx.compose.ui.graphics.ImageBitmap
+import com.github.aroundteam2026.aroundapp.model.chat.isMessageTooLong
 import com.github.aroundteam2026.aroundapp.model.chat.isValidMessageText
 import kotlin.time.Duration
 
@@ -18,9 +19,11 @@ enum class ChatStatus {
 /**
  * A message as the chat screen shows it.
  *
+ * @property id The message's id, which keys its row.
+ * @property text What the message says.
+ * @property sentAt When it was sent, in epoch milliseconds.
  * @property mine Whether the signed-in explorer sent it.
  * @property pending Whether it is waiting to send: the server doesn't have it yet, e.g. offline.
- * @property sentAt When it was sent, in epoch milliseconds.
  * @property notSent Whether the server refused it after it waited to send, e.g. as the chat closed
  *   meanwhile (#915). Only this phone still shows it; the other explorer never got it.
  */
@@ -36,6 +39,7 @@ data class ChatMessageItem(
 /**
  * What the chat screen shows.
  *
+ * @property status Whether the chat could be read.
  * @property messages The messages, oldest first.
  * @property otherName The other explorer's name, or null until read or if their profile is gone.
  * @property otherPicture The other explorer's picture, or null until downloaded or without one.
@@ -60,4 +64,8 @@ data class ChatUiState(
   /** Whether [input] can be sent now: the chat is open and the text is valid once trimmed. */
   val canSend: Boolean
     get() = status == ChatStatus.LOADED && !closed && isValidMessageText(input.trim())
+
+  /** Whether [input] is too long to send once trimmed: the composer then gives the limit. */
+  val inputTooLong: Boolean
+    get() = isMessageTooLong(input.trim())
 }

@@ -51,6 +51,8 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
  * @param selected Whether the explorer picked it to accept.
  * @param onClick Picks the quest, or unpicks it if it was picked.
  * @param modifier The [Modifier] for the row.
+ * @param onDetails Opens the quest's details from the chevron, which is then a button; without it,
+ *   the chevron is only drawn.
  */
 @Composable
 fun VenueQuestRow(

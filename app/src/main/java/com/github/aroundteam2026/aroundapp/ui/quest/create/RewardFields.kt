@@ -52,6 +52,7 @@ import com.github.aroundteam2026.aroundapp.model.quest.DiscountUnit
 import com.github.aroundteam2026.aroundapp.model.quest.QuestLimits
 import com.github.aroundteam2026.aroundapp.model.quest.Reward
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.FieldError
 import com.github.aroundteam2026.aroundapp.ui.quest.currentLocale
 import com.github.aroundteam2026.aroundapp.ui.quest.formatRewardAmountInput
 import com.github.aroundteam2026.aroundapp.ui.quest.rewardText
@@ -65,7 +66,17 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
-/** What the reward fields do when the venue changes them; each does nothing by default. */
+/**
+ * What the reward fields do when the venue changes them; each does nothing by default.
+ *
+ * @property onTypeSelect Called with the kind of reward picked, or null for none.
+ * @property onDiscountAmountChange Called with the discount amount as typed.
+ * @property onDiscountUnitChange Called with the discount's unit picked.
+ * @property onItemNameChange Called with the free item as typed.
+ * @property onSpecificsChange Called with the picked type's specifics as typed.
+ * @property onDescriptionChange Called with the other reward as typed.
+ * @property onExpiryDateChange Called with the expiry date picked, or null for none.
+ */
 class QuestRewardActions(
     val onTypeSelect: (RewardType?) -> Unit = {},
     val onDiscountAmountChange: (String) -> Unit = {},
@@ -267,9 +278,9 @@ private fun DiscountAmount(reward: RewardFormState, actions: QuestRewardActions)
       DiscountUnitToggle(reward.discountUnit, actions.onDiscountUnitChange)
     }
     error?.let {
-      QuestFieldError(
+      FieldError(
           discountErrorText(it, reward.discountUnit),
-          C.Tag.CREATE_QUEST_REWARD_AMOUNT_ERROR,
+          Modifier.testTag(C.Tag.CREATE_QUEST_REWARD_AMOUNT_ERROR),
       )
     }
   }
@@ -407,9 +418,9 @@ private fun RewardExpiry(date: LocalDate?, inPast: Boolean, onChange: (LocalDate
       }
     }
     if (inPast) {
-      QuestFieldError(
+      FieldError(
           stringResource(R.string.create_quest_reward_expiry_past),
-          C.Tag.CREATE_QUEST_REWARD_EXPIRY_ERROR,
+          Modifier.testTag(C.Tag.CREATE_QUEST_REWARD_EXPIRY_ERROR),
       )
     }
   }

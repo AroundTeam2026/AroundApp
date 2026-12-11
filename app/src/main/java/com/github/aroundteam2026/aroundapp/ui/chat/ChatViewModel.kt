@@ -45,22 +45,15 @@ import kotlinx.coroutines.flow.update
 
 /**
  * Holds the chat [chatId] as the signed-in explorer sees it: the messages, the other explorer's
- * name and picture, the time left, and the message being written.
+ * name and picture, the time left and the message being written.
  *
- * Once the chat's `closesAt` passes by [clock], the state is [ChatUiState.closed] without the
- * screen reopening, and [send] does nothing. A chat that no longer exists is closed too, since a
- * TTL policy deletes chats after they close. A listener that fails, or nobody signed in, gives
- * [ChatStatus.FAILED] until [retry]. The other explorer's profile failing only leaves out their
- * name, and their picture failing only leaves it out.
- *
- * [send] clears the input at once. The message then shows as pending until the server has it, e.g.
- * offline. If the send fails, its text comes back to the input, unless something new was typed
- * meanwhile, and [ChatUiState.sendFailed] is set until [clearSendError] or the next send.
- *
- * A pending message the server refuses once the phone reconnects, e.g. as the chat closed
- * meanwhile, leaves the chat's messages; this ViewModel keeps showing it, as
- * [ChatMessageItem.notSent], for as long as it lives (#915). If the chat is still open, its text
- * also comes back to the input with [ChatUiState.sendFailed], as for a send that fails at once.
+ * Once `closesAt` passes by [clock], or the chat no longer exists (a TTL policy deletes closed
+ * chats), it is [ChatUiState.closed] and [send] does nothing. A failing listener, or nobody signed
+ * in, gives [ChatStatus.FAILED] until [retry]; a profile or picture that fails is only left out.
+ * Sending goes through [ChatDraft]. A pending message the server refuses once the phone reconnects,
+ * e.g. as the chat closed meanwhile, stays shown as [ChatMessageItem.notSent] while this ViewModel
+ * lives (#915); if the chat is still open, its text also comes back to the input with
+ * [ChatUiState.sendFailed].
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ChatViewModel(

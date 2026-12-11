@@ -21,12 +21,13 @@ import kotlinx.coroutines.withTimeoutOrNull
 /**
  * Profile session actions; navigation observes the repository's session state.
  *
+ * @param repository The auth session that [signOut] ends.
  * @param proofUploadQueue The explorer's proofs queued offline, cancelled at sign-out since each
  *   keeps the uid of the explorer who queued it; null for a venue, which queues none.
- * @param notificationTokens where this phone's notification ID is saved for the user, deleted at
+ * @param notificationTokens Where this phone's notification ID is saved for the user, deleted at
  *   sign-out so the next user of the phone doesn't get their notifications.
- * @param notificationRegistration gives this phone's notification ID.
- * @param presence where the explorer is shown to other explorers, hidden at sign-out so they don't
+ * @param notificationRegistration Gives this phone's notification ID.
+ * @param presence Where the explorer is shown to other explorers, hidden at sign-out so they don't
  *   stay visible after leaving. Only [signOut] with `hidePresence` uses it, as venues are never
  *   shown.
  */
@@ -38,15 +39,13 @@ class ProfileViewModel(
     private val presence: PresenceRepository,
 ) : ViewModel() {
   /**
-   * Cancels every queued proof, then deletes this phone's notification ID and, when [hidePresence],
-   * hides the explorer from other explorers, both at once and while still signed in, since only the
-   * user may delete their own token and presence; then ends the shared auth session, and the
-   * session observer returns navigation to auth. A failure of any of them is logged and doesn't
-   * keep the user signed in, and neither does this ViewModel being cleared while it waits.
+   * Ends the session: cancels every queued proof, then, while still signed in, since only the user
+   * may delete them, deletes this phone's notification ID and, when [hidePresence], hides the
+   * explorer; then signs out, and the session observer returns navigation to auth.
    *
-   * Offline, a delete only returns once the connection is back, so both wait at most
-   * [SIGN_OUT_TIMEOUT_MS]. An explorer who signs out offline then stays visible until their
-   * presence ends, at most a day later.
+   * A failure of any step is logged and doesn't keep the user signed in, nor does this ViewModel
+   * being cleared. Offline, the deletes wait at most [SIGN_OUT_TIMEOUT_MS], so an explorer who
+   * signs out offline stays visible until their presence ends, at most a day later.
    *
    * @param hidePresence Whether the user may be shown to other explorers, i.e. is an explorer.
    */

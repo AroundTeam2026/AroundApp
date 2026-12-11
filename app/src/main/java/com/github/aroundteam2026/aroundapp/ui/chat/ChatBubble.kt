@@ -49,20 +49,17 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
 
 /**
- * One chat message, as in Figma's M3 · Message. The user's own [mine] messages sit on the right in
- * a purple bubble; the other person's sit on the left in a panel bubble, after their [avatar].
+ * One chat message, as in Figma's M3 · Message: the user's own [mine] messages on the right in a
+ * purple bubble, the others' on the left after their [avatar].
  *
- * Under the bubble is [time], or "Waiting to send" while the message is [pending], with the bubble
- * faded. A message the server refused after it waited, [notSent], stays faded and says "Not sent"
- * in the error colour instead (#915). Built on its own so the party and venue chat (E42) can reuse
- * it.
- *
- * A party code in [text] is underlined and can be tapped, when [onPartyCode] is given (#742).
+ * Under the bubble is [time], or "Waiting to send" with the bubble faded while [pending]. A
+ * [notSent] message, refused by the server after it waited, stays faded and says "Not sent" in the
+ * error colour instead (#915). A party code in [text] is a link when [onPartyCode] is given. The
+ * explorers' chat and the reservation chat share it.
  *
  * @param time When it was sent, already formatted for the phone's locale and clock setting.
  * @param avatar The sender's avatar, shown before the other person's messages only.
- * @param sender Who wrote it, above the bubble, when the chat has several senders (E42); none by
- *   default.
+ * @param sender Who wrote it, above the bubble, when the chat has several senders; none by default.
  * @param fromVenue Whether the venue wrote it, which tints the bubble lilac as in Figma.
  * @param notSent Whether the server refused it, so the other person never got it; false by default.
  * @param onPartyCode Called with the code as stored when a party code in [text] is tapped; without
