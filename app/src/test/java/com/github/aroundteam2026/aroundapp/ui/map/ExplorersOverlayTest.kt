@@ -3,6 +3,7 @@
 package com.github.aroundteam2026.aroundapp.ui.map
 
 import android.content.Context
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -21,6 +22,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -52,19 +54,25 @@ class ExplorersOverlayTest {
       state: NearbyExplorersUiState,
       selectedUid: String? = null,
       listOpen: Boolean = false,
+      pulledUpTop: Dp = PULLED_UP_TOP,
   ) {
     compose.setContent {
       AroundAppTheme {
-        ExplorersOverlay(
-            state,
-            selectedUid,
-            onStartChat = { chats += it },
-            onDismiss = { dismissals++ },
-            listOpen = listOpen,
-            onListOpenChange = { listOpenings += it },
-            onFiltersChange = { filtersGiven += it },
-            onPick = { picked += it.uid },
-        )
+        BoxWithConstraints {
+          ExplorersOverlay(
+              state,
+              selectedUid,
+              onStartChat = { chats += it },
+              onDismiss = { dismissals++ },
+              listOpen = listOpen,
+              onListOpenChange = { listOpenings += it },
+              onFiltersChange = { filtersGiven += it },
+              onPick = { picked += it.uid },
+              pulledUpTop = pulledUpTop,
+              // As the map works it out
+              short = maxHeight < SHORT_MAP_HEIGHT,
+          )
+        }
       }
     }
   }
@@ -338,11 +346,36 @@ class ExplorersOverlayTest {
   fun onAPhoneInLandscapeThePulledUpListShowsAWholeCard() {
     show(loaded(LENA, TOM), listOpen = true)
 
-    compose.onNodeWithTag(C.Tag.NEARBY_GRABBER, useUnmergedTree = true).performTouchInput {
+    pullUp()
+
+    assertFirstCardWhole()
+  }
+
+  // #1038: under two banners, the sheet at rest had a sliver, or nothing, to drag
+  @Test
+  @Config(qualifiers = LANDSCAPE_PHONE_MAP)
+  fun onAPhoneInLandscapeUnderTwoBannersTheSheetAtRestShowsItsHeaderAndPullsUp() {
+    show(loaded(LENA, TOM), listOpen = true, pulledUpTop = TWO_BANNERS_STOP)
+
+    grabber().assertIsDisplayed()
+    compose.onNodeWithContentDescription(string(R.string.explorers_close)).assertIsDisplayed()
+
+    pullUp()
+
+    assertFirstCardWhole()
+  }
+
+  private fun grabber() = compose.onNodeWithTag(C.Tag.NEARBY_GRABBER, useUnmergedTree = true)
+
+  /** Drags the sheet's grabber up slowly, well past where it stops, and lets go. */
+  private fun pullUp() {
+    grabber().performTouchInput {
       swipe(center, center - Offset(0f, 600.dp.toPx()), durationMillis = 1_000L)
     }
     compose.waitForIdle()
+  }
 
+  private fun assertFirstCardWhole() {
     val list = compose.onNodeWithTag(C.Tag.EXPLORERS_LIST).getBoundsInRoot()
     val card = compose.onAllNodesWithTag(C.Tag.EXPLORER_CARD)[0].getBoundsInRoot()
     assertTrue("card $card, list $list", card.top >= list.top && card.bottom <= list.bottom)

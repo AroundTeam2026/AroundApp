@@ -54,6 +54,7 @@ class MapExplorers(
  * @param onRetry Called when the user taps the sheet's "Try again", to look for the position or the
  *   explorers again.
  * @param pulledUpTop How far under the top the pulled-up sheet stops.
+ * @param short Whether the map is shorter than [SHORT_MAP_HEIGHT], as for [NearbySheet].
  */
 @Composable
 internal fun ExplorersOverlay(
@@ -68,11 +69,12 @@ internal fun ExplorersOverlay(
     onPick: (NearbyExplorer) -> Unit = {},
     onRetry: () -> Unit = {},
     pulledUpTop: Dp = PULLED_UP_TOP,
+    short: Boolean = false,
     explorerPictures: Map<String, ImageBitmap> = emptyMap(),
 ) {
   Box(modifier.fillMaxSize()) {
     if (listOpen) {
-      NearbySheet(onClose = { onListOpenChange(false) }, pulledUpTop) { listExtraHeight, _ ->
+      NearbySheet(onClose = { onListOpenChange(false) }, pulledUpTop, short) { listExtraHeight ->
         ExplorersPager(
             state.status,
             state.explorers,

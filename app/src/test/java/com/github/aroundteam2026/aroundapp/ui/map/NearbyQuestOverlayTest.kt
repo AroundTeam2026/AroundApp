@@ -2,7 +2,7 @@
 package com.github.aroundteam2026.aroundapp.ui.map
 
 import android.content.Context
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
@@ -71,7 +71,7 @@ class NearbyQuestOverlayTest {
    */
   private fun show(restoration: StateRestorationTester? = null) {
     val content: @Composable () -> Unit = {
-      Box(
+      BoxWithConstraints(
           Modifier.testTag(AREA)
               .then(areaHeight?.let { Modifier.height(it) } ?: Modifier)
               .fillMaxSize()
@@ -85,6 +85,8 @@ class NearbyQuestOverlayTest {
             filters = NearbyFilters(),
             onFiltersChange = {},
             pulledUpTop = pulledUpTop,
+            // As the map works it out
+            short = maxHeight < SHORT_MAP_HEIGHT,
             acceptState = acceptState,
         )
       }
@@ -407,6 +409,27 @@ class NearbyQuestOverlayTest {
     val sheet = node(C.Tag.NEARBY_OVERLAY).getBoundsInRoot()
     assertDpEquals("top", area.top, sheet.top)
     assertDpEquals("bottom", area.bottom, sheet.bottom)
+  }
+
+  // #1038: two banners in a short area leave less room under them than the grabber and header need
+  @Test
+  fun inAShortAreaUnderTwoBannersTheSheetAtRestShowsItsGrabberAndHeaderAndPullsUp() {
+    areaHeight = SHORT_AREA
+    pulledUpTop = TWO_BANNERS_STOP
+    show()
+
+    node(C.Tag.NEARBY_GRABBER).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithContentDescription(context.getString(R.string.map_nearby_close))
+        .assertIsDisplayed()
+    // The header's last line is in the list's view, not cut off under it
+    val counter = node(C.Tag.NEARBY_COUNTER).getBoundsInRoot()
+    val list = node(C.Tag.NEARBY_LIST).getBoundsInRoot()
+    assertTrue("counter $counter, list $list", counter.bottom <= list.bottom)
+
+    pullUp()
+
+    assertDpEquals("top", top(AREA), top(C.Tag.NEARBY_OVERLAY))
   }
 
   @Test
