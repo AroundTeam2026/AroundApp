@@ -15,8 +15,9 @@ import kotlinx.coroutines.flow.update
  * In-memory [ReservationChatRepository] for tests.
  *
  * Give it the reservations with [putReservation]. Like the rules, it refuses an invalid text and a
- * chat that isn't open. It doesn't check that the sender is in the party. Not thread-safe; use one
- * instance per test.
+ * chat that isn't open, also for a message queued offline whose chat closed by the time the phone
+ * is back online (#1036). It doesn't check that the sender is in the party. Not thread-safe; use
+ * one instance per test.
  *
  * @param currentUid The signed-in user, who sends the messages. Change it to send as someone else.
  * @param now Clock for `sentAt` and for which chats are open, in epoch milliseconds.
@@ -30,21 +31,21 @@ class FakeReservationChatRepository(
 
   /**
    * Whether the phone is offline. Then [send] returns [WriteConfirmation.QUEUED] with a pending
-   * message. Going back online confirms those messages.
+   * message. Going back online confirms those messages, except those whose chat isn't open by then:
+   * they are removed and their `onRefusedLater` called.
    */
   var offline = false
     set(value) {
       field = value
-      if (!value) {
-        messages.update { all ->
-          all.mapValues { (_, list) -> list.map { it.copy(pendingWrite = false) } }
-        }
-      }
+      if (!value) reconnect()
     }
 
   private val reservations = MutableStateFlow<Map<String, Reservation>>(emptyMap())
   private val messages = MutableStateFlow<Map<String, List<ReservationChatMessage>>>(emptyMap())
   private var nextMessageId = 0
+
+  /** What to call, by message id, if the server refuses a pending message. */
+  private val refusalCallbacks = mutableMapOf<String, (Throwable) -> Unit>()
 
   /** Adds [reservation], or replaces the one with its id, e.g. to cancel it. */
   fun putReservation(reservation: Reservation) {
@@ -56,7 +57,11 @@ class FakeReservationChatRepository(
           .map { all -> all[reservationId].orEmpty().sortedBy { it.sentAt } }
           .distinctUntilChanged()
 
-  override suspend fun send(reservationId: String, text: String): WriteConfirmation {
+  override suspend fun send(
+      reservationId: String,
+      text: String,
+      onRefusedLater: (Throwable) -> Unit,
+  ): WriteConfirmation {
     forcedFailure?.let { throw it }
     val reservation =
         reservations.value[reservationId]
@@ -76,7 +81,39 @@ class FakeReservationChatRepository(
             pendingWrite = offline,
         )
     messages.update { it + (reservationId to it[reservationId].orEmpty() + message) }
-    return if (offline) WriteConfirmation.QUEUED else WriteConfirmation.CONFIRMED
+    if (!offline) return WriteConfirmation.CONFIRMED
+    refusalCallbacks[message.id] = onRefusedLater
+    return WriteConfirmation.QUEUED
+  }
+
+  /**
+   * Sends the pending messages, as Firestore does on reconnecting: the rules accept those whose
+   * chat is open at [now] and refuse the others, which leave the chat.
+   */
+  private fun reconnect() {
+    val time = now()
+    val refused = mutableListOf<ReservationChatMessage>()
+    messages.update { all ->
+      all.mapValues { (reservationId, list) ->
+        val open = reservations.value[reservationId]?.isChatOpenAt(time) == true
+        list.mapNotNull { message ->
+          when {
+            !message.pendingWrite -> message
+            open -> message.copy(pendingWrite = false)
+            else -> {
+              refused += message
+              null
+            }
+          }
+        }
+      }
+    }
+    refused.forEach {
+      refusalCallbacks.getValue(it.id)(
+          IllegalStateException("The chat closed before message ${it.id} was sent")
+      )
+    }
+    refusalCallbacks.clear()
   }
 
   /**

@@ -20,10 +20,17 @@ interface ReservationChatRepository {
    * Sends [text] as the signed-in user. Offline it returns [WriteConfirmation.QUEUED], and the
    * message has [ReservationChatMessage.pendingWrite] until the server has it.
    *
+   * @param onRefusedLater Called if the server refuses a [WriteConfirmation.QUEUED] message once
+   *   the phone reconnects, e.g. as the chat closed meanwhile (#1036). The message then leaves
+   *   [observeMessages].
    * @throws Exception if the reservation doesn't exist, if its chat isn't open (see
    *   [isChatOpenAt]), if the text isn't valid (see [isValidMessageText]), or if the write failed.
    */
-  suspend fun send(reservationId: String, text: String): WriteConfirmation
+  suspend fun send(
+      reservationId: String,
+      text: String,
+      onRefusedLater: (Throwable) -> Unit = {},
+  ): WriteConfirmation
 
   /**
    * Emits the open chats of the venue that have messages, the latest message first, and again when

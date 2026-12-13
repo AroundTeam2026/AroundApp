@@ -193,6 +193,15 @@ class ReservationChatContentTest {
     compose.onNodeWithTag(C.Tag.CHAT_INPUT).assertDoesNotExist()
   }
 
+  // #1036: refused by the server after it waited to send
+  @Test
+  fun aMessageThatWasNotSent_saysSo() {
+    show(loaded(myMessage.copy(notSent = true), closed = true))
+
+    compose.onNodeWithText("Can we bring a 4th friend?").assertIsDisplayed()
+    compose.onNodeWithText(context.getString(R.string.chat_not_sent)).assertIsDisplayed()
+  }
+
   @Test
   fun withoutMessages_itInvitesThePartyToSayHiToTheVenue() {
     show(loaded())
