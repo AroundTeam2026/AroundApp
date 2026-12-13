@@ -84,13 +84,15 @@
     <string name="submit_proof">Submit proof</string>
     <!-- Once the venue rejected the proof, on the quest's details -->
     <string name="send_new_proof">Send new proof</string>
-    <plurals name="accept_quest_needs_more">
-        <item quantity="one">Needs %1$d more person to take this quest</item>
-        <item quantity="other">Needs %1$d more people to take this quest</item>
+    <!-- Before the explorer accepts a quest for a bigger party: accepting alone is allowed, and
+         starts the party that the others then join -->
+    <plurals name="accept_quest_starts_party">
+        <item quantity="one">Accept to start a party: %1$d more person joins with its code.</item>
+        <item quantity="other">Accept to start a party: %1$d more people join with its code.</item>
     </plurals>
-    <!-- The same before the explorer accepted: the party card shows 0 joined, and they count too -->
-    <plurals name="accept_quest_needs_you_and_more">
-        <item quantity="one">You + %1$d more person needed to take this quest</item>
-        <item quantity="other">You + %1$d more people needed to take this quest</item>
+    <!-- The same once accepted. Only the explorer who started the party sees its code -->
+    <plurals name="accept_quest_party_needs_more">
+        <item quantity="one">Your party needs %1$d more person. Friends join with its code.</item>
+        <item quantity="other">Your party needs %1$d more people. Friends join with its code.</item>
     </plurals>
 </resources>
