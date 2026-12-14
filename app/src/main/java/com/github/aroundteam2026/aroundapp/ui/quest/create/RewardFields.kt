@@ -216,7 +216,7 @@ private fun RewardDetails(
     ) {
       when (type) {
         RewardType.DISCOUNT -> {
-          DiscountAmount(reward, actions, focus.target(QuestFormField.REWARD_AMOUNT))
+          DiscountAmount(reward, actions, Modifier.questField(focus, QuestFormField.REWARD_AMOUNT))
           RewardSpecifics(reward, actions.onSpecificsChange, focus)
         }
         RewardType.FREE_ITEM -> {
@@ -232,7 +232,7 @@ private fun RewardDetails(
                 tag = C.Tag.CREATE_QUEST_REWARD_ITEM,
                 errorTag = C.Tag.CREATE_QUEST_REWARD_ITEM_ERROR,
                 counterTag = C.Tag.CREATE_QUEST_REWARD_ITEM_COUNTER,
-                modifier = focus.target(QuestFormField.REWARD_ITEM),
+                modifier = Modifier.questField(focus, QuestFormField.REWARD_ITEM),
             )
             FreeItemPreview(reward.itemName)
           }
@@ -249,14 +249,14 @@ private fun RewardDetails(
                 tag = C.Tag.CREATE_QUEST_REWARD_DESCRIPTION,
                 errorTag = C.Tag.CREATE_QUEST_REWARD_DESCRIPTION_ERROR,
                 counterTag = C.Tag.CREATE_QUEST_REWARD_DESCRIPTION_COUNTER,
-                modifier = focus.target(QuestFormField.REWARD_DESCRIPTION),
+                modifier = Modifier.questField(focus, QuestFormField.REWARD_DESCRIPTION),
             )
       }
       RewardExpiry(
           reward.expiryDate,
           reward.expiryInPast,
           actions.onExpiryDateChange,
-          focus.target(QuestFormField.REWARD_EXPIRY),
+          Modifier.questField(focus, QuestFormField.REWARD_EXPIRY),
       )
     }
   }
@@ -519,7 +519,7 @@ private fun RewardSpecifics(
       tag = C.Tag.CREATE_QUEST_REWARD_SPECIFICS,
       errorTag = C.Tag.CREATE_QUEST_REWARD_SPECIFICS_ERROR,
       counterTag = C.Tag.CREATE_QUEST_REWARD_SPECIFICS_COUNTER,
-      modifier = focus.target(QuestFormField.REWARD_SPECIFICS),
+      modifier = Modifier.questField(focus, QuestFormField.REWARD_SPECIFICS),
   )
 }
 

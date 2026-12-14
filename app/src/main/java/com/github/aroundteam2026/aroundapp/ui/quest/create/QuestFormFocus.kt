@@ -8,21 +8,17 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 
 /**
- * Leads the venue to a field of the quest form that is invalid: [target] marks each field, and
+ * Leads the venue to a field of the quest form that is invalid: [questField] marks each field, and
  * [show] scrolls one into view and focuses it, so its error is seen and it can be fixed at once.
  */
 class QuestFormFocus {
-  private val focus = QuestFormField.entries.associateWith { FocusRequester() }
-  private val view = QuestFormField.entries.associateWith { BringIntoViewRequester() }
-
-  /** Marks the composable holding [field], its error included, as where [show] leads. */
-  fun target(field: QuestFormField): Modifier =
-      Modifier.bringIntoViewRequester(view.getValue(field)).focusRequester(focus.getValue(field))
+  internal val focus = QuestFormField.entries.associateWith { FocusRequester() }
+  internal val view = QuestFormField.entries.associateWith { BringIntoViewRequester() }
 
   /**
    * Focuses [field]'s input, which opens the keyboard for a text field, then scrolls the whole
-   * field, its error included, into view. Only call it once [field] is shown, as [target] must be
-   * attached.
+   * field, its error included, into view. Only call it once [field] is shown, as [questField] must
+   * be attached.
    */
   suspend fun show(field: QuestFormField) {
     // The expiry opens a dialog rather than taking focus, so it is only scrolled to
@@ -30,3 +26,9 @@ class QuestFormFocus {
     view.getValue(field).bringIntoView()
   }
 }
+
+/**
+ * Marks the composable holding [field], its error included, as where [QuestFormFocus.show] leads.
+ */
+fun Modifier.questField(focus: QuestFormFocus, field: QuestFormField): Modifier =
+    bringIntoViewRequester(focus.view.getValue(field)).focusRequester(focus.focus.getValue(field))

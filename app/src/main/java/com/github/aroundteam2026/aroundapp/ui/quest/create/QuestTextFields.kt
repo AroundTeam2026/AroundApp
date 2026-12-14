@@ -55,7 +55,7 @@ fun QuestTextFields(
         tag = C.Tag.CREATE_QUEST_TITLE,
         errorTag = C.Tag.CREATE_QUEST_TITLE_ERROR,
         counterTag = C.Tag.CREATE_QUEST_TITLE_COUNTER,
-        modifier = focus.target(QuestFormField.TITLE),
+        modifier = Modifier.questField(focus, QuestFormField.TITLE),
     )
     Spacer(Modifier.height(AroundSpacing.Large))
     QuestTextField(
@@ -68,7 +68,7 @@ fun QuestTextFields(
         tag = C.Tag.CREATE_QUEST_DESCRIPTION,
         errorTag = C.Tag.CREATE_QUEST_DESCRIPTION_ERROR,
         counterTag = C.Tag.CREATE_QUEST_DESCRIPTION_COUNTER,
-        modifier = focus.target(QuestFormField.DESCRIPTION),
+        modifier = Modifier.questField(focus, QuestFormField.DESCRIPTION),
     )
     Spacer(Modifier.height(AroundSpacing.Large))
     QuestTextField(
@@ -81,7 +81,7 @@ fun QuestTextFields(
         tag = C.Tag.CREATE_QUEST_REQUIREMENTS,
         errorTag = C.Tag.CREATE_QUEST_REQUIREMENTS_ERROR,
         counterTag = C.Tag.CREATE_QUEST_REQUIREMENTS_COUNTER,
-        modifier = focus.target(QuestFormField.REQUIREMENTS),
+        modifier = Modifier.questField(focus, QuestFormField.REQUIREMENTS),
     )
   }
 }
