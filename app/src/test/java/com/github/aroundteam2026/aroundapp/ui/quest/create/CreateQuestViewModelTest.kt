@@ -36,7 +36,11 @@ import java.time.ZoneOffset
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -693,13 +697,58 @@ class CreateQuestViewModelTest {
       }
 
   @Test
-  fun nothingIsSavedWhileTheFormIsInvalid() =
+  fun anIncompleteFormShowsEveryMissingFieldAndLeadsToTheFirstWithoutSaving() =
       runTest(dispatcher) {
         newLoadedViewModel()
+        val invalid = collectInvalidFields()
         assertFalse(state.canSave)
+        assertTrue(state.saveEnabled)
+        assertNull(state.titleError)
+
         viewModel.submit()
+
+        assertEquals(QuestTextError.BLANK, state.titleError)
+        assertEquals(QuestTextError.BLANK, state.descriptionError)
+        assertEquals(QuestTextError.BLANK, state.requirementsError)
+        assertEquals(listOf(QuestFormField.TITLE), invalid)
         assertNothingSaved()
       }
+
+  @Test
+  fun eachTapLeadsToTheFirstFieldStillInvalid() =
+      runTest(dispatcher) {
+        newLoadedViewModel()
+        val invalid = collectInvalidFields()
+        viewModel.submit()
+        viewModel.updateTitle("Find the fox")
+        viewModel.updateDescription("A fox hides here.")
+        viewModel.submit()
+
+        assertEquals(listOf(QuestFormField.TITLE, QuestFormField.REQUIREMENTS), invalid)
+        assertNothingSaved()
+      }
+
+  @Test
+  fun aCompleteFormLeadsToNoField() =
+      runTest(dispatcher) {
+        newLoadedViewModel()
+        val invalid = collectInvalidFields()
+        fillValid()
+        viewModel.submit()
+        runCurrent()
+
+        assertEquals(SaveState.Saved("quest-1"), state.saveState)
+        assertEquals(emptyList<QuestFormField>(), invalid)
+      }
+
+  /** What [CreateQuestViewModel.invalidField] sends from now on, as it is sent. */
+  private fun TestScope.collectInvalidFields(): List<QuestFormField> {
+    val fields = mutableListOf<QuestFormField>()
+    backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+      viewModel.invalidField.toList(fields)
+    }
+    return fields
+  }
 
   /** Runs what the last submit started, and checks that it saved nothing. */
   private suspend fun assertNothingSaved() {
@@ -737,12 +786,14 @@ class CreateQuestViewModelTest {
         viewModel.selectRewardType(RewardType.OTHER)
         viewModel.updateRewardDescription("A tour")
         viewModel.updateExpiryDate(today)
+        val invalid = collectInvalidFields()
 
         clock.instant = clock.instant.plusSeconds(120)
         viewModel.submit()
         runCurrent()
 
         assertTrue(state.reward.expiryInPast)
+        assertEquals(listOf(QuestFormField.REWARD_EXPIRY), invalid)
         assertEquals(SaveState.Idle, state.saveState)
         assertNull(quests.getQuest("quest-1"))
       }

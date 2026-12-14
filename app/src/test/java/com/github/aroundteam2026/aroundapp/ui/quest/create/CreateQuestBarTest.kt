@@ -10,6 +10,8 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -36,8 +38,11 @@ import com.github.aroundteam2026.aroundapp.ui.theme.LARGE_FONT
 import com.github.aroundteam2026.aroundapp.ui.theme.VERY_NARROW_PHONE
 import com.github.aroundteam2026.aroundapp.ui.theme.assertButtonFitsAndCentresItsLabel
 import java.io.IOException
+import java.time.LocalDate
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -84,6 +89,8 @@ class CreateQuestBarTest {
 
   private fun submitButton() = compose.onNodeWithTag(C.Tag.CREATE_QUEST_SUBMIT)
 
+  private fun string(id: Int) = ApplicationProvider.getApplicationContext<Context>().getString(id)
+
   @Test
   // "Create quest" needs a second line only on a very narrow screen; native graphics measure it
   @Config(qualifiers = VERY_NARROW_PHONE, fontScale = LARGE_FONT)
@@ -93,17 +100,71 @@ class CreateQuestBarTest {
 
     compose.assertButtonFitsAndCentresItsLabel(
         C.Tag.CREATE_QUEST_SUBMIT,
-        ApplicationProvider.getApplicationContext<Context>()
-            .getString(R.string.create_quest_submit),
+        string(R.string.create_quest_submit),
     )
   }
 
+  // A greyed-out button told the venue nothing about what was missing
   @Test
-  fun theButtonIsEnabledOnlyOnceTheFormCanBeSaved() {
+  fun onAnEmptyFormTheButtonShowsEveryMissingFieldAndFocusesTheFirst() {
     show()
-    submitButton().assertIsDisplayed().assertIsNotEnabled()
+    submitButton().assertIsDisplayed().assertIsEnabled().performClick()
+    compose.waitForIdle()
+
+    listOf(
+            C.Tag.CREATE_QUEST_TITLE_ERROR,
+            C.Tag.CREATE_QUEST_DESCRIPTION_ERROR,
+            C.Tag.CREATE_QUEST_REQUIREMENTS_ERROR,
+        )
+        .forEach { compose.onNodeWithTag(it).assertTextEquals(string(R.string.create_quest_blank)) }
+    compose.onNodeWithTag(C.Tag.CREATE_QUEST_TITLE).assertIsFocused()
+    assertEquals(emptyList<String>(), created)
+    assertNull(runBlocking { quests.getQuest("quest-1") })
+  }
+
+  @Test
+  fun aMissingFieldBelowTheScreenIsScrolledToAndFocused() {
+    show()
     fillValid()
-    submitButton().assertIsEnabled()
+    compose.runOnIdle { viewModel.selectRewardType(RewardType.OTHER) }
+    compose.onNodeWithTag(C.Tag.CREATE_QUEST_REWARD_DESCRIPTION).assertIsNotDisplayed()
+
+    submitButton().performClick()
+    compose.waitForIdle()
+
+    compose.onNodeWithTag(C.Tag.CREATE_QUEST_REWARD_DESCRIPTION).assertIsFocused()
+    compose.onNodeWithTag(C.Tag.CREATE_QUEST_REWARD_DESCRIPTION_ERROR).assertIsDisplayed()
+    assertEquals(emptyList<String>(), created)
+  }
+
+  // The expiry opens a date picker rather than taking focus, so it is only scrolled to
+  @Test
+  fun aPastExpiryIsScrolledToWithoutOpeningThePicker() {
+    show()
+    fillValid()
+    compose.runOnIdle {
+      viewModel.selectRewardType(RewardType.OTHER)
+      viewModel.updateRewardDescription("A tour")
+      viewModel.updateExpiryDate(LocalDate.now().minusDays(1))
+    }
+    compose.onNodeWithTag(C.Tag.CREATE_QUEST_REWARD_EXPIRY_ERROR).assertIsNotDisplayed()
+
+    submitButton().performClick()
+    compose.waitForIdle()
+
+    compose.onNodeWithTag(C.Tag.CREATE_QUEST_REWARD_EXPIRY_ERROR).assertIsDisplayed()
+    compose.onNodeWithTag(C.Tag.CREATE_QUEST_REWARD_EXPIRY_CONFIRM).assertDoesNotExist()
+    assertEquals(emptyList<String>(), created)
+  }
+
+  @Test
+  fun aCompleteFormIsSaved() {
+    show()
+    fillValid()
+    submitButton().performClick()
+    compose.waitForIdle()
+
+    assertEquals(listOf("quest-1"), created)
   }
 
   @Test
@@ -181,10 +242,7 @@ class CreateQuestBarTest {
     failed.assert(
         SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
     )
-    failed.assertTextEquals(
-        ApplicationProvider.getApplicationContext<Context>()
-            .getString(R.string.create_quest_venue_failed)
-    )
+    failed.assertTextEquals(string(R.string.create_quest_venue_failed))
     submitButton().assertIsNotEnabled()
 
     val retry = compose.onNodeWithTag(C.Tag.CREATE_QUEST_VENUE_RETRY)

@@ -235,6 +235,51 @@ class RewardFormStateTest {
     assertFalse(form.isValid)
   }
 
+  @Test
+  fun theFirstInvalidFieldIsThePickedTypesOwn() {
+    assertEquals(
+        QuestFormField.REWARD_AMOUNT,
+        discount.copy(discountAmount = "").firstInvalidField,
+    )
+    assertEquals(QuestFormField.REWARD_ITEM, freeItem.copy(itemName = " ").firstInvalidField)
+    assertEquals(
+        QuestFormField.REWARD_DESCRIPTION,
+        other.copy(description = "").firstInvalidField,
+    )
+    assertNull(discount.firstInvalidField)
+    assertNull(freeItem.firstInvalidField)
+    assertNull(other.firstInvalidField)
+  }
+
+  @Test
+  fun specificsThenAPastExpiryComeAfterThePickedTypesField() {
+    val longSpecifics = "x".repeat(QuestLimits.REWARD_SPECIFICS_MAX_LENGTH + 1)
+    assertEquals(
+        QuestFormField.REWARD_SPECIFICS,
+        discount.copy(discountSpecifics = longSpecifics, expiryInPast = true).firstInvalidField,
+    )
+    assertEquals(
+        QuestFormField.REWARD_SPECIFICS,
+        freeItem.copy(itemSpecifics = longSpecifics).firstInvalidField,
+    )
+    assertEquals(QuestFormField.REWARD_EXPIRY, other.copy(expiryInPast = true).firstInvalidField)
+    assertFalse(other.copy(expiryInPast = true).isValid)
+  }
+
+  @Test
+  fun noRewardHasNoInvalidFieldEvenWithAPastExpiryLeft() {
+    assertNull(RewardFormState(expiryInPast = true).firstInvalidField)
+  }
+
+  @Test
+  fun touchingEveryFieldShowsTheBlankErrorOfEachType() {
+    val touched = RewardFormState().withAllFieldsTouched()
+
+    assertEquals(DiscountAmountError.BLANK, touched.discountAmountError)
+    assertEquals(QuestTextError.BLANK, touched.itemNameError)
+    assertEquals(QuestTextError.BLANK, touched.descriptionError)
+  }
+
   private companion object {
     val TODAY: LocalDate = LocalDate.of(2026, 11, 9)
     const val NAME_WITH_FREE = "Free muffin"

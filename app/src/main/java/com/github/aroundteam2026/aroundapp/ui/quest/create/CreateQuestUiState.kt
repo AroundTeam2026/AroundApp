@@ -54,6 +54,18 @@ internal fun validateQuestText(value: String, maxLength: Int): QuestTextError? {
   }
 }
 
+/** The fields of the quest form that can be invalid, in the order the form shows them. */
+enum class QuestFormField {
+  TITLE,
+  DESCRIPTION,
+  REQUIREMENTS,
+  REWARD_AMOUNT,
+  REWARD_ITEM,
+  REWARD_DESCRIPTION,
+  REWARD_SPECIFICS,
+  REWARD_EXPIRY,
+}
+
 /**
  * The error of [value] to show: as [validateQuestText], but no [QuestTextError.BLANK] until
  * [touched].
@@ -67,9 +79,9 @@ internal fun shownQuestTextError(value: String, maxLength: Int, touched: Boolean
  * The quest form a venue fills in.
  *
  * Errors are derived from the values, so they never disagree with them. [QuestTextError.BLANK]
- * shows only once its field was edited, so the form doesn't open full of errors;
- * [QuestTextError.TOO_LONG] shows at once. The completion rules always hold a valid value, so only
- * an invalid [reward] blocks [canSubmit].
+ * shows only once its field was edited, or once the venue tried to save, so the form doesn't open
+ * full of errors; [QuestTextError.TOO_LONG] shows at once. The completion rules always hold a valid
+ * value, so only an invalid [reward] blocks [canSubmit].
  *
  * @property title The quest's title, as typed.
  * @property description What the quest is about, as typed.
@@ -103,6 +115,8 @@ internal fun shownQuestTextError(value: String, maxLength: Int, touched: Boolean
  *   so the form closes.
  * @property questLoadFailed Whether reading the quest being edited failed, so the form offers to
  *   read it again.
+ * @property waitingForQuest Whether the form edits a quest that isn't read yet, so its fields are
+ *   still empty and it can't be saved.
  * @property partySizeLocked Whether the party size can't change, as the quest being edited has
  *   pending reservations.
  * @property proofTypeLocked Whether the proof type can't change, as the quest being edited has
@@ -134,6 +148,7 @@ data class CreateQuestUiState(
     val editing: Boolean = false,
     val questUnavailable: Boolean = false,
     val questLoadFailed: Boolean = false,
+    val waitingForQuest: Boolean = false,
     val partySizeLocked: Boolean = false,
     val proofTypeLocked: Boolean = false,
     val hasActiveReservations: Boolean = false,
@@ -158,6 +173,7 @@ data class CreateQuestUiState(
         minPartySize = quest.minPartySize,
         exactPartySize = quest.exactPartySize,
         reward = RewardFormState.fromReward(quest.reward, zone, today),
+        waitingForQuest = false,
     )
   }
 
@@ -190,23 +206,48 @@ data class CreateQuestUiState(
     get() =
         shownQuestTextError(requirements, QuestLimits.REQUIREMENTS_MAX_LENGTH, requirementsTouched)
 
+  /** The first field the form shows that is invalid, touched or not, or null if all are valid. */
+  val firstInvalidField: QuestFormField?
+    get() =
+        when {
+          validateQuestText(title, QuestLimits.TITLE_MAX_LENGTH) != null -> QuestFormField.TITLE
+          validateQuestText(description, QuestLimits.DESCRIPTION_MAX_LENGTH) != null ->
+              QuestFormField.DESCRIPTION
+          validateQuestText(requirements, QuestLimits.REQUIREMENTS_MAX_LENGTH) != null ->
+              QuestFormField.REQUIREMENTS
+          else -> reward.firstInvalidField
+        }
+
   /** Whether every field is valid, touched or not. */
   val canSubmit: Boolean
-    get() =
-        validateQuestText(title, QuestLimits.TITLE_MAX_LENGTH) == null &&
-            validateQuestText(description, QuestLimits.DESCRIPTION_MAX_LENGTH) == null &&
-            validateQuestText(requirements, QuestLimits.REQUIREMENTS_MAX_LENGTH) == null &&
-            reward.isValid
+    get() = firstInvalidField == null
 
   /**
-   * Whether the quest can be saved now: [canSubmit], the venue's location is known, and it is
-   * neither being saved nor already saved.
+   * This form with every field marked as edited, so each blank one shows its error: what a tap on
+   * "Save" does when the form isn't complete.
    */
-  val canSave: Boolean
+  fun withAllFieldsTouched(): CreateQuestUiState =
+      copy(
+          titleTouched = true,
+          descriptionTouched = true,
+          requirementsTouched = true,
+          reward = reward.withAllFieldsTouched(),
+      )
+
+  /**
+   * Whether "Save" can be tapped: the venue's location is known, the quest to edit is read, and the
+   * quest is neither being saved nor already saved. An incomplete form can be tapped, to show what
+   * is missing, but is never saved.
+   */
+  val saveEnabled: Boolean
     get() =
-        canSubmit &&
-            venueLocation != null &&
+        venueLocation != null &&
+            !waitingForQuest &&
             (saveState == SaveState.Idle || saveState == SaveState.Failed)
+
+  /** Whether the quest can be saved now: [canSubmit] and [saveEnabled]. */
+  val canSave: Boolean
+    get() = canSubmit && saveEnabled
 
   /**
    * The quest to save for [venue], trimmed, as active, at [questLocation], or with no location of

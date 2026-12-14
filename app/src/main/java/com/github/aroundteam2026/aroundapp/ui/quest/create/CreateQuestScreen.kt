@@ -78,6 +78,9 @@ fun CreateQuestScreen(
   val saveFailed = stringResource(R.string.create_quest_save_failed)
   val currentOnCreated by rememberUpdatedState(onCreated)
   val currentOnClose by rememberUpdatedState(onClose)
+  val focus = remember { QuestFormFocus() }
+  // Led to the first invalid field each time Save is tapped on an incomplete form
+  LaunchedEffect(viewModel) { viewModel.invalidField.collect { focus.show(it) } }
   LaunchedEffect(state.questUnavailable) { if (state.questUnavailable) currentOnClose() }
   LaunchedEffect(state.saveState) {
     when (val save = state.saveState) {
@@ -137,13 +140,15 @@ fun CreateQuestScreen(
       onRetryVenue = viewModel::retryVenue,
       onRetryQuest = viewModel::retryQuest,
       snackbarHostState = snackbarHostState,
+      focus = focus,
       modifier = modifier,
   )
 }
 
 /**
  * Stateless form, scrolling above the sticky [CreateQuestBar]. [onRetryVenue] reads the venue again
- * after it couldn't be read; [onRetryQuest] does the same for the quest to edit.
+ * after it couldn't be read; [onRetryQuest] does the same for the quest to edit. [focus] leads to
+ * an invalid field.
  */
 @Composable
 fun CreateQuestContent(
@@ -159,6 +164,7 @@ fun CreateQuestContent(
     modifier: Modifier = Modifier,
     onRetryQuest: () -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    focus: QuestFormFocus = remember { QuestFormFocus() },
 ) {
   Scaffold(
       modifier = modifier,
@@ -194,11 +200,11 @@ fun CreateQuestContent(
         ReservedBanner()
         Spacer(Modifier.height(AroundSpacing.Medium))
       }
-      QuestTextFields(state, onTitleChange, onDescriptionChange, onRequirementsChange)
+      QuestTextFields(state, onTitleChange, onDescriptionChange, onRequirementsChange, focus)
       Spacer(Modifier.height(AroundSpacing.Medium))
       QuestCompletionRules(state, completionActions)
       Spacer(Modifier.height(AroundSpacing.SetupGap))
-      RewardFields(state.reward, rewardActions)
+      RewardFields(state.reward, rewardActions, focus)
     }
   }
 }

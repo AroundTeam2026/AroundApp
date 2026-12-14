@@ -1,0 +1,32 @@
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+package com.github.aroundteam2026.aroundapp.ui.quest.create
+
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+
+/**
+ * Leads the venue to a field of the quest form that is invalid: [target] marks each field, and
+ * [show] scrolls one into view and focuses it, so its error is seen and it can be fixed at once.
+ */
+class QuestFormFocus {
+  private val focus = QuestFormField.entries.associateWith { FocusRequester() }
+  private val view = QuestFormField.entries.associateWith { BringIntoViewRequester() }
+
+  /** Marks the composable holding [field], its error included, as where [show] leads. */
+  fun target(field: QuestFormField): Modifier =
+      Modifier.bringIntoViewRequester(view.getValue(field)).focusRequester(focus.getValue(field))
+
+  /**
+   * Focuses [field]'s input, which opens the keyboard for a text field, then scrolls the whole
+   * field, its error included, into view. Only call it once [field] is shown, as [target] must be
+   * attached.
+   */
+  suspend fun show(field: QuestFormField) {
+    // The expiry opens a dialog rather than taking focus, so it is only scrolled to
+    if (field != QuestFormField.REWARD_EXPIRY) focus.getValue(field).requestFocus()
+    view.getValue(field).bringIntoView()
+  }
+}

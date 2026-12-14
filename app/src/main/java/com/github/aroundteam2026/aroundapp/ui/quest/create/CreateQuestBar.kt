@@ -48,7 +48,8 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 
 /**
  * The sticky bar under the quest form: a one-line summary of the quest's rules, and "Create quest",
- * enabled when [CreateQuestUiState.canSave], which shows progress while saving.
+ * enabled when [CreateQuestUiState.saveEnabled], even with fields missing so a tap can show them,
+ * which shows progress while saving.
  *
  * If the venue, or the quest to edit, couldn't be read, it says why and offers [onRetryVenue] or
  * [onRetryQuest]. When [CreateQuestUiState.editing], the button says "Save changes", and the
@@ -126,7 +127,7 @@ internal fun CreateQuestBar(
     val savingLabel = stringResource(R.string.create_quest_saving)
     Button(
         onClick = onSubmit,
-        enabled = state.canSave,
+        enabled = state.saveEnabled,
         shape = MaterialTheme.shapes.medium,
         // While changes are saved, the button stays purple, faded, as in Figma
         colors =
