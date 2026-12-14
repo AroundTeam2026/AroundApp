@@ -259,14 +259,42 @@ class GeocoderAddressRepositoryTest {
   }
 
   @Test
-  fun fiveResultsAroundTheViewLeaveNoRoomForTheWorld() = runTest {
+  fun fiveResultsAroundTheViewStillLeaveRoomForAnotherTown() = runTest {
     val nearby =
         (1..MAX_SUGGESTIONS).map { address(46.52, 6.63, "Rue de Bourg", "$it", "1003", "Lausanne") }
     geocoding.answer = { _, within -> if (within != null) nearby else listOf(bahnhof) }
 
     val titles = found(repository.search("rue de bourg", near = visible)).map { it.title }
 
+    // The four closest nearby matches, then the one from another town
+    assertEquals((1 until MAX_SUGGESTIONS).map { "Rue de Bourg $it" } + "Bahnhofplatz 1", titles)
+  }
+
+  @Test
+  fun fiveResultsAroundTheViewStayWhenTheWorldFindsNothingElse() = runTest {
+    val nearby =
+        (1..MAX_SUGGESTIONS).map { address(46.52, 6.63, "Rue de Bourg", "$it", "1003", "Lausanne") }
+    // The world lookup finds only addresses already listed nearby
+    geocoding.answer = { _, within -> if (within != null) nearby else nearby.take(2) }
+
+    val titles = found(repository.search("rue de bourg", near = visible)).map { it.title }
+
     assertEquals((1..MAX_SUGGESTIONS).map { "Rue de Bourg $it" }, titles)
+  }
+
+  @Test
+  fun aFewResultsAroundTheViewAreAllKeptBeforeTheWorld() = runTest {
+    val zurich =
+        (1..MAX_SUGGESTIONS).map { address(47.37, 8.54, "Bahnhofstrasse", "$it", "8001", "Zürich") }
+    geocoding.answer = { _, within -> if (within != null) listOf(bourg, gare) else zurich }
+
+    val titles = found(repository.search("strasse", near = visible)).map { it.title }
+
+    assertEquals(
+        listOf("Rue de Bourg 12", "Place de la Gare 9") +
+            (1..MAX_SUGGESTIONS - 2).map { "Bahnhofstrasse $it" },
+        titles,
+    )
   }
 
   @Test

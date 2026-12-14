@@ -7,13 +7,13 @@ import com.github.aroundteam2026.aroundapp.model.common.Location
 import com.github.aroundteam2026.aroundapp.model.common.boundsWithin
 import java.io.IOException
 import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 
 /**
  * Searches addresses with a [Geocoding], listing at most [MAX_SUGGESTIONS]. Around a known view it
- * looks both within [BIAS_RADIUS_METERS] of its centre and anywhere, nearby matches first, so
- * another town can still be found. It fails only when every lookup fails.
+ * looks both within [BIAS_RADIUS_METERS] of its centre and anywhere, nearby matches first. Even
+ * when the nearby lookup fills the list, the last place goes to a match from elsewhere, if there is
+ * one, so another town can still be found. It fails only when every lookup fails.
  */
 class GeocoderAddressRepository(private val geocoding: Geocoding) : AddressSearchRepository {
 
@@ -21,13 +21,31 @@ class GeocoderAddressRepository(private val geocoding: Geocoding) : AddressSearc
     val trimmed = query.trim()
     if (trimmed.isEmpty()) return AddressSearchResult.Found(emptyList())
     if (!geocoding.isAvailable) return AddressSearchResult.Unavailable
-    // Around the view first, then anywhere; the same bounds twice are looked up once
-    val answered = coroutineScope {
-      listOf(biasArea(near), null).distinct().map { async { lookUp(trimmed, it) } }.awaitAll()
-    }
-        .filterNotNull()
-    if (answered.isEmpty()) return AddressSearchResult.Failed
-    return AddressSearchResult.Found(answered.flatten().distinct().take(MAX_SUGGESTIONS))
+    val bias = biasArea(near)
+    // Around the view and anywhere at the same time; without a bias area, anywhere alone
+    val (nearby, anywhere) =
+        coroutineScope {
+          val nearby = bias?.let { async { lookUp(trimmed, it) } }
+          val anywhere = async { lookUp(trimmed, null) }
+          nearby?.await() to anywhere.await()
+        }
+    if (nearby == null && anywhere == null) return AddressSearchResult.Failed
+    return AddressSearchResult.Found(merge(nearby.orEmpty(), anywhere.orEmpty()))
+  }
+
+  /**
+   * [nearby] first, then [anywhere], each listed once and at most [MAX_SUGGESTIONS] in all. When
+   * [anywhere] has a match [nearby] lacks, at most `MAX_SUGGESTIONS - 1` nearby ones are kept, so a
+   * full nearby lookup can't hide every other town.
+   */
+  private fun merge(
+      nearby: List<AddressSuggestion>,
+      anywhere: List<AddressSuggestion>,
+  ): List<AddressSuggestion> {
+    val near = nearby.distinct()
+    val elsewhere = anywhere.distinct() - near.toSet()
+    val keptNearby = if (elsewhere.isEmpty()) near else near.take(MAX_SUGGESTIONS - 1)
+    return (keptNearby + elsewhere).take(MAX_SUGGESTIONS)
   }
 
   /** The suggestions for [query] within [within], or null when the lookup fails. */
