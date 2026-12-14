@@ -206,7 +206,13 @@ private fun Dashboard(
     if (showOfflineBanner || state.showsOfflineHint) {
       // Sticky, so the venue still sees why Approve and Decline are off after scrolling down
       stickyHeader {
-        Box(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
+        // Opaque, so rows scrolling under it don't show around the card, and in the Dashboard's
+        // own colour, so it doesn't draw a band of another colour around the card (#1000)
+        Box(
+            Modifier.fillMaxWidth()
+                .background(AroundTheme.colors.panel)
+                .testTag(C.Tag.DASHBOARD_OFFLINE_SLOT)
+        ) {
           // One card: the answer hint replaces the app-wide banner rather than stacking under it
           if (state.showsOfflineHint) OfflineHint(R.string.offline_answer_needs_connection)
           else OfflineBanner()
