@@ -433,6 +433,9 @@ private fun ApprovedPill() {
 /**
  * One of the pending row's two buttons, sharing the row's width and height with the other.
  * Disabled, it keeps its colours, faded.
+ *
+ * @param icon drawn at its own size, centred on a 12 dp slot: draw it at Figma's size, as
+ *   `ic_decline` and `ic_approve` are.
  */
 @Composable
 private fun RowScope.RowButton(
@@ -466,7 +469,7 @@ private fun RowScope.RowButton(
       Icon(
           painterResource(icon),
           contentDescription = null,
-          Modifier.size(BUTTON_ICON_SIZE).wrapContentSize(unbounded = true),
+          Modifier.size(BUTTON_ICON_SLOT).wrapContentSize(unbounded = true),
       )
       AroundButtonLabel(
           stringResource(label),
@@ -498,7 +501,7 @@ private val PILL_VERTICAL = 5.dp
 private val PILL_ICON_GAP = 5.dp
 private val PILL_ICON_SIZE = 10.dp
 internal val ROW_BUTTON_HEIGHT = 44.dp
-private val BUTTON_ICON_SIZE = 12.dp
+private val BUTTON_ICON_SLOT = 12.dp
 private val BUTTON_ICON_GAP = 6.dp
 
 @Preview(name = "Light")

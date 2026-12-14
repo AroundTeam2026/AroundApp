@@ -463,10 +463,10 @@ class DashboardReservationRowTest {
     /** Figma's cross on "Decline", 9 dp wide. */
     const val FIGMA_CROSS_WIDTH = 9
     /**
-     * Figma's tick on "Approve", 12 dp wide; one drawn to fit the 12 dp icon slot, as ic_check was,
-     * has about 10 dp of solid ink.
+     * Figma's tick on "Approve", 12 dp wide plus 1 dp of round end on each side for its 2 dp
+     * stroke. Squeezed into the 12 dp icon slot, it draws 12 dp wide; ic_check drew 8 dp.
      */
-    const val FIGMA_TICK_WIDTH = 12
+    const val FIGMA_TICK_WIDTH = 14
     /** How far above and below the button's middle the icon is looked for: half its 12 dp. */
     const val ICON_BAND = 6
     const val OPAQUE = 0.9f
