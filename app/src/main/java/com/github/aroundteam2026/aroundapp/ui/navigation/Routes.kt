@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.navigation
 
 import android.net.Uri
@@ -95,12 +96,6 @@ object Routes {
    */
   const val EDIT_QUEST = "$EDIT_QUEST_PREFIX/{$QUEST_ID}"
 
-  /**
-   * A "Coming soon" stub from before the dashboard was built. The dashboard is now a tab of
-   * [VenueHome], [VenueTab.DASHBOARD], and the app never opens this route.
-   */
-  const val DASHBOARD = "venue_dashboard"
-
   /** The venue's open chats, reached from the Dashboard within [VENUE_HOME]'s tabs. */
   const val VENUE_MESSAGES = "venue_messages"
 
@@ -124,15 +119,14 @@ object Routes {
   val EXPLORER = listOf(VENUE_PAGE, COMPLETE_QUEST, JOIN_PARTY, HISTORY, CHAT, MY_CHATS)
 
   /**
-   * Routes of the venue's screens, registered in [venueDestinations] except for [DASHBOARD], and
-   * for [VENUE_MESSAGES] and [VENUE_CHAT], which [VenueHome] registers within its tabs.
+   * Routes of the venue's screens, registered in [venueDestinations] except for [VENUE_MESSAGES]
+   * and [VENUE_CHAT], which [VenueHome] registers within its tabs.
    */
   val VENUE =
       listOf(
           VENUE_HOME,
           CREATE_QUEST,
           EDIT_QUEST,
-          DASHBOARD,
           VENUE_MESSAGES,
           VENUE_CHAT,
           REVIEW_PROOF,

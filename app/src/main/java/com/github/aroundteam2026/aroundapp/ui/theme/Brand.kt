@@ -1,5 +1,6 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 // Co-authored-by: OpenAI Codex <noreply@openai.com>
+// Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.theme
 
 import androidx.compose.ui.graphics.Color
@@ -33,7 +34,7 @@ object AroundColors {
   val Lavender = Color(0xFFF3E8FF)
   /** The light teal of icon tiles and the selected tab. */
   val BabyBlue = Color(0xFFDDF1EE)
-  /** The brown of map labels, and one of the explorers' marker colours. */
+  /** The brown that is one of the explorers' marker colours. */
   val MapLabel = Color(0xFF8A7560)
   /** The deep teal of icon tiles and highlighted text, readable on light surfaces. */
   val Sage = Color(0xFF3E8C80)
@@ -64,8 +65,6 @@ object AroundColors {
   val DarkLavender = Color(0xFF533B73)
   /** [BabyBlue] in dark mode. */
   val DarkBabyBlue = Color(0xFF2F4744)
-  /** [MapLabel] in dark mode. */
-  val DarkMapLabel = Color(0xFFC9B8A4)
   /** [Error] in dark mode, lighter to stay readable. */
   val DarkError = Color(0xFFE5736B)
   // Shadow tints, which Figma keeps the same in light and dark mode
@@ -84,7 +83,7 @@ object AroundColors {
 /** The design's fonts: Bricolage Grotesque for titles, Instrument Sans for everything else. */
 @OptIn(ExperimentalTextApi::class)
 object AroundFonts {
-  /** Titles in bold and illustrated map labels in medium. */
+  /** Titles, in bold. */
   val Title =
       FontFamily(
           Font(
