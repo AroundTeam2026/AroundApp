@@ -18,6 +18,7 @@ import com.github.aroundteam2026.aroundapp.model.chat.DirectChatRepositoryProvid
 import com.github.aroundteam2026.aroundapp.model.chat.isOpenAt
 import com.github.aroundteam2026.aroundapp.model.chat.isValidMessageText
 import com.github.aroundteam2026.aroundapp.model.chat.otherMemberOf
+import com.github.aroundteam2026.aroundapp.model.chat.otherMemberOfDirectChatId
 import com.github.aroundteam2026.aroundapp.model.user.User
 import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
 import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepositoryProvider
@@ -48,12 +49,12 @@ import kotlinx.coroutines.flow.update
  * name and picture, the time left and the message being written.
  *
  * Once `closesAt` passes by [clock], or the chat no longer exists (a TTL policy deletes closed
- * chats), it is [ChatUiState.closed] and [send] does nothing. A failing listener, or nobody signed
- * in, gives [ChatStatus.FAILED] until [retry]; a profile or picture that fails is only left out.
- * Sending goes through [ChatDraft]. A pending message the server refuses once the phone reconnects,
- * e.g. as the chat closed meanwhile, stays shown as [ChatMessageItem.notSent] while this ViewModel
- * lives (#915); if the chat is still open, its text also comes back to the input with
- * [ChatUiState.sendFailed].
+ * chats), it is [ChatUiState.closed] and [send] does nothing. A deleted chat still shows the other
+ * explorer, read from [chatId]. A failing listener, or nobody signed in, gives [ChatStatus.FAILED]
+ * until [retry]; a profile or picture that fails is only left out. Sending goes through
+ * [ChatDraft]. A pending message the server refuses once the phone reconnects, e.g. as the chat
+ * closed meanwhile, stays shown as [ChatMessageItem.notSent] while this ViewModel lives (#915); if
+ * the chat is still open, its text also comes back to the input with [ChatUiState.sendFailed].
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ChatViewModel(
@@ -154,9 +155,9 @@ class ChatViewModel(
       chatRepository
           .observeChat(chatId)
           .flatMapLatest { chat ->
-            combine(chatRepository.observeMessages(chatId), profileOf(chat?.otherMemberOf(uid))) {
-                messages,
-                other ->
+            val otherUid = chat?.otherMemberOf(uid) ?: otherMemberOfDirectChatId(chatId, uid)
+            combine(chatRepository.observeMessages(chatId), profileOf(otherUid)) { messages, other
+              ->
               Heard(ChatStatus.LOADED, uid, chat, messages, other)
             }
           }

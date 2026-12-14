@@ -56,6 +56,14 @@ fun directChatId(uidA: String, uidB: String): String {
   return listOf(uidA, uidB).sorted().joinToString("_")
 }
 
+/**
+ * The other explorer of the chat [chatId], read from the id itself (see [directChatId]), so it is
+ * known even once the chat is deleted. Null if [uid] isn't in [chatId].
+ */
+fun otherMemberOfDirectChatId(chatId: String, uid: String): String? =
+    chatId.removePrefix("${uid}_").takeIf { it != chatId }
+        ?: chatId.removeSuffix("_$uid").takeIf { it != chatId }
+
 /** Whether the chat is still open at [now], in epoch milliseconds. */
 fun DirectChat.isOpenAt(now: Long): Boolean = now < closesAt
 

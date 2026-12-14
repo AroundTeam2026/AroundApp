@@ -3,6 +3,7 @@ package com.github.aroundteam2026.aroundapp.model.chat
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -42,6 +43,23 @@ class DirectChatTest {
   @Test
   fun otherMemberOf_refusesANonMember() {
     assertThrows(IllegalArgumentException::class.java) { chat.otherMemberOf("carol") }
+  }
+
+  @Test
+  fun otherMemberOfDirectChatId_readsTheOtherExplorerFromEitherSide() {
+    assertEquals("bob", otherMemberOfDirectChatId("alice_bob", "alice"))
+    assertEquals("alice", otherMemberOfDirectChatId("alice_bob", "bob"))
+  }
+
+  @Test
+  fun otherMemberOfDirectChatId_keepsAnUnderscoreInTheOtherUid() {
+    assertEquals("b_ob", otherMemberOfDirectChatId("alice_b_ob", "alice"))
+  }
+
+  @Test
+  fun otherMemberOfDirectChatId_isNullForANonMember() {
+    assertNull(otherMemberOfDirectChatId("alice_bob", "carol"))
+    assertNull(otherMemberOfDirectChatId("alice_bob", "ali"))
   }
 
   @Test
