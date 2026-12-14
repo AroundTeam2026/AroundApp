@@ -15,14 +15,14 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** Tests the shared error line under a field or form. */
+/** Tests the shared error line. */
 @RunWith(RobolectricTestRunner::class)
-class FieldErrorTest {
+class ErrorLineTest {
   @get:Rule val compose = createComposeRule()
 
   @Test
   fun theErrorIsAnnouncedWhenItAppears() {
-    compose.setContent { AroundAppTheme { FieldError("Too long", Modifier.testTag(TAG)) } }
+    compose.setContent { AroundAppTheme { ErrorLine("Too long", Modifier.testTag(TAG)) } }
 
     compose
         .onNodeWithTag(TAG)
@@ -30,6 +30,6 @@ class FieldErrorTest {
   }
 
   private companion object {
-    const val TAG = "fieldError"
+    const val TAG = "errorLine"
   }
 }
