@@ -59,6 +59,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -361,6 +362,37 @@ class ProfileSetupScreenTest {
     assertEquals("Ada", saved?.displayName)
     assertTrue(saved?.pictureUrl.orEmpty().contains("user-pictures/explorer/"))
     compose.onNodeWithTag(C.Tag.APP).assertIsDisplayed()
+  }
+
+  // #999: at setup, a picked photo could only be replaced, never removed
+  @Test
+  fun aPickedPhotoCanBeRemovedAtSetupAndIsNotUploaded() {
+    newExplorer()
+    showSetup(results = FakeActivityResults(gallery = galleryPhoto(android.graphics.Color.RED)))
+    compose.onNodeWithTag(C.Tag.PICTURE_REMOVE).assertDoesNotExist()
+    compose.onNodeWithTag(C.Tag.PICTURE_PICK).performClick()
+    compose.waitUntil(5_000) { compose.onNodeWithTag(C.Tag.PICTURE_AVATAR).showsRed() }
+    compose
+        .onNodeWithTag(C.Tag.PICTURE_PICK)
+        .assertTextEquals(compose.activity.getString(R.string.profile_edit_change_photo))
+
+    compose
+        .onNodeWithTag(C.Tag.PICTURE_REMOVE)
+        .assertTextEquals(compose.activity.getString(R.string.profile_edit_remove_photo))
+        .performClick()
+    compose.onNodeWithTag(C.Tag.PICTURE_REMOVE).assertDoesNotExist()
+    compose
+        .onNodeWithTag(C.Tag.PICTURE_PICK)
+        .assertTextEquals(compose.activity.getString(R.string.profile_setup_add_photo))
+    compose.onNodeWithTag(C.Tag.PROFILE_SETUP_NAME).performTextInput("Ada")
+    compose.waitUntil(5_000) {
+      runCatching { compose.onNodeWithTag(C.Tag.PROFILE_SETUP_CONTINUE).assertIsEnabled() }
+          .isSuccess
+    }
+    compose.onNodeWithTag(C.Tag.PROFILE_SETUP_CONTINUE).performClick()
+
+    compose.waitUntil(5_000) { runBlocking { users.getUser("explorer")?.displayName } == "Ada" }
+    assertNull(runBlocking { users.getUser("explorer") }?.pictureUrl)
   }
 
   @Test
