@@ -51,17 +51,17 @@ class ExplorerFilterPanelTest {
     show()
 
     option(R.string.explorers_filter_10_min).performClick()
-    option(R.string.explorers_filter_2_h).performClick()
+    option(R.string.explorers_filter_3_h).performClick()
 
     assertEquals(
         listOf(
             ExplorerFilters(walk = WalkFilter.WITHIN_10_MIN),
-            ExplorerFilters(WalkFilter.WITHIN_10_MIN, FreeForFilter.AT_LEAST_2_H),
+            ExplorerFilters(WalkFilter.WITHIN_10_MIN, FreeForFilter.AT_LEAST_3_H),
         ),
         given,
     )
     option(R.string.explorers_filter_10_min).assertIsSelected()
-    option(R.string.explorers_filter_2_h).assertIsSelected()
+    option(R.string.explorers_filter_3_h).assertIsSelected()
   }
 
   @Test

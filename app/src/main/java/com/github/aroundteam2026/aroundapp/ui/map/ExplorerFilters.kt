@@ -11,19 +11,28 @@ enum class WalkFilter(val maxMinutes: Int?) {
   WITHIN_20_MIN(20),
 }
 
-/** How many minutes a nearby explorer must still be free, or null for any. */
+/**
+ * How many minutes a nearby explorer must still be free, or null for any. It counts the time left,
+ * not the preset picked: an explorer who picked 3 h drops below [AT_LEAST_3_H] a moment later.
+ */
 enum class FreeForFilter(val minMinutes: Int?) {
   ANY(null),
   AT_LEAST_30_MIN(30),
   AT_LEAST_1_H(60),
-  AT_LEAST_2_H(120),
+  AT_LEAST_3_H(180),
 }
 
-/** The filters the user chose for the nearby explorers, as [NearbyFilters] are for the quests. */
+/**
+ * The filters the user chose for the nearby explorers, as [NearbyFilters] are for the quests.
+ *
+ * @property walk The longest walk to an explorer.
+ * @property freeFor How long an explorer must still be free.
+ */
 data class ExplorerFilters(
     val walk: WalkFilter = WalkFilter.ANY,
     val freeFor: FreeForFilter = FreeForFilter.ANY,
 ) {
+  /** Whether a filter is set, so some explorers may be left out. */
   val isActive: Boolean
     get() = this != ExplorerFilters()
 

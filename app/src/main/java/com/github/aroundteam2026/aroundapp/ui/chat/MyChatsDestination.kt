@@ -8,8 +8,8 @@ import androidx.navigation.compose.composable
 import com.github.aroundteam2026.aroundapp.ui.navigation.Routes
 
 /**
- * Registers "My chats" (#736). Its back button and system back close it, back to the map it was
- * opened from, and only once, as the chat's own close does.
+ * Registers "My chats". Its back button and system back close it, back to the map it was opened
+ * from, and only once, as the chat's own close does.
  *
  * @param screen Draws "My chats", with the action that closes it.
  */

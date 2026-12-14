@@ -87,13 +87,28 @@ class VenueAreaViewModel(
   /** What the screen shows now; the screen observes it. */
   val uiState: StateFlow<VenueAreaUiState> = _uiState.asStateFlow()
 
+  /** The position lookup started once the permission is granted, to frame the device. */
   private var openingLookup: Job? = null
+
+  /** The position lookup of the latest [onUseMyLocation]. */
   private var myLocationLookup: Job? = null
+
+  /** Whether a lookup found the device's position, so granting again doesn't look it up again. */
   private var located = false
+
+  /** The part of the world the map last showed, which the address search prefers. */
   private var visibleArea: GeoBounds? = null
+
+  /** Where the kept [VenueAreaUiState.address] is, to tell how far the marker moved from it. */
   private var addressLocation: Location? = null
+
+  /** Whether the venue moved the slider, so the saved radius loaded later doesn't replace it. */
   private var radiusChosen = false
+
+  /** Whether the venue typed in or cleared the field, so the saved address doesn't fill it. */
   private var addressEdited = false
+
+  /** Searches the addresses typed in the field, into [VenueAreaUiState.addressSearch]. */
   private val addressSearch =
       AddressSearchController(viewModelScope, addressSearchRepository) { change ->
         _uiState.update { it.copy(addressSearch = change(it.addressSearch)) }
@@ -306,6 +321,10 @@ class VenueAreaViewModel(
     _uiState.update { it.copy(areaToFrame = it.areaToFrame.afterFraming(area)) }
   }
 
+  /**
+   * Looks up the device's position and frames it, over a placed marker only if [overMarker]. An
+   * unknown position frames nothing.
+   */
   private fun frameDevice(overMarker: Boolean): Job = viewModelScope.launch {
     val here = locationRepository.currentLocation() ?: return@launch
     located = true

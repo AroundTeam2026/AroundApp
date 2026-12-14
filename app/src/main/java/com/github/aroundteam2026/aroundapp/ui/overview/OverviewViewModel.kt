@@ -56,18 +56,16 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * Holds the overview of the quests the explorer [explorerUid] accepted, for the Quests tab.
+ * Holds the Quests tab's overview of the quests the explorer [explorerUid] accepted: their pending
+ * and approved reservations, each with its quest, venue and party, which it listens to, and the
+ * party's proof.
  *
- * It listens to the explorer's reservations and keeps the pending and approved ones, each with its
- * quest, venue and party, which it listens to, as well as their completions, which say where the
- * party's proof stands, whichever member sent it, and the profile of a member other than the
- * explorer who sent one, to name them. A photo proof queued in [proofUploadQueue] shows as waiting
- * to upload until it leaves the queue, and as not sent if it failed for good. Rows follow the
- * reservations, the quests, the venues, the parties, the completions, the queue and those profiles
- * as they change. If anything fails, including the reservations' listener after sign-out, the
- * overview shows [OverviewStatus.FAILED] until [retry]. The explorer can [cancel] a reservation, or
- * leave the party of one they joined rather than created, but not while [OverviewUiState.offline]
- * says the device is offline, which it follows from [connectivityRepository].
+ * Rows follow every change, including a photo proof queued in [proofUploadQueue] (waiting to
+ * upload, or not sent once it failed for good) and which member sent the party's proof. If anything
+ * fails, including after sign-out, it shows [OverviewStatus.FAILED] until [retry]. Offline, the
+ * listeners answer from Firestore's cache, so the tab still lists what it loaded before, but
+ * [cancel] is off. The party of a reservation the server hasn't confirmed, e.g. a join made
+ * offline, isn't listened to, as the rules would refuse it.
  */
 class OverviewViewModel(
     private val explorerUid: String,
@@ -80,9 +78,9 @@ class OverviewViewModel(
     private val connectivityRepository: ConnectivityRepository,
     private val proofUploadQueue: ProofUploadQueue,
 ) : ViewModel() {
-  private val mutableUiState = MutableStateFlow(OverviewUiState())
+  private val _uiState = MutableStateFlow(OverviewUiState())
   /** What the overview shows now; the screen observes it. */
-  val uiState: StateFlow<OverviewUiState> = mutableUiState.asStateFlow()
+  val uiState: StateFlow<OverviewUiState> = _uiState.asStateFlow()
 
   private var listening: Job? = null
 
@@ -103,19 +101,20 @@ class OverviewViewModel(
   private fun watchConnectivity() {
     viewModelScope.launch {
       connectivityRepository.observeOffline(TAG).collect { offline ->
-        mutableUiState.update { it.copy(offline = offline) }
+        _uiState.update { it.copy(offline = offline) }
       }
     }
   }
 
   /**
-   * Queues [reservationId]'s unsent proof again (#624), when its failure is
-   * [UploadFailure.RETRYABLE]. Does nothing while that retry is under way, so a double tap retries
-   * once. A failure, e.g. as the photo is no longer kept, marks the row so it says to send a new
-   * proof instead; a retry that works moves the row to waiting to upload, through the queue.
+   * Queues [reservationId]'s unsent proof again, when its failure is [UploadFailure.RETRYABLE].
+   *
+   * Does nothing while that retry is under way, so a double tap retries once. A failure, e.g. as
+   * the photo is no longer kept, marks the row so it asks for a new proof; a retry that works moves
+   * the row to waiting to upload.
    */
   fun retryProof(reservationId: String) {
-    val current = mutableUiState.value
+    val current = _uiState.value
     val row = current.rows.find { it.reservationId == reservationId }
     if (
         row?.status != OverviewRowStatus.PROOF_NOT_SENT ||
@@ -124,7 +123,7 @@ class OverviewViewModel(
     ) {
       return
     }
-    mutableUiState.update {
+    _uiState.update {
       it.copy(
           retryingProofIds = it.retryingProofIds + reservationId,
           failedProofRetryIds = it.failedProofRetryIds - reservationId,
@@ -133,7 +132,7 @@ class OverviewViewModel(
     viewModelScope.launch {
       proofUploadQueue.retry(reservationId).onFailure { error ->
         Log.w(TAG, "Trying the proof of $reservationId again failed", error)
-        mutableUiState.update {
+        _uiState.update {
           it.copy(
               retryingProofIds = it.retryingProofIds - reservationId,
               failedProofRetryIds = it.failedProofRetryIds + reservationId,
@@ -144,23 +143,23 @@ class OverviewViewModel(
   }
 
   /**
-   * Called when the explorer cancels the reservation [reservationId], or, on an [OverviewRow.leave]
-   * row, leaves its party, which keeps the reservation for the others. Does nothing unless it is
-   * one of the rows and still [OverviewRowStatus.cancellable], nor when its [OverviewRow.leave] is
-   * unknown, or while it is being cancelled, so a double tap cancels once, or while the device is
-   * offline, since the cancel needs a connection. The row shows as cancelling until the listener
-   * drops it. A failure, such as being offline, keeps the row and marks it failed, unless the row
-   * left meanwhile; calling this again retries. Once it succeeds, the reservation's proof waiting
-   * in the [ProofUploadQueue], if any, is cancelled too, since the rules would refuse it.
+   * Cancels the reservation [reservationId] or, on an [OverviewRow.leave] row, leaves its party,
+   * which keeps the reservation for the others.
+   *
+   * Does nothing unless its row is [OverviewRowStatus.cancellable] with a known
+   * [OverviewRow.leave], while it is already cancelling, so a double tap cancels once, or offline.
+   * The row shows as cancelling until the listener drops it; a failure marks it failed, and calling
+   * again retries. Once it works, the reservation's queued proof is cancelled too, as the rules
+   * would refuse it.
    */
   fun cancel(reservationId: String) {
-    val current = mutableUiState.value
+    val current = _uiState.value
     val row =
         current.rows.find { it.reservationId == reservationId }?.takeIf { it.status.cancellable }
     // Without the explorer's membership, cancelling for everyone might not be theirs to do
     val leaving = row?.leave
     if (!online.value || reservationId in current.cancellingIds || leaving == null) return
-    mutableUiState.update {
+    _uiState.update {
       it.copy(
           cancellingIds = it.cancellingIds + reservationId,
           failedCancelIds = it.failedCancelIds - reservationId,
@@ -168,7 +167,7 @@ class OverviewViewModel(
     }
     viewModelScope.launch {
       canceller.cancel(reservationId, explorerUid, leaving).onFailure {
-        mutableUiState.update { state ->
+        _uiState.update { state ->
           // A row that left meanwhile, e.g. rejected by the venue, has nothing to mark
           val shown = state.rows.any { row -> row.reservationId == reservationId }
           state.copy(
@@ -183,16 +182,16 @@ class OverviewViewModel(
 
   /** Called when the explorer asks to try again after a failure; does nothing otherwise. */
   fun retry() {
-    if (mutableUiState.value.status != OverviewStatus.FAILED) return
+    if (_uiState.value.status != OverviewStatus.FAILED) return
     // Whether the device is offline doesn't depend on the overview
-    mutableUiState.update { OverviewUiState(offline = it.offline) }
+    _uiState.update { OverviewUiState(offline = it.offline) }
     listen()
   }
 
   /**
    * Listens to the explorer's reservations, their quests, venues and parties until the ViewModel is
    * cleared or listening fails. A venue can edit a reserved quest's title and reward, so the quests
-   * are listened to, not read once (#907); a reservation whose quest is gone is left out.
+   * are listened to, not read once; a reservation whose quest is gone is left out.
    */
   @OptIn(ExperimentalCoroutinesApi::class)
   private fun listen() {
@@ -238,7 +237,7 @@ class OverviewViewModel(
           }
           .catch {
             Log.w(TAG, "Listening to the reservations of $explorerUid failed", it)
-            mutableUiState.update {
+            _uiState.update {
               OverviewUiState(status = OverviewStatus.FAILED, offline = it.offline)
             }
           }
@@ -250,7 +249,7 @@ class OverviewViewModel(
                 rows
                     .filter { it.status == OverviewRowStatus.PROOF_NOT_SENT }
                     .map { it.reservationId }
-            mutableUiState.update {
+            _uiState.update {
               it.copy(
                   status = OverviewStatus.LOADED,
                   rows = rows,
@@ -312,7 +311,7 @@ internal fun proofsOf(completions: List<Completion>): Map<String, Completion> =
 
 /**
  * The photo proofs in the [ProofUploadQueue], by reservation id: those [waiting] to upload, and
- * those that [failed] for good, with why (#624).
+ * those that [failed] for good, with why.
  */
 internal data class QueuedProofs(
     val waiting: Set<String> = emptySet(),
@@ -320,14 +319,12 @@ internal data class QueuedProofs(
 )
 
 /**
- * The rows for the [booked] reservations and their quests, in their order, with the number of
- * joined members of each party from [partySizes], where the party's proof stands from [proofs], and
- * who sent it from [senders] when another member did, all keyed by reservation id. A reservation
- * whose venue isn't among [venues], because it no longer exists, has no row. A party missing from
- * [partySizes] counts as just the explorer, who is in every party they see here. Each row's
- * [OverviewRow.leave] comes from [leaves] ([leavesPartiesOf]); a reservation missing from it has a
- * null one. A reservation among [queued]'s waiting ones has its photo proof waiting to upload, and
- * one among its failed ones has a proof that wasn't sent.
+ * The rows of the [booked] reservations and their quests, in order. [partySizes], [proofs],
+ * [senders] and [leaves] are keyed by reservation id, and [queued] gives the queued photo proofs.
+ *
+ * A reservation whose venue is missing from [venues] has no row, a party missing from [partySizes]
+ * counts as just the explorer, and a reservation missing from [leaves] gets a null
+ * [OverviewRow.leave].
  */
 internal fun overviewRows(
     booked: List<Pair<Reservation, Quest>>,

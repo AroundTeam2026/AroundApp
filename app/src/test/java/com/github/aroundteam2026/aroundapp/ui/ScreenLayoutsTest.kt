@@ -20,7 +20,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Where [FullHeightScrollColumn] puts content narrower than itself. */
+/** Where [FullHeightScrollColumn] puts content narrower than itself, and the height it gives it. */
 @RunWith(AndroidJUnit4::class)
 class ScreenLayoutsTest {
   @get:Rule val compose = createComposeRule()
@@ -59,6 +59,19 @@ class ScreenLayoutsTest {
   @Test
   fun aStartAlignedColumnPutsItsContentAgainstThePadding() {
     assertEquals(px(PADDING), itemLeft(Alignment.Start), 1f)
+  }
+
+  @Test
+  fun itsContentGetsTheHeightInsideThePadding() {
+    var height = Dp.Unspecified
+    compose.setContent {
+      Box(Modifier.requiredSize(WIDTH, HEIGHT)) {
+        FullHeightScrollColumn(contentPadding = PaddingValues(vertical = PADDING)) { height = it }
+      }
+    }
+    compose.waitForIdle()
+
+    assertEquals(HEIGHT - PADDING * 2, height)
   }
 
   private companion object {

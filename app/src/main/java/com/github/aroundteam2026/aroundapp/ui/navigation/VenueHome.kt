@@ -16,7 +16,10 @@ import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityReposi
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationRoutes
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.chat.VenueMessagesViewModel
+import com.github.aroundteam2026.aroundapp.ui.chat.navigateToVenueChat
 import com.github.aroundteam2026.aroundapp.ui.chat.navigateToVenueMessages
+import com.github.aroundteam2026.aroundapp.ui.chat.venueChatDestination
+import com.github.aroundteam2026.aroundapp.ui.chat.venueChatFactory
 import com.github.aroundteam2026.aroundapp.ui.chat.venueMessagesDestination
 import com.github.aroundteam2026.aroundapp.ui.dashboard.VenueDashboardScreen
 import com.github.aroundteam2026.aroundapp.ui.quest.list.VenueQuestsScreen
@@ -31,6 +34,7 @@ enum class VenueTab(
     override val tabTag: String,
     override val screenTag: String,
 ) : BottomTab {
+  /** The venue's reservations, the proofs to review, and its chats. */
   DASHBOARD(
       "venue_home_dashboard",
       R.string.dashboard_title,
@@ -38,6 +42,8 @@ enum class VenueTab(
       C.Tag.VENUE_DASHBOARD_TAB,
       C.Tag.VENUE_DASHBOARD_SCREEN,
   ),
+
+  /** The venue's quests, to create and edit. */
   QUESTS(
       "venue_home_quests",
       R.string.tab_quests,
@@ -45,6 +51,8 @@ enum class VenueTab(
       C.Tag.VENUE_QUESTS_TAB,
       C.Tag.VENUE_QUESTS_SCREEN,
   ),
+
+  /** The venue's details and its sign-out. */
   PROFILE(
       "venue_home_profile",
       R.string.tab_profile,
@@ -70,19 +78,24 @@ private val VENUE_INLINE_BANNER_TABS = setOf(VenueTab.DASHBOARD)
  * NavHost opens the create-quest form full screen above the home (see [venueDestinations]). Tapping
  * a quest calls [onEditQuest], which opens the same form to edit it.
  *
- * @param onCreateQuest opens the form where the venue creates a quest.
- * @param onEditQuest opens the form editing the quest of an id.
- * @param onSignOut signs the venue out, from the Profile tab.
- * @param venueQuestsFactory builds the Quests tab's ViewModel; tests pass one on fakes.
- * @param dashboardFactory builds the Dashboard tab's ViewModel; tests pass one on fakes.
- * @param venueProfileFactory builds the Profile tab's ViewModel; tests pass one on fakes.
- * @param onEditDetails opens the venue's details form, from "Edit details" on the Profile tab.
- * @param onOpenProof opens the Review proof screen of a completion's id.
- * @param messagesFactory builds the ViewModel of the Messages the Dashboard opens (#873); tests
- *   pass one on fakes.
- * @param onOpenChat opens the chat of a reservation's id, from a row of the Messages.
- * @param screen draws the screen of a tab; tests pass their own to check the navigation alone.
- * @param connectivityRepository tells the shell when the device is offline; tests pass a fake.
+ * The Dashboard's chat button opens the venue's Messages, and a row there, or "Message the party"
+ * on an approved reservation, opens its chat. Both open within the tabs, from this home's own
+ * NavHost, so the Dashboard tab stays selected.
+ *
+ * @param onCreateQuest Opens the form where the venue creates a quest.
+ * @param onEditQuest Opens the form editing the quest of an id.
+ * @param onSignOut Signs the venue out, from the Profile tab.
+ * @param venueQuestsFactory Builds the Quests tab's ViewModel; tests pass one on fakes.
+ * @param dashboardFactory Builds the Dashboard tab's ViewModel; tests pass one on fakes.
+ * @param venueProfileFactory Builds the Profile tab's ViewModel; tests pass one on fakes.
+ * @param onEditDetails Opens the venue's details form, from "Edit details" on the Profile tab.
+ * @param onOpenProof Opens the Review proof screen of a completion's id.
+ * @param messagesFactory Builds the ViewModel of the Messages the Dashboard opens; tests pass one
+ *   on fakes.
+ * @param chatFactory Builds the ViewModel of the chat of a reservation's id, which a row of the
+ *   Messages or "Message the party" on the Dashboard opens; tests pass one on fakes.
+ * @param screen Draws the screen of a tab; tests pass their own to check the navigation alone.
+ * @param connectivityRepository Tells the shell when the device is offline; tests pass a fake.
  */
 @Composable
 fun VenueHome(
@@ -95,7 +108,7 @@ fun VenueHome(
     venueProfileFactory: ViewModelProvider.Factory = VenueProfileViewModel.factory(),
     onEditDetails: () -> Unit = {},
     messagesFactory: ViewModelProvider.Factory = VenueMessagesViewModel.factory(),
-    onOpenChat: (String) -> Unit = {},
+    chatFactory: (reservationId: String) -> ViewModelProvider.Factory = ::venueChatFactory,
     navController: NavHostController = rememberNavController(),
     screen: @Composable (VenueTab) -> Unit = {
       VenueTabScreen(
@@ -109,6 +122,7 @@ fun VenueHome(
           venueProfileFactory,
           onEditDetails,
           navController::navigateToVenueMessages,
+          navController::navigateToVenueChat,
       )
     },
     connectivityRepository: ConnectivityRepository? = null,
@@ -126,10 +140,12 @@ fun VenueHome(
       modifier = Modifier.testTag(C.Tag.VENUE_HOME),
       connectivityRepository = connectivityRepository,
       inlineBannerTabs = VENUE_INLINE_BANNER_TABS,
-      // The Messages place the banner under their header, as the Dashboard does
-      inlineBannerRoutes = setOf(Routes.VENUE_MESSAGES),
+      // The Messages place the banner under their header, as the Dashboard does, and the chat says
+      // it is offline in its message field instead, as the party's does
+      inlineBannerRoutes = setOf(Routes.VENUE_MESSAGES, Routes.VENUE_CHAT),
   ) {
-    venueMessagesDestination(navController, messagesFactory, onOpenChat)
+    venueMessagesDestination(navController, messagesFactory, navController::navigateToVenueChat)
+    venueChatDestination(navController, chatFactory)
   }
 }
 
@@ -146,6 +162,7 @@ private fun VenueTabScreen(
     venueProfileFactory: ViewModelProvider.Factory,
     onEditDetails: () -> Unit,
     onOpenMessages: () -> Unit,
+    onOpenChat: (String) -> Unit,
 ) =
     when (tab) {
       VenueTab.DASHBOARD ->
@@ -154,6 +171,7 @@ private fun VenueTabScreen(
               Modifier.testTag(tab.screenTag),
               onOpenProof = onOpenProof,
               onOpenMessages = onOpenMessages,
+              onOpenChat = onOpenChat,
           )
       VenueTab.QUESTS ->
           VenueQuestsScreen(

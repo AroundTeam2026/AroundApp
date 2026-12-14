@@ -39,19 +39,17 @@ data class NearbyQuest(
 )
 
 /**
- * One row per quest valid at [now], by the same rule as the map's pins.
+ * One row per quest valid at [now], by the pins' rules, each showing its venue as its pin does (see
+ * [shownVenue]).
  *
- * Each row shows its venue as its pin does (see [shownVenue]); a venue missing from [venues] or
- * without a location has no rows, but for quests with their own. With the explorer's position
- * [from], it lists the quests within [NEARBY_RADIUS_METERS], nearest first; without it, every valid
- * quest by venue name as [locale] sorts them. A venue's quests stay together, newest first, then by
- * smallest id.
+ * With the explorer's position [from], it lists the quests within [NEARBY_RADIUS_METERS], nearest
+ * first; without it, every valid quest by venue name in [locale]'s order. A venue's quests stay
+ * together, newest first.
  *
  * @param venues The known venues, by id.
  * @param from The explorer's position, or null when unknown.
  * @param locale The language whose rules sort venue names when [from] is unknown.
- * @param avatarOf What the pager shows for a venue, given its record when known and its name, as
- *   for its pin.
+ * @param avatarOf What the pager shows for a venue, given its record when known and its name.
  */
 fun nearbyQuests(
     quests: List<Quest>,

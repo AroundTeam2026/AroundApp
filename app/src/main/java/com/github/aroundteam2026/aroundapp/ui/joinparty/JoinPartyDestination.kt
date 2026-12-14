@@ -14,13 +14,12 @@ import androidx.navigation.navArgument
 import com.github.aroundteam2026.aroundapp.ui.navigation.Routes
 
 /**
- * Registers the Join a party screen, which opens from the Quests tab, or from a party code tapped
- * in a chat with that code as [Routes.PARTY_CODE].
+ * Registers the Join a party screen, opened from the Quests tab or from a party code tapped in a
+ * chat, which it takes as [Routes.PARTY_CODE].
  *
- * Its back arrow and system back close it, back to the screen that opened it, such as the chat. A
- * joined party closes it too, then calls [onJoined], which shows the Quests tab where its quest now
- * is. Each closes only this screen, and only once: a second call, such as the joined party showing
- * again as the screen leaves, does nothing, so it never closes the screen below too.
+ * Its back arrow, system back and a joined party close it, each only once, so a second call, e.g.
+ * the joined party showing again as the screen leaves, never closes the screen below. A joined
+ * party then calls [onJoined], which shows the Quests tab.
  *
  * @param navController The explorer's NavHost controller, which the screen is closed through.
  * @param onJoined Called once the screen is closed after a party is joined.

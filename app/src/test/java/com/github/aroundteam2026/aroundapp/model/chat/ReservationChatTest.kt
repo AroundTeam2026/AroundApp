@@ -36,6 +36,21 @@ class ReservationChatTest {
     }
   }
 
+  @Test
+  fun approvedChatClosesAt_isOnlyForAnApprovedReservation() {
+    assertEquals(CLOSES_AT, approved.approvedChatClosesAt)
+    for (status in ReservationStatus.entries - ReservationStatus.APPROVED) {
+      assertNull("$status", approved.copy(status = status).approvedChatClosesAt)
+    }
+  }
+
+  @Test
+  fun aChatByItsClosingTime_isOpenUntilThen_andNeverWithoutOne() {
+    assertTrue(isChatOpenAt(CLOSES_AT, CLOSES_AT - 1))
+    assertFalse(isChatOpenAt(CLOSES_AT, CLOSES_AT))
+    assertFalse(isChatOpenAt(null, APPROVED_AT))
+  }
+
   /** Reservations approved by an app version that doesn't store approvedAt have no chat. */
   @Test
   fun withoutAnApprovalTime_theChatNeverOpens() {

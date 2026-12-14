@@ -29,29 +29,29 @@ internal class AnswerSaver(private val scope: CoroutineScope, private val tag: S
    */
   data class State(val saving: Set<String> = emptySet(), val failed: Boolean = false)
 
-  private val mutableState = MutableStateFlow(State())
+  private val _state = MutableStateFlow(State())
 
   /** What is being saved, and whether the last answer failed. */
-  val state: StateFlow<State> = mutableState.asStateFlow()
+  val state: StateFlow<State> = _state.asStateFlow()
 
   /**
    * Answers [id] by running [save]; [what] names the answer in the log. Does nothing while [id] is
    * saving, so a double tap saves once.
    */
   fun answer(id: String, what: String, save: suspend () -> Result<Unit>) {
-    val before = mutableState.getAndUpdate { it.copy(saving = it.saving + id) }
+    val before = _state.getAndUpdate { it.copy(saving = it.saving + id) }
     if (id in before.saving) return
     scope.launch {
       save().onFailure {
         Log.w(tag, "Answering $what failed", it)
-        mutableState.update { state -> state.copy(saving = state.saving - id, failed = true) }
+        _state.update { state -> state.copy(saving = state.saving - id, failed = true) }
       }
     }
   }
 
   /** Clears [State.failed], once the screen has shown it. */
   fun clearFailure() {
-    mutableState.update { it.copy(failed = false) }
+    _state.update { it.copy(failed = false) }
   }
 }
 

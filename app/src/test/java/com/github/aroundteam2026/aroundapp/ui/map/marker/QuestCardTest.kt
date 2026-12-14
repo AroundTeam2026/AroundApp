@@ -65,6 +65,7 @@ class QuestCardTest {
         avatar = avatar,
         featuredQuest = quest,
         otherQuestCount = otherQuestCount,
+        quests = listOf(quest),
         distanceMeters = distanceMeters,
         areaRadiusMeters = quest.radiusMeters,
     )

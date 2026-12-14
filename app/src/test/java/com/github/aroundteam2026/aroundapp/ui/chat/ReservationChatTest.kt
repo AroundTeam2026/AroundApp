@@ -20,6 +20,7 @@ import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.approvedReser
 import com.github.aroundteam2026.aroundapp.model.chat.FakeReservationChatRepository
 import com.github.aroundteam2026.aroundapp.model.chat.ReservationChatMessage
 import com.github.aroundteam2026.aroundapp.model.chat.ReservationChatRepository
+import com.github.aroundteam2026.aroundapp.model.quest.FakeQuestRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.FakeReservationRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.VENUE_ID
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationStatus
@@ -69,6 +70,7 @@ class ReservationChatTest {
           reservations.party,
           FakeUserRepository(),
           FakeVenueRepository(listOf(testVenue(VENUE_ID, "Café Lumière"))),
+          FakeQuestRepository(),
           FakeUserPictureRepository { byteArrayOf(1) },
           clock = { NOW },
       )

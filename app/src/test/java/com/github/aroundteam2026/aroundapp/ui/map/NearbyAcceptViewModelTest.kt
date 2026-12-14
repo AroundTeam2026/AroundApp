@@ -291,6 +291,49 @@ class NearbyAcceptViewModelTest {
     assertEquals(emptyList<Reservation>(), stored())
   }
 
+  // Nothing listens any more, so a quest booked after it would stay "accepting" for good
+  @Test
+  fun aBookingThatSucceedsAfterTheReservationsFailedLeavesAcceptingOff() = test {
+    bookWhileTheReservationsFail()
+  }
+
+  @Test
+  fun aBookingThatFailsAfterTheReservationsFailedLeavesAcceptingOff() = test {
+    fake.forcedFailure = IOException("offline")
+    bookWhileTheReservationsFail()
+  }
+
+  /**
+   * The reservations are listed, a booking of quest "a" goes out, the listener fails, then the
+   * booking returns: accepting stays off, and "b" can't be booked.
+   */
+  private fun TestScope.bookWhileTheReservationsFail() {
+    val listenerFails = CompletableDeferred<Unit>()
+    reservations =
+        object : ReservationRepository by gated {
+          override fun observeForExplorer(uid: String): Flow<List<Reservation>> = flow {
+            emit(emptyList())
+            listenerFails.await()
+            throw IOException("denied")
+          }
+        }
+    open()
+    gated.gate = CompletableDeferred()
+    viewModel.accept(quest("a"))
+    runCurrent()
+
+    listenerFails.complete(Unit)
+    runCurrent()
+    assertFalse(state.available)
+    gated.gate!!.complete(Unit)
+    runCurrent()
+
+    assertFalse(state.available)
+    viewModel.accept(quest("b"))
+    runCurrent()
+    assertEquals(1, gated.calls)
+  }
+
   @Test
   fun aBookingTheServerRefusesAfterTheAppWroteItShowsTryAgain() = test {
     reservations = local

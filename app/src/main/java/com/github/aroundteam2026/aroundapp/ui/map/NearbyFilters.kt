@@ -1,6 +1,7 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.map
 
+import com.github.aroundteam2026.aroundapp.model.quest.Quest
 import com.github.aroundteam2026.aroundapp.model.quest.Reward
 
 /**
@@ -26,7 +27,8 @@ enum class RewardFilter {
 }
 
 /**
- * The filters the explorer chose for the nearby quests. Without them, every quest is listed.
+ * The filters the explorer chose for the nearby quests and the map's pins. Without them, every
+ * quest is listed and every pin shown.
  *
  * @property distance How far a quest may be. It only applies to quests with a distance, so it waits
  *   while the explorer's position is unknown.
@@ -41,15 +43,25 @@ data class NearbyFilters(
     get() = distance != DistanceFilter.ANY || reward != RewardFilter.ANY
 
   /** Whether [quest] passes both filters. */
-  fun matches(quest: NearbyQuest): Boolean {
+  fun matches(quest: NearbyQuest): Boolean =
+      isNear(quest.distanceMeters) && isRewarded(quest.reward)
+
+  /**
+   * The first of [pin]'s quests that passes both filters, which its card features, or null when
+   * none does. Its quests are all as far as it is.
+   */
+  fun firstMatch(pin: VenuePin): Quest? =
+      if (isNear(pin.distanceMeters)) pin.quests.firstOrNull { isRewarded(it.reward) } else null
+
+  private fun isNear(meters: Double?): Boolean {
     val max = distance.maxMeters
-    val near = max == null || quest.distanceMeters == null || quest.distanceMeters <= max
-    val rewarded =
-        when (reward) {
-          RewardFilter.ANY -> true
-          RewardFilter.DISCOUNT -> quest.reward is Reward.Discount
-          RewardFilter.OTHER -> quest.reward != null && quest.reward !is Reward.Discount
-        }
-    return near && rewarded
+    return max == null || meters == null || meters <= max
   }
+
+  private fun isRewarded(questReward: Reward?): Boolean =
+      when (reward) {
+        RewardFilter.ANY -> true
+        RewardFilter.DISCOUNT -> questReward is Reward.Discount
+        RewardFilter.OTHER -> questReward != null && questReward !is Reward.Discount
+      }
 }

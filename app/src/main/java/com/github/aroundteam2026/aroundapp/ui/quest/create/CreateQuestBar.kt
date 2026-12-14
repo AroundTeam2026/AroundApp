@@ -47,14 +47,13 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextButton
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 
 /**
- * The sticky bar under the quest form: a one-line summary of the quest's rules, and the "Create
- * quest" button, enabled when the quest [CreateQuestUiState.canSave], which shows progress while it
- * is saved. If the venue couldn't be read, it says why the button is disabled and offers
- * [onRetryVenue]; likewise [onRetryQuest] for a quest to edit. The keyboard covers it.
+ * The sticky bar under the quest form: a one-line summary of the quest's rules, and "Create quest",
+ * enabled when [CreateQuestUiState.canSave], which shows progress while saving.
  *
- * When [CreateQuestUiState.editing], the button says "Save changes", and "Saving…" while saving.
- * The summary then gives way to "Saving your changes…" while saving, or to why the last save
- * failed.
+ * If the venue, or the quest to edit, couldn't be read, it says why and offers [onRetryVenue] or
+ * [onRetryQuest]. When [CreateQuestUiState.editing], the button says "Save changes", and the
+ * summary gives way to "Saving your changes…" or to why the last save failed. The keyboard covers
+ * the bar.
  */
 @Composable
 internal fun CreateQuestBar(

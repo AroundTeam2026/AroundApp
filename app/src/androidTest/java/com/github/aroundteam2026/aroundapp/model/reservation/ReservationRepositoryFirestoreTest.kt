@@ -30,6 +30,8 @@ import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Source
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
@@ -487,6 +489,54 @@ class ReservationRepositoryFirestoreTest {
             "Expected too many lookups but got $error",
             error is TooManyPartyCodeLookupsException,
         )
+      }
+
+  /**
+   * #1014: lookups that overlap, as when the explorer types a new code while the last one is still
+   * looked up, refuse each other's read, because the rules only let a user read the code they
+   * counted last. Every lookup started at once gets its own answer: the reservation of the code
+   * that exists, not found for the others.
+   */
+  @Test
+  fun findReservationIdByCode_manyAtOnce_eachGetsItsOwnAnswer() = withTimeoutBlocking {
+    val id = createAndSync()
+    val code = fetchAsVenue(id).partyCode!!
+    val unknown = List(MAX_PARTY_CODE_LOOKUPS - 1) { newPartyCode() }
+
+    val results =
+        (unknown + code).map { async { explorerRepository.findReservationIdByCode(it) } }.awaitAll()
+
+    assertEquals(id, results.last().getOrThrow())
+    for ((typed, result) in unknown.zip(results)) {
+      val error = result.exceptionOrNull()
+      assertTrue("$typed: $error", error is PartyCodeNotFoundException)
+    }
+  }
+
+  /**
+   * #1014: a lookup cancelled while it counts, as `JoinPartyViewModel` cancels one when the typed
+   * code changes, lets the next lookup count while its own count is still on its way, and that
+   * count reaching the server then refuses the next lookup's read. A cancelled lookup only stops
+   * once its count is on the server, and the next lookup finds its code.
+   */
+  @Test
+  fun findReservationIdByCode_afterALookupCancelledWhileCounting_findsItsCode() =
+      withTimeoutBlocking {
+        val id = createAndSync()
+        val code = fetchAsVenue(id).partyCode!!
+        val cancelled = newPartyCode()
+        // Runs until the lookup waits for the server, so it is cancelled while counting
+        val first =
+            launch(start = CoroutineStart.UNDISPATCHED) {
+              explorerRepository.findReservationIdByCode(cancelled)
+            }
+
+        first.cancelAndJoin()
+        val lookups =
+            explorerDb.document("$PARTY_CODE_LOOKUPS/$explorerUid").get(Source.SERVER).await()
+
+        assertEquals(cancelled, lookups.getString("code"))
+        assertEquals(id, explorerRepository.findReservationIdByCode(code).getOrThrow())
       }
 
   /**

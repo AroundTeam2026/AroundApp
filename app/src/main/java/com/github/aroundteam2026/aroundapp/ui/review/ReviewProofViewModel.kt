@@ -172,7 +172,10 @@ class ReviewProofViewModel(
               ReviewProofUiState(),
           )
 
-  /** Approves the proof, which gives the party the quest's reward. Does nothing offline. */
+  /**
+   * Approves the proof, which gives the party the quest's reward. Does nothing offline, or unless
+   * [ReviewProofUiState.canApprove], e.g. before a photo proof's photo is shown.
+   */
   fun approve() {
     // The state can be stale while the screen resumes, so the connection is read where it is
     // followed
@@ -183,8 +186,9 @@ class ReviewProofViewModel(
   }
 
   /**
-   * Rejects the proof for [reason], which the explorer sees. Does nothing for a blank reason, or
-   * one over [MAX_REJECT_REASON_LENGTH] characters, which the repository would refuse, and offline.
+   * Rejects the proof for [reason], trimmed, which the explorer sees. Does nothing for a blank
+   * reason, or one over [MAX_REJECT_REASON_LENGTH] characters, which the repository would refuse,
+   * offline, or unless [ReviewProofUiState.canReject], e.g. once the proof was answered.
    */
   fun reject(reason: String) {
     val trimmed = reason.trim()

@@ -31,7 +31,9 @@ import kotlinx.coroutines.flow.update
 
 /** Where loading the venue's profile stands. */
 enum class VenueProfileStatus {
+  /** The venue is being read, or no account is signed in. */
   LOADING,
+  /** The venue is shown. */
   LOADED,
   /** The venue couldn't be read; [VenueProfileViewModel.retry] reads it again. */
   FAILED,
@@ -42,6 +44,7 @@ enum class VenueProfileStatus {
 /**
  * What the venue's Profile tab shows.
  *
+ * @property status Whether the venue is loading, shown, or why it isn't.
  * @property name The venue's name, once [VenueProfileStatus.LOADED].
  * @property address The street address the venue picked for its marker, or null for none.
  * @property picture The venue's picture once downloaded, or null without one or until it arrives.
@@ -65,10 +68,13 @@ class VenueProfileViewModel(
     pictureRepository: UserPictureRepository? = null,
     decodePicture: suspend (ByteArray) -> ImageBitmap? = { decodeAvatar(it) },
 ) : ViewModel() {
+  /** Bumped by [retry]: each new value restarts the listener, even for the same venue. */
   private val retries = MutableStateFlow(0)
+
+  /** The venue's picture, downloaded once and tried again after a failure. */
   private val pictures = ProfilePictures(viewModelScope, pictureRepository, decodePicture)
 
-  /** What the Profile tab shows now. */
+  /** What the Profile tab shows now; [VenueProfileStatus.LOADING] while no one is signed in. */
   val uiState: StateFlow<VenueProfileUiState> =
       combine(authRepository.currentUserId, retries) { venueId, _ -> venueId }
           .flatMapLatest { venueId ->
@@ -80,6 +86,10 @@ class VenueProfileViewModel(
               VenueProfileUiState(),
           )
 
+  /**
+   * The profile of the venue [venueId], kept up to date: [VenueProfileStatus.MISSING] if it doesn't
+   * exist, [VenueProfileStatus.FAILED] once its listener fails.
+   */
   private fun listen(venueId: String) =
       combine(
               venueRepository.observeVenue(venueId).onEach { venue ->
@@ -108,6 +118,8 @@ class VenueProfileViewModel(
 
   companion object {
     private const val TAG = "VenueProfile"
+
+    /** How long the listener outlives the tab, so a quick rotation doesn't restart it. */
     private const val STOP_TIMEOUT_MS = 5_000L
 
     /** Builds the ViewModel on the app's repositories. */

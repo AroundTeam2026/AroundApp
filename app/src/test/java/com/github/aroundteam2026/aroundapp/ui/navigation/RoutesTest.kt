@@ -200,6 +200,17 @@ class RoutesTest {
   }
 
   @Test
+  fun theVenueChatRouteEncodesItsId() {
+    assertEquals("venue_chat/a%2Fb%3Fc", Routes.venueChat("a/b?c"))
+  }
+
+  @Test
+  fun theVenueChatRouteRefusesABlankId() {
+    assertThrows(IllegalArgumentException::class.java) { Routes.venueChat("") }
+    assertThrows(IllegalArgumentException::class.java) { Routes.venueChat("  ") }
+  }
+
+  @Test
   fun theChatRouteRefusesABlankId() {
     assertThrows(IllegalArgumentException::class.java) { Routes.chat("") }
     assertThrows(IllegalArgumentException::class.java) { Routes.chat("  ") }

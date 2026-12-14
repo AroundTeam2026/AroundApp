@@ -62,7 +62,16 @@ import kotlin.math.roundToInt
 
 /**
  * What the completion rules do when the venue changes them; each does nothing by default.
- * [location] moves where the quest happens.
+ *
+ * @property location What the quest's location fields do.
+ * @property onProofTypeChange Called with the kind of proof picked.
+ * @property onRadiusPresetSelect Called with the preset radius picked, in metres.
+ * @property onCustomRadiusSelect Called when the venue picks a custom radius, which shows the
+ *   slider.
+ * @property onRadiusChange Called with the slider's radius, in metres.
+ * @property onIncrementPartySize Called by the party size's +.
+ * @property onDecrementPartySize Called by the party size's -.
+ * @property onExactPartySizeChange Called with whether the party must have exactly that size.
  */
 class QuestCompletionActions(
     val location: QuestLocationActions = QuestLocationActions(),

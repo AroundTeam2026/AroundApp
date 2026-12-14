@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.aroundteam2026.aroundapp.R
@@ -51,34 +52,30 @@ import com.google.maps.android.compose.MapProperties
 import com.google.maps.android.compose.MapUiSettings
 
 /**
- * The Explorer's map, styled for light and dark mode without Google's place icons (see [mapStyle]),
- * framing [MapViewModel.NEARBY_RADIUS_METERS] around the explorer.
+ * The explorer's map, framing [MapViewModel.NEARBY_RADIUS_METERS] around them, without Google's
+ * place icons (see [mapStyle]).
  *
- * It asks for the location permission if needed; while the location is off, a banner's "Turn on"
- * asks again or opens the settings, and while the venues fail to load, another's "Try again" loads
- * them again. Each venue on screen with valid quests gets a pin that opens into a card; the card
- * opens the venue's page and tapping the map closes it. A "Nearby quests" pill opens the nearby
- * quests over the map, closed by Back or by opening a card. Tapping a quest opens its details, its
- * pin frames its venue and opens its card, and filters narrow the list, not the pins. Pulled up,
- * the nearby quests stop under the banners, so the banners never cover their header.
+ * Each venue on screen with valid quests has a pin that opens into a card, which opens the venue's
+ * page; a tap on the map closes it. The "Nearby quests" pill opens the nearby quests over the map,
+ * closed by Back or by opening a card; pulled up, they stop under the banners. Banners offer to
+ * turn the location on or, when the venues failed to load, to try again.
  *
  * @param cameraPositionState Where the camera is; tests pass their own to read it.
- * @param onFocusQuest Opens the page of the venue with this id, scrolled to the quest with this id,
- *   which it picks without opening its details, when the quest's card is tapped.
- * @param onOpenQuest Opens the details of the quest with this id on its venue's page, when the
- *   quest is tapped in the nearby quests.
- * @param acceptViewModel Accepts the nearby quests from their "Accept quest"; without it, they
- *   offer none. It also says once, in a snackbar under the banners, that the server refused a
- *   booking the explorer hadn't been told about.
- * @param explorers Adds the Quests / Explorers switch under the banners: in Explorers mode the
- *   quests, their pins and the nearby quests are hidden, each explorer around has a pin that opens
- *   their profile sheet, and a note says when there are none. The mode survives rotation, and the
- *   quests come back as they were when switching back. Without it, the map only shows quests.
- *   "Start chat" on a sheet starts the chat through its view model, closes the sheet and then calls
- *   [MapExplorers.onChatStarted]; if it fails, the sheet stays open and says so.
+ * @param onFocusQuest Opens the page of the venue with this id, scrolled to the quest with this id
+ *   without opening its details, when the quest's card is tapped.
+ * @param onOpenQuest Opens the details of the quest with this id on its venue's page, when it is
+ *   tapped in the nearby quests.
+ * @param acceptViewModel Accepts the nearby quests from their "Accept quest", and says once in a
+ *   snackbar that the server refused a booking. Without it, there is no "Accept quest".
+ * @param explorers Adds the Quests / Explorers switch. Explorers mode hides the quests and pins
+ *   each explorer around, whose sheet's "Start chat" calls [MapExplorers.onChatStarted] once the
+ *   chat started; switching back shows the quests as they were. Without it, the map only shows
+ *   quests.
+ * @param chats Adds the round chat button, whose badge counts the open chats and which opens "My
+ *   chats". Without it, there is none.
  * @param mode The mode the map is in, which the caller may also set. Survives rotation by default.
- * @param showOfflineBanner Overlays the shared offline banner at the top of the map; by default,
- *   while the shell says the device is offline.
+ * @param showOfflineBanner Overlays the offline banner at the top of the map; by default, while the
+ *   shell says the device is offline.
  */
 @Composable
 fun MapScreen(
@@ -99,6 +96,7 @@ fun MapScreen(
   var explorersListOpen by rememberSaveable { mutableStateOf(false) }
   val explorersMode = explorers != null && mode.value == MapMode.EXPLORERS
   val explorersState = explorers?.viewModel?.uiState?.collectAsState()?.value
+  val explorersFailed = explorersState?.showsLoadError == true
   val aroundExplorers = explorersState?.explorers.orEmpty()
   // One set of pictures for the pins, the list and the profile sheet, loaded by the ViewModel
   val explorerPictures = explorers?.viewModel?.pictures?.collectAsState()?.value.orEmpty()
@@ -138,9 +136,10 @@ fun MapScreen(
     explorers?.viewModel?.onLocationPermissionResult(granted)
   }
   RequestLocationPermission(onLocationResult)
-  // Rewards that expired while the phone slept are dropped as soon as the map is back
-  LifecycleResumeEffect(viewModel) {
+  // Rewards and explorers whose time ran out while the phone slept go as soon as the map is back
+  LifecycleResumeEffect(viewModel, explorers?.viewModel) {
     viewModel.onResume()
+    explorers?.viewModel?.onResume()
     onPauseOrDispose {}
   }
   val turnOnLocation = rememberTurnOnLocation(onLocationResult)
@@ -183,6 +182,10 @@ fun MapScreen(
   BoxWithConstraints(Modifier.fillMaxSize().testTag(C.Tag.MAP_SCREEN)) {
     val width = constraints.maxWidth
     val height = constraints.maxHeight
+    // A short map's pulled-up nearby sheet covers the banners, so it's drawn over them, and the
+    // snackbar shows over it
+    val short = maxHeight < SHORT_MAP_HEIGHT
+    val sheetLayer = Modifier.zIndex(if (short) 1f else 0f)
     GoogleMap(
         modifier = Modifier.fillMaxSize().testTag(C.Tag.MAP).observeMapTaps(mapTaps),
         cameraPositionState = cameraPositionState,
@@ -217,10 +220,26 @@ fun MapScreen(
             selectedPinKey = state.selectedPinKey,
             style = markerStyle,
             onMarkerClick = ::onMapTap,
-            onCardSize = markerHits::recordCardSize,
         )
       }
     }
+    // Explorers mode shows no pins, so no card either
+    val openKey = state.selectedPinKey.takeUnless { explorersMode }
+    state.pins
+        .firstOrNull { it.key == openKey }
+        ?.let { openPin ->
+          QuestCardOverlay(
+              openPin,
+              anchor = {
+                // Read so the card follows the camera: the projection doesn't change when it moves
+                cameraPositionState.position
+                cameraPositionState.projection?.toScreenLocation(openPin.location.toLatLng())
+              },
+              style = markerStyle,
+              onCardSize = markerHits::recordCardSize,
+              onOpen = { openMarker(openPin) },
+          )
+        }
     if (explorers != null && explorersMode) {
       ExplorersOverlay(
           explorersState ?: NearbyExplorersUiState(),
@@ -230,6 +249,7 @@ fun MapScreen(
             pickedExplorer = null
             explorers.viewModel.clearChatStart()
           },
+          modifier = sheetLayer,
           listOpen = explorersListOpen,
           onListOpenChange = {
             explorersListOpen = it
@@ -244,7 +264,8 @@ fun MapScreen(
     } else if (state.showsNearby) {
       NearbyQuestOverlay(
           state.nearby,
-          locationOn = state.showsUserLocation,
+          // The permission alone isn't a position: the phone's location may be off (#905)
+          locationOn = state.positionKnown,
           // The quests stay open, so Back from the details finds them where they were
           onOpenQuest = { onOpenQuest(it.venueId, it.questId) },
           onShowOnMap = viewModel::onShowOnMap,
@@ -252,6 +273,7 @@ fun MapScreen(
           filters = state.filters,
           onFiltersChange = viewModel::onFiltersChange,
           pulledUpTop = maxOf(PULLED_UP_TOP, with(density) { bannersHeight.toDp() }),
+          modifier = sheetLayer,
           acceptState = acceptState,
           onAccept = { acceptViewModel?.accept(it) },
       )
@@ -261,8 +283,8 @@ fun MapScreen(
           Modifier.align(Alignment.BottomEnd).padding(AroundSpacing.Large),
       )
     }
-    // The location banner comes last, under the offline or failure one, which says why pins may be
-    // missing. Drawn after the nearby quests, so the banners stay visible and usable over the dim
+    // Drawn after the nearby quests, so the banners stay visible and usable over the dim, except in
+    // a short map, whose pulled-up sheet covers them
     Column(
         Modifier.align(Alignment.TopCenter)
             .fillMaxWidth()
@@ -270,11 +292,24 @@ fun MapScreen(
             .padding(AroundSpacing.Large),
         verticalArrangement = Arrangement.spacedBy(AroundSpacing.Medium),
     ) {
-      if (showOfflineBanner) OfflineBanner()
-      if (state.loadFailed) VenuesErrorBanner(viewModel::onRetry, retrying = state.retrying)
-      if (state.locationRefused) LocationBanner(turnOnLocation)
+      MapBanners(
+          state,
+          showOfflineBanner,
+          viewModel::onRetry,
+          turnOnLocation,
+          // The open list says it in its own sheet
+          onRetryExplorers =
+              if (explorersMode && explorersFailed && !explorersListOpen) {
+                explorers.viewModel::onRetry
+              } else {
+                null
+              },
+      )
       TopControls(mode.takeIf { explorers != null }, chats, state.showsUserLocation)
-      SnackbarHost(snackbarHostState)
+      if (!short) SnackbarHost(snackbarHostState)
+    }
+    if (short) {
+      SnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter).zIndex(2f))
     }
   }
 }
@@ -291,8 +326,45 @@ internal fun mapUiSettings(showsUserLocation: Boolean) =
 private val LOCATE_ROOM = 48.dp
 
 /**
+ * The banners at the top of the map, in the caller's column, each saying why pins may be missing:
+ * offline, the quests or the explorers failed to load, then the location, which comes last.
+ *
+ * @param onRetry Loads the quests again.
+ * @param turnOnLocation Asks to turn the location on.
+ * @param onRetryExplorers Loads the explorers again; `null` hides their failure banner.
+ */
+@Composable
+private fun MapBanners(
+    state: MapUiState,
+    showOffline: Boolean,
+    onRetry: () -> Unit,
+    turnOnLocation: () -> Unit,
+    onRetryExplorers: (() -> Unit)?,
+) {
+  if (showOffline) OfflineBanner()
+  if (state.loadFailed) {
+    LoadErrorBanner(
+        stringResource(R.string.map_venues_failed),
+        onRetry,
+        C.Tag.VENUES_ERROR_BANNER,
+        C.Tag.VENUES_TRY_AGAIN,
+        retrying = state.retrying,
+    )
+  }
+  if (onRetryExplorers != null) {
+    LoadErrorBanner(
+        stringResource(R.string.map_explorers_failed),
+        onRetryExplorers,
+        C.Tag.EXPLORERS_ERROR_BANNER,
+        C.Tag.EXPLORERS_TRY_AGAIN,
+    )
+  }
+  if (state.locationRefused) LocationBanner(turnOnLocation)
+}
+
+/**
  * The row under the banners: the Quests / Explorers switch when [mode] is given, and the chat
- * button of [chats] at the end (#736), left of Google's my-location button while it [locates].
+ * button of [chats] at the end, left of Google's my-location button while it [locates].
  */
 @Composable
 private fun TopControls(mode: MutableState<MapMode>?, chats: MapChats?, locates: Boolean) {

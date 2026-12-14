@@ -20,7 +20,10 @@ import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException
 
-/** Android credential acquisition belongs to the UI layer, independently testable from auth. */
+/**
+ * Gets a Google ID token from the user. It is in the UI layer because Android's account chooser
+ * needs an activity, and an interface so that tests can answer in its place.
+ */
 fun interface GoogleSignInClient {
   /** Asks the user to pick a Google account and returns its ID token or why there is none. */
   suspend fun requestToken(): GoogleCredentialResult
@@ -33,7 +36,14 @@ internal fun rememberGoogleSignInClient(): GoogleSignInClient {
   return remember(context) { CredentialManagerGoogleSignInClient(context) }
 }
 
-/** Uses the explicit Google button flow, which also allows adding a new device account. */
+/**
+ * Asks through Android's Credential Manager, with the flow meant for a Google button, which also
+ * lets the user add an account to the phone.
+ *
+ * @param context The activity the chooser opens over.
+ * @param clientId The web OAuth client id; without one, every request is
+ *   [GoogleCredentialResult.Misconfigured].
+ */
 internal class CredentialManagerGoogleSignInClient(
     private val context: Context,
     private val clientId: String? = webClientId(context),
@@ -70,7 +80,9 @@ internal class CredentialManagerGoogleSignInClient(
 }
 
 /**
- * Old Firebase config files omit this generated resource; report that instead of failing builds.
+ * The web OAuth client id of this build, or null if it has none. It is looked up by name because
+ * the resource is generated from `google-services.json`: an old file doesn't have it, and
+ * `R.string` would then fail the build.
  */
 @SuppressLint("DiscouragedApi")
 internal fun webClientId(context: Context): String? {
@@ -78,7 +90,10 @@ internal fun webClientId(context: Context): String? {
   return if (id == 0) null else context.getString(id).takeIf { it.isNotBlank() }
 }
 
-/** Clears Google's active credential session on sign-out; Firebase remains the session source. */
+/**
+ * Clears Google's credential state. `SessionViewModel` calls it on sign-out; Firebase remains the
+ * session source.
+ */
 internal suspend fun clearGoogleCredential(
     context: Context,
     manager: CredentialManager = CredentialManager.create(context),

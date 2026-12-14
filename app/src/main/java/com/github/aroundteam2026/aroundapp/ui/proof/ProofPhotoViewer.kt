@@ -56,8 +56,8 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
  * A proof photo full screen, as the Figma frame `S5 · Proof photo · full screen`: pinch to zoom,
  * drag to move, double-tap to fit again. Close or Back calls [onClose].
  *
- * Shared by the explorer's completion form and the venue's Review proof screen, which both already
- * hold the photo as an [ImageBitmap].
+ * Shared by the explorer's completion form and quest details, and the venue's Review proof screen,
+ * which all already hold the photo as an [ImageBitmap].
  *
  * @param title Said at the top: who sent the photo, or the venue it's for.
  * @param subtitle Under [title], or nothing when null.
@@ -232,8 +232,10 @@ private val ZOOM_STYLE = AroundTextStyles.AvatarSmall.copy(fontSize = 16.sp)
 // Figma's 48dp under the pill, less the navigation bar it draws in that space
 private val ZOOM_LEVEL_BOTTOM = 34.dp
 
-// Internal, not private, so a test can draw it: the preview is code too. The viewer is dark in
-// both themes, so one preview shows it in light and dark mode
+/**
+ * The viewer with a blank photo. Internal, so a test can draw it; the viewer is dark in both
+ * themes, so one preview shows both modes.
+ */
 @Preview(name = "Full screen", widthDp = 413, heightDp = 917)
 @Composable
 internal fun ProofPhotoViewerPreview() {

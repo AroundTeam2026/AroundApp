@@ -44,6 +44,7 @@ class ChatBubbleTest {
   private fun showBubble(
       mine: Boolean,
       pending: Boolean = false,
+      notSent: Boolean = false,
       text: String = TEXT,
       onPartyCode: ((String) -> Unit)? = {},
   ) {
@@ -58,6 +59,7 @@ class ChatBubbleTest {
               pending = pending,
               avatar = { TestAvatar(name = "Lena M.", picture = null) },
               onPartyCode = onPartyCode,
+              notSent = notSent,
           )
         }
       }
@@ -125,6 +127,14 @@ class ChatBubbleTest {
     showBubble(mine = true, pending = true)
 
     compose.onNodeWithText(context.getString(R.string.waiting_to_send)).assertIsDisplayed()
+  }
+
+  @Test
+  fun aMessageNotSent_saysSoInsteadOfItsTime() {
+    showBubble(mine = true, notSent = true)
+
+    compose.onNodeWithText(context.getString(R.string.chat_not_sent)).assertIsDisplayed()
+    compose.onNodeWithText(context.getString(R.string.waiting_to_send)).assertDoesNotExist()
     compose.onNodeWithText(TIME).assertDoesNotExist()
   }
 

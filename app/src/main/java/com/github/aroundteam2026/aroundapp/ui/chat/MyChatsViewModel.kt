@@ -36,13 +36,13 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 
 /**
- * The explorer [explorerUid]'s open chats, for "My chats" (#736), following the chats, their
- * messages and the other explorers' profiles as they change. A chat leaves the list at the first
- * tick of [now] (epoch milliseconds, every minute by default) after it closes. If the chats can't
- * be read, the state says so, and [retry] listens again.
+ * The explorer [explorerUid]'s open chats for "My chats", following the chats, their newest
+ * messages and the other explorers' profiles.
  *
- * While the screen listens, it downloads the pictures of the listed explorers through
- * [pictureRepository], each once, and decodes them by [decodePicture] into [pictures].
+ * A chat leaves the list at the first tick of [now] (epoch milliseconds, every minute by default)
+ * after it closes. If the chats can't be read, the state says so until [retry]. While the screen
+ * listens, the listed explorers' pictures are downloaded through [pictureRepository], each once,
+ * and decoded by [decodePicture] into [pictures].
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class MyChatsViewModel(
@@ -63,6 +63,7 @@ class MyChatsViewModel(
    */
   val pictures: StateFlow<Map<String, ImageBitmap>> = loader.pictures
 
+  /** What the screen shows now; the screen observes it. */
   val uiState: StateFlow<MyChatsUiState> =
       retries
           .listening(MyChatsUiState(status = MyChatsStatus.LOADING)) {
@@ -155,9 +156,14 @@ enum class MyChatsStatus {
 }
 
 /**
- * One open chat in "My chats" (#736), as the FF.1 frames (#720) show it: the chat [chatId] with
- * [otherUid], whose name (null while unknown or blank) and picture show, until [closesAt] (epoch
- * milliseconds), with its newest message, null while it has none.
+ * One open chat in "My chats", as the FF.1 frames show it.
+ *
+ * @property chatId The chat's id.
+ * @property otherUid The other explorer's uid.
+ * @property otherName Their name, or null while unknown or blank.
+ * @property otherPictureUrl Where their picture is stored, or null without one.
+ * @property closesAt When the chat closes, in epoch milliseconds.
+ * @property lastMessage The newest message's text, or null while there is none.
  */
 data class MyChatRow(
     val chatId: String,
@@ -169,8 +175,12 @@ data class MyChatRow(
 )
 
 /**
- * The explorer's open chats, newest first, as of [now] (epoch milliseconds): each row's time left
- * counts from it, and a chat closed by then has left [rows].
+ * The explorer's open chats, newest first.
+ *
+ * @property status Where loading the chats stands.
+ * @property rows The chats still open at [now].
+ * @property now When the list was worked out, in epoch milliseconds; each row's time left counts
+ *   from it.
  */
 data class MyChatsUiState(
     val status: MyChatsStatus = MyChatsStatus.LOADING,

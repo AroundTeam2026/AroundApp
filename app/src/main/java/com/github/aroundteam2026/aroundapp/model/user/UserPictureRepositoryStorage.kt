@@ -29,6 +29,7 @@ class UserPictureRepositoryStorage(
           storage,
           ioDispatcher = ioDispatcher,
           folder = folder,
+          kind = PROFILE_PICTURE,
       )
 
   override suspend fun upload(uid: String, photo: Uri): Result<String> = transfer.upload(uid, photo)
@@ -41,5 +42,8 @@ class UserPictureRepositoryStorage(
 
     /** The folder of venues' profile pictures. */
     const val VENUE_PICTURES = "venue-pictures"
+
+    /** What error messages call the pictures stored here, users' and venues' alike. */
+    private const val PROFILE_PICTURE = "profile picture"
   }
 }

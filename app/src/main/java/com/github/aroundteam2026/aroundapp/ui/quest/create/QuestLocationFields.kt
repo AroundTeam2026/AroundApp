@@ -40,7 +40,17 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
 import com.github.aroundteam2026.aroundapp.ui.venue.AddressSearchBar
 import com.github.aroundteam2026.aroundapp.ui.venue.AddressSearchUiState
 
-/** What the quest's location does when the venue changes it; each does nothing by default. */
+/**
+ * What the quest's location does when the venue changes it; each does nothing by default.
+ *
+ * @property onAtVenue Called when the venue places the quest at its own location.
+ * @property onElsewhere Called when the venue places the quest somewhere else.
+ * @property onMove Called with where the venue tapped the map or dropped the pin.
+ * @property onAddressQueryChange Called with the address field's new text.
+ * @property onAddressSearch Called by the keyboard's search key.
+ * @property onAddressClear Called by the field's clear button.
+ * @property onAddressPick Called with the address suggestion picked.
+ */
 class QuestLocationActions(
     val onAtVenue: () -> Unit = {},
     val onElsewhere: () -> Unit = {},

@@ -21,6 +21,7 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 import com.github.aroundteam2026.aroundapp.ui.theme.CompactButton
 
+/** The banner button's least height, as in Figma; it grows when its label wraps. */
 internal val BANNER_BUTTON_HEIGHT = 44.dp
 private val MAP_BANNER_ELEVATION = 8.dp
 

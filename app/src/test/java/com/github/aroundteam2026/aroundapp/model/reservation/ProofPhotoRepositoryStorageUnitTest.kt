@@ -7,6 +7,7 @@ import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.android.gms.tasks.TaskCompletionSource
 import com.google.firebase.storage.FirebaseStorage
+import com.google.firebase.storage.StorageException
 import com.google.firebase.storage.StorageMetadata
 import com.google.firebase.storage.StorageReference
 import com.google.firebase.storage.UploadTask
@@ -23,6 +24,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -30,8 +32,8 @@ import org.junit.runner.RunWith
 /**
  * Tests what `ProofPhotoRepositoryStorageTest` can't make happen on the emulator: transfers that
  * never finish, a cancelled caller, a type the `ContentResolver` knows, an unreadable photo, and
- * input rejected before Storage is reached. Storage and the context are mocks, and time is
- * `runTest`'s virtual time, so a timeout passes at once.
+ * input rejected before Storage is reached, and the kind of photo its errors name. Storage and the
+ * context are mocks, and time is `runTest`'s virtual time, so a timeout passes at once.
  *
  * The context hands out its `ContentResolver` only through its application context, so every test
  * fails if the repository reads photos through the context it was given, which may be a screen's.
@@ -57,6 +59,17 @@ class ProofPhotoRepositoryStorageUnitTest {
           storage,
           TRANSFER_TIMEOUT_MS,
           StandardTestDispatcher(testScheduler),
+      )
+
+  /** The repository under test, storing [KIND] under [FOLDER]. */
+  private fun TestScope.repositoryOfKind() =
+      ProofPhotoRepositoryStorage(
+          context,
+          storage,
+          TRANSFER_TIMEOUT_MS,
+          StandardTestDispatcher(testScheduler),
+          FOLDER,
+          KIND,
       )
 
   @Test
@@ -176,6 +189,48 @@ class ProofPhotoRepositoryStorageUnitTest {
     assertTrue("Expected TimeoutException but got $error", error is TimeoutException)
   }
 
+  @Test
+  fun upload_byDefault_namesProofPhotosInItsErrors() = runTest {
+    val error = repository().upload(RESERVATION_ID, photo(ByteArray(PROOF_PHOTO_LIMIT_BYTES)))
+
+    assertEquals(
+        "A proof photo must be under $PROOF_PHOTO_LIMIT_BYTES bytes",
+        error.exceptionOrNull()?.message,
+    )
+  }
+
+  @Test
+  fun upload_invalidId_namesTheKindInItsError() = runTest {
+    val error = repositoryOfKind().upload(" ", photo()).exceptionOrNull()
+
+    assertEquals("Invalid id \" \" for a $KIND", error?.message)
+  }
+
+  @Test
+  fun upload_photoAtTheSizeLimit_namesTheKindInItsError() = runTest {
+    val error = repositoryOfKind().upload(OWNER_ID, photo(ByteArray(PROOF_PHOTO_LIMIT_BYTES)))
+
+    assertEquals(
+        "A $KIND must be under $PROOF_PHOTO_LIMIT_BYTES bytes",
+        error.exceptionOrNull()?.message,
+    )
+  }
+
+  @Test
+  fun download_missingPhoto_failsWithNoSuchElementNamingTheKind() = runTest {
+    // A real exception: the error's handling reads more of it than a mock would answer
+    val notFound = checkNotNull(StorageException.fromExceptionAndHttpCode(null, HTTP_NOT_FOUND))
+    every { storage.getReferenceFromUrl(PICTURE_LOCATION) } returns photoReference
+    every { photoReference.getBytes(any()) } returns
+        TaskCompletionSource<ByteArray>().apply { setException(notFound) }.task
+
+    val error = repositoryOfKind().download(PICTURE_LOCATION).exceptionOrNull()
+
+    assertTrue("Expected NoSuchElementException but got $error", error is NoSuchElementException)
+    assertEquals("No $KIND at $PICTURE_LOCATION", error?.message)
+    assertSame(notFound, error?.cause)
+  }
+
   // ---- helpers ----
 
   /** A photo the resolver reads as [bytes], of [type] or of no known type. */
@@ -218,6 +273,11 @@ class ProofPhotoRepositoryStorageUnitTest {
     const val OTHER_BUCKET_LOCATION = "gs://other-$BUCKET/proofs/$RESERVATION_ID/p1"
     const val HTTPS_LOCATION = "https://$BUCKET/proofs/$RESERVATION_ID/p1"
     const val PNG = "image/png"
+    const val HTTP_NOT_FOUND = 404
+    const val FOLDER = "user-pictures"
+    const val KIND = "profile picture"
+    const val OWNER_ID = "u1"
+    const val PICTURE_LOCATION = "gs://$BUCKET/$FOLDER/$OWNER_ID/p1"
 
     /** Size of a photo whose size doesn't matter to the test. */
     const val PHOTO_SIZE = 16

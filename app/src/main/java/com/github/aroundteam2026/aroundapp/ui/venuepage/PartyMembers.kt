@@ -45,9 +45,11 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
 /**
  * A joined member of a party, as the quest details show them.
  *
+ * @property uid Their user id.
  * @property name Their display name; empty while their profile can't be read, and the seat then
  *   says "An explorer".
  * @property picture Their profile picture, or null without one or until it arrives.
+ * @property isMe Whether they are the explorer looking at the page: their seat says "You".
  * @property isCreator Whether they made the reservation, so they cancel it rather than leave.
  */
 data class PartyMemberUi(
@@ -65,7 +67,7 @@ val VenuePageUiState.members: List<PartyMemberUi>
 /**
  * The joined members of each of [parties], by reservation id, in [creatorFirst] order given
  * [reservations]. Names come from [profiles], and pictures from [pictureOf] given a profile's
- * location.
+ * location; the member whose uid is [me] is the explorer looking at the page.
  */
 internal fun partyMembersOf(
     reservations: List<Reservation>,

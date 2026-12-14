@@ -26,8 +26,17 @@ interface DirectChatRepository {
    * Sends [text] as [senderUid]; offline it returns [WriteConfirmation.QUEUED] and the message has
    * [ChatMessage.pendingWrite] until the server has it. Fails if the chat is missing or closed,
    * [senderUid] isn't a member, or the text fails [isValidMessageText].
+   *
+   * @param onRefusedLater Called if the server refuses a [WriteConfirmation.QUEUED] message once
+   *   the phone reconnects, e.g. as the chat closed meanwhile (#915). The message then leaves
+   *   [observeMessages].
    */
-  suspend fun send(chatId: String, senderUid: String, text: String): Result<WriteConfirmation>
+  suspend fun send(
+      chatId: String,
+      senderUid: String,
+      text: String,
+      onRefusedLater: (Throwable) -> Unit = {},
+  ): Result<WriteConfirmation>
 
   /**
    * Emits the open chats of [uid], newest first, and again when that list changes. A chat that

@@ -78,9 +78,11 @@ internal constructor(
 )
 
 /**
- * Entry point for the venue sign-up flow. The navigation owner supplies the existing ViewModel and
- * moves to location setup when [onContinueToLocation] receives the saved venue id. With no
- * [onBack], this is a root screen: hide the arrow and leave system Back to the activity.
+ * The venue's name and picture: the first step of its setup, or, with a ViewModel that is editing,
+ * the details form opened from its profile. The navigation owner supplies the ViewModel and moves
+ * to location setup when [onContinueToLocation] receives the saved venue id. With no [onBack], this
+ * is a root screen: it has no back arrow and leaves system Back to the activity. With [onBack],
+ * Back does nothing while the venue is being saved.
  */
 @Composable
 fun VenueInitializationScreen(
@@ -133,8 +135,10 @@ fun VenueInitializationScreen(
 }
 
 /**
- * Stateless form, also used by previews without authentication or repository dependencies. Without
- * a [picture], the form has no picture row.
+ * Stateless form showing [state], also used by previews without authentication or repository
+ * dependencies. Without a [picture], the form has no picture row. Under the name it shows
+ * [VenueInitializationUiState.error], or else that the picked picture couldn't be read; the button
+ * stays disabled while a picked picture is being prepared.
  */
 @Composable
 fun VenueInitializationContent(

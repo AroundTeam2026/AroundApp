@@ -271,8 +271,8 @@ internal fun FieldLabel(text: String) {
 private const val SAVING_ALPHA = 0.6f
 private val BANNER_ICON_SIZE = 16.dp
 
-/** The empty form of a venue with a location, which shows the radius map. */
 // Tall enough for the whole form, as a preview can't scroll
+/** The empty form of a venue with a location, which shows the radius map. */
 @Preview(name = "Light", widthDp = 413, heightDp = 1800)
 @Preview(
     name = "Dark",

@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.chat
 
 import android.app.Application
@@ -17,30 +18,17 @@ import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.aroundteam2026.aroundapp.R
-import com.github.aroundteam2026.aroundapp.model.auth.FakeAuthRepository
 import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.HOUR
-import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.LENA
 import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.LENA_NAME
 import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.MINUTE
 import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.NOW
-import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.approvedReservation
-import com.github.aroundteam2026.aroundapp.model.chat.FakeReservationChatRepository
-import com.github.aroundteam2026.aroundapp.model.quest.FakeQuestRepository
-import com.github.aroundteam2026.aroundapp.model.reservation.FakeReservationRepository
-import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.VENUE_ID
-import com.github.aroundteam2026.aroundapp.model.reservation.ReservationStatus
-import com.github.aroundteam2026.aroundapp.model.testQuest
-import com.github.aroundteam2026.aroundapp.model.user.FakeUserPictureRepository
-import com.github.aroundteam2026.aroundapp.model.user.FakeUserRepository
-import com.github.aroundteam2026.aroundapp.model.user.Role
-import com.github.aroundteam2026.aroundapp.model.user.User
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.chat.VenueChatsOnFakes.Companion.LENA_MESSAGE
+import com.github.aroundteam2026.aroundapp.ui.chat.VenueChatsOnFakes.Companion.QUEST_TITLE
 import com.github.aroundteam2026.aroundapp.ui.overview.SlotFormats
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import java.time.ZoneOffset
 import java.util.Locale
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -276,20 +264,20 @@ class VenueMessagesScreenTest {
   // The screen as the app builds it: its ViewModel on fakes
   @Test
   fun theScreenShowsItsViewModelsChats() {
-    val viewModel = viewModelWithOneChat()
+    val viewModel = VenueChatsOnFakes().messagesViewModel()
     compose.setContent {
       AroundAppTheme { VenueMessagesScreen(viewModel, onBack = {}, onOpenChat = { opened += it }) }
     }
 
     text(LENA_NAME).assertIsDisplayed()
-    text("Fox").assertIsDisplayed()
-    text("Hello from the party").assertIsDisplayed()
+    text(QUEST_TITLE).assertIsDisplayed()
+    text(LENA_MESSAGE).assertIsDisplayed()
     compose.onNodeWithTag(C.Tag.VENUE_MESSAGES_SCREEN).assertIsDisplayed()
   }
 
   @Test
   fun theScreenPlacesTheOfflineBannerItIsToldTo() {
-    val viewModel = viewModelWithOneChat()
+    val viewModel = VenueChatsOnFakes().messagesViewModel()
     compose.setContent {
       AroundAppTheme {
         VenueMessagesScreen(
@@ -306,36 +294,7 @@ class VenueMessagesScreenTest {
     text(LENA_NAME).assertIsDisplayed()
   }
 
-  /** The ViewModel of the venue's Messages on fakes, with Lena's open chat saying hello. */
-  private fun viewModelWithOneChat(): VenueMessagesViewModel {
-    val users = FakeUserRepository()
-    val reservations = FakeReservationRepository({ NOW })
-    val chats = FakeReservationChatRepository(VENUE_ID) { NOW }
-    runBlocking {
-      users.createUser(User(LENA, LENA_NAME, Role.EXPLORER, 0L))
-      val id =
-          reservations
-              .createReservation(approvedReservation().copy(questId = QUEST), LENA)
-              .getOrThrow()
-      reservations.updateStatus(id, ReservationStatus.APPROVED).getOrThrow()
-      chats.putReservation(approvedReservation(id).copy(questId = QUEST, approvedAt = NOW))
-      chats.currentUid = LENA
-      chats.send(id, "Hello from the party")
-    }
-    return VenueMessagesViewModel(
-        FakeAuthRepository(VENUE_ID),
-        chats,
-        reservations,
-        FakeQuestRepository(initialQuests = listOf(testQuest(QUEST, VENUE_ID, title = "Fox"))),
-        reservations.party,
-        users,
-        FakeUserPictureRepository(),
-        flowOf(NOW),
-    )
-  }
-
   private companion object {
-    const val QUEST = "fox"
     const val DAY = 24 * HOUR
 
     /** NOW is noon, so the next midnight is half a day away. */

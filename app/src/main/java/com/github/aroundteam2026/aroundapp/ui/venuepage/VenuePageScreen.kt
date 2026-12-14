@@ -92,8 +92,8 @@ typealias VenuePageQuestRow =
  *   [QuestActionBar] that accepts through [viewModel] unless replaced.
  * @param showOfflineBanner Shows the offline banner under the top bar; by default, while the shell
  *   says the device is offline.
- * @param chat Shows the chat of an approved reservation in a Messages tab of the quest's details
- *   (#872); none, no tab.
+ * @param chat Shows the chat of an approved reservation in a Messages tab of the quest's details;
+ *   without it, the details have no tab.
  */
 @Composable
 fun VenuePageScreen(

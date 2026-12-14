@@ -138,7 +138,7 @@ class ExplorersPagerTest {
 
   @Test
   fun aFilterThatLeavesNoneSaysNoneAreWithinReach() {
-    show(emptyList(), filters = ExplorerFilters(freeFor = FreeForFilter.AT_LEAST_2_H))
+    show(emptyList(), filters = ExplorerFilters(freeFor = FreeForFilter.AT_LEAST_3_H))
 
     compose.onNodeWithText(string(R.string.explorers_no_match)).assertIsDisplayed()
     compose.onNodeWithText(string(R.string.explorers_empty_title)).assertDoesNotExist()

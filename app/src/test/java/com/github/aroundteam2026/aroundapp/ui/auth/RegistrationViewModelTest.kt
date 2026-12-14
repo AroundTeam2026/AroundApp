@@ -4,6 +4,7 @@ package com.github.aroundteam2026.aroundapp.ui.auth
 
 import com.github.aroundteam2026.aroundapp.model.auth.AuthRepository
 import com.github.aroundteam2026.aroundapp.model.auth.FakeAuthRepository
+import com.github.aroundteam2026.aroundapp.model.connectivity.FakeConnectivityRepository
 import com.github.aroundteam2026.aroundapp.model.user.FakePendingRoleStore
 import com.github.aroundteam2026.aroundapp.model.user.PendingRole
 import com.github.aroundteam2026.aroundapp.model.user.ProfileSetup
@@ -50,7 +51,8 @@ class RegistrationViewModelTest {
   @Before
   fun setUp() {
     Dispatchers.setMain(dispatcher)
-    viewModel = AuthViewModel(auth, ProfileSetup(auth, users, pending))
+    viewModel =
+        AuthViewModel(auth, FakeConnectivityRepository(), ProfileSetup(auth, users, pending))
     viewModel.onEmailChange(EMAIL)
     viewModel.onPasswordChange(PASSWORD)
     viewModel.onPasswordConfirmationChange(PASSWORD)

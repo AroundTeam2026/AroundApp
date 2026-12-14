@@ -27,6 +27,7 @@ import com.google.firebase.firestore.Source
 import java.util.Date
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -34,7 +35,10 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -60,6 +64,16 @@ class ReservationRepositoryFirestore(
 
   private val partyCodes
     get() = db.collection(PARTY_CODES)
+
+  /**
+   * Held by each lookup from counting its code to reading it. The rules only let a user read the
+   * code they counted last, and refuse a count made from an older one (see [countLookup]). So two
+   * lookups that overlap, as when the explorer types a new code while the last one is still looked
+   * up, would refuse each other's read or count (#1014). It only orders this device's lookups, as
+   * [ReservationRepositoryProvider] shares one repository: the same user looking codes up on two
+   * devices at once could still be refused.
+   */
+  private val lookupLock = Mutex()
 
   /**
    * Writes the reservation, [creatorUid]'s membership and the party code in one batch, retried
@@ -167,30 +181,35 @@ class ReservationRepositoryFirestore(
 
   /**
    * Counts [code] as a lookup of the signed-in user, which the rules ask for first, then reads its
-   * `party_codes` document from the server.
+   * `party_codes` document from the server, one lookup at a time under [lookupLock]. A cancelled
+   * lookup still finishes first, since its count reaches the server anyway.
    */
-  private suspend fun readCode(code: String): DocumentSnapshot {
-    countLookup(code)
-    return partyCodes.document(code).get(Source.SERVER).await()
+  private suspend fun readCode(code: String): DocumentSnapshot = lookupLock.withLock {
+    withContext(NonCancellable) {
+      countLookup(code)
+      partyCodes.document(code).get(Source.SERVER).await()
+    }
   }
 
   /**
-   * Counts [code] in the signed-in user's `party_code_lookups` document, in a transaction so
-   * concurrent lookups all count. Past [MAX_PARTY_CODE_LOOKUPS] it starts a new window, which the
-   * rules refuse until an hour after the current one began: a [TooManyPartyCodeLookupsException].
-   * Fails without a signed-in user or a connection.
+   * Counts [code] in the signed-in user's `party_code_lookups` document, in a transaction that adds
+   * one to the count it reads. If another count lands in between, the rules refuse this one, which
+   * the transaction doesn't retry, so [readCode] runs one count at a time. Past
+   * [MAX_PARTY_CODE_LOOKUPS] it starts a new window, which the rules refuse until an hour after the
+   * current one began: a [TooManyPartyCodeLookupsException]. Fails without a signed-in user or a
+   * connection.
    */
   private suspend fun countLookup(code: String) {
     val uid =
         FirebaseAuth.getInstance(db.app).currentUser?.uid
             ?: throw IllegalStateException("Looking up a party code needs a signed-in user")
     val document = db.collection(PARTY_CODE_LOOKUPS).document(uid)
-    var full = false
+    var isWindowFull = false
     try {
       db.runTransaction { transaction ->
             val count = transaction.get(document).getLong(LOOKUP_COUNT)
-            full = count != null && count >= MAX_PARTY_CODE_LOOKUPS
-            if (count != null && !full) {
+            isWindowFull = count != null && count >= MAX_PARTY_CODE_LOOKUPS
+            if (count != null && !isWindowFull) {
               transaction.update(document, mapOf(LOOKUP_CODE to code, LOOKUP_COUNT to count + 1))
             } else {
               val start =
@@ -200,7 +219,7 @@ class ReservationRepositoryFirestore(
           }
           .await()
     } catch (e: FirebaseFirestoreException) {
-      if (full && e.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+      if (isWindowFull && e.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
         throw TooManyPartyCodeLookupsException()
       }
       throw e

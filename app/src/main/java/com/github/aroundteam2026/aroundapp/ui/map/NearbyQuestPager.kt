@@ -67,31 +67,30 @@ private val SMALL_BUTTON_SIZE = 36.dp
 internal val LIST_MAX_HEIGHT = 302.dp
 
 /**
- * The quests near the explorer, listed one card under the other in the order of [quests], under a
- * header that counts them.
+ * The quests near the explorer, one card under the other in the order of [quests], under a header
+ * that counts them. Past [LIST_MAX_HEIGHT], the list scrolls.
  *
- * Tapping a card opens its quest's details; under it, the pin shows the quest on the map instead,
- * and with [acceptState], "Accept quest" accepts it as the bar of its venue's page does. Past
- * [LIST_MAX_HEIGHT], the list scrolls. When [quests] change, the cards in view stay in view
- * wherever they moved, and quests arriving after the list emptied start from the top. Without
- * [locationOn], a hint asks for the location, which orders the quests closest first; with no
- * quests, an empty state replaces the list.
+ * A card opens its quest's details, its pin shows the quest on the map, and with [acceptState] its
+ * "Accept quest" accepts it as a venue page's bar does. Cards in view stay in view when [quests]
+ * change. Without [locationOn], a hint asks for the location; without quests, an empty state shows.
  *
  * @param quests The quests to list, already ordered.
- * @param locationOn Whether the explorer's location is on, so [quests] are ordered closest first
- *   rather than by venue name.
- * @param onOpenQuest Called with a card's quest when the explorer taps the card.
- * @param onShowOnMap Called with a card's quest when the explorer taps its pin.
+ * @param locationOn Whether the location is on, so [quests] are closest first rather than by venue
+ *   name.
+ * @param onOpenQuest Called with a card's quest when the card is tapped.
+ * @param onShowOnMap Called with a card's quest when its pin is tapped.
  * @param style How the cards look; by default, as in Figma, in the theme's colours.
- * @param onClose Called when the explorer taps the close button, which shows only when given.
+ * @param onClose Called by the close button, which shows only when given.
  * @param filters The filters [quests] already passed; while one is set, the header names them in
  *   place of the order.
- * @param onFiltersChange Called with the filters the explorer picks. The filter button, which opens
- *   and closes the filters under the header, shows only when given.
+ * @param onFiltersChange Called with the filters the explorer picks. The filter button shows only
+ *   when given.
  * @param acceptState Where accepting each quest stands. "Accept quest" shows only when given.
- * @param onAccept Called with a card's quest when the explorer taps its "Accept quest".
+ * @param onAccept Called with a card's quest when its "Accept quest" is tapped.
  * @param listExtraHeight How much taller than [LIST_MAX_HEIGHT] the list may grow, e.g. while the
  *   overlay is pulled up.
+ * @param headerScrolls Whether the header scrolls away with the cards, to leave them its room in a
+ *   short area.
  */
 @Composable
 fun NearbyQuestPager(
@@ -107,6 +106,7 @@ fun NearbyQuestPager(
     acceptState: NearbyAcceptUiState? = null,
     onAccept: (NearbyQuest) -> Unit = {},
     listExtraHeight: Dp = 0.dp,
+    headerScrolls: Boolean = false,
 ) {
   // Saved, so the filters stay open over rotation; they close with the pager
   var filtersOpen by rememberSaveable { mutableStateOf(false) }
@@ -137,7 +137,7 @@ fun NearbyQuestPager(
           style = AroundTextStyles.BodyMedium,
       )
     } else {
-      QuestList(quests, locationOn, summary, listExtraHeight, header) { quest ->
+      QuestList(quests, locationOn, summary, listExtraHeight, headerScrolls, header) { quest ->
         QuestCard(
             quest,
             style,
@@ -247,6 +247,7 @@ internal fun NearbyHeader(
  *
  * @param summary The filters in words, which the header names in place of the order, or null.
  * @param extraHeight How much taller than [LIST_MAX_HEIGHT] the list may grow.
+ * @param headerScrolls Whether the header is the list's first item, scrolling away with the cards.
  */
 @Composable
 private fun QuestList(
@@ -254,19 +255,28 @@ private fun QuestList(
     locationOn: Boolean,
     summary: String?,
     extraHeight: Dp,
+    headerScrolls: Boolean,
     header: @Composable (counter: String) -> Unit,
     card: @Composable (NearbyQuest) -> Unit,
 ) {
   val count = pluralStringResource(R.plurals.map_nearby_count, quests.size, quests.size)
   val order = if (locationOn) R.string.map_nearby_closest_first else R.string.map_nearby_by_name
-  header(stringResource(R.string.map_nearby_pair, count, summary ?: stringResource(order)))
-  LocationHint(locationOn)
+  val top: @Composable () -> Unit = {
+    header(stringResource(R.string.map_nearby_pair, count, summary ?: stringResource(order)))
+    LocationHint(locationOn)
+  }
+  if (!headerScrolls) top()
   LazyColumn(
       Modifier.testTag(C.Tag.NEARBY_LIST)
           .fillMaxWidth()
           .heightIn(max = LIST_MAX_HEIGHT + extraHeight),
       verticalArrangement = Arrangement.spacedBy(AroundSpacing.ExtraLarge),
   ) {
+    if (headerScrolls) {
+      item {
+        Column(verticalArrangement = Arrangement.spacedBy(AroundSpacing.SectionGap)) { top() }
+      }
+    }
     // Keyed by quest, so the cards in view keep their place when others come and go
     items(quests, key = { it.questId }) { card(it) }
   }

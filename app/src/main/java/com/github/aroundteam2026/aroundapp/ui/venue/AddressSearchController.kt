@@ -81,6 +81,7 @@ class AddressSearchController(
     onChange { AddressSearchUiState() }
   }
 
+  /** Searches [query] around [near] after [delayMillis], then shows what it found. */
   private fun search(query: String, near: () -> GeoBounds?, delayMillis: Long): Job = scope.launch {
     delay(delayMillis)
     val result =
@@ -101,7 +102,10 @@ class AddressSearchController(
     /** How long typing must pause before the address is searched. */
     const val SEARCH_DELAY_MILLIS = 300L
 
-    /** How many characters, spaces aside, a query needs before it is searched while typing. */
+    /**
+     * How many characters a query needs, leading and trailing spaces aside, before it is searched
+     * while typing.
+     */
     const val MIN_QUERY_LENGTH = 3
 
     /**

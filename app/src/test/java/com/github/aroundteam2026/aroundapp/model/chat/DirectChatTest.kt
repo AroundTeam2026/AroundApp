@@ -50,4 +50,11 @@ class DirectChatTest {
     assertFalse(isValidMessageText("a".repeat(MAX_MESSAGE_LENGTH + 1)))
     assertFalse(isValidMessageText("  \n"))
   }
+
+  @Test
+  fun isMessageTooLong_isTrueOnlyPastTheLimit() {
+    assertFalse(isMessageTooLong(""))
+    assertFalse(isMessageTooLong("a".repeat(MAX_MESSAGE_LENGTH)))
+    assertTrue(isMessageTooLong("a".repeat(MAX_MESSAGE_LENGTH + 1)))
+  }
 }

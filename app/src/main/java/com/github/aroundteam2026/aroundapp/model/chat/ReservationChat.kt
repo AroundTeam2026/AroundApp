@@ -63,10 +63,21 @@ val Reservation.chatClosesAt: Long?
   get() = approvedAt?.plus(RESERVATION_CHAT_DURATION.inWholeMilliseconds)
 
 /**
+ * When the chat of this reservation closes while it is approved, as [chatClosesAt] tells, or null
+ * if it isn't approved, so it has no open chat.
+ */
+val Reservation.approvedChatClosesAt: Long?
+  get() = chatClosesAt.takeIf { status == ReservationStatus.APPROVED }
+
+/**
+ * Whether a chat that closes at [closesAt], in epoch milliseconds, is open at [now]: the one rule
+ * for whether a reservation's chat is open, for screens that only keep its closing time. A null
+ * [closesAt], for a chat that never opened, is closed.
+ */
+fun isChatOpenAt(closesAt: Long?, now: Long): Boolean = closesAt != null && now < closesAt
+
+/**
  * Whether the chat of this reservation is open at [now], in epoch milliseconds: the reservation is
  * approved and [chatClosesAt] hasn't passed.
  */
-fun Reservation.isChatOpenAt(now: Long): Boolean {
-  val closesAt = chatClosesAt ?: return false
-  return status == ReservationStatus.APPROVED && now < closesAt
-}
+fun Reservation.isChatOpenAt(now: Long): Boolean = isChatOpenAt(approvedChatClosesAt, now)
