@@ -1,4 +1,5 @@
 // Co-authored-by: OpenAI Codex <noreply@openai.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.navigation
 
 import androidx.compose.foundation.layout.Box
@@ -12,10 +13,19 @@ import com.github.aroundteam2026.aroundapp.resources.C
 
 /** Root destinations selected by the caller; session and role decisions live outside [AppRoot]. */
 enum class AppDestination {
+  /** The session or the role is still being read. */
   LOADING,
+
+  /** Nobody is signed in. */
   AUTH,
+
+  /** Signed in without a saved role, so the user picks one. */
   ROLE_SELECTION,
+
+  /** The explorer's home. [SessionNavigation] also uses it for any signed-in user. */
   EXPLORER_HOME,
+
+  /** The venue's setup or home. */
   VENUE_ENTRY,
 
   /** A failed profile read; distinct from a missing role that needs role selection. */

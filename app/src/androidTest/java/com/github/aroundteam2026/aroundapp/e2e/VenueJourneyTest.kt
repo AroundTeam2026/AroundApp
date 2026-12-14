@@ -84,22 +84,7 @@ class VenueJourneyTest : TestCase() {
       // A new venue has no quests yet, so the empty state's button opens the form
       waitFor(hasTestTag(C.Tag.VENUE_QUESTS_CREATE_FIRST))
       composeTestRule.onNodeWithTag(C.Tag.VENUE_QUESTS_CREATE_FIRST).performClick()
-      waitFor(hasTestTag(C.Tag.CREATE_QUEST_SCREEN))
-      listOf(
-              C.Tag.CREATE_QUEST_TITLE to questTitle,
-              C.Tag.CREATE_QUEST_DESCRIPTION to "Find the hidden fox",
-              C.Tag.CREATE_QUEST_REQUIREMENTS to "A photo of the fox",
-          )
-          .forEach { (tag, text) ->
-            composeTestRule.onNodeWithTag(tag).performScrollTo().performTextInput(text)
-          }
-      // Enabled once the form has read the venue's location, where the quest goes
-      waitFor(hasTestTag(C.Tag.CREATE_QUEST_SUBMIT) and isEnabled())
-      // The button is in the screen's bottom bar, outside the form's scrolling column
-      composeTestRule.closeKeyboard()
-      composeTestRule.onNodeWithTag(C.Tag.CREATE_QUEST_SUBMIT).performClick()
-      // Saving closes the form, back to the Quests tab it was opened from
-      composeTestRule.waitUntil(TIMEOUT_MS) { !exists(hasTestTag(C.Tag.CREATE_QUEST_SCREEN)) }
+      composeTestRule.createTheQuest(questTitle)
       composeTestRule.onNodeWithTag(C.Tag.VENUE_QUESTS_SCREEN).assertIsDisplayed()
       waitFor(hasTestTag(C.Tag.VENUE_QUEST_TITLE) and hasText(questTitle))
     }

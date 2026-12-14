@@ -330,6 +330,83 @@ class ChatViewModelTest {
     assertEquals(listOf("Hi Alice"), chats.observeMessages(chatId).first().map { it.text })
   }
 
+  // #915: a message that waited to send, refused once the phone is back online
+  @Test
+  fun aQueuedMessageRefusedAfterTheChatClosed_staysAsNotSent() = test {
+    watch()
+    chats.offline = true
+    typeAndSend("Still there?")
+    advanceTimeBy(CHAT_DURATION)
+    runCurrent()
+    assertTrue(state.closed)
+
+    chats.offline = false
+
+    val message = state.messages.single()
+    assertEquals("Still there?", message.text)
+    assertTrue(message.mine)
+    assertTrue(message.notSent)
+    assertFalse(message.pending)
+    // The field is gone once closed, so the text isn't given back
+    assertEquals("", state.input)
+    assertFalse(state.sendFailed)
+  }
+
+  @Test
+  fun aQueuedMessageRefusedWhileTheChatIsOpen_comesBackToTheInputWithTheError() = test {
+    watch()
+    chats.offline = true
+    typeAndSend("Hi Bob")
+    chats.refusalOnReconnect = IllegalStateException("refused")
+
+    chats.offline = false
+
+    assertEquals(listOf(true), state.messages.map { it.notSent })
+    assertEquals("Hi Bob", state.input)
+    assertTrue(state.sendFailed)
+  }
+
+  @Test
+  fun aRefusedMessage_keepsItsPlaceAmongTheOthers() = test {
+    watch()
+    chats.offline = true
+    typeAndSend("First")
+    chats.refusalOnReconnect = IllegalStateException("refused")
+    chats.offline = false
+    chats.refusalOnReconnect = null
+    advanceTimeBy(1_000)
+    chats.send(chatId, BOB, "Later").getOrThrow()
+
+    assertEquals(listOf("First", "Later"), state.messages.map { it.text })
+    assertEquals(listOf(true, false), state.messages.map { it.notSent })
+  }
+
+  @Test
+  fun aRefusedMessage_doesNotReplaceTextTypedMeanwhile() = test {
+    watch()
+    chats.offline = true
+    typeAndSend("Hi Bob")
+    viewModel.setInput("Something new")
+    chats.refusalOnReconnect = IllegalStateException("refused")
+
+    chats.offline = false
+
+    assertEquals("Something new", state.input)
+    assertTrue(state.sendFailed)
+  }
+
+  @Test
+  fun aQueuedMessageConfirmedLater_isNeverMarkedNotSent() = test {
+    watch()
+    chats.offline = true
+    typeAndSend("Hi Bob")
+
+    chats.offline = false
+
+    assertEquals(listOf(false), state.messages.map { it.notSent })
+    assertFalse(state.sendFailed)
+  }
+
   /** [chats] whose first [failures] chat listeners fail, as if the backend stopped them. */
   private class FailingChats(
       private val chats: DirectChatRepository,

@@ -34,6 +34,7 @@ enum class VenueTab(
     override val tabTag: String,
     override val screenTag: String,
 ) : BottomTab {
+  /** The venue's reservations, the proofs to review, and its chats. */
   DASHBOARD(
       "venue_home_dashboard",
       R.string.dashboard_title,
@@ -41,6 +42,8 @@ enum class VenueTab(
       C.Tag.VENUE_DASHBOARD_TAB,
       C.Tag.VENUE_DASHBOARD_SCREEN,
   ),
+
+  /** The venue's quests, to create and edit. */
   QUESTS(
       "venue_home_quests",
       R.string.tab_quests,
@@ -48,6 +51,8 @@ enum class VenueTab(
       C.Tag.VENUE_QUESTS_TAB,
       C.Tag.VENUE_QUESTS_SCREEN,
   ),
+
+  /** The venue's details and its sign-out. */
   PROFILE(
       "venue_home_profile",
       R.string.tab_profile,
@@ -73,21 +78,24 @@ private val VENUE_INLINE_BANNER_TABS = setOf(VenueTab.DASHBOARD)
  * NavHost opens the create-quest form full screen above the home (see [venueDestinations]). Tapping
  * a quest calls [onEditQuest], which opens the same form to edit it.
  *
- * @param onCreateQuest opens the form where the venue creates a quest.
- * @param onEditQuest opens the form editing the quest of an id.
- * @param onSignOut signs the venue out, from the Profile tab.
- * @param venueQuestsFactory builds the Quests tab's ViewModel; tests pass one on fakes.
- * @param dashboardFactory builds the Dashboard tab's ViewModel; tests pass one on fakes.
- * @param venueProfileFactory builds the Profile tab's ViewModel; tests pass one on fakes.
- * @param onEditDetails opens the venue's details form, from "Edit details" on the Profile tab.
- * @param onOpenProof opens the Review proof screen of a completion's id.
- * @param messagesFactory builds the ViewModel of the Messages the Dashboard opens (#873); tests
- *   pass one on fakes.
- * @param chatFactory builds the ViewModel of the chat of a reservation's id, which a row of the
- *   Messages or "Message the party" on the Dashboard opens within the tabs (#874); tests pass one
+ * The Dashboard's chat button opens the venue's Messages, and a row there, or "Message the party"
+ * on an approved reservation, opens its chat. Both open within the tabs, from this home's own
+ * NavHost, so the Dashboard tab stays selected.
+ *
+ * @param onCreateQuest Opens the form where the venue creates a quest.
+ * @param onEditQuest Opens the form editing the quest of an id.
+ * @param onSignOut Signs the venue out, from the Profile tab.
+ * @param venueQuestsFactory Builds the Quests tab's ViewModel; tests pass one on fakes.
+ * @param dashboardFactory Builds the Dashboard tab's ViewModel; tests pass one on fakes.
+ * @param venueProfileFactory Builds the Profile tab's ViewModel; tests pass one on fakes.
+ * @param onEditDetails Opens the venue's details form, from "Edit details" on the Profile tab.
+ * @param onOpenProof Opens the Review proof screen of a completion's id.
+ * @param messagesFactory Builds the ViewModel of the Messages the Dashboard opens; tests pass one
  *   on fakes.
- * @param screen draws the screen of a tab; tests pass their own to check the navigation alone.
- * @param connectivityRepository tells the shell when the device is offline; tests pass a fake.
+ * @param chatFactory Builds the ViewModel of the chat of a reservation's id, which a row of the
+ *   Messages or "Message the party" on the Dashboard opens; tests pass one on fakes.
+ * @param screen Draws the screen of a tab; tests pass their own to check the navigation alone.
+ * @param connectivityRepository Tells the shell when the device is offline; tests pass a fake.
  */
 @Composable
 fun VenueHome(

@@ -47,46 +47,79 @@ object AroundTextStyles {
           letterSpacing = 0.sp,
       )
 
+  /** The largest title. */
   val Hero = heading(38, 41)
+  /** The title of a setup step, and of the Profile tabs. */
   val SetupTitle = heading(32, 35)
+  /** The title of a tab or screen, such as the Dashboard. */
   val PageTitle = heading(30)
+  /** The quest's title on its details. */
   val QuestTitle = heading(28, 31, tracking = 0.0)
+  /** As [PageTitle], with a set line height for titles that wrap. */
   val EmptyPageTitle = heading(30, 33)
+  /** The title of a sheet or an empty state. */
   val SheetTitle = heading(24, 26)
+  /** The title of a smaller area, such as the map's nearby quests. */
   val OverlayTitle = heading(22, tracking = 0.0)
+  /** The initials in a large avatar. */
   val AvatarLarge = heading(20, tracking = 0.0)
+  /** The heading of a section or card. */
   val CardHeading = heading(20, tracking = 0.0)
   /** A party code, spaced out so each character reads apart. */
   val PartyCode = heading(26, tracking = 2.08)
+  /** The initials in a small avatar. */
   val AvatarSmall = heading(13, tracking = 0.0)
+  /** The app's tagline on Welcome. */
   val Tagline = body(17)
+  /** Running text that explains a whole screen. */
   val BodyLarge = body(16, 24)
+  /** Text typed in a field of several lines. */
   val TextArea = body(16, 23)
+  /** Text typed in a field of one line. */
   val FieldValue = body(16)
+  /** A description of several lines. */
   val Description = body(15, 22)
+  /** What a reward consists of. */
   val RewardDetails = body(15, 21)
+  /** Standard text. */
   val Body = body(15)
+  /** Smaller running text, of several lines. */
   val BodyMedium = body(14, 20)
+  /** Smaller text on one line. */
   val InlineBody = body(14)
+  /** Secondary text under a title or field. */
   val Caption = body(13)
+  /** Secondary text of several lines, in a row or card. */
   val RowDescription = body(13, 18)
+  /** The smallest running text, such as a hint. */
   val Small = body(12)
   /** A chat message's text. */
   val ChatMessage = body(15, 20)
   /** The time under a chat message. */
   val Timestamp = body(11)
+  /** The label of a button. */
   val Button = body(16, weight = FontWeight.SemiBold)
+  /** The title of a card, and of a screen's top bar. */
   val CardTitle = body(17, weight = FontWeight.SemiBold)
+  /** The title of a row in a list. */
   val RowTitle = body(16, weight = FontWeight.SemiBold)
+  /** A title inside a card or banner. */
   val Subtitle = body(15, weight = FontWeight.SemiBold)
   /** The line under a chat row's name, such as the quest the chat is about. */
   val RowSubtitle = body(13, weight = FontWeight.Medium)
+  /** The label above a field, and of small controls. */
   val FieldLabel = body(14, weight = FontWeight.SemiBold)
+  /** A short note that stands out, such as the step of a setup. */
   val Helper = body(13, weight = FontWeight.SemiBold)
+  /** The text of a badge or status. */
   val Badge = body(12, weight = FontWeight.SemiBold)
+  /** The smallest label, such as a tag. */
   val Label = body(11, weight = FontWeight.SemiBold)
+  /** The label of a chip. */
   val Chip = body(14, weight = FontWeight.Medium)
+  /** The label of a filter. */
   val FilterChip = body(13, weight = FontWeight.Medium)
+  /** A place's name drawn on a map. */
   val MapLabel =
       TextStyle(
           fontFamily = AroundFonts.Title,
@@ -94,9 +127,11 @@ object AroundTextStyles {
           fontSize = 11.sp,
           letterSpacing = 0.44.sp,
       )
+  /** The name of a lake or river drawn on a map, widely spaced. */
   val MapWaterLabel = MapLabel.copy(fontSize = 13.sp, letterSpacing = 3.12.sp)
 }
 
+/** The [AroundTextStyles] as Material's text roles, for `MaterialTheme.typography`. */
 val Typography =
     Typography(
         displayLarge = AroundTextStyles.Hero,

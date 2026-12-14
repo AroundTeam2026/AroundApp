@@ -246,6 +246,25 @@ class QuestMarkersDeviceTest {
     assertTrue(opened.isEmpty())
   }
 
+  // Bug #971: the card is drawn over the map, so it must move with its pin
+  @Test
+  fun theCardStaysOnItsPinWhenTheMapMoves() {
+    openCard(cafe)
+    val before = screenPoint(cafe.location())
+
+    // The café moves 200 pixels down the screen, with the card still on it
+    composeTestRule.runOnUiThread { camera.move(CameraUpdateFactory.scrollBy(0f, -200f)) }
+    composeTestRule.waitUntil(MAP_TIMEOUT_MILLIS) {
+      composeTestRule.runOnUiThread { !camera.isMoving } && screenPoint(cafe.location()) != before
+    }
+    composeTestRule.waitForIdle()
+
+    val card = composeTestRule.onNodeWithTag(C.Tag.QUEST_CARD).fetchSemanticsNode()
+    val pin = screenPoint(cafe.location())
+    assertEquals(pin.x.toFloat(), card.positionInRoot.x + card.size.width / 2f, 1f)
+    assertEquals(pin.y.toFloat(), card.positionInRoot.y + card.size.height, 1f)
+  }
+
   @Test
   fun tappingTheMapClosesTheCard() {
     openCard(cafe)

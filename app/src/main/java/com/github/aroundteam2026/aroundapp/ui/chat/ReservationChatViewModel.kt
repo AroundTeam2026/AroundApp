@@ -57,21 +57,18 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 
 /**
- * Holds the chat between the party and the venue of [reservationId], as the signed-in user sees it:
- * a member of the party, or the venue if [role] is [Role.VENUE].
+ * Holds the chat between the party and the venue of [reservationId] as the signed-in user sees it:
+ * a party member, or the venue if [role] is [Role.VENUE].
  *
- * The chat closes by itself, as [ChatViewModel]'s does, and at once when the reservation is
- * cancelled. It also shows as closed, without messages, when the reservation isn't among the
- * user's, e.g. after they left the party. A failing listener of the reservation or the messages, or
- * nobody signed in, gives [ChatStatus.FAILED] until [retry]. A name, picture or quest title that
- * can't be read is only left out.
+ * It closes by itself as [ChatViewModel]'s does, at once when the reservation is cancelled, and
+ * shows as closed without messages once the reservation isn't the user's, e.g. after they left the
+ * party. A failing listener, or nobody signed in, gives [ChatStatus.FAILED] until [retry]; a name,
+ * picture or quest title that can't be read is only left out. Sending goes through [ChatDraft].
  *
- * The venue also gets what its screen's header shows (#874): the quest's title, read again only
- * when the reservation changes, and the party's leader, named as in the venue's Messages, its size
- * and the slot. A member of the party sees the chat in Quest details, under the quest, so their
- * state leaves the title out and the quest is never read for them.
- *
- * Sending works as in [ChatViewModel]: see [ChatDraft].
+ * The venue also gets what its screen's header shows: the quest's title, read again only when the
+ * reservation changes, and the party's leader, named as in the venue's Messages, its size and the
+ * slot. A member sees the chat under the quest in Quest details, so their state leaves the title
+ * out and the quest is never read for them.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ReservationChatViewModel(
@@ -230,8 +227,8 @@ class ReservationChatViewModel(
                 emit(null)
               }
 
-  /** The venue of [reservation], or null if it can't be read. */
   // NOSONAR below: Sonar's S1874 takes Flow.catch for deprecated code, but it isn't deprecated
+  /** The venue of [reservation], or null if it can't be read. */
   private fun venueOf(reservation: Reservation): Flow<Venue?> =
       venueRepository.observeVenue(reservation.venueId).catch { // NOSONAR
         Log.w(TAG, "Listening to the venue ${reservation.venueId} failed", it)

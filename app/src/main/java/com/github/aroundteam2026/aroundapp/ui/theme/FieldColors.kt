@@ -9,8 +9,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
 /**
- * Shared outlined-field colours for auth, quest creation, and venue setup: the surface inside, the
- * outline around, and the primary colour once focused.
+ * The outlined-field colours shared by the app's forms: the surface inside, the outline around, and
+ * the primary colour once focused.
  *
  * @param disabledContainerColor The inside of a disabled field; Material's default unless given.
  * @param errorContainerColor The inside of a field with an error; the surface, like the others.

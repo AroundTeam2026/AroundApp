@@ -11,6 +11,12 @@ import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.quest.TestAvatar
 
+/**
+ * Robolectric qualifiers for the map's area on a phone in landscape: a Pixel 10a's, between the
+ * status bar and the bottom bar, as in #906.
+ */
+const val LANDSCAPE_PHONE_MAP = "w870dp-h255dp"
+
 /** The node tagged [tag] in the nearby list's card of the quest [questId], e.g. its pin. */
 fun SemanticsNodeInteractionsProvider.inQuest(
     questId: String,

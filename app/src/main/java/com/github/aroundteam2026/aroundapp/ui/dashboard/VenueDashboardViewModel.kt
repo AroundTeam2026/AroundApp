@@ -66,8 +66,9 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 
 /**
- * Holds the dashboard of the signed-in venue: its name, the proofs to review, its pending and
- * approved reservations with their quest titles and parties, and how many of its quests are active.
+ * Holds the dashboard of the signed-in venue: its name, the proofs to review and those it rejected,
+ * its pending and approved reservations with their quest titles and parties, and how many of its
+ * quests are active.
  *
  * Each party lists its joined members with their profiles' names and pictures. A picture is
  * downloaded once, the first time a member has it, and decoded with [decode]; until then, or if

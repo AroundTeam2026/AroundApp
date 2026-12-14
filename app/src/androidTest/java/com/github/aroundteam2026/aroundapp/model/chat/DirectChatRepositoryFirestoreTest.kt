@@ -12,8 +12,11 @@ import com.github.aroundteam2026.aroundapp.testing.withTimeoutBlocking
 import com.github.aroundteam2026.aroundapp.testing.writeBypassingRules
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED
 import com.google.firebase.firestore.Source
 import java.util.Date
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
@@ -116,6 +119,35 @@ class DirectChatRepositoryFirestoreTest {
     mine.observeMessages(id).first { it.singleOrNull()?.pendingWrite == false }
   }
 
+  // #915: a queued message the rules refuse on reconnecting, as its chat closed meanwhile, must
+  // reach the caller, which was told it would be sent
+  @Test
+  fun send_offline_untilTheChatCloses_reportsTheRefusal() = withTimeoutBlocking {
+    val id = mine.startChat(me, other).getOrThrow()
+    val pending =
+        async(start = CoroutineStart.UNDISPATCHED) {
+          mine.observeMessages(id).first { it.singleOrNull()?.pendingWrite == true }
+        }
+    mine.observeChat(id).first { it != null }
+    val refusal = CompletableDeferred<Throwable>()
+    myDb.disableNetwork().await()
+    try {
+      val sent = mine.send(id, me, "too late", onRefusedLater = { refusal.complete(it) })
+      assertEquals(WriteConfirmation.QUEUED, sent.getOrThrow())
+      pending.await()
+      // The chat closes on the server while the phone is offline
+      close(id)
+    } finally {
+      myDb.enableNetwork().await()
+    }
+
+    val error = refusal.await()
+    assertEquals(
+        FirebaseFirestoreException.Code.PERMISSION_DENIED,
+        (error as? FirebaseFirestoreException)?.code,
+    )
+  }
+
   @Test
   fun send_failsOnInvalidTextStrangerMissingOrClosedChat() = withTimeoutBlocking {
     val id = mine.startChat(me, other).getOrThrow()
@@ -125,6 +157,47 @@ class DirectChatRepositoryFirestoreTest {
     assertTrue(mine.send("${me}_none", me, "hi").exceptionOrNull() is NoSuchElementException)
     close(id)
     assertTrue(mine.send(id, me, "hi").exceptionOrNull() is IllegalStateException)
+  }
+
+  @Test
+  fun startChatAndSend_phoneAhead_keepAChatTheServerHasOpen() = withTimeoutBlocking {
+    val id = directChatId(me, other)
+    // Open 2 more minutes by the server's clock, closed by a phone 3 minutes ahead
+    writeBypassingRules("direct_chats/$id", chat(listOf(me, other).sorted(), inMinutes(2)))
+    val started = readBypassingRules("direct_chats/$id").toString()
+    val ahead =
+        DirectChatRepositoryFirestore(myDb, now = { System.currentTimeMillis() + 3 * MINUTE })
+
+    assertEquals(id, ahead.startChat(me, other).getOrThrow())
+    assertEquals(started, readBypassingRules("direct_chats/$id").toString())
+    assertEquals(WriteConfirmation.CONFIRMED, ahead.send(id, me, "still open").getOrThrow())
+  }
+
+  @Test
+  fun startChatAndSend_phoneBehind_reopenAChatTheServerHasClosed() = withTimeoutBlocking {
+    val id = directChatId(me, other)
+    // Closed 2 minutes ago by the server's clock, open by a phone 3 minutes behind
+    val closesAt = inMinutes(-2)
+    writeBypassingRules("direct_chats/$id", chat(listOf(me, other).sorted(), closesAt))
+    val behind =
+        DirectChatRepositoryFirestore(myDb, now = { System.currentTimeMillis() - 3 * MINUTE })
+
+    assertTrue(behind.send(id, me, "too late").exceptionOrNull() is IllegalStateException)
+    assertEquals(id, behind.startChat(me, other).getOrThrow())
+    behind.observeChat(id).first { it != null && it.closesAt > closesAt.toDate().time }
+    assertEquals(WriteConfirmation.CONFIRMED, behind.send(id, me, "reopened").getOrThrow())
+  }
+
+  @Test
+  fun startChat_phoneFarAhead_failsToReopenAChatClosedLongAgo() = withTimeoutBlocking {
+    val id = directChatId(me, other)
+    writeBypassingRules("direct_chats/$id", chat(listOf(me, other).sorted(), PAST))
+    // Its new closesAt is 10 minutes off, more than the 5 the rules allow
+    val farAhead =
+        DirectChatRepositoryFirestore(myDb, now = { System.currentTimeMillis() + 10 * MINUTE })
+
+    val error = farAhead.startChat(me, other).exceptionOrNull()
+    assertEquals(PERMISSION_DENIED, (error as FirebaseFirestoreException).code)
   }
 
   @Test
@@ -145,6 +218,9 @@ class DirectChatRepositoryFirestoreTest {
   private fun chat(members: List<String>, closesAt: Timestamp) =
       mapOf("memberUids" to members, "createdAt" to PAST, "closesAt" to closesAt)
 
+  private fun inMinutes(minutes: Int) =
+      Timestamp(Date(System.currentTimeMillis() + minutes * MINUTE))
+
   private companion object {
     const val MY_APP = "direct-chat-test-me"
     const val OTHER_APP = "direct-chat-test-other"
@@ -152,6 +228,9 @@ class DirectChatRepositoryFirestoreTest {
     /** Short enough for a test that goes offline, long enough for the emulator to answer. */
     const val SHORT_TIMEOUT_MS = 1_000L
 
-    val PAST = Timestamp(Date(System.currentTimeMillis() - 60_000))
+    const val MINUTE = 60_000L
+
+    /** Long enough ago that the phone's own clock tells a chat closed then is closed. */
+    val PAST = Timestamp(Date(System.currentTimeMillis() - 60 * MINUTE))
   }
 }

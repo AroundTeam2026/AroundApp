@@ -1,5 +1,6 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 // Co-authored-by: OpenAI Codex <noreply@openai.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.theme
 
 import android.os.Build
@@ -16,11 +17,14 @@ import androidx.compose.ui.platform.LocalContext
  *
  * Opting into dynamic colors on Android 12+ changes Material colors only. [AroundTheme.colors]
  * continues to provide the brand palette for the selected light or dark mode.
+ *
+ * @param darkTheme Whether to use the dark palette; follows the phone's setting unless given.
+ * @param dynamicColor Takes Material colours from the wallpaper on Android 12 and later. Off by
+ *   default, so the app keeps the Figma palette.
  */
 @Composable
 fun AroundAppTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    // Opt in to wallpaper colors on Android 12+; defaults follow the Figma palette.
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit,
 ) {

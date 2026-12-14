@@ -17,10 +17,8 @@ import com.github.aroundteam2026.aroundapp.ui.quest.VenueAvatar
 
 /**
  * A venue's closed marker: [icon] on a light circle in a ring, whose pointer's tip, at the bottom
- * centre, marks the venue.
- *
- * [QuestMarkerHitTest] mirrors the pin's measured width, height and outline. Keep it in sync when
- * changing the pin's layout.
+ * centre, marks the venue; a picture fills the circle inside the ring. [QuestMarkerHitTest] mirrors
+ * its size and outline, so keep the two in sync.
  */
 @Composable
 fun QuestPin(
@@ -46,9 +44,10 @@ fun QuestPin(
             .padding(dimensions.pinRingWidth)
             .background(colors.pinSurface, CircleShape)
     )
+    val padding = if (icon.fillsCircle) dimensions.pinRingWidth else dimensions.pinIconPadding
     icon.Content(
         tint = colors.accent,
-        modifier = Modifier.size(dimensions.pinDiameter).padding(dimensions.pinIconPadding),
+        modifier = Modifier.size(dimensions.pinDiameter).padding(padding),
     )
   }
 }

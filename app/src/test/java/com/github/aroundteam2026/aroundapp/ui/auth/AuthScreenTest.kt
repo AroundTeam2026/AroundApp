@@ -22,6 +22,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.aroundteam2026.aroundapp.model.auth.AuthError
 import com.github.aroundteam2026.aroundapp.model.auth.AuthRepository
 import com.github.aroundteam2026.aroundapp.model.auth.FakeAuthRepository
+import com.github.aroundteam2026.aroundapp.model.connectivity.FakeConnectivityRepository
 import com.github.aroundteam2026.aroundapp.model.user.FakePendingRoleStore
 import com.github.aroundteam2026.aroundapp.model.user.FakeUserRepository
 import com.github.aroundteam2026.aroundapp.model.user.ProfileSetup
@@ -41,7 +42,7 @@ class AuthScreenTest {
   private val repository = FakeAuthRepository()
 
   private fun launch(repo: AuthRepository = repository) {
-    val viewModel = AuthViewModel(repo)
+    val viewModel = AuthViewModel(repo, FakeConnectivityRepository())
     compose.setContent { AroundAppTheme { AuthScreen(viewModel) } }
   }
 
@@ -66,7 +67,7 @@ class AuthScreenTest {
   fun roleChoiceIsDisabledWhileASavedChoiceIsHandedToTheRouter() {
     val auth = FakeAuthRepository("no-role")
     val setup = ProfileSetup(auth, FakeUserRepository(), FakePendingRoleStore())
-    val viewModel = AuthViewModel(auth, setup)
+    val viewModel = AuthViewModel(auth, FakeConnectivityRepository(), setup)
     compose.setContent { AroundAppTheme { AuthScreen(viewModel, completeRegistration = true) } }
     val controls =
         listOf(C.Tag.AUTH_EXPLORER_CARD, C.Tag.AUTH_BUSINESS_CARD, C.Tag.AUTH_CHOICE_SIGN_OUT)
@@ -250,7 +251,7 @@ class AuthScreenTest {
   @Test
   fun recreationRetainsTheFormAndPasswordVisibility() {
     val restoration = StateRestorationTester(compose)
-    val viewModel = AuthViewModel(repository)
+    val viewModel = AuthViewModel(repository, FakeConnectivityRepository())
     restoration.setContent { AroundAppTheme { AuthScreen(viewModel) } }
     openSignIn()
     fill()

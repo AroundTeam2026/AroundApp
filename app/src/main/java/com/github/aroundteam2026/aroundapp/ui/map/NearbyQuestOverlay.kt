@@ -75,6 +75,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
 // The overlay's own geometry, from Figma (frames 2006:688 and 2015:852)
+/** The "Nearby quests" pill's least height; it grows when its label wraps. */
 internal val NEARBY_BUTTON_HEIGHT = 48.dp
 private val BUTTON_ICON_SIZE = 20.dp
 private val BUTTON_START_PADDING = 16.dp
@@ -92,6 +93,12 @@ private val OVERLAY_ELEVATION = 12.dp
  * map's banners don't reach further down.
  */
 internal val PULLED_UP_TOP = 96.dp
+
+/**
+ * Below this height, as a phone's map is in landscape (about 255dp), the sheet has no room for a
+ * whole quest card under the map's controls, so pulled up it covers the whole map instead.
+ */
+internal val SHORT_MAP_HEIGHT = 400.dp
 
 /** How dark the map gets behind the pulled-up sheet, from Figma, in the light and dark themes. */
 private const val SCRIM_ALPHA_LIGHT = 0.32f
@@ -168,7 +175,7 @@ fun NearbyQuestOverlay(
     acceptState: NearbyAcceptUiState? = null,
     onAccept: (NearbyQuest) -> Unit = {},
 ) {
-  NearbySheet(onClose, pulledUpTop, modifier) { listExtraHeight ->
+  NearbySheet(onClose, pulledUpTop, modifier) { listExtraHeight, short ->
     NearbyQuestPager(
         quests,
         locationOn,
@@ -180,41 +187,36 @@ fun NearbyQuestOverlay(
         acceptState = acceptState,
         onAccept = onAccept,
         listExtraHeight = listExtraHeight,
+        headerScrolls = short,
     )
   }
 }
 
 /**
- * The sheet the nearby quests and the nearby explorers share: a rounded sheet over the map, under a
- * grabber. At rest it isn't modal, so the map stays usable around it.
+ * The sheet the nearby quests and explorers share: a rounded sheet under a grabber, not modal at
+ * rest, so the map stays usable around it.
  *
- * Dragged up, from the grabber, the header or the list, the sheet grows until it spans the width,
- * sits on the bottom edge and stops [pulledUpTop] under the top; only then does the list scroll.
- * The map behind it dims as it grows, and a tap there takes it back to rest. Let go partway, it
- * settles where a fling heads to, or else at rest or pulled up, whichever is nearer. Pulled up,
- * Back takes it back to rest too, and it never grows past its stop, even if its content does.
- * TalkBack pulls it up and back with the grabber's expand and collapse actions. How far it is
- * pulled up survives recreation.
+ * Dragged up from the grabber, the header or the list, it grows to full width until [pulledUpTop]
+ * under the top, dimming the map, and only then does the list scroll; Back or a tap on the map
+ * takes it back to rest. Let go partway, it settles where a fling heads, or else at the nearer end.
+ * In an area shorter than [SHORT_MAP_HEIGHT], it rests under [pulledUpTop] but pulls up to the top.
+ * From rest, a drag down past a third of its height or a fling down closes it. TalkBack uses the
+ * grabber's expand and collapse actions, and how far it is pulled up survives recreation.
  *
- * Dragged down, the list scrolls back to its top first, then the sheet shrinks back to rest. From
- * rest, the explorer closes it by dragging it down past a third of its height or flinging it down;
- * a shorter drag springs it back.
- *
- * @param onClose Called when the sheet is closed by dragging or flinging it down.
- * @param pulledUpTop How far under the top the pulled-up sheet stops: [PULLED_UP_TOP] in Figma, or
- *   lower, so whatever the map shows above it, such as its banners, stays visible. If it changes
- *   while the sheet is pulled up, the sheet follows it.
- * @param modifier Places the sheet over the map's whole area; at rest it keeps its own margin
- *   inside it, along the bottom edge.
- * @param content What the sheet holds. It is given how much taller than at rest its list may grow
- *   as the sheet is pulled up, so the list can take the whole travel.
+ * @param onClose Called when the sheet is dragged or flung closed.
+ * @param pulledUpTop How far under the top the pulled-up sheet stops: [PULLED_UP_TOP], or lower so
+ *   the map's banners stay visible. A pulled-up sheet follows a change.
+ * @param modifier Places the sheet over the map's whole area; at rest it keeps its own margin along
+ *   the bottom edge.
+ * @param content What the sheet holds, given how much taller than at rest its list may grow as the
+ *   sheet is pulled up, and whether the area is shorter than [SHORT_MAP_HEIGHT].
  */
 @Composable
 internal fun NearbySheet(
     onClose: () -> Unit,
     pulledUpTop: Dp,
     modifier: Modifier = Modifier,
-    content: @Composable (listExtraHeight: Dp) -> Unit,
+    content: @Composable (listExtraHeight: Dp, short: Boolean) -> Unit,
 ) {
   val colors = MaterialTheme.colorScheme
   val density = LocalDensity.current
@@ -231,10 +233,13 @@ internal fun NearbySheet(
   // Nested inside the map's own Back, which closes the overlay, so this one is asked first
   BackHandler(enabled = motion.pulled > 0f) { scope.launch { motion.lower() } }
   BoxWithConstraints(modifier.fillMaxSize()) {
+    val short = maxHeight < SHORT_MAP_HEIGHT
+    // Where the pulled-up sheet's top stops
+    val stop = if (short) 0.dp else pulledUpTop
     val large = with(density) { AroundSpacing.Large.toPx() }
     // How far the sheet's top travels from rest, a margin above the bottom, to pulled up
     val reach =
-        (constraints.maxHeight - with(density) { pulledUpTop.toPx() } - motion.restHeight - large)
+        (constraints.maxHeight - with(density) { stop.toPx() } - motion.restHeight - large)
             .coerceAtLeast(0f)
     SideEffect { motion.reach = reach }
     if (motion.pulled > 0f) {
@@ -252,9 +257,11 @@ internal fun NearbySheet(
         else AroundCorners.Overlay.copy(bottomStart = ZeroCornerSize, bottomEnd = ZeroCornerSize)
     Column(
         Modifier.align(Alignment.BottomCenter)
-            // The list's extra height is worked out from the height at rest, so content that grows
-            // while it is pulled up, such as the filters, would otherwise push it past its stop
-            .heightIn(max = maxHeight - pulledUpTop)
+            // Under pulledUpTop at rest, so the map's controls stay usable, and under its stop
+            // pulled up. The list's extra height is worked out from the height at rest, so content
+            // that grows while it is pulled up, such as the filters, would otherwise push it
+            // further
+            .heightIn(max = maxHeight - pulledUpTop + (pulledUpTop - stop) * motion.pulled)
             .padding(start = margin, end = margin, bottom = margin)
             .fillMaxWidth()
             .onSizeChanged { if (motion.pulled == 0f) motion.restHeight = it.height }
@@ -306,7 +313,10 @@ internal fun NearbySheet(
               .background(colors.outline, AroundPillShape)
       )
       // The list takes the whole travel, plus the bottom margin and padding the sheet drops
-      content(with(density) { ((reach + large + OVERLAY_PADDING.toPx()) * motion.pulled).toDp() })
+      content(
+          with(density) { ((reach + large + OVERLAY_PADDING.toPx()) * motion.pulled).toDp() },
+          short,
+      )
     }
   }
 }

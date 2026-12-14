@@ -12,7 +12,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -49,15 +51,15 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 /**
- * The sheet that shows [explorer] when their pin or card is picked: their picture, name, how far
- * they are on foot and until when they are free, and a button to start a chat with them.
+ * The sheet that shows [explorer] when their pin or card is picked: their picture, name, walking
+ * time, until when they are free, and "Start chat".
  *
- * Offline, "Start chat" is off, since a chat needs a connection, and the offline hint says so. It
- * is off too while [starting] a chat, so a second tap doesn't open two, and a line above it says
- * when [startFailed], so the explorer knows to try again. Dragging the sheet down, tapping outside
- * it and its close button all call [onDismiss].
+ * "Start chat" is off offline, with the hint saying why, and while [starting], so a second tap
+ * doesn't open two; a line above it says when [startFailed]. Dragging it down, tapping outside it
+ * or its close button calls [onDismiss]. Where it doesn't fit, as in landscape on a phone, it
+ * scrolls.
  *
- * @param picture The explorer's picture, as the map loaded it, or null without one or until then.
+ * @param picture The explorer's picture, or null without one or until loaded.
  * @param offline Whether the device is offline.
  * @param onStartChat Called with the explorer's uid.
  * @param zone The time zone "free until" is shown in.
@@ -113,6 +115,8 @@ internal fun ExplorerProfileContent(
   val colors = MaterialTheme.colorScheme
   Column(
       Modifier.fillMaxWidth()
+          // The sheet is never taller than the window, so in landscape it scrolls to "Start chat"
+          .verticalScroll(rememberScrollState())
           .padding(horizontal = AroundSpacing.CardPadding)
           .padding(bottom = AroundSpacing.ExtraLarge),
       horizontalAlignment = Alignment.CenterHorizontally,

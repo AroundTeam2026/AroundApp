@@ -46,8 +46,9 @@ fun FullScreenColumn(
           Modifier.safeDrawingPadding(),
           contentPadding = padding,
           horizontalAlignment = horizontalAlignment,
-          content = content,
-      )
+      ) {
+        content()
+      }
     } else {
       Column(
           Modifier.safeDrawingPadding().padding(padding),
@@ -77,6 +78,8 @@ fun screenPadding(top: Dp) =
  * @param contentPadding the space around the content, inside the scrolling area.
  * @param horizontalAlignment where content narrower than the column goes. Unlike [Column] and
  *   [FullScreenColumn], it centres by default, for a hero layout; a form passes [Alignment.Start].
+ * @param content gets `maxHeight`, the height it has inside [contentPadding] before the column
+ *   scrolls, so it can leave out what doesn't fit, as the first-run pages do with their icon.
  */
 @Composable
 fun FullHeightScrollColumn(
@@ -84,9 +87,11 @@ fun FullHeightScrollColumn(
     contentPadding: PaddingValues = PaddingValues(),
     verticalArrangement: Arrangement.Vertical = Arrangement.Top,
     horizontalAlignment: Alignment.Horizontal = Alignment.CenterHorizontally,
-    content: @Composable ColumnScope.() -> Unit,
+    content: @Composable ColumnScope.(maxHeight: Dp) -> Unit,
 ) {
   BoxWithConstraints(modifier) {
+    val contentHeight =
+        maxHeight - contentPadding.calculateTopPadding() - contentPadding.calculateBottomPadding()
     Column(
         Modifier.fillMaxWidth()
             .verticalScroll(rememberScrollState())
@@ -94,7 +99,8 @@ fun FullHeightScrollColumn(
             .padding(contentPadding),
         verticalArrangement = verticalArrangement,
         horizontalAlignment = horizontalAlignment,
-        content = content,
-    )
+    ) {
+      content(contentHeight)
+    }
   }
 }

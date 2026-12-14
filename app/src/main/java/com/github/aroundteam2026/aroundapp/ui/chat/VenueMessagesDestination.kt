@@ -9,8 +9,8 @@ import androidx.navigation.compose.composable
 import com.github.aroundteam2026.aroundapp.ui.navigation.Routes
 
 /**
- * Registers the venue's Messages (#873), opened from the Dashboard, which stays the selected tab.
- * Its back button and system back close it, once, as the chat's own close does.
+ * Registers the venue's Messages, opened from the Dashboard, which stays the selected tab. Its back
+ * button and system back close it only once, as the chat's own close does.
  *
  * @param factory Builds the screen's ViewModel: [VenueMessagesViewModel.factory] in the app, fakes
  *   in tests.

@@ -71,8 +71,16 @@ class NearbyExplorersViewModelTest {
         connectivityRepository = connectivity,
         chatRepository = chats,
         pictureRepository = FakeUserPictureRepository(),
-        clock = { START + dispatcher.scheduler.currentTime },
+        clock = { START + dispatcher.scheduler.currentTime + slept },
     )
+  }
+
+  /** How far the clock moved while the phone slept, which the waits don't count. */
+  private var slept = 0L
+
+  /** Moves the clock [ms] ahead without running the waits, as a phone in deep sleep does. */
+  private fun sleepFor(ms: Long) {
+    slept += ms
   }
 
   private val state
@@ -287,18 +295,57 @@ class NearbyExplorersViewModelTest {
   }
 
   @Test
+  fun anExplorerWhoseTimeRanOutWhileThePhoneSleptLeavesWhenTheMapResumes() = test {
+    explorer("soon")
+    explorer("later")
+    visible("soon", 100.0, minutes = 10)
+    visible("later", 200.0, minutes = 30)
+    located()
+
+    sleepFor(15 * minute)
+    runCurrent()
+    // The wait for "soon" stopped with the phone, so they are still listed until the map resumes
+    assertEquals(listOf("soon", "later"), state.explorers.map { it.uid })
+
+    viewModel.onResume()
+    runCurrent()
+    assertEquals(listOf("later"), state.explorers.map { it.uid })
+    assertEquals(1, presences.asked.size)
+  }
+
+  @Test
+  fun anExplorerWhoseTimeLeftGotShorterThanTheFilterWhileThePhoneSleptLeavesWhenTheMapResumes() =
+      test {
+        explorer("lea")
+        visible("lea", 100.0, minutes = 90)
+        located()
+        viewModel.onFiltersChange(ExplorerFilters(freeFor = FreeForFilter.AT_LEAST_1_H))
+        runCurrent()
+
+        sleepFor(45 * minute)
+        runCurrent()
+        assertEquals(listOf("lea"), state.explorers.map { it.uid })
+
+        viewModel.onResume()
+        runCurrent()
+        assertEquals(emptyList<NearbyExplorer>(), state.explorers)
+      }
+
+  @Test
   fun aFailureSaysSoAndRetryListensAgain() = test {
     explorer("lea")
     visible("lea", 300.0)
     presences.failing = true
     located()
     assertEquals(NearbyExplorersUiState(ExplorersStatus.FAILED), state)
+    assertTrue(state.showsLoadError)
 
     presences.failing = false
     viewModel.onRetry()
     runCurrent()
 
     assertEquals(listOf("lea"), state.explorers.map { it.uid })
+    assertFalse(state.showsLoadError)
     assertEquals(2, presences.asked.size)
   }
 
@@ -460,6 +507,8 @@ class NearbyExplorersViewModelTest {
     located()
     goOffline()
     assertEquals(NearbyExplorersUiState(ExplorersStatus.FAILED, offline = true), state)
+    // The offline banner says why instead
+    assertFalse(state.showsLoadError)
 
     presences.failing = false
     connectivity.online.value = true

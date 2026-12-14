@@ -41,15 +41,14 @@ import kotlinx.coroutines.launch
 /**
  * Holds the Join a party screen of the explorer [explorerUid].
  *
- * It looks a party code up once it is long enough and shows the party it leads to, or why it can't
- * be joined. [join], the screen's button, joins the party found; with none found, it looks the
- * typed code up, which also retries a failed lookup. When a join is refused, it looks the party up
- * again to say why, e.g. that it filled up meanwhile. A join the server hasn't confirmed yet, e.g.
- * the device went offline, shows as [JoinPartyUiState.Join.SENDING] until it does, or until it
- * refuses it, which shows why as a join refused at once does.
+ * It looks a code up once it is long enough and shows its party, or why it can't be joined. [join]
+ * joins the party found, or else looks the typed code up again, which retries a failed lookup. A
+ * refused join looks the party up again to say why, e.g. that it filled up meanwhile. A join the
+ * server hasn't confirmed, e.g. offline, shows as [JoinPartyUiState.Join.SENDING] until it does or
+ * refuses it.
  *
- * @param code A party code the screen opens with, as when the explorer tapped one in a chat: it is
- *   filled in and looked up at once, as if typed. Null for an empty field.
+ * @param code A party code the screen opens with, as tapped in a chat: filled in and looked up at
+ *   once. Null for an empty field.
  */
 class JoinPartyViewModel(
     private val explorerUid: String,
@@ -60,9 +59,9 @@ class JoinPartyViewModel(
     private val connectivityRepository: ConnectivityRepository,
     code: String? = null,
 ) : ViewModel() {
-  private val mutableUiState = MutableStateFlow(JoinPartyUiState())
+  private val _uiState = MutableStateFlow(JoinPartyUiState())
   /** What the screen shows now; the screen observes it. */
-  val uiState: StateFlow<JoinPartyUiState> = mutableUiState.asStateFlow()
+  val uiState: StateFlow<JoinPartyUiState> = _uiState.asStateFlow()
 
   private var lookingUp: Job? = null
 
@@ -76,9 +75,9 @@ class JoinPartyViewModel(
    * Does nothing while joining or once joined.
    */
   fun updateCode(code: String) {
-    if (mutableUiState.value.join != JoinPartyUiState.Join.IDLE) return
+    if (_uiState.value.join != JoinPartyUiState.Join.IDLE) return
     lookingUp?.cancel()
-    mutableUiState.update { it.copy(code = code, lookup = JoinPartyUiState.Lookup.Idle) }
+    _uiState.update { it.copy(code = code, lookup = JoinPartyUiState.Lookup.Idle) }
     if (code.count { !it.isWhitespace() } >= PARTY_CODE_LENGTH) startLookup()
   }
 
@@ -88,7 +87,7 @@ class JoinPartyViewModel(
    * a double tap joins once.
    */
   fun join() {
-    val current = mutableUiState.value
+    val current = _uiState.value
     if (!current.canSubmit) return
     lookingUp?.cancel()
     val found = current.lookup as? JoinPartyUiState.Lookup.Found
@@ -96,16 +95,16 @@ class JoinPartyViewModel(
       startLookup()
       return
     }
-    mutableUiState.update { it.copy(join = JoinPartyUiState.Join.JOINING) }
+    _uiState.update { it.copy(join = JoinPartyUiState.Join.JOINING) }
     viewModelScope.launch { joinParty(found.party) }
   }
 
   private fun startLookup() {
-    mutableUiState.update { it.copy(lookup = JoinPartyUiState.Lookup.Looking) }
-    val code = mutableUiState.value.code
+    _uiState.update { it.copy(lookup = JoinPartyUiState.Lookup.Looking) }
+    val code = _uiState.value.code
     lookingUp = viewModelScope.launch {
       val result = lookUp { reservationRepository.findReservationIdByCode(code).getOrThrow() }
-      mutableUiState.update { it.copy(lookup = result) }
+      _uiState.update { it.copy(lookup = result) }
     }
   }
 
@@ -119,7 +118,7 @@ class JoinPartyViewModel(
                 WriteConfirmation.CONFIRMED -> JoinPartyUiState.Join.JOINED
                 WriteConfirmation.QUEUED -> JoinPartyUiState.Join.SENDING
               }
-          mutableUiState.update { it.copy(join = join) }
+          _uiState.update { it.copy(join = join) }
           if (join == JoinPartyUiState.Join.SENDING) awaitConfirmation(party.reservationId)
         }
         .onFailure { failure ->
@@ -148,7 +147,7 @@ class JoinPartyViewModel(
           return
         }
     if (answered?.isJoined == true) {
-      mutableUiState.update { it.copy(join = JoinPartyUiState.Join.JOINED) }
+      _uiState.update { it.copy(join = JoinPartyUiState.Join.JOINED) }
     } else {
       Log.w(TAG, "The server refused the queued join of $reservationId")
       showRefusal(reservationId, IllegalStateException("The join of $reservationId was refused"))
@@ -163,7 +162,7 @@ class JoinPartyViewModel(
   private suspend fun showRefusal(reservationId: String, failure: Throwable) {
     var lookup = lookUp { reservationId }
     if (lookup is JoinPartyUiState.Lookup.Found) lookup = refusalFor(failure)
-    mutableUiState.update { it.copy(lookup = lookup, join = JoinPartyUiState.Join.IDLE) }
+    _uiState.update { it.copy(lookup = lookup, join = JoinPartyUiState.Join.IDLE) }
   }
 
   /**

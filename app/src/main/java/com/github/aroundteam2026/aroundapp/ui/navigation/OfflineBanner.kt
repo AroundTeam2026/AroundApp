@@ -33,6 +33,7 @@ fun OfflineBanner(modifier: Modifier = Modifier) {
   )
 }
 
+/** The banner in light and dark mode. */
 @Preview(name = "Light", widthDp = 413)
 @Preview(name = "Dark", widthDp = 413, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable

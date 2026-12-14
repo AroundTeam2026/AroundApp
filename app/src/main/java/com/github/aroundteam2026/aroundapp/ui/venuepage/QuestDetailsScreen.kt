@@ -104,9 +104,9 @@ import java.util.Date
  * then a card for each part of it, over a bar that stays in place to accept the quest or, once it
  * is accepted, to cancel the reservation, or leave the party of one someone else made, after
  * asking. Once the venue approved the reservation, the bar offers to submit the proof, and once it
- * is sent, a card under the title says where it stands. The explorer who created the reservation
- * finds its party code on the party card, to copy or share with friends while they can still join.
- * The rows only fit part of a quest, so this is where the rest is read.
+ * is sent, cards under the title say where it stands and show what was sent. The explorer who
+ * created the reservation finds its party code on the party card, to copy or share with friends
+ * while they can still join. The rows only fit part of a quest, so this is where the rest is read.
  *
  * @param state The venue's page, for the venue and how accepting and cancelling stand.
  * @param quest The quest to show.
@@ -119,9 +119,10 @@ import java.util.Date
  * @param showOfflineBanner Shows the offline banner under the top bar, as the shell says the device
  *   is offline. Offline with a reservation to cancel, that slot says instead that cancelling, or
  *   leaving the party, needs a connection, so the explorer sees one offline card, not two.
- * @param chat Shows the chat of the approved reservation with the given id (#872). Once the venue
- *   approved the reservation, a Details | Messages switch appears under the top bar, and Messages
- *   shows this in place of the details. Null, as until the chat has a repository, no switch.
+ * @param chat Shows the chat of the approved reservation with the given id. Once the venue approved
+ *   the reservation, a Details | Messages switch appears under the top bar, and Messages shows this
+ *   in place of the details; Back from Messages returns to Details. Null, as in previews, means no
+ *   switch.
  */
 @Composable
 fun QuestDetailsScreen(
@@ -412,7 +413,7 @@ private fun ProofStatusCard(proof: Completion, venueName: String, sender: ProofS
 }
 
 /**
- * What the party sent as its [proof], for every member to see (#555), whether another member or the
+ * What the party sent as its [proof], for every member to see, whether another member or the
  * explorer sent it: the written answer, or its [photo], with a spinner while it downloads and
  * [onRetryPhoto] once that failed. The downloaded photo opens full screen under the quest's [title]
  * when tapped.

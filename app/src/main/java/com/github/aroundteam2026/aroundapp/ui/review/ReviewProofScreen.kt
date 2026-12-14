@@ -87,10 +87,11 @@ import kotlinx.coroutines.launch
  * The Review proof screen, as the Figma frames `S4 · Review proof`: who sent the proof, for which
  * quest, the photo or the written answer, and Approve and Reject. Reject opens [RejectProofSheet].
  * A failed answer shows a snackbar once. Once the proof is answered while shown, here or on another
- * phone, [onBack] returns to the dashboard; while an answer is being saved, Back waits for it. A
- * proof the venue already rejected shows the reason and only Approve, as the Figma frame `M2 ·
- * Review proof · rejected, approve` (#609), for a venue that changes its mind. Offline, Approve,
- * Reject and the sheet's "Reject proof" are disabled, with a hint that they need a connection.
+ * phone, [onBack] returns to the dashboard; while an answer is being saved, Back does nothing, so
+ * the venue stays until it knows whether the answer saved. A proof the venue already rejected shows
+ * the reason and only Approve, as the Figma frame `M2 · Review proof · rejected, approve`, for a
+ * venue that changes its mind; an approved one has no buttons. Offline, Approve, Reject and the
+ * sheet's "Reject proof" are disabled, with a hint that they need a connection.
  *
  * @param viewModel Holds the proof the dashboard opened.
  * @param onBack Returns to the dashboard.

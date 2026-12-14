@@ -4,6 +4,7 @@ package com.github.aroundteam2026.aroundapp.ui.map
 import android.content.Context
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -58,13 +59,23 @@ class NearbyQuestOverlayTest {
   /** How far under the top the pulled-up sheet stops; a test may change it while it is shown. */
   private var pulledUpTop by mutableStateOf(PULLED_UP_TOP)
 
+  /** The area's height, or null to fill the screen; a test may change it while it is shown. */
+  private var areaHeight by mutableStateOf<Dp?>(null)
+
+  /** Where accepting each quest stands; null shows no "Accept quest". */
+  private var acceptState: NearbyAcceptUiState? = null
+
   /**
    * Shows the overlay with [QUEST_COUNT] quests, enough for the list to scroll pulled up, stopping
    * [pulledUpTop] under the top.
    */
   private fun show(restoration: StateRestorationTester? = null) {
     val content: @Composable () -> Unit = {
-      Box(Modifier.testTag(AREA).fillMaxSize()) {
+      Box(
+          Modifier.testTag(AREA)
+              .then(areaHeight?.let { Modifier.height(it) } ?: Modifier)
+              .fillMaxSize()
+      ) {
         NearbyQuestOverlay(
             nearbyQuests(QUEST_COUNT),
             locationOn = true,
@@ -74,6 +85,7 @@ class NearbyQuestOverlayTest {
             filters = NearbyFilters(),
             onFiltersChange = {},
             pulledUpTop = pulledUpTop,
+            acceptState = acceptState,
         )
       }
     }
@@ -358,6 +370,45 @@ class NearbyQuestOverlayTest {
     node(C.Tag.NEARBY_SCRIM).assertIsDisplayed()
   }
 
+  // #906: on a phone in landscape a quest card is taller than the room under the map's controls
+  @Test
+  @Config(qualifiers = LANDSCAPE_PHONE_MAP)
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  fun onAPhoneInLandscapeThePulledUpSheetCoversTheMapAndShowsAWholeCardWithAcceptQuest() {
+    acceptState = NearbyAcceptUiState(available = true)
+    show()
+    // At rest it stays under the map's controls
+    assertDpEquals("top at rest", PULLED_UP_TOP, top(C.Tag.NEARBY_OVERLAY))
+
+    pullUp()
+    // The header scrolls away with the cards, leaving them its room
+    node(C.Tag.NEARBY_LIST).performScrollToIndex(1)
+
+    val area = node(AREA).getBoundsInRoot()
+    val sheet = node(C.Tag.NEARBY_OVERLAY).getBoundsInRoot()
+    assertDpEquals("top", area.top, sheet.top)
+    assertDpEquals("bottom", area.bottom, sheet.bottom)
+    val list = node(C.Tag.NEARBY_LIST).getBoundsInRoot()
+    val card = node("${C.Tag.NEARBY_QUEST}_q1").getBoundsInRoot()
+    assertTrue("card $card, list $list", card.top >= list.top && card.bottom <= list.bottom)
+    composeTestRule.inQuest("q1", C.Tag.NEARBY_ACCEPT).assertIsDisplayed()
+  }
+
+  // #906: pulled up in portrait, then turned to landscape
+  @Test
+  fun aSheetPulledUpInATallAreaCoversItOnceItTurnsShort() {
+    show()
+    pullUp()
+
+    areaHeight = SHORT_AREA
+    composeTestRule.waitForIdle()
+
+    val area = node(AREA).getBoundsInRoot()
+    val sheet = node(C.Tag.NEARBY_OVERLAY).getBoundsInRoot()
+    assertDpEquals("top", area.top, sheet.top)
+    assertDpEquals("bottom", area.bottom, sheet.bottom)
+  }
+
   @Test
   // The pill is as wide as its label, which needs a second line only on a very narrow screen
   @Config(qualifiers = VERY_NARROW_PHONE, fontScale = LARGE_FONT)
@@ -386,5 +437,7 @@ class NearbyQuestOverlayTest {
     val FAST_FLING = 1_800.dp
     /** A stop under two of the map's banners, lower than Figma's [PULLED_UP_TOP]. */
     val LOWER_STOP = 170.dp
+    /** As tall as a phone's map in landscape, under [SHORT_MAP_HEIGHT]. */
+    val SHORT_AREA = 255.dp
   }
 }

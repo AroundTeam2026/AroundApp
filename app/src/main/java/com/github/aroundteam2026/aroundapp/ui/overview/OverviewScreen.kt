@@ -108,8 +108,9 @@ fun OverviewScreen(
 
 /**
  * Stateless overview, as the Figma frame "Explorer quests · accepted": the [AroundHeader], the
- * title, then what [state] says it can show. It sits inside the app's scaffold, which already keeps
- * it clear of the system bars.
+ * title, then what [state] says it can show of the quests still to do,
+ * [OverviewUiState.activeRows]; the completed ones are in the quest history. It sits inside the
+ * app's scaffold, which already keeps it clear of the system bars.
  *
  * @param onOpenQuest Opens the details of this quest on its venue's page, when its card is tapped.
  * @param onRetry Called when the explorer taps "Try again" after a failure.
@@ -119,6 +120,7 @@ fun OverviewScreen(
  * @param onSendNewProof Called with the reservation's id and its venue's name when the explorer
  *   taps "Send new proof" on a card whose proof the venue hasn't approved.
  * @param clock Tells which day is today, and the time zone the slots are written in.
+ * @param showOfflineBanner Shows the offline banner under the title.
  * @param onRetryProof Called with the reservation's id when the explorer taps "Try again" on a card
  *   whose proof wasn't sent.
  */
@@ -165,8 +167,8 @@ fun OverviewContent(
 /**
  * What [state] says can be shown below a title: a progress indicator, [failed] with "Try again",
  * the empty state saying [emptyTitle] and [emptyBody], or a card per row of [rows]. Shared by the
- * overview, which shows the active rows, and the quest history (#739), which shows the completed
- * rows, so has nothing to cancel or send again.
+ * overview, which shows the active rows, and the quest history, which shows the completed rows, so
+ * has nothing to cancel or send again.
  */
 @Composable
 internal fun OverviewBody(

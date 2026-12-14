@@ -21,8 +21,8 @@ import java.util.Locale
 // NOSONAR below: Sonar's S6517 asks for a fun interface, but a lambda avatar has no meaningful
 // equals, so the map would redraw its marker every time
 /**
- * What a venue's pin, card and nearby page show for it. Each kind draws itself, so adding one, such
- * as an image the venue uploads, needs no change to them.
+ * What a venue's pin, card and nearby page show for it. Each kind draws itself, so adding one needs
+ * no change to them.
  *
  * Implementations must be immutable with a meaningful `equals`: the map redraws a marker only when
  * its avatar stops being equal.
@@ -37,8 +37,8 @@ interface VenueAvatar { // NOSONAR
     get() = false
 
   /**
-   * A venue's [initials] in the current text style, as the card and the pager show until venues
-   * have images.
+   * A venue's [initials] in the current text style, where its picture isn't downloaded, as on the
+   * map and the Quests tab.
    */
   data class Initials(val initials: String) : VenueAvatar {
     @Composable

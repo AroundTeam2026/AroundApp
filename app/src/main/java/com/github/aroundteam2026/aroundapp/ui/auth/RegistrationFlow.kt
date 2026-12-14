@@ -5,9 +5,11 @@ package com.github.aroundteam2026.aroundapp.ui.auth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.aroundteam2026.aroundapp.model.auth.AuthRepository
+import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.user.ProfileSetup
 import com.github.aroundteam2026.aroundapp.model.user.RegistrationChoice
 
@@ -34,7 +36,12 @@ fun RegistrationFlow(
   val form: AuthViewModel =
       viewModel(
           key = if (completeRegistration) "account-setup" else "registration",
-          factory = AuthViewModel.factory(authRepository, registration),
+          factory =
+              AuthViewModel.factory(
+                  authRepository,
+                  ConnectivityRepositoryProvider.repository(LocalContext.current),
+                  registration,
+              ),
       )
   val state by form.uiState.collectAsStateWithLifecycle()
   LaunchedEffect(state.accountSetupComplete) {

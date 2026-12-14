@@ -102,6 +102,53 @@ class FakeDirectChatRepositoryTest {
       }
 
   @Test
+  fun send_offline_untilTheChatCloses_isRefusedOnReconnectAndRemoved() =
+      runBlocking<Unit> {
+        val id = startAliceAndBob()
+        repository.offline = true
+        var refusal: Throwable? = null
+        repository.send(id, ALICE, "Hi", onRefusedLater = { refusal = it }).getOrThrow()
+        clock = START + CHAT_DURATION.inWholeMilliseconds
+
+        repository.offline = false
+
+        assertTrue(refusal is IllegalStateException)
+        assertEquals(emptyList<ChatMessage>(), messages(id))
+      }
+
+  @Test
+  fun send_offline_withARefusalOnReconnect_isRefusedWithIt() =
+      runBlocking<Unit> {
+        val id = startAliceAndBob()
+        repository.send(id, BOB, "Sent before").getOrThrow()
+        repository.offline = true
+        val refusals = mutableListOf<Throwable>()
+        repository.send(id, ALICE, "Hi", onRefusedLater = { refusals += it }).getOrThrow()
+        val cause = IllegalStateException("clock behind")
+        repository.refusalOnReconnect = cause
+
+        repository.offline = false
+
+        assertEquals(listOf(cause), refusals)
+        // A message the server already had stays
+        assertEquals(listOf("Sent before"), messages(id).map { it.text })
+      }
+
+  @Test
+  fun send_offline_confirmedOnReconnect_isNeverRefused() =
+      runBlocking<Unit> {
+        val id = startAliceAndBob()
+        repository.offline = true
+        var refused = false
+        repository.send(id, ALICE, "Hi", onRefusedLater = { refused = true }).getOrThrow()
+
+        repository.offline = false
+
+        assertFalse(refused)
+        assertEquals(listOf("Hi"), messages(id).map { it.text })
+      }
+
+  @Test
   fun send_onAClosedChat_fails() =
       runBlocking<Unit> {
         val id = startAliceAndBob()

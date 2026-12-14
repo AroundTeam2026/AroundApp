@@ -41,6 +41,15 @@ class ExplorerFiltersTest {
     assertFalse(filters.matches(lena(minutesLeft = 59), NOW))
   }
 
+  // The longest option matches the visibility card's 3 h preset
+  @Test
+  fun threeHoursKeepsOnlyTheExplorersFreeForThreeHoursOrMore() {
+    val filters = ExplorerFilters(freeFor = FreeForFilter.AT_LEAST_3_H)
+
+    assertTrue(filters.matches(lena(minutesLeft = 180), NOW))
+    assertFalse(filters.matches(lena(minutesLeft = 179), NOW))
+  }
+
   @Test
   fun anExplorerMustPassBothFilters() {
     val filters = ExplorerFilters(WalkFilter.WITHIN_5_MIN, FreeForFilter.AT_LEAST_1_H)

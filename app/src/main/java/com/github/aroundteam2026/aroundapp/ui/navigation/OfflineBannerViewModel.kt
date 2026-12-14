@@ -15,9 +15,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
-/** Exposes whether either home shell should show its offline banner. */
+/** Tells the explorer's and the venue's homes when to show the offline banner. */
 class OfflineBannerViewModel(repository: ConnectivityRepository) : ViewModel() {
-  // Keep the banner hidden until the repository reports the current connection state.
+  /** Whether the device is offline; false until the repository reports the connection. */
   val showBanner: StateFlow<Boolean> =
       repository.isOnline
           .map { online -> !online }

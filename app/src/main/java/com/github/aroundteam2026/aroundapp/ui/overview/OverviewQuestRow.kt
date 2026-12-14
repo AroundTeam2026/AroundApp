@@ -72,10 +72,11 @@ import java.util.TimeZone
 
 /**
  * One accepted quest in the overview, as the Figma card `Overview/Quest card` (after the active
- * quest card of F3): where the reservation stands and its slot, then the venue's avatar, the
- * quest's title, the venue's name and address, the party size and the reward chip. Tapping it opens
- * the venue's page. With [onCancel], it ends with a button to cancel the reservation, or to leave
- * the party on an [OverviewRow.leave] row, and with [onSendNewProof], with one to send a new proof.
+ * quest card of F3): where the reservation stands and its slot, or on a completed card the day it
+ * was completed in place of the slot, then the venue's avatar, the quest's title, the venue's name
+ * and address, the party size and the reward chip. Tapping it opens the venue's page. With
+ * [onCancel], it ends with a button to cancel the reservation, or to leave the party on an
+ * [OverviewRow.leave] row, and with [onSendNewProof], with one to send a new proof.
  *
  * @param row The accepted quest to draw.
  * @param onClick Opens the venue's page, or null for a card that can't be tapped.
@@ -86,6 +87,8 @@ import java.util.TimeZone
  *   that cancelling needs a connection.
  * @param onSendNewProof Opens the proof form to replace the party's proof, or null to draw no
  *   button.
+ * @param proofRetry How trying this card's unsent proof again stands, which its "Try again" shows.
+ * @param onRetryProof Tries the unsent proof again, or null to draw no "Try again".
  */
 @Composable
 fun OverviewQuestRow(
@@ -129,8 +132,11 @@ fun OverviewQuestRow(
         horizontalArrangement = Arrangement.spacedBy(AroundSpacing.Small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-      Status(row.status, row.proofSender, Modifier.weight(1f), completedOn(row, clock))
-      Slot(row.slotStart, clock)
+      val completedOn = completedOn(row, clock)
+      Status(row.status, row.proofSender, Modifier.weight(1f), completedOn)
+      // Once done, the day it was completed matters more than the slot, and next to the slot it
+      // was cut off on a narrow phone (#852)
+      if (completedOn == null) Slot(row.slotStart, clock)
     }
     Row(
         horizontalArrangement = Arrangement.spacedBy(AroundSpacing.Medium),
@@ -189,8 +195,8 @@ fun OverviewQuestRow(
 }
 
 /**
- * The filled "Try again" pill of a card whose proof wasn't sent (#624); it reads "Trying again…"
- * and is disabled while the retry starts.
+ * The filled "Try again" pill of a card whose proof wasn't sent; it reads "Trying again…" and is
+ * disabled while the retry starts.
  */
 @Composable
 private fun RetryProofButton(status: ProofRetryStatus, onClick: () -> Unit) {
@@ -259,12 +265,10 @@ private fun ProofPill(
 }
 
 /**
- * Where the reservation stands, in small capitals, as in the Figma frames of the Quests tab: a
- * accent cloud and "Waiting to send" while the server doesn't have the reservation yet, a muted dot
- * and "Waiting for the venue", or a check on the tertiary colour and "Approved"; then, for the
- * proof, an accent dot and "Waiting to upload" while a photo taken offline is queued, or "Proof
- * sent", or "Proof sent by Lea" when [sender] Lea sent the party's proof, a check and "Completed",
- * followed by the day [completedOn] if known, or a red dot and "Proof rejected".
+ * Where the reservation stands, in small capitals with its dot, check or cloud, as in the Quests
+ * tab's frames: "Waiting to send", "Waiting for the venue" or "Approved"; then, for the proof,
+ * "Waiting to upload", "Proof sent" or "Proof sent by Lea" when [sender] Lea sent it, "Completed"
+ * with the day [completedOn] if known, "Proof rejected" or "Proof not sent".
  */
 @Composable
 private fun Status(
@@ -416,7 +420,9 @@ internal fun rememberSlotFormats(zone: ZoneId): SlotFormats {
  * chat uses them too, for its days and message times.
  */
 internal class SlotFormats(locale: Locale, is24Hour: Boolean, zone: ZoneId) {
+  /** The day of a slot, e.g. "Fri, Jan 15". */
   val day: IcuDateFormat = slotFormat(DAY_SKELETON, locale, zone)
+  /** The time of a slot, on the phone's 12 or 24 hour clock. */
   val time: IcuDateFormat = slotFormat(if (is24Hour) HOURS_24 else HOURS_12, locale, zone)
 }
 
@@ -465,7 +471,7 @@ internal fun OneLine(
 
 /** The weekday, day and month, in the order of the device's language. */
 private const val DAY_SKELETON = "EEEdMMM"
-/** The day a quest was completed, with its year, as the history goes back further (#739). */
+/** The day a quest was completed, with its year, as the history goes back further. */
 internal const val COMPLETED_SKELETON = "yMMMd"
 /** Hours and minutes on the 24-hour clock, or the 12-hour one with AM/PM, as the phone is set. */
 private const val HOURS_24 = "Hm"

@@ -59,6 +59,7 @@ class VenuePinsTest {
     val pin = pins(quests).single()
 
     assertEquals(2, pin.otherQuestCount)
+    assertEquals(listOf("q3", "q2", "q1"), pin.quests.map { it.id })
   }
 
   @Test
@@ -157,6 +158,7 @@ class VenuePinsTest {
 
     assertEquals("picked", pin.featuredQuest.id)
     assertEquals(1, pin.otherQuestCount)
+    assertEquals(listOf("picked", "newest"), pin.quests.map { it.id })
   }
 
   @Test

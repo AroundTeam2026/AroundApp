@@ -31,17 +31,21 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.chat.CHAT_DURATION
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.ROUND_BACK_BUTTON_SIZE
 import com.github.aroundteam2026.aroundapp.ui.RoundBackButton
 import com.github.aroundteam2026.aroundapp.ui.navigation.LocalShowOfflineBanner
 import com.github.aroundteam2026.aroundapp.ui.navigation.OfflineBanner
@@ -51,6 +55,7 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundPillShape
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
+import com.github.aroundteam2026.aroundapp.ui.theme.CompactButton
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
@@ -58,19 +63,20 @@ import java.util.Date
 import kotlin.time.Duration
 
 /**
- * The chat with another explorer, as in the FF.1 frames (#720): who it is with and how long it
- * stays open, the messages with a day above each day's first, the "Explore quests" button, and the
- * message field, replaced by "This chat has closed" once the chat has closed.
+ * The chat with another explorer, as in the FF.1 frames: who it is with and how long it stays open,
+ * the messages by day, "Explore quests", and the field, or "This chat has closed" once it closed.
+ * In a short window, such as a phone in landscape, "Explore quests" moves into the header so the
+ * messages and the field keep their room, with or without the keyboard.
  *
- * While the chat loads it shows a spinner; if it can't be read, a message and a button to try
- * again. A message that couldn't be sent is said in a snackbar, and its text is back in the field.
+ * A spinner shows while it loads, and a retry if it can't be read. A failed send is said in a
+ * snackbar, with its text back in the field.
  *
  * @param onBack Called by the back button.
- * @param onExploreQuests Called by "Explore quests", always shown, which opens the map (#735).
- * @param onPartyCode Called with the code when a party code in a message is tapped (#742).
+ * @param onExploreQuests Called by "Explore quests", always shown, which opens the map.
+ * @param onPartyCode Called with the code when a party code in a message is tapped.
  * @param clock The time zone and today's date, for the days and times shown.
- * @param showOfflineBanner Shows the shared offline banner under the header; by default, while the
- *   shell says the device is offline. Messages can still be written: they wait to send.
+ * @param showOfflineBanner Shows the offline banner under the header; by default, while the shell
+ *   says the device is offline. Messages can still be written: they wait to send.
  */
 @Composable
 fun ChatScreen(
@@ -98,7 +104,17 @@ fun ChatScreen(
   )
 }
 
-/** What the chat screen's buttons and field call. */
+/**
+ * What the chat screen's buttons and field call.
+ *
+ * @property onBack Called by the back button.
+ * @property onExploreQuests Called by "Explore quests".
+ * @property onPartyCode Called with the code when a party code in a message is tapped.
+ * @property onInputChange Called with the field's new text.
+ * @property onSend Called by the send button.
+ * @property onRetry Called by "Try again" after the chat failed to load.
+ * @property onSendErrorShown Called once the snackbar has said a send failed.
+ */
 internal class ChatActions(
     val onBack: () -> Unit,
     val onExploreQuests: () -> Unit,
@@ -126,53 +142,77 @@ internal fun ChatContent(
       actions.onSendErrorShown()
     }
   }
+  // The window's own height, not what the keyboard leaves: portrait stays as it is, and nothing
+  // moves while the keyboard slides in
+  val short = LocalWindowInfo.current.containerDpSize.height < SHORT_WINDOW
   Column(
       Modifier.fillMaxSize()
           .background(MaterialTheme.colorScheme.background)
           .safeDrawingPadding()
           .testTag(C.Tag.CHAT_SCREEN)
   ) {
-    Header(state, actions.onBack)
-    if (showOfflineBanner) {
-      OfflineBanner(Modifier.padding(horizontal = AroundSpacing.Large))
-    }
-    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-      when {
-        state.status == ChatStatus.LOADING ->
-            CircularProgressIndicator(Modifier.testTag(C.Tag.CHAT_LOADING))
-        state.status == ChatStatus.FAILED ->
-            ChatLoadFailed(
-                stringResource(R.string.chat_load_failed),
-                C.Tag.CHAT_FAILED,
-                C.Tag.CHAT_RETRY,
-                actions.onRetry,
-            )
-        state.messages.isEmpty() && !state.closed ->
-            ChatEmptyState(
-                state.otherName?.let { stringResource(R.string.chat_empty_title, it) }
-                    ?: stringResource(R.string.chat_empty_title_no_name),
-                state.closesAt?.let {
-                  stringResource(R.string.chat_empty_body, untilText(it, clock, formats))
-                },
-                C.Tag.CHAT_EMPTY,
-                below = null,
-            )
-        else -> Messages(state, clock, formats, actions.onPartyCode)
+    // Weighted, so measured after the field below: in a short window, the messages give up
+    // their room before the field and "Send" do
+    Column(Modifier.weight(1f)) {
+      Header(state, actions.onBack, onExploreQuests = actions.onExploreQuests.takeIf { short })
+      if (showOfflineBanner) {
+        OfflineBanner(Modifier.padding(horizontal = AroundSpacing.Large))
+      }
+      Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+        ChatBody(state, actions, clock, formats)
       }
     }
     SnackbarHost(snackbar)
-    ExploreQuests(actions.onExploreQuests)
+    if (!short) {
+      ExploreQuests(actions.onExploreQuests)
+    }
     if (state.status == ChatStatus.LOADED && state.closed) {
       ChatClosedBar()
     } else {
-      ChatComposer(state.input, actions.onInputChange, state.canSend, actions.onSend)
+      ChatComposer(
+          state.input,
+          actions.onInputChange,
+          state.canSend,
+          actions.onSend,
+          tooLong = state.inputTooLong,
+      )
     }
   }
 }
 
-/** The back button, then the other explorer's avatar, name, and how long the chat stays open. */
+/** The spinner, the retry, the invitation to say hi, or the messages, by [state]. */
 @Composable
-private fun Header(state: ChatUiState, onBack: () -> Unit) {
+private fun ChatBody(state: ChatUiState, actions: ChatActions, clock: Clock, formats: SlotFormats) {
+  when {
+    state.status == ChatStatus.LOADING ->
+        CircularProgressIndicator(Modifier.testTag(C.Tag.CHAT_LOADING))
+    state.status == ChatStatus.FAILED ->
+        ChatLoadFailed(
+            stringResource(R.string.chat_load_failed),
+            C.Tag.CHAT_FAILED,
+            C.Tag.CHAT_RETRY,
+            actions.onRetry,
+        )
+    state.messages.isEmpty() && !state.closed ->
+        ChatEmptyState(
+            state.otherName?.let { stringResource(R.string.chat_empty_title, it) }
+                ?: stringResource(R.string.chat_empty_title_no_name),
+            state.closesAt?.let {
+              stringResource(R.string.chat_empty_body, untilText(it, clock, formats))
+            },
+            C.Tag.CHAT_EMPTY,
+            below = null,
+        )
+    else -> Messages(state, clock, formats, actions.onPartyCode)
+  }
+}
+
+/**
+ * The back button, then the other explorer's avatar, name, and how long the chat stays open, then a
+ * small "Explore quests" calling [onExploreQuests] if given, in a short window.
+ */
+@Composable
+private fun Header(state: ChatUiState, onBack: () -> Unit, onExploreQuests: (() -> Unit)?) {
   val colors = MaterialTheme.colorScheme
   Row(
       Modifier.fillMaxWidth()
@@ -182,7 +222,7 @@ private fun Header(state: ChatUiState, onBack: () -> Unit) {
   ) {
     RoundBackButton(onBack, Modifier.testTag(C.Tag.CHAT_BACK))
     ChatAvatar(state.otherName, state.otherPicture, HEADER_AVATAR_SIZE, AroundTextStyles.FieldLabel)
-    Column {
+    Column(Modifier.weight(1f)) {
       Text(
           state.otherName ?: stringResource(R.string.dashboard_unknown_explorer),
           Modifier.semantics { heading() },
@@ -199,6 +239,7 @@ private fun Header(state: ChatUiState, onBack: () -> Unit) {
         )
       }
     }
+    onExploreQuests?.let { CompactExploreQuests(it) }
   }
 }
 
@@ -221,7 +262,7 @@ private fun timeLeftText(state: ChatUiState): Pair<String, Boolean>? =
 
 /**
  * An open chat's time [left]: in whole [hours] once there is at least one, else in [minutes], and
- * never "0 min" while it is still open. The chat's header and "My chats" (#736) both count so.
+ * never "0 min" while it is still open. The chat's header and "My chats" both count so.
  */
 @Composable
 internal fun timeLeftText(left: Duration, @StringRes hours: Int, @StringRes minutes: Int): String =
@@ -286,6 +327,7 @@ private fun LazyListScope.messageItems(
           )
         },
         onPartyCode = onPartyCode,
+        notSent = message.notSent,
     )
   }
 }
@@ -314,14 +356,21 @@ internal fun <T> LazyListScope.messagesByDay(
   }
 }
 
-/** "You and Lena can chat for 24 h, until tomorrow at 14:20." */
+/**
+ * "You and Lena can chat for 24 h, until tomorrow at 14:20." while the chat is open, and "This chat
+ * closed today at 14:20." once it has closed.
+ */
 @Composable
 private fun WindowLine(state: ChatUiState, closesAt: Long, clock: Clock, formats: SlotFormats) {
   val until = untilText(closesAt, clock, formats)
   val hours = CHAT_DURATION.inWholeHours.toInt()
   Text(
-      state.otherName?.let { stringResource(R.string.chat_window, it, hours, until) }
-          ?: stringResource(R.string.chat_window_no_name, hours, until),
+      when {
+        state.closed -> stringResource(R.string.chat_window_closed, until)
+        state.otherName != null ->
+            stringResource(R.string.chat_window, state.otherName, hours, until)
+        else -> stringResource(R.string.chat_window_no_name, hours, until)
+      },
       Modifier.fillMaxWidth().testTag(C.Tag.CHAT_WINDOW),
       color = MaterialTheme.colorScheme.onSurfaceVariant,
       style = AroundTextStyles.Small,
@@ -352,13 +401,11 @@ internal fun DayChip(day: LocalDate, sentAt: Long, clock: Clock, formats: SlotFo
 }
 
 /**
- * How a day is named in a chat, relative to [today]: [ifToday] for today, "Yesterday" for the day
- * before, and [ifEarlier] for any other day.
+ * How a chat names [day], relative to [today]: [ifToday], "Yesterday", or else [ifEarlier].
  *
- * Only "Today" and the earlier days are parameters, because they differ between the chats:
- * [DayChip] says "Today" and gives a date, while the venue's list shows the time of day for today
- * and the date for earlier days. "Yesterday" is the same everywhere, so it is read here, from one
- * string, which is why this is a composable.
+ * Today and earlier days differ between the chats ([DayChip] gives a date, the venue's list a time
+ * or a date), so they are parameters. "Yesterday" is one string everywhere, read here, which is why
+ * this is a composable.
  */
 @Composable
 internal fun dayLabel(day: LocalDate, today: LocalDate, ifToday: String, ifEarlier: String) =
@@ -369,8 +416,8 @@ internal fun dayLabel(day: LocalDate, today: LocalDate, ifToday: String, ifEarli
     }
 
 /**
- * A chat screen with nothing to list (#720): the chat icon on a round tile, [title], [body] if any,
- * then [below]. "Say hi to Lena" in a chat; "No open chats" in "My chats" (#736).
+ * A chat screen with nothing to list: the chat icon on a round tile, [title], [body] if any, then
+ * [below]. "Say hi to Lena" in a chat; "No open chats" in "My chats".
  */
 @Composable
 internal fun ChatEmptyState(
@@ -414,7 +461,7 @@ internal fun ChatEmptyState(
   }
 }
 
-/** Why a chat screen couldn't load: [message], and "Try again". Shared with "My chats" (#736). */
+/** Why a chat screen couldn't load: [message], and "Try again". Shared with "My chats". */
 @Composable
 internal fun ChatLoadFailed(message: String, tag: String, retryTag: String, onRetry: () -> Unit) {
   Column(
@@ -445,20 +492,45 @@ private fun ExploreQuests(onClick: () -> Unit) {
           .testTag(C.Tag.CHAT_EXPLORE_QUESTS),
       shape = AroundPillShape,
   ) {
-    Icon(
-        painterResource(R.drawable.ic_address_pin),
-        contentDescription = null,
-        Modifier.size(EXPLORE_ICON_SIZE),
-    )
-    Text(
-        stringResource(R.string.chat_explore_quests),
-        Modifier.padding(start = AroundSpacing.Small),
-        style = AroundTextStyles.Button,
-    )
+    ExploreQuestsLabel(EXPLORE_ICON_SIZE, AroundTextStyles.Button)
   }
 }
 
-/** "today at 14:20", "tomorrow at 14:20", or "Wed, Dec 2 at 14:20" further away. */
+/** "Explore quests" at the end of the header in a short window, as tall as the back button. */
+@Composable
+private fun CompactExploreQuests(onClick: () -> Unit) {
+  // 44 dp like the back button, rather than Material's 48 dp touch target, until its label wraps
+  CompactButton {
+    Button(
+        onClick,
+        Modifier.heightIn(min = ROUND_BACK_BUTTON_SIZE).testTag(C.Tag.CHAT_EXPLORE_QUESTS),
+        shape = AroundPillShape,
+        contentPadding = PaddingValues(horizontal = AroundSpacing.Large),
+    ) {
+      ExploreQuestsLabel(COMPACT_EXPLORE_ICON_SIZE, AroundTextStyles.FieldLabel)
+    }
+  }
+}
+
+/** The pin, [iconSize] wide, then "Explore quests" in [style]. */
+@Composable
+private fun ExploreQuestsLabel(iconSize: Dp, style: TextStyle) {
+  Icon(
+      painterResource(R.drawable.ic_address_pin),
+      contentDescription = null,
+      Modifier.size(iconSize),
+  )
+  Text(
+      stringResource(R.string.chat_explore_quests),
+      Modifier.padding(start = AroundSpacing.Small),
+      style = style,
+  )
+}
+
+/**
+ * "today at 14:20", "tomorrow at 14:20", "yesterday at 14:20" for a chat that closed yesterday, or
+ * "Wed, Dec 2 at 14:20" further away.
+ */
 @Composable
 private fun untilText(closesAt: Long, clock: Clock, formats: SlotFormats): String {
   val time = formats.time.format(Date(closesAt))
@@ -466,6 +538,7 @@ private fun untilText(closesAt: Long, clock: Clock, formats: SlotFormats): Strin
   return when (Instant.ofEpochMilli(closesAt).atZone(clock.zone).toLocalDate()) {
     today -> stringResource(R.string.chat_until_today, time)
     today.plusDays(1) -> stringResource(R.string.chat_until_tomorrow, time)
+    today.minusDays(1) -> stringResource(R.string.chat_until_yesterday, time)
     else -> stringResource(R.string.chat_until_date, formats.day.format(Date(closesAt)), time)
   }
 }
@@ -476,3 +549,11 @@ private val EMPTY_ICON_CIRCLE = 72.dp
 private val EMPTY_ICON_SIZE = 32.dp
 private val EXPLORE_HEIGHT = 52.dp
 private val EXPLORE_ICON_SIZE = 24.dp
+private val COMPACT_EXPLORE_ICON_SIZE = 20.dp
+
+/**
+ * Below this window height, as on a phone in landscape, "Explore quests" moves into the header:
+ * with the keyboard open, the messages would otherwise get a thin strip, or none. It is Material's
+ * compact height: phones in landscape are under it, phones in portrait and tablets are over it.
+ */
+private val SHORT_WINDOW = 480.dp

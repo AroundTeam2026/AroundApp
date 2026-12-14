@@ -77,7 +77,7 @@ class MapScreenVenuesErrorTest {
     node(C.Tag.VENUES_ERROR_BANNER).assertIsDisplayed()
     composeTestRule.onNodeWithText(app.getString(R.string.map_venues_failed)).assertIsDisplayed()
     composeTestRule
-        .onNodeWithText(app.getString(R.string.map_venues_failed_detail))
+        .onNodeWithText(app.getString(R.string.map_load_failed_detail))
         .assertIsDisplayed()
   }
 

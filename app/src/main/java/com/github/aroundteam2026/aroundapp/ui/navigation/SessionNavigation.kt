@@ -17,6 +17,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.aroundteam2026.aroundapp.model.auth.AuthRepository
+import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationRegistrationProvider
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationTokenRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.presence.PresenceRepositoryProvider
@@ -26,14 +27,19 @@ import com.github.aroundteam2026.aroundapp.ui.auth.clearGoogleCredential
 import com.github.aroundteam2026.aroundapp.ui.profile.ProfileViewModel
 
 /**
- * Selects loading, auth or the existing tabs from the repository session. Saved tab state survives
- * a new ViewModel checking the same session after recreation, but is discarded on sign-out or an
- * account change. AppRoot disposes the inactive flow and its Back handlers; no root back stack is
- * retained. Signed-in ViewModels survive recreation and are cleared with their session. Role
- * routing is a separate integration task.
+ * Shows a spinner while the session is read, then [authFlow] or, once signed in, [mainScreen].
  *
- * @param mainScreen receives the uid whose retained signed-in store owns this composition.
- * @param authFlow allows the role router to supply the shared registration form.
+ * What a user left open belongs to their session. Their saved screen state and ViewModels survive
+ * the activity being recreated, e.g. by a rotation, but are dropped at sign-out or when the account
+ * changes, so the next user never sees them. There is no back stack between the two flows: Back
+ * can't return to the one that was left.
+ *
+ * @param repository The session source.
+ * @param sessionViewModel Follows the session and keeps the signed-in user's ViewModels.
+ * @param mainScreen Draws the signed-in app, given the uid. [RoleNavigation] passes one that picks
+ *   the role's home; the default is the explorer's, whatever the role.
+ * @param authFlow Draws the signed-out app. [RoleNavigation] passes the registration flow; the
+ *   default only signs in or up, without saving a role.
  */
 @Composable
 fun SessionNavigation(
@@ -57,7 +63,9 @@ fun SessionNavigation(
       AroundApp(explorerUid = userId, onSignOut = profileViewModel::signOut)
     },
     authFlow: @Composable () -> Unit = {
-      val authViewModel: AuthViewModel = viewModel(factory = AuthViewModel.factory(repository))
+      val connectivity = ConnectivityRepositoryProvider.repository(LocalContext.current)
+      val authViewModel: AuthViewModel =
+          viewModel(factory = AuthViewModel.factory(repository, connectivity))
       AuthScreen(authViewModel)
     },
 ) {
@@ -78,6 +86,7 @@ fun SessionNavigation(
       when (state) {
         SessionState.Checking -> AppDestination.LOADING
         SessionState.SignedOut -> AppDestination.AUTH
+        // Either role: this slot holds mainScreen, which picks the role's home itself
         is SessionState.SignedIn -> AppDestination.EXPLORER_HOME
       }
   AppRoot(
