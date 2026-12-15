@@ -339,6 +339,24 @@ class CompletionScreenTest {
     compose.onNodeWithTag(C.Tag.COMPLETION_SUBMIT).assertDoesNotExist()
   }
 
+  // #1071: the explorer had to go back to the quest's details to read why
+  @Test
+  fun afterARejection_theVenuesReasonShowsAboveTheNewProof() {
+    state = state.copy(rejectReason = "The fox isn't in the photo")
+    show()
+
+    compose.onNodeWithTag(C.Tag.PROOF_REJECT_REASON).assertIsDisplayed()
+    compose.onNodeWithText("The fox isn't in the photo").assertIsDisplayed()
+    compose.onNodeWithTag(C.Tag.COMPLETION_ANSWER).assertIsDisplayed()
+  }
+
+  @Test
+  fun withoutARejection_noReasonShows() {
+    show()
+
+    compose.onNodeWithTag(C.Tag.PROOF_REJECT_REASON).assertDoesNotExist()
+  }
+
   @Test
   fun emptyRequirementsDoNotShowAnEmptyCard() {
     state = state.copy(requirements = "")

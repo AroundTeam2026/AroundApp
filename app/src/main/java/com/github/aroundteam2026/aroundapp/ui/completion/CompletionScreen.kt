@@ -65,6 +65,7 @@ import com.github.aroundteam2026.aroundapp.ui.SaveState
 import com.github.aroundteam2026.aroundapp.ui.navigation.OfflineBanner
 import com.github.aroundteam2026.aroundapp.ui.quest.initialsOf
 import com.github.aroundteam2026.aroundapp.ui.rememberPreciseLocationPermission
+import com.github.aroundteam2026.aroundapp.ui.review.RejectedReason
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundButtonHeight
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundButtonLabel
@@ -181,6 +182,8 @@ fun CompletionContent(
         CompletionFormStatus.READY -> {
           if (showOfflineHint) OfflineHint(message = R.string.offline_photo_sent_later)
           CompletionQuestTitle(venueName, state.questTitle)
+          // Why the last proof was rejected, so the new one can fix it (#1071)
+          state.rejectReason?.let { RejectedReason(it) }
           if (state.requirements.isNotBlank()) CompletionRequirements(state.requirements)
           when (state.proofType) {
             ProofType.TEXT -> CompletionAnswerField(state, onAnswerChange)

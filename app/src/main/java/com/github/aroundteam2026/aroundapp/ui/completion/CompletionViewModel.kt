@@ -430,11 +430,11 @@ class CompletionViewModel(
   /**
    * Shows the reservation as completed once the venue approved its party's completion: as saved if
    * [explorerUid] sent it, or as [CompletionUiState.sentByTeammate] if another member did. A
-   * completion still waiting or rejected doesn't lock the form: a new proof replaces it. A form
-   * waiting to send ([CompletionUiState.sendingLater]) ends once the server has the explorer's
-   * proof: as saved, or unlocked if the venue already rejected it. If listening fails, the failure
-   * is only logged and the form stays usable, as the repository refuses to replace an approved
-   * completion.
+   * completion still waiting or rejected doesn't lock the form: a new proof replaces it, with the
+   * venue's reason in [CompletionUiState.rejectReason] once rejected. A form waiting to send
+   * ([CompletionUiState.sendingLater]) ends once the server has the explorer's proof: as saved, or
+   * unlocked if the venue already rejected it. If listening fails, the failure is only logged and
+   * the form stays usable, as the repository refuses to replace an approved completion.
    */
   private suspend fun listenToCompletions() {
     val id = completionId(reservationId)
@@ -442,6 +442,7 @@ class CompletionViewModel(
       completionRepository.observeForReservation(reservationId).collect { completions ->
         val stored = completions.find { it.id == id } ?: return@collect
         seen = stored
+        _uiState.update { it.copy(rejectReason = stored.rejectReason) }
         when (stored.status) {
           CompletionStatus.APPROVED -> showApproved(stored.explorerUid, id)
           // A form waiting to send ends once the server has the proof, or the venue rejected it
