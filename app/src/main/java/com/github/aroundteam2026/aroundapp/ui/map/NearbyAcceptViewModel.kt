@@ -89,10 +89,11 @@ data class NearbyAcceptUiState(
  *
  * A quest with a reservation that still stands is accepted; one being booked stays so until the
  * server answers and its reservation is listed, and one the server hasn't confirmed is waiting to
- * send. Once the venue approved its proof, it is completed; while the proofs can't be read, a quest
- * not yet known to be completed stays accepted. A failed booking, or one the server refused later,
- * shows as failed until accepted again. Accepting is off while the reservations can't be read,
- * until the map opens again, and while [connectivityRepository] says the device is offline.
+ * send. Once the venue approved its proof, it is completed; if the proofs can't be read, a quest
+ * not yet known to be completed stays accepted, until the approved reservations change and the
+ * proofs are listened to again. A failed booking, or one the server refused later, shows as failed
+ * until accepted again. Accepting is off while the reservations can't be read, until the map opens
+ * again, and while [connectivityRepository] says the device is offline.
  */
 @OptIn(ExperimentalCoroutinesApi::class) // for flatMapLatest
 class NearbyAcceptViewModel(
@@ -169,9 +170,11 @@ class NearbyAcceptViewModel(
     }
     viewModelScope.launch {
       approvedIds
-          .flatMapLatest { completionRepository.observeForReservations(it) }
-          .catch { // NOSONAR
-            Log.w(TAG, "Listening to the proofs of $explorerUid failed", it)
+          .flatMapLatest { ids ->
+            // Caught in here, a failure only ends this round: the next change listens again
+            completionRepository.observeForReservations(ids).catch { // NOSONAR
+              Log.w(TAG, "Listening to the proofs of $explorerUid failed", it)
+            }
           }
           .collect { completions ->
             completedIds =
@@ -201,7 +204,11 @@ class NearbyAcceptViewModel(
     val accepted = standing.map { it.questId }.toSet() - unconfirmed - refusing
     val unsent = standing.filter { it.pendingWrite }.map { it.questId }.toSet() intersect accepted
     // A quest booked twice stays accepted while one of its reservations is still to be completed
-    val completed = accepted - standing.filter { it.id !in completedIds }.map { it.questId }.toSet()
+    val completed =
+        standing
+            .groupBy { it.questId }
+            .filterValues { reservations -> reservations.all { it.id in completedIds } }
+            .keys intersect accepted
     _uiState.update {
       it.copy(
           acceptedQuestIds = accepted,

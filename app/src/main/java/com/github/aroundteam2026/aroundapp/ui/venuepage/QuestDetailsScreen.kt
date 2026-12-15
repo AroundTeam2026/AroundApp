@@ -189,8 +189,10 @@ fun QuestDetailsScreen(
       )
       // An approved proof is final, so nothing asks for one any more (#1067)
       val completed = state.proof?.status == CompletionStatus.APPROVED
-      if (!completed) ProofCard(quest.proofType)
-      RadiusCard(state, quest, asksForProof = !completed)
+      if (!completed) {
+        ProofCard(quest.proofType)
+        RadiusCard(state, quest)
+      }
     }
     val cancelAction: @Composable ColumnScope.() -> Unit = {
       CancelReservationAction(
@@ -826,12 +828,9 @@ private fun ProofCard(proofType: ProofType) {
   }
 }
 
-/**
- * How close to the quest's location, or else the venue's, the proof must be sent, on a map. The
- * line saying so shows only while the quest still [asksForProof].
- */
+/** How close to the quest's location, or else the venue's, the proof must be sent, on a map. */
 @Composable
-private fun RadiusCard(state: VenuePageUiState, quest: VenuePageQuest, asksForProof: Boolean) {
+private fun RadiusCard(state: VenuePageUiState, quest: VenuePageQuest) {
   Card(
       R.drawable.ic_address_pin,
       R.string.quest_detail_radius,
@@ -846,14 +845,12 @@ private fun RadiusCard(state: VenuePageUiState, quest: VenuePageQuest, asksForPr
           Modifier.testTag(C.Tag.QUEST_DETAIL_RADIUS_MAP),
       )
     }
-    if (asksForProof) {
-      Text(
-          stringResource(R.string.quest_detail_radius_note, state.venueName),
-          Modifier.testTag(C.Tag.QUEST_DETAIL_RADIUS_NOTE),
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-          style = AroundTextStyles.RowDescription,
-      )
-    }
+    Text(
+        stringResource(R.string.quest_detail_radius_note, state.venueName),
+        Modifier.testTag(C.Tag.QUEST_DETAIL_RADIUS_NOTE),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = AroundTextStyles.RowDescription,
+    )
   }
 }
 

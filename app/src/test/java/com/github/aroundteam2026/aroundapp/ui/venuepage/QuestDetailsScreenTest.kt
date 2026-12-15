@@ -661,7 +661,8 @@ class QuestDetailsScreenTest {
     compose
         .onNodeWithText("The venue checks it, usually within a few minutes.")
         .assertDoesNotExist()
-    node(C.Tag.QUEST_DETAIL_RADIUS).assertExists()
+    // The radius only said where to send the proof from
+    node(C.Tag.QUEST_DETAIL_RADIUS).assertDoesNotExist()
     node(C.Tag.QUEST_DETAIL_RADIUS_NOTE).assertDoesNotExist()
   }
 

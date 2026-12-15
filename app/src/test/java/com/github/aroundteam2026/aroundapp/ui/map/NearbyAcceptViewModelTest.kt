@@ -681,19 +681,38 @@ class NearbyAcceptViewModelTest {
   }
 
   @Test
-  fun whenTheProofsCantBeReadQuestsStayAcceptedAndOthersCanBeAccepted() = test {
+  fun whenTheProofsCantBeReadQuestsStayAcceptedUntilListeningWorksAgain() = test {
     reservations = local
+    var rounds = 0
+    var fails = true
     completions =
         object : CompletionRepository by proofs {
-          override fun observeForReservation(reservationId: String): Flow<List<Completion>> = flow {
-            throw IOException("No access to the proofs")
-          }
+          override fun observeForReservations(
+              reservationIds: Collection<String>
+          ): Flow<List<Completion>> =
+              if (fails && reservationIds.isNotEmpty()) {
+                flow {
+                  rounds++
+                  throw IOException("No access to the proofs")
+                }
+              } else proofs.observeForReservations(reservationIds)
         }
     local.listed.value = listOf(approved("a"))
+    sendProof("a")
+    proofs.approve("approved-a").getOrThrow()
     open()
 
+    assertEquals("the proofs were listened to", 1, rounds)
     assertEquals(AcceptStatus.ACCEPTED, state.statusOf("a"))
     assertTrue(state.canAccept)
+
+    // Another approved reservation starts a new round, which can be read
+    fails = false
+    local.listed.value = listOf(approved("a"), approved("b"))
+    runCurrent()
+
+    assertEquals(AcceptStatus.COMPLETED, state.statusOf("a"))
+    assertEquals(AcceptStatus.ACCEPTED, state.statusOf("b"))
   }
 
   private fun approved(questId: String) =
