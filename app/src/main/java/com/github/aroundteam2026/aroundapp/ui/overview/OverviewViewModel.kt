@@ -4,6 +4,7 @@
 package com.github.aroundteam2026.aroundapp.ui.overview
 
 import android.util.Log
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
@@ -33,14 +34,19 @@ import com.github.aroundteam2026.aroundapp.model.reservation.ReservationReposito
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationStatus
 import com.github.aroundteam2026.aroundapp.model.reservation.UploadFailure
 import com.github.aroundteam2026.aroundapp.model.reservation.isActive
+import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
+import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.user.UserRepository
 import com.github.aroundteam2026.aroundapp.model.user.UserRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.venue.Venue
 import com.github.aroundteam2026.aroundapp.model.venue.VenueRepository
 import com.github.aroundteam2026.aroundapp.model.venue.VenueRepositoryProvider
 import com.github.aroundteam2026.aroundapp.ui.map.INITIALS_AVATAR
+import com.github.aroundteam2026.aroundapp.ui.map.venuePicture
 import com.github.aroundteam2026.aroundapp.ui.observeOffline
 import com.github.aroundteam2026.aroundapp.ui.observeOnlineNow
+import com.github.aroundteam2026.aroundapp.ui.picture.ProfilePictures
+import com.github.aroundteam2026.aroundapp.ui.picture.decodeAvatar
 import com.github.aroundteam2026.aroundapp.ui.proof.ProofSender
 import com.github.aroundteam2026.aroundapp.ui.proof.ProofSenders
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -52,6 +58,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -66,6 +73,10 @@ import kotlinx.coroutines.launch
  * listeners answer from Firestore's cache, so the tab still lists what it loaded before, but
  * [cancel] is off. The party of a reservation the server hasn't confirmed, e.g. a join made
  * offline, isn't listened to, as the rules would refuse it.
+ *
+ * Each venue's picture downloads through [pictureRepository], decoded by [decodePicture]; until it
+ * arrives, if it fails, or without a repository, its rows show the venue's initials. A failed one
+ * is tried again on the next change to the venues or reservations.
  */
 class OverviewViewModel(
     private val explorerUid: String,
@@ -77,6 +88,8 @@ class OverviewViewModel(
     private val userRepository: UserRepository,
     private val connectivityRepository: ConnectivityRepository,
     private val proofUploadQueue: ProofUploadQueue,
+    pictureRepository: UserPictureRepository? = null,
+    decodePicture: suspend (ByteArray) -> ImageBitmap? = { decodeAvatar(it) },
 ) : ViewModel() {
   private val _uiState = MutableStateFlow(OverviewUiState())
   /** What the overview shows now; the screen observes it. */
@@ -86,6 +99,9 @@ class OverviewViewModel(
 
   /** Who sent the proofs; the rows don't wait for their profiles to name them. */
   private val proofSenders = ProofSenders(userRepository, explorerUid)
+
+  /** The venues' pictures, each downloaded once. */
+  private val pictures = ProfilePictures(viewModelScope, pictureRepository, decodePicture)
 
   private val canceller =
       ReservationCanceller(reservationRepository, partyRepository, proofUploadQueue)
@@ -210,14 +226,17 @@ class OverviewViewModel(
             val approved = active.filter { it.status == ReservationStatus.APPROVED }
             combine(
                 questRepository.observeQuests(active.map { it.questId }.toSet()),
-                venueRepository.observeVenues(active.map { it.venueId }.toSet()),
+                venueRepository
+                    .observeVenues(active.map { it.venueId }.toSet())
+                    .onEach { venues -> pictures.load(venues.mapNotNull { it.pictureUrl }) }
+                    .combine(pictures.pictures, ::Pair),
                 partyRepository.observeParties(confirmed.map { it.id }),
                 completionRepository.observeForReservations(approved.map { it.id }).flatMapLatest {
                     completions ->
                   proofSenders.observe(completions).map { completions to it }
                 },
                 combine(proofUploadQueue.waiting, proofUploadQueue.failed, ::QueuedProofs),
-            ) { quests, venues, parties, (completions, senders), queued ->
+            ) { quests, (venues, loaded), parties, (completions, senders), queued ->
               val questsById = quests.associateBy { it.id }
               val booked = active.mapNotNull { reservation ->
                 questsById[reservation.questId]?.let { reservation to it }
@@ -232,6 +251,7 @@ class OverviewViewModel(
                   senders,
                   leaves,
                   queued,
+                  loaded,
               )
             }
           }
@@ -281,6 +301,7 @@ class OverviewViewModel(
             UserRepositoryProvider.repository,
             ConnectivityRepositoryProvider.repository(this[APPLICATION_KEY]!!),
             ProofUploadQueueProvider.queue(this[APPLICATION_KEY]!!),
+            UserPictureRepositoryProvider.repository(this[APPLICATION_KEY]!!),
         )
       }
     }
@@ -320,7 +341,8 @@ internal data class QueuedProofs(
 
 /**
  * The rows of the [booked] reservations and their quests, in order. [partySizes], [proofs],
- * [senders] and [leaves] are keyed by reservation id, and [queued] gives the queued photo proofs.
+ * [senders] and [leaves] are keyed by reservation id, [queued] gives the queued photo proofs, and
+ * [pictures] the venues' downloaded pictures by location; a venue without one shows its initials.
  *
  * A reservation whose venue is missing from [venues] has no row, a party missing from [partySizes]
  * counts as just the explorer, and a reservation missing from [leaves] gets a null
@@ -334,6 +356,7 @@ internal fun overviewRows(
     senders: Map<String, ProofSender> = emptyMap(),
     leaves: Map<String, Boolean> = emptyMap(),
     queued: QueuedProofs = QueuedProofs(),
+    pictures: Map<String, ImageBitmap> = emptyMap(),
 ): List<OverviewRow> {
   val venuesById = venues.associateBy { it.id }
   return booked.mapNotNull { (reservation, quest) ->
@@ -342,7 +365,7 @@ internal fun overviewRows(
       // the explorer
       val partySize = partySizes[reservation.id] ?: 1
       val status = rowStatus(reservation, proofs, queued)
-      overviewRow(reservation, quest, venue, partySize, status)
+      overviewRow(reservation, quest, venue, pictures, partySize, status)
           .copy(
               proofSender = senders[reservation.id],
               leave = leaves[reservation.id],
@@ -394,6 +417,7 @@ private fun overviewRow(
     reservation: Reservation,
     quest: Quest,
     venue: Venue,
+    pictures: Map<String, ImageBitmap>,
     partySize: Int,
     status: OverviewRowStatus,
 ) =
@@ -405,7 +429,7 @@ private fun overviewRow(
         reward = quest.reward,
         venueName = venue.name,
         address = venue.address,
-        avatar = INITIALS_AVATAR(venue, venue.name),
+        avatar = venuePicture(venue, pictures) ?: INITIALS_AVATAR(venue, venue.name),
         slotStart = reservation.slotStart,
         partySize = partySize,
         status = status,

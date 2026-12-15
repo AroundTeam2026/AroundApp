@@ -15,7 +15,8 @@ import com.github.aroundteam2026.aroundapp.ui.quest.VenueAvatar
  *
  * @property status Whether the dashboard is loading, shown, or failed.
  * @property venueName The venue's name, for the header; empty until it is read.
- * @property avatar What the header shows for the venue, or null until it is read.
+ * @property avatar What the header shows for the venue: its picture once downloaded, else its
+ *   initials. Null until the venue is read.
  * @property needsAnswer The pending reservations, oldest request first. Empty until [status] is
  *   [VenueDashboardStatus.LOADED].
  * @property upcoming The approved reservations, oldest request first. Empty until [status] is
