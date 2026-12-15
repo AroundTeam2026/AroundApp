@@ -491,8 +491,11 @@ class DashboardReservationRowTest {
     const val GROUP_SIZE = 4
     const val SHORT_PARTY = 3
 
-    /** Figma's cross on "Decline", 9 dp wide. */
-    const val FIGMA_CROSS_WIDTH = 9
+    /**
+     * Figma's cross on "Decline", 9 dp wide plus 0.9 dp of round end on each side for its 1.8 dp
+     * stroke.
+     */
+    const val FIGMA_CROSS_WIDTH = 11
     /**
      * Figma's tick on "Approve", 12 dp wide plus 1 dp of round end on each side for its 2 dp
      * stroke. Squeezed into the 12 dp icon slot, it draws 12 dp wide; ic_check drew 8 dp.
