@@ -833,10 +833,15 @@ private fun RadiusCard(state: VenuePageUiState, quest: VenuePageQuest) {
       trailingTag = C.Tag.QUEST_DETAIL_RADIUS,
   ) {
     (quest.location ?: state.venueLocation)?.let { location ->
+      // Read out by TalkBack: a quest placed somewhere else isn't around the venue (#1070)
+      val description =
+          if (quest.location != null)
+              stringResource(R.string.quest_detail_radius_map_elsewhere, quest.radiusMeters)
+          else stringResource(R.string.quest_detail_radius_map, quest.radiusMeters, state.venueName)
       RadiusMap(
           location,
           quest.radiusMeters,
-          stringResource(R.string.quest_detail_radius_map, quest.radiusMeters, state.venueName),
+          description,
           Modifier.testTag(C.Tag.QUEST_DETAIL_RADIUS_MAP),
       )
     }

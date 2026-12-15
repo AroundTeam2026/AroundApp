@@ -4,6 +4,7 @@ package com.github.aroundteam2026.aroundapp.ui.venuepage
 
 import android.app.Application
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -268,7 +269,8 @@ class QuestDetailsScreenTest {
     show(quest, state(quest).copy(venueLocation = Location(46.52, 6.63)))
 
     node(C.Tag.QUEST_DETAIL_RADIUS).assertTextEquals("80 m")
-    node(C.Tag.QUEST_DETAIL_RADIUS_MAP).assertExists()
+    node(C.Tag.QUEST_DETAIL_RADIUS_MAP)
+        .assertContentDescriptionEquals("Map of the 80 m unlock radius around Café Lumen")
     node(C.Tag.QUEST_DETAIL_RADIUS_NOTE)
         .assertTextEquals("Café Lumen asks for your proof from inside this radius.")
   }
@@ -279,6 +281,16 @@ class QuestDetailsScreenTest {
     show(quest, state(quest))
 
     node(C.Tag.QUEST_DETAIL_RADIUS_MAP).assertExists()
+  }
+
+  // #1070: TalkBack said the radius was around the venue, wherever the quest was
+  @Test
+  fun aQuestSomewhereElseHasItsMapReadOutAsAroundItsOwnPin() {
+    val quest = quest().copy(location = Location(46.5191, 6.5668))
+    show(quest, state(quest).copy(venueLocation = Location(46.52, 6.63)))
+
+    node(C.Tag.QUEST_DETAIL_RADIUS_MAP)
+        .assertContentDescriptionEquals("Map of the 80 m unlock radius around the quest's pin")
   }
 
   @Test

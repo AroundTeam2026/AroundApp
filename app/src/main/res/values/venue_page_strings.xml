@@ -69,6 +69,7 @@
     <string name="quest_detail_radius">Unlock radius</string>
     <string name="quest_detail_radius_meters">%1$d m</string>
     <string name="quest_detail_radius_map">Map of the %1$d m unlock radius around %2$s</string>
+    <string name="quest_detail_radius_map_elsewhere">Map of the %1$d m unlock radius around the quest\'s pin</string>
     <string name="quest_detail_radius_note">%1$s asks for your proof from inside this radius.</string>
 
     <!-- The bar under the quests, where the explorer accepts the picked quest -->
