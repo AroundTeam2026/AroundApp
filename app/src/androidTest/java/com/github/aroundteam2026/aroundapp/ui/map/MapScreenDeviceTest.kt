@@ -166,6 +166,8 @@ class MapScreenDeviceTest {
     composeTestRule.onNodeWithTag(C.Tag.MAP_LOCATE_BUTTON).assertExists()
     // Google's own stays off: the app's button replaces it
     assertFalse(composeTestRule.runOnUiThread { map.uiSettings.isMyLocationButtonEnabled })
+    // Nor its zoom buttons, which would sit under "Nearby quests"
+    assertFalse(composeTestRule.runOnUiThread { map.uiSettings.isZoomControlsEnabled })
 
     // Revoked: drawing it anyway makes the Maps SDK throw a SecurityException. A test can't revoke
     // its own app's permission without killing itself, so it reports the refusal directly.

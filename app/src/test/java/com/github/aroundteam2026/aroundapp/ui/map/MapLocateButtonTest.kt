@@ -7,12 +7,17 @@ import android.app.Application
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
@@ -124,6 +129,7 @@ class MapLocateButtonTest {
         .assertIsDisplayed()
         .assertHasClickAction()
         .assertContentDescriptionEquals(compose.activity.getString(R.string.use_my_location))
+        .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
   }
 
   @Test
@@ -152,6 +158,19 @@ class MapLocateButtonTest {
         moved.boundsWithin(MapViewModel.NEARBY_RADIUS_METERS),
         viewModel.uiState.value.areaToFrame,
     )
+  }
+
+  @Test
+  fun tappingItWithoutAPositionSaysSo() {
+    show()
+    locations.location = null
+
+    node(C.Tag.MAP_LOCATE_BUTTON).performClick()
+    compose.waitForIdle()
+
+    compose
+        .onNodeWithText(compose.activity.getString(R.string.map_locate_failed))
+        .assertIsDisplayed()
   }
 
   @Test

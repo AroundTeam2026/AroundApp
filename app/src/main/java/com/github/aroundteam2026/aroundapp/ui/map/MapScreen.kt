@@ -130,6 +130,13 @@ fun MapScreen(
       acceptViewModel.onRefusalNoticeShown()
     }
   }
+  val locateFailed = stringResource(R.string.map_locate_failed)
+  LaunchedEffect(state.locateFailed) {
+    if (state.locateFailed) {
+      snackbarHostState.showSnackbar(locateFailed)
+      viewModel.onLocateFailedShown()
+    }
+  }
   val onLocationResult: (Boolean) -> Unit = { granted ->
     viewModel.onLocationPermissionResult(granted)
     explorers?.viewModel?.onLocationPermissionResult(granted)
@@ -321,7 +328,7 @@ fun MapScreen(
  * None of Google's own buttons: the app draws its own [LocateButton], and the zoom buttons would
  * sit under the "Nearby quests" pill. Pinching and double-tapping still zoom.
  */
-internal val MAP_UI_SETTINGS =
+private val MAP_UI_SETTINGS =
     MapUiSettings(myLocationButtonEnabled = false, zoomControlsEnabled = false)
 
 /**

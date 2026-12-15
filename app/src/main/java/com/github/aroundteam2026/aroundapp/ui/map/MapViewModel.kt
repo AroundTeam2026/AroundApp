@@ -62,6 +62,8 @@ import kotlinx.coroutines.launch
  * @property positionKnown Whether the explorer's position is known, so [nearby] is closest first
  *   with distances. False without the permission, until the first fix, and while the phone's
  *   location is off, even with the permission.
+ * @property locateFailed Whether Locate was tapped but no position was found, e.g. with the phone's
+ *   location off. The screen says so once, then calls [MapViewModel.onLocateFailedShown].
  * @property pins The venues to mark: those on screen with a valid quest that passes [filters], and
  *   the open one wherever it is and whatever its quests. Each features its first quest that passes
  *   them, so its card shows what the explorer filtered for.
@@ -85,6 +87,7 @@ data class MapUiState(
     val showsUserLocation: Boolean = false,
     val locationRefused: Boolean = false,
     val positionKnown: Boolean = false,
+    val locateFailed: Boolean = false,
     val pins: List<VenuePin> = emptyList(),
     val selectedPinKey: String? = null,
     val nearby: List<NearbyQuest> = emptyList(),
@@ -129,6 +132,9 @@ class MapViewModel(
    * Whether the explorer picked a venue, which the first framing of their position must not undo.
    */
   private var picked = false
+
+  /** Whether the explorer tapped Locate since the last lookup ended. */
+  private var locateTapped = false
 
   /** The part of the world on screen, or null until the map reports it. */
   private val visibleArea = MutableStateFlow<GeoBounds?>(null)
@@ -272,18 +278,31 @@ class MapViewModel(
   /**
    * Called when the explorer taps Locate: finds them again and frames their position as when the
    * map opened, leaving the venue they picked. A venue picked while they are located stays in view.
-   * Does nothing while the position is unknown.
+   * If no position is found, [MapUiState.locateFailed] says so.
    */
   fun onLocate() {
     picked = false
+    locateTapped = true
     locate()
+  }
+
+  /** Called once the map has told the explorer about [MapUiState.locateFailed]. */
+  fun onLocateFailedShown() {
+    _uiState.update { it.copy(locateFailed = false) }
   }
 
   /** Locates the explorer, unless a lookup is already running, and frames them. */
   private fun locate() {
     if (lookup?.isActive == true) return
     lookup = viewModelScope.launch {
-      val here = locationRepository.currentLocation() ?: return@launch
+      val here = locationRepository.currentLocation()
+      val tapped = locateTapped
+      locateTapped = false
+      if (here == null) {
+        // Only a tap asks for an answer: the lookup as the map opens fails quietly
+        if (tapped) _uiState.update { it.copy(locateFailed = true) }
+        return@launch
+      }
       located = true
       explorer.value = here
       // A venue picked meanwhile stays in view: its card would be left off screen

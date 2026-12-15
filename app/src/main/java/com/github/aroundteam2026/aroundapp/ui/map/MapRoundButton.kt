@@ -14,7 +14,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.github.aroundteam2026.aroundapp.R
@@ -33,7 +35,11 @@ internal fun MapRoundButton(
 ) {
   Surface(
       onClick = onClick,
-      modifier = modifier.size(BUTTON_SIZE).semantics { contentDescription = label },
+      modifier =
+          modifier.size(BUTTON_SIZE).semantics {
+            contentDescription = label
+            role = Role.Button
+          },
       shape = CircleShape,
       color = MaterialTheme.colorScheme.surface,
       contentColor = MaterialTheme.colorScheme.onSurface,
@@ -47,12 +53,12 @@ internal fun MapRoundButton(
 
 /** The map's Locate button, in place of Google's square one. */
 @Composable
-internal fun LocateButton(onClick: () -> Unit) {
+internal fun LocateButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
   MapRoundButton(
       R.drawable.ic_my_location,
       stringResource(R.string.use_my_location),
       onClick,
-      Modifier.testTag(C.Tag.MAP_LOCATE_BUTTON),
+      modifier.testTag(C.Tag.MAP_LOCATE_BUTTON),
   )
 }
 

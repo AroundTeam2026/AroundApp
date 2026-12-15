@@ -98,6 +98,7 @@ class MapViewModelTest {
     advanceUntilIdle()
 
     assertNull(state.areaToFrame)
+    assertFalse("nobody tapped Locate", state.locateFailed)
     // The permission is granted, so the position can still be drawn once the device finds it
     assertTrue(state.showsUserLocation)
   }
@@ -181,6 +182,12 @@ class MapViewModelTest {
     advanceUntilIdle()
 
     assertNull(state.areaToFrame)
+    assertEquals(1, repository.calls)
+    assertTrue(state.locateFailed)
+
+    viewModel.onLocateFailedShown()
+
+    assertFalse(state.locateFailed)
   }
 
   @Test
