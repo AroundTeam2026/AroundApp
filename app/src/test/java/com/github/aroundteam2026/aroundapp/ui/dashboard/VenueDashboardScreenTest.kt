@@ -5,8 +5,12 @@ package com.github.aroundteam2026.aroundapp.ui.dashboard
 import android.content.Context
 import android.text.format.DateUtils
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -52,6 +56,7 @@ class VenueDashboardScreenTest {
   private var retries = 0
   private val opened = mutableListOf<String>()
   private var messagesOpened = 0
+  private var profileOpened = 0
   private val chatsOpened = mutableListOf<String>()
 
   private fun show(state: VenueDashboardUiState, showOfflineBanner: Boolean = false) {
@@ -64,6 +69,7 @@ class VenueDashboardScreenTest {
             onRetry = { retries++ },
             onOpenProof = { opened += it },
             onOpenMessages = { messagesOpened++ },
+            onOpenProfile = { profileOpened++ },
             onOpenChat = { chatsOpened += it },
             clock = CLOCK,
             showOfflineBanner = showOfflineBanner,
@@ -97,6 +103,22 @@ class VenueDashboardScreenTest {
     compose.onNodeWithTag(C.Tag.DASHBOARD_MESSAGES).assertIsDisplayed().performClick()
 
     assertEquals(1, messagesOpened)
+  }
+
+  @Test
+  fun theHeadersAvatarIsAButtonThatOpensTheProfile() {
+    show(loaded())
+
+    compose
+        .onNodeWithTag(C.Tag.DASHBOARD_PROFILE)
+        .assertIsDisplayed()
+        .assertContentDescriptionEquals(string(R.string.dashboard_open_profile))
+        .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+        .performClick()
+    // Screen readers get the merged tree, which leaves out the venue's initials
+    compose.onNodeWithText("CL").assertDoesNotExist()
+
+    assertEquals(1, profileOpened)
   }
 
   @Test

@@ -80,7 +80,7 @@ private val VENUE_INLINE_BANNER_TABS = setOf(VenueTab.DASHBOARD)
  *
  * The Dashboard's chat button opens the venue's Messages, and a row there, or "Message the party"
  * on an approved reservation, opens its chat. Both open within the tabs, from this home's own
- * NavHost, so the Dashboard tab stays selected.
+ * NavHost, so the Dashboard tab stays selected. The Dashboard's avatar opens the Profile tab.
  *
  * @param onCreateQuest Opens the form where the venue creates a quest.
  * @param onEditQuest Opens the form editing the quest of an id.
@@ -123,6 +123,9 @@ fun VenueHome(
           onEditDetails,
           navController::navigateToVenueMessages,
           navController::navigateToVenueChat,
+          onOpenProfile = {
+            navController.openTab(VenueTab.PROFILE, VenueTab.entries, VENUE_START_TAB)
+          },
       )
     },
     connectivityRepository: ConnectivityRepository? = null,
@@ -163,6 +166,7 @@ private fun VenueTabScreen(
     onEditDetails: () -> Unit,
     onOpenMessages: () -> Unit,
     onOpenChat: (String) -> Unit,
+    onOpenProfile: () -> Unit,
 ) =
     when (tab) {
       VenueTab.DASHBOARD ->
@@ -171,6 +175,7 @@ private fun VenueTabScreen(
               Modifier.testTag(tab.screenTag),
               onOpenProof = onOpenProof,
               onOpenMessages = onOpenMessages,
+              onOpenProfile = onOpenProfile,
               onOpenChat = onOpenChat,
           )
       VenueTab.QUESTS ->

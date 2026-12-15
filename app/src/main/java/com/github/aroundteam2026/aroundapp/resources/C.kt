@@ -315,6 +315,7 @@ object C {
     const val DASHBOARD_EMPTY = "dashboard_empty"
     const val DASHBOARD_LIST = "dashboard_list"
     const val DASHBOARD_VENUE = "dashboard_venue"
+    const val DASHBOARD_PROFILE = "dashboard_profile"
     const val DASHBOARD_STAT_PENDING = "dashboard_stat_pending"
     const val DASHBOARD_STAT_ACTIVE_QUESTS = "dashboard_stat_active_quests"
     const val DASHBOARD_NEEDS_ANSWER = "dashboard_needs_answer"
