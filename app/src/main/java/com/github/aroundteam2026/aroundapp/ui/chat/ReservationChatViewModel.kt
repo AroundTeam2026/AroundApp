@@ -94,9 +94,6 @@ class ReservationChatViewModel(
 
   private val draft = ChatDraft(viewModelScope)
 
-  /** The messages the server refused after they waited to send, oldest first (#1036). */
-  private val notSent = MutableStateFlow<List<ReservationChatMessage>>(emptyList())
-
   /** The pictures of the party and the venue, each downloaded once. */
   private val pictures = ProfilePictures(viewModelScope, pictureRepository, decode)
 
@@ -113,7 +110,7 @@ class ReservationChatViewModel(
               pictures.pictures,
               draft.text,
               draft.sendFailed,
-              notSent,
+              draft.notSent,
           ) { heard, pictures, input, sendFailed, notSent ->
             heard
                 .toUiState(pictures, notSent, forVenue = role == Role.VENUE)
@@ -134,24 +131,16 @@ class ReservationChatViewModel(
    */
   fun send() {
     val state = uiState.value
-    val uid = authRepository.currentUserId.value ?: return
+    if (authRepository.currentUserId.value == null) return
     if (state.status != ChatStatus.LOADED || state.closed) return
     draft.send { text ->
       val sentAt = clock()
-      chatRepository.send(reservationId, text, onRefusedLater = { refused(uid, text, sentAt) })
+      chatRepository.send(
+          reservationId,
+          text,
+          onRefusedLater = { draft.refused(text, sentAt, chatOpen = !uiState.value.closed) },
+      )
     }
-  }
-
-  /**
-   * Keeps [text], sent by [uid] at [sentAt] and then refused by the server, on screen as not sent,
-   * and gives it back to send again if the chat is still open.
-   */
-  private fun refused(uid: String, text: String, sentAt: Long) {
-    Log.w(TAG, "A message that waited to send in the chat of $reservationId was refused")
-    notSent.update {
-      it + ReservationChatMessage("$NOT_SENT_ID_PREFIX${it.size}", uid, role, text, sentAt)
-    }
-    if (!uiState.value.closed) draft.giveBack(text)
   }
 
   /** Clears [ReservationChatUiState.sendFailed], once the screen has shown it. */
@@ -302,7 +291,7 @@ class ReservationChatViewModel(
      */
     fun toUiState(
         pictures: Map<String, ImageBitmap>,
-        notSent: List<ReservationChatMessage>,
+        notSent: List<RefusedMessage>,
         forVenue: Boolean,
     ): ReservationChatUiState {
       if (status != ChatStatus.LOADED) return ReservationChatUiState(status = status)
@@ -311,8 +300,7 @@ class ReservationChatViewModel(
       return ReservationChatUiState(
           status = status,
           messages =
-              (messages.map { it.toItem(pictures) } +
-                      notSent.map { it.toItem(pictures).copy(notSent = true) })
+              (messages.map { it.toItem(pictures) } + notSent.map { it.toItem(pictures, forVenue) })
                   .sortedBy { it.sentAt },
           venueName = venueName,
           timeLeft = if (open && closesAt != null) (closesAt - now).milliseconds else Duration.ZERO,
@@ -324,6 +312,18 @@ class ReservationChatViewModel(
           partySize = party.joined,
           slotStart = reservation?.slotStart,
       )
+    }
+
+    /** This message of the signed-in user, sent as the venue if [forVenue], as not sent. */
+    private fun RefusedMessage.toItem(
+        pictures: Map<String, ImageBitmap>,
+        forVenue: Boolean,
+    ): ReservationChatMessageItem {
+      val role = if (forVenue) Role.VENUE else Role.EXPLORER
+      // A loaded chat always has myUid
+      return ReservationChatMessage(id, myUid.orEmpty(), role, text, sentAt)
+          .toItem(pictures)
+          .copy(notSent = true)
     }
 
     private fun ReservationChatMessage.toItem(
@@ -347,9 +347,6 @@ class ReservationChatViewModel(
 
   companion object {
     private const val TAG = "ReservationChatVM"
-
-    /** Starts the ids of the not-sent messages, which no stored message id can. */
-    private const val NOT_SENT_ID_PREFIX = "not-sent-"
 
     /** How long the listeners outlive the screen, so a quick rotation doesn't restart them. */
     private const val STOP_TIMEOUT_MS = 5_000L
