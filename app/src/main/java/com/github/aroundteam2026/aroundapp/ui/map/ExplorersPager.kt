@@ -50,6 +50,7 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
  * @param onRetry Called by "Try again"; see [NearbyExplorersViewModel.onRetry].
  * @param listExtraHeight How much taller than [LIST_MAX_HEIGHT] the list may grow, e.g. while the
  *   sheet is pulled up.
+ * @param headerModifier Applied to the header's title row, as for [NearbyHeader].
  */
 @Composable
 internal fun ExplorersPager(
@@ -63,6 +64,7 @@ internal fun ExplorersPager(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
     listExtraHeight: Dp = 0.dp,
+    headerModifier: Modifier = Modifier,
 ) {
   // Saved, so the filters stay open over rotation; they close with the pager
   var filtersOpen by rememberSaveable { mutableStateOf(false) }
@@ -89,6 +91,7 @@ internal fun ExplorersPager(
         closeLabel = R.string.explorers_close,
         filtersLabel = R.string.explorers_filters,
         filtersOn = filters.isActive,
+        modifier = headerModifier,
     )
     if (filtersOpen) {
       ExplorerFilterPanel(filters, onFiltersChange)

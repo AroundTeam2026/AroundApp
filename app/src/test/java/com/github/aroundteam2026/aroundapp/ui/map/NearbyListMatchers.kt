@@ -7,6 +7,7 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.unit.dp
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.quest.TestAvatar
@@ -16,6 +17,13 @@ import com.github.aroundteam2026.aroundapp.ui.quest.TestAvatar
  * status bar and the bottom bar, as in #906.
  */
 const val LANDSCAPE_PHONE_MAP = "w870dp-h255dp"
+
+/**
+ * Where the offline and location banners, with the map's controls, can end in
+ * [LANDSCAPE_PHONE_MAP]: so low that a sheet resting under them had a sliver, or nothing, to drag
+ * (#1038).
+ */
+val TWO_BANNERS_STOP = 230.dp
 
 /** The node tagged [tag] in the nearby list's card of the quest [questId], e.g. its pin. */
 fun SemanticsNodeInteractionsProvider.inQuest(

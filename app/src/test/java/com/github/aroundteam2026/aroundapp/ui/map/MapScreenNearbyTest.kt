@@ -512,6 +512,29 @@ class MapScreenNearbyTest {
     assertOverlayClosed()
   }
 
+  // #1038: offline with the location refused, the two banners reach so low in landscape that the
+  // sheet resting under them had a sliver, or nothing, to drag. It rests over them instead
+  @Test
+  @Config(qualifiers = LANDSCAPE_PHONE_MAP)
+  fun onAPhoneInLandscapeUnderTwoBannersTheSheetAtRestShowsItsHeaderAndPullsUp() {
+    manyQuests()
+    show(showOfflineBanner = true)
+    openNearby()
+    node(C.Tag.OFFLINE_BANNER).assertIsDisplayed()
+    node(C.Tag.LOCATION_BANNER).assertIsDisplayed()
+
+    node(C.Tag.NEARBY_GRABBER).assertIsDisplayed()
+    close().assertIsDisplayed()
+
+    pullUp()
+
+    val mapTop = node(C.Tag.MAP).getBoundsInRoot().top
+    assertDpEquals("top", mapTop, node(C.Tag.NEARBY_OVERLAY).getBoundsInRoot().top)
+    close().performClick()
+    composeTestRule.waitForIdle()
+    assertOverlayClosed()
+  }
+
   // The sheet covers the banners there, so the snackbar shows over the map's bottom instead
   @Test
   @Config(qualifiers = LANDSCAPE_PHONE_MAP)

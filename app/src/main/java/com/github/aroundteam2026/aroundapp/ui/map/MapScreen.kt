@@ -188,8 +188,8 @@ fun MapScreen(
   BoxWithConstraints(Modifier.fillMaxSize().testTag(C.Tag.MAP_SCREEN)) {
     val width = constraints.maxWidth
     val height = constraints.maxHeight
-    // A short map's pulled-up nearby sheet covers the banners, so it's drawn over them, and the
-    // snackbar shows over it
+    // A short map's nearby sheet covers the banners pulled up, and may at rest, so it's drawn over
+    // them, and the snackbar shows over it. Worked out here only, for the sheet too
     val short = maxHeight < SHORT_MAP_HEIGHT
     val sheetLayer = Modifier.zIndex(if (short) 1f else 0f)
     GoogleMap(
@@ -265,6 +265,7 @@ fun MapScreen(
           onPick = { pickedExplorer = it.uid },
           onRetry = explorers.viewModel::onRetry,
           pulledUpTop = maxOf(PULLED_UP_TOP, with(density) { bannersHeight.toDp() }),
+          short = short,
           explorerPictures = explorerPictures,
       )
     } else if (state.showsNearby) {
@@ -279,6 +280,7 @@ fun MapScreen(
           filters = state.filters,
           onFiltersChange = viewModel::onFiltersChange,
           pulledUpTop = maxOf(PULLED_UP_TOP, with(density) { bannersHeight.toDp() }),
+          short = short,
           modifier = sheetLayer,
           acceptState = acceptState,
           onAccept = { acceptViewModel?.accept(it) },

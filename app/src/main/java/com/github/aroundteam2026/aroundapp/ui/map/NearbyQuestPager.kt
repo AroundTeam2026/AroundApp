@@ -91,6 +91,7 @@ internal val LIST_MAX_HEIGHT = 302.dp
  *   overlay is pulled up.
  * @param headerScrolls Whether the header scrolls away with the cards, to leave them its room in a
  *   short area.
+ * @param headerModifier Applied to the header's title row, as for [NearbyHeader].
  */
 @Composable
 fun NearbyQuestPager(
@@ -107,6 +108,7 @@ fun NearbyQuestPager(
     onAccept: (NearbyQuest) -> Unit = {},
     listExtraHeight: Dp = 0.dp,
     headerScrolls: Boolean = false,
+    headerModifier: Modifier = Modifier,
 ) {
   // Saved, so the filters stay open over rotation; they close with the pager
   var filtersOpen by rememberSaveable { mutableStateOf(false) }
@@ -119,6 +121,7 @@ fun NearbyQuestPager(
         filtersOpen.takeIf { onFiltersChange != null },
         onToggleFilters = { filtersOpen = !filtersOpen },
         filtersOn = filters.isActive,
+        modifier = headerModifier,
     )
     if (filtersOpen && onFiltersChange != null) {
       NearbyFilterPanel(filters, locationOn, onFiltersChange)
@@ -185,6 +188,7 @@ object NearbyQuestPagerDefaults {
  * The [title] over [counter] when there is one, the filter button unless [filtersOpen] is null,
  * filled while they are open and marked with a dot while [filtersOn], and the close button when
  * [onClose] is given. [closeLabel] and [filtersLabel] name the buttons for screen readers.
+ * [modifier] applies to the row, e.g. for the nearby sheet to measure it.
  */
 @Composable
 internal fun NearbyHeader(
@@ -193,11 +197,13 @@ internal fun NearbyHeader(
     onClose: (() -> Unit)?,
     filtersOpen: Boolean?,
     onToggleFilters: () -> Unit,
+    modifier: Modifier = Modifier,
     @StringRes closeLabel: Int = R.string.map_nearby_close,
     @StringRes filtersLabel: Int = R.string.map_nearby_filters,
     filtersOn: Boolean = false,
 ) {
   Row(
+      modifier,
       horizontalArrangement = Arrangement.spacedBy(AroundSpacing.Small),
       verticalAlignment = Alignment.CenterVertically,
   ) {
