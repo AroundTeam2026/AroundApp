@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -323,7 +322,7 @@ private fun Header(
           avatar,
           venueAvatarStyle().copy(size = HEADER_AVATAR_SIZE, textStyle = HEADER_AVATAR_STYLE),
           Modifier.testTag(C.Tag.DASHBOARD_PROFILE)
-              .clip(CircleShape)
+              .clip(AroundPillShape)
               .clickable(role = Role.Button, onClick = onOpenProfile)
               // Read out as what it opens, rather than as the venue's initials
               .clearAndSetSemantics { contentDescription = openProfile },

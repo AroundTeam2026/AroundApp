@@ -112,9 +112,11 @@ class VenueDashboardScreenTest {
     compose
         .onNodeWithTag(C.Tag.DASHBOARD_PROFILE)
         .assertIsDisplayed()
-        .assertContentDescriptionEquals("Open your profile")
+        .assertContentDescriptionEquals(string(R.string.dashboard_open_profile))
         .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
         .performClick()
+    // Screen readers get the merged tree, which leaves out the venue's initials
+    compose.onNodeWithText("CL").assertDoesNotExist()
 
     assertEquals(1, profileOpened)
   }
