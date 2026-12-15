@@ -201,6 +201,21 @@ class MapViewModelOverlayTest {
     viewModel.onPinClick("cafe")
   }
 
+  @Test
+  fun locateFramesTheExplorerEvenAfterAVenueWasPicked() = test {
+    viewModel.onPinClick("cafe")
+    runCurrent()
+
+    viewModel.onLocate()
+    locating.gate!!.complete(Unit)
+    runCurrent()
+
+    assertEquals(
+        Location(46.5800, 6.6800).boundsWithin(MapViewModel.NEARBY_RADIUS_METERS),
+        state.areaToFrame,
+    )
+  }
+
   /**
    * Picks a venue with [pick] while the explorer's position is on its way, then lets it arrive: the
    * camera must keep the picked venue in view rather than fly to the explorer.

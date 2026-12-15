@@ -501,6 +501,7 @@ object C {
     const val VENUE_CHAT_BACK = "venue_chat_back"
     const val VENUE_CHAT_CONTEXT = "venue_chat_context"
     const val DASHBOARD_MESSAGES = "dashboard_messages"
+    const val MAP_LOCATE_BUTTON = "map_locate_button"
     const val MAP_CHATS_BUTTON = "map_chats_button"
     const val MAP_CHATS_BADGE = "map_chats_badge"
     const val CHAT_MESSAGES = "chat_messages"
