@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -191,6 +192,41 @@ class ReservationChatContentTest {
     compose.onNodeWithText("See you Friday!").assertIsDisplayed()
     compose.onNodeWithTag(C.Tag.CHAT_CLOSED).assertIsDisplayed()
     compose.onNodeWithTag(C.Tag.CHAT_INPUT).assertDoesNotExist()
+  }
+
+  // #1069: the line kept saying people can chat here, above "This chat has closed"
+  @Test
+  fun theLineAboveTheMessages_saysTheExplorersClosedChatIsReadOnly() =
+      assertApprovedLine(
+          loaded(venueMessage, closed = true),
+          context.getString(R.string.reservation_chat_approved_closed, "Café Lumière"),
+      )
+
+  @Test
+  fun theLineAboveTheMessages_saysTheVenuesClosedChatIsReadOnly() =
+      assertApprovedLine(
+          loaded(friendMessage, closed = true).copy(forVenue = true),
+          context.getString(R.string.venue_chat_approved_closed),
+      )
+
+  @Test
+  fun theLineAboveTheMessages_saysTheExplorerCanChatWhileOpen() =
+      assertApprovedLine(
+          loaded(venueMessage),
+          context.getString(R.string.reservation_chat_approved, "Café Lumière"),
+      )
+
+  @Test
+  fun theLineAboveTheMessages_saysTheVenueCanChatWhileOpen() =
+      assertApprovedLine(
+          loaded(friendMessage).copy(forVenue = true),
+          context.getString(R.string.venue_chat_approved),
+      )
+
+  private fun assertApprovedLine(state: ReservationChatUiState, expected: String) {
+    show(state)
+
+    compose.onNodeWithTag(C.Tag.RESERVATION_CHAT_APPROVED).assertTextEquals(expected)
   }
 
   @Test

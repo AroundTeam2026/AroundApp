@@ -171,8 +171,9 @@ internal fun ReservationChatContent(
 
 /**
  * The messages, oldest first, under the line saying the venue approved, worded for the venue when
- * it is the one reading, with the day above each day's first message. Scrolls to the newest one
- * when it arrives.
+ * it is the one reading, with the day above each day's first message. Once the chat has closed, the
+ * line says it is read-only, without a time: a cancelled reservation's chat closes before
+ * [ReservationChatUiState.closesAt] (#1069). Scrolls to the newest message when it arrives.
  */
 @Composable
 private fun ReservationMessages(state: ReservationChatUiState, venueName: String, clock: Clock) {
@@ -195,8 +196,12 @@ private fun ReservationMessages(state: ReservationChatUiState, venueName: String
   ) {
     item(key = APPROVED_KEY) {
       Text(
-          if (state.forVenue) stringResource(R.string.venue_chat_approved)
-          else stringResource(R.string.reservation_chat_approved, venueName),
+          when {
+            state.forVenue && state.closed -> stringResource(R.string.venue_chat_approved_closed)
+            state.forVenue -> stringResource(R.string.venue_chat_approved)
+            state.closed -> stringResource(R.string.reservation_chat_approved_closed, venueName)
+            else -> stringResource(R.string.reservation_chat_approved, venueName)
+          },
           Modifier.fillMaxWidth().testTag(C.Tag.RESERVATION_CHAT_APPROVED),
           color = MaterialTheme.colorScheme.onSurfaceVariant,
           style = AroundTextStyles.Small,

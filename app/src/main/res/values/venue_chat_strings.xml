@@ -9,6 +9,8 @@
     <!-- The same without the size, when the party can't be read: "Camille D.’s party · Fri, Nov 6, 10:30" -->
     <string name="venue_chat_context_no_size">%1$s’s party · %2$s, %3$s</string>
     <string name="venue_chat_approved">You approved this reservation. You and the party can chat here.</string>
+    <!-- The same once the chat has closed -->
+    <string name="venue_chat_approved_closed">You approved this reservation. This chat is now read-only.</string>
     <string name="venue_chat_empty_title">Say hi to the party</string>
     <string name="venue_chat_empty_body">Everyone in the party sees your messages, until the chat closes.</string>
 </resources>
