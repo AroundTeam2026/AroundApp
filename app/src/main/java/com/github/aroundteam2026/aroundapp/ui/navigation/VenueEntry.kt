@@ -47,6 +47,7 @@ import com.github.aroundteam2026.aroundapp.ui.venue.VenueProfileViewModel
  * @param venueProfileFactory builds the Profile tab's ViewModel; tests pass one on fakes.
  * @param signOutFactory builds the ViewModel that signs the venue out, from the home or setup;
  *   tests pass one on fakes.
+ * @param homeGate wraps the venue's home once it is set up, e.g. in its first-run pages.
  */
 @Composable
 fun VenueEntry(
@@ -71,6 +72,7 @@ fun VenueEntry(
             NotificationRegistrationProvider.registration,
             PresenceRepositoryProvider.repository,
         ),
+    homeGate: VenueHomeGate = NO_HOME_GATE,
 ) {
   when (val state = viewModel.uiState.collectAsStateWithLifecycle().value) {
     VenueEntryUiState.Loading ->
@@ -100,6 +102,7 @@ fun VenueEntry(
           signOutFactory = signOutFactory,
           start = state.start,
           navController = navController,
+          homeGate = homeGate,
       )
     }
   }

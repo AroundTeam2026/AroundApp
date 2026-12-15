@@ -92,7 +92,7 @@ class MainActivity : ComponentActivity() {
                 }
                 ExplorerProfileSetupGate(uid, users, pictures, connectivity, signOut) { setup ->
                   // The first-run pages come before the notification explanation, never with it
-                  OnboardingGate(uid, onboarding) {
+                  OnboardingGate(uid, Role.EXPLORER, onboarding) {
                     NotificationPermissionGate(Role.EXPLORER, notificationPrompt) {
                       AroundApp(
                           explorerUid = uid,
@@ -124,6 +124,10 @@ class MainActivity : ComponentActivity() {
                       VenueRepositoryProvider.repository,
                       onSignOut = { venueSignOut(applicationContext, uid, profile::signOut) },
                       venuePictures = venuePictures,
+                      // Once the venue is set up, its first-run pages come before its home
+                      homeGate = { home ->
+                        OnboardingGate(uid, Role.VENUE, onboarding, home = home)
+                      },
                   )
                 }
               },

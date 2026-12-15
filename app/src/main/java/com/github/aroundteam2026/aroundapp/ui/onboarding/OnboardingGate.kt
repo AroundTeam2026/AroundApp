@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,6 +38,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.onboarding.OnboardingStore
+import com.github.aroundteam2026.aroundapp.model.user.Role
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.FullHeightScrollColumn
 import com.github.aroundteam2026.aroundapp.ui.FullScreenColumn
@@ -52,11 +54,12 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
 import kotlinx.coroutines.launch
 
 /**
- * The first time the explorer [uid] reaches home on this phone, shows three pages about what Around
- * does, then [home]. Shows [home] straight away once they were seen.
+ * The first time [uid] reaches home on this phone, shows three pages about what Around does for
+ * their [role], then [home]. Shows [home] straight away once they were seen.
  *
- * It sits before the notification explanation, so the two never show at once. Home isn't composed
- * until the pages are done, so its own permission requests don't open over them either.
+ * An explorer's sit before the notification explanation and a venue's after its setup, so the pages
+ * never show with either. Home isn't composed until the pages are done, so its own permission
+ * requests don't open over them.
  *
  * @param store remembers who has seen the pages.
  * @param model decides whether to show them; tests pass one built on a fake store.
@@ -64,6 +67,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun OnboardingGate(
     uid: String,
+    role: Role,
     store: OnboardingStore,
     model: OnboardingViewModel =
         viewModel(key = "onboarding-$uid", factory = OnboardingViewModel.factory(store, uid)),
@@ -73,34 +77,64 @@ fun OnboardingGate(
   when (state) {
     // Whether they were seen is read in a moment; nothing until then, so home can't start early
     OnboardingStatus.CHECKING -> Unit
-    OnboardingStatus.SHOWING -> OnboardingScreen(onDone = model::finish)
+    OnboardingStatus.SHOWING -> OnboardingScreen(role, onDone = model::finish)
     OnboardingStatus.DONE -> home()
   }
 }
 
-/** The three pages, in order. */
+/** The pages, three per [role], in order. */
 private enum class OnboardingPage(
+    val role: Role,
     @DrawableRes val icon: Int,
     @StringRes val title: Int,
     @StringRes val body: Int,
 ) {
-  QUESTS(R.drawable.ic_map, R.string.onboarding_quests_title, R.string.onboarding_quests_body),
+  QUESTS(
+      Role.EXPLORER,
+      R.drawable.ic_map,
+      R.string.onboarding_quests_title,
+      R.string.onboarding_quests_body,
+  ),
   TOGETHER(
+      Role.EXPLORER,
       R.drawable.ic_group_add,
       R.string.onboarding_together_title,
       R.string.onboarding_together_body,
   ),
-  REWARD(R.drawable.ic_gift, R.string.onboarding_reward_title, R.string.onboarding_reward_body),
+  REWARD(
+      Role.EXPLORER,
+      R.drawable.ic_gift,
+      R.string.onboarding_reward_title,
+      R.string.onboarding_reward_body,
+  ),
+  VENUE_POST(
+      Role.VENUE,
+      R.drawable.ic_quests,
+      R.string.onboarding_venue_post_title,
+      R.string.onboarding_venue_post_body,
+  ),
+  VENUE_BOOK(
+      Role.VENUE,
+      R.drawable.ic_group_add,
+      R.string.onboarding_venue_book_title,
+      R.string.onboarding_venue_book_body,
+  ),
+  VENUE_REVIEW(
+      Role.VENUE,
+      R.drawable.ic_proof_photo,
+      R.string.onboarding_venue_review_title,
+      R.string.onboarding_venue_review_body,
+  ),
 }
 
 /**
- * The pages, swiped or gone through with "Next". "Skip" and, on the last page, "Get started" call
- * [onDone]. Back goes to the page before; on the first page it isn't caught, so it leaves the app
- * as it does on home. The open page is saved, so it survives rotation.
+ * The pages of [role], swiped or gone through with "Next". "Skip" and, on the last page, "Get
+ * started" call [onDone]. Back goes to the page before; on the first page it isn't caught, so it
+ * leaves the app as it does on home. The open page is saved, so it survives rotation.
  */
 @Composable
-internal fun OnboardingScreen(onDone: () -> Unit, modifier: Modifier = Modifier) {
-  val pages = OnboardingPage.entries
+internal fun OnboardingScreen(role: Role, onDone: () -> Unit, modifier: Modifier = Modifier) {
+  val pages = remember(role) { OnboardingPage.entries.filter { it.role == role } }
   val pager = rememberPagerState { pages.size }
   val scope = rememberCoroutineScope()
   // A page turn changes currentPage halfway. A tap mid-turn goes on from where the pager is heading
@@ -214,5 +248,17 @@ private val DOT = 8.dp
 @Preview(name = "Landscape", widthDp = 917, heightDp = 413)
 @Composable
 private fun OnboardingScreenPreview() {
-  AroundAppTheme { OnboardingScreen(onDone = {}) }
+  AroundAppTheme { OnboardingScreen(Role.EXPLORER, onDone = {}) }
+}
+
+@Preview(name = "Venue light", widthDp = 413, heightDp = 917)
+@Preview(
+    name = "Venue dark",
+    widthDp = 413,
+    heightDp = 917,
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
+)
+@Composable
+private fun VenueOnboardingScreenPreview() {
+  AroundAppTheme { OnboardingScreen(Role.VENUE, onDone = {}) }
 }
