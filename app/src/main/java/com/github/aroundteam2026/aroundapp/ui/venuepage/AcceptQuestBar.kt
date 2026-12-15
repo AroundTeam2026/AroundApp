@@ -210,9 +210,9 @@ private fun SubmitProofButton(onSubmitProof: () -> Unit) {
 
 /**
  * The button that accepts a quest, as [status] says: "Accept quest", a pulsing placeholder while
- * accepting, "Try again" after a failure, or, disabled, "Accepted" or "Waiting to send" while the
- * server hasn't confirmed it. Without [enabled], it can't be tapped. The venue page's bar and the
- * map's nearby quests both use it.
+ * accepting, "Try again" after a failure, or, disabled, "Accepted", "Waiting to send" while the
+ * server hasn't confirmed it, or "Completed" once the venue approved the proof. Without [enabled],
+ * it can't be tapped. The venue page's bar and the map's nearby quests both use it.
  *
  * @param tag Tags the button, or the placeholder that stands for it.
  * @param acceptedLabel What it says once accepted; a narrow button passes a shorter one.
@@ -235,7 +235,7 @@ fun AcceptQuestButton(
 
 /**
  * The button: "Accept quest", "Try again" after a failure, or disabled once accepted, saying
- * "Waiting to send" while the server hasn't confirmed it.
+ * "Waiting to send" while the server hasn't confirmed it, or "Completed".
  */
 @Composable
 private fun AcceptButton(
@@ -246,13 +246,17 @@ private fun AcceptButton(
     tag: String,
     @StringRes acceptedLabel: Int,
 ) {
+  val done =
+      status == AcceptStatus.ACCEPTED ||
+          status == AcceptStatus.SENDING ||
+          status == AcceptStatus.COMPLETED
   Button(
       onClick = onAccept,
-      enabled = enabled && status != AcceptStatus.ACCEPTED && status != AcceptStatus.SENDING,
+      enabled = enabled && !done,
       shape = AroundPillShape,
       // Accepted is done, not unavailable: container colours instead of Material's 38% fade
       colors =
-          if (status == AcceptStatus.ACCEPTED || status == AcceptStatus.SENDING) {
+          if (done) {
             ButtonDefaults.buttonColors(
                 disabledContainerColor = MaterialTheme.colorScheme.primaryContainer,
                 disabledContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -263,14 +267,20 @@ private fun AcceptButton(
       modifier = modifier.fillMaxWidth().heightIn(min = ACCEPT_BAR_BUTTON_HEIGHT).testTag(tag),
   ) {
     when (status) {
-      AcceptStatus.ACCEPTED -> {
+      AcceptStatus.ACCEPTED,
+      AcceptStatus.COMPLETED -> {
         Icon(
             painterResource(R.drawable.ic_check),
             contentDescription = null,
             Modifier.size(CHECK_ICON_SIZE),
         )
         Spacer(Modifier.width(AroundSpacing.Small))
-        AroundButtonLabel(stringResource(acceptedLabel))
+        AroundButtonLabel(
+            stringResource(
+                if (status == AcceptStatus.COMPLETED) R.string.accept_quest_completed
+                else acceptedLabel
+            )
+        )
       }
       AcceptStatus.SENDING -> {
         Icon(

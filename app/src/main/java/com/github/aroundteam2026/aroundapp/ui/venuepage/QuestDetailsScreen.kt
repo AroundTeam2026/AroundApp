@@ -104,9 +104,10 @@ import java.util.Date
  * then a card for each part of it, over a bar that stays in place to accept the quest or, once it
  * is accepted, to cancel the reservation, or leave the party of one someone else made, after
  * asking. Once the venue approved the reservation, the bar offers to submit the proof, and once it
- * is sent, cards under the title say where it stands and show what was sent. The explorer who
- * created the reservation finds its party code on the party card, to copy or share with friends
- * while they can still join. The rows only fit part of a quest, so this is where the rest is read.
+ * is sent, cards under the title say where it stands and show what was sent; once the venue
+ * approved it, nothing on the screen asks for a proof any more. The explorer who created the
+ * reservation finds its party code on the party card, to copy or share with friends while they can
+ * still join. The rows only fit part of a quest, so this is where the rest is read.
  *
  * @param state The venue's page, for the venue and how accepting and cancelling stand.
  * @param quest The quest to show.
@@ -186,8 +187,12 @@ fun QuestDetailsScreen(
           venueName = state.venueName,
           members = state.members,
       )
-      ProofCard(quest.proofType)
-      RadiusCard(state, quest)
+      // An approved proof is final, so nothing asks for one any more (#1067)
+      val completed = state.proof?.status == CompletionStatus.APPROVED
+      if (!completed) {
+        ProofCard(quest.proofType)
+        RadiusCard(state, quest)
+      }
     }
     val cancelAction: @Composable ColumnScope.() -> Unit = {
       CancelReservationAction(
