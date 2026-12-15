@@ -526,6 +526,25 @@ class ReservationChatViewModelTest {
   }
 
   @Test
+  fun theVenuesRefusedMessage_showsAsTheVenuesOwn() = test {
+    val chat = viewModel(VENUE_ID, Role.VENUE)
+    watch(chat)
+    chats.currentUid = VENUE_ID
+    chats.offline = true
+    chat.setInput("Your table is ready")
+    chat.send()
+    cancelOnTheServerFirst()
+
+    chats.offline = false
+
+    val message = chat.uiState.value.messages.single()
+    assertTrue(message.notSent)
+    assertTrue(message.mine)
+    assertTrue(message.fromVenue)
+    assertEquals(VENUE_NAME, message.senderName)
+  }
+
+  @Test
   fun aRefusedMessage_keepsItsPlaceAmongTheOthers() = test {
     watch()
     chats.offline = true

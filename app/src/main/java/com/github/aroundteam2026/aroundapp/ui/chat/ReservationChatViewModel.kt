@@ -320,8 +320,8 @@ class ReservationChatViewModel(
         forVenue: Boolean,
     ): ReservationChatMessageItem {
       val role = if (forVenue) Role.VENUE else Role.EXPLORER
-      // A loaded chat always has myUid
-      return ReservationChatMessage(id, myUid.orEmpty(), role, text, sentAt)
+      // A loaded chat always has myUid: see listen
+      return ReservationChatMessage(id, myUid!!, role, text, sentAt)
           .toItem(pictures)
           .copy(notSent = true)
     }
