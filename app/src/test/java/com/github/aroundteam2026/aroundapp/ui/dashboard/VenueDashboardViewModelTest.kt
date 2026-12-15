@@ -250,19 +250,21 @@ class VenueDashboardViewModelTest {
     assertTrue(state.needsAnswer.isEmpty())
   }
 
-  // #1072: the order follows the approvals, so newest request first wouldn't do
+  // #1072: the order follows the approvals. Requests oldest first would give first, second, third,
+  // and newest first the reverse
   @Test
-  fun theReservationJustApprovedIsOnTopOfUpcomingWheneverItWasRequested() = test {
-    val olderRequest = reserve(requestedAt = NOW - 3 * HOUR)
-    val newerRequest = reserve(requestedAt = NOW - 2 * HOUR)
+  fun upcomingIsOrderedByApprovalNotByRequest() = test {
+    val first = reserve(requestedAt = NOW - 4 * HOUR)
+    val second = reserve(requestedAt = NOW - 3 * HOUR)
+    val third = reserve(requestedAt = NOW - 2 * HOUR)
     watch()
 
-    createdAt = NOW - HOUR
-    fake.updateStatus(newerRequest, ReservationStatus.APPROVED).getOrThrow()
-    createdAt = NOW
-    fake.updateStatus(olderRequest, ReservationStatus.APPROVED).getOrThrow()
+    for ((id, at) in listOf(first to NOW - HOUR, third to NOW - HOUR / 2, second to NOW)) {
+      createdAt = at
+      fake.updateStatus(id, ReservationStatus.APPROVED).getOrThrow()
+    }
 
-    assertEquals(listOf(olderRequest, newerRequest), ids(state.upcoming))
+    assertEquals(listOf(second, third, first), ids(state.upcoming))
   }
 
   // Reservations approved by v0.1.5 or older don't store when
