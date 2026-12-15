@@ -16,6 +16,7 @@ import com.github.aroundteam2026.aroundapp.model.testVenue
 import com.github.aroundteam2026.aroundapp.model.user.FakeUserRepository
 import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
 import com.github.aroundteam2026.aroundapp.model.venue.FakeVenueRepository
+import com.github.aroundteam2026.aroundapp.ui.OFFLINE_HINT_DELAY_MS
 import com.github.aroundteam2026.aroundapp.ui.quest.VenueAvatar
 import io.mockk.mockk
 import java.io.IOException
@@ -24,12 +25,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -39,6 +42,7 @@ class OverviewPicturesTest {
   private val dispatcher = StandardTestDispatcher()
   private val party = FakePartyRepository { 0L }
   private val reservations = FakeReservationRepository({ 0L }, party)
+  private val connectivity = FakeConnectivityRepository()
   private val picture = mockk<ImageBitmap>()
 
   /** Each picture asked for, in order. */
@@ -77,7 +81,7 @@ class OverviewPicturesTest {
         party,
         FakeCompletionRepository(),
         FakeUserRepository(),
-        FakeConnectivityRepository(),
+        connectivity,
         FakeProofUploadQueue(),
         pictures,
         decodePicture = { picture },
@@ -148,9 +152,28 @@ class OverviewPicturesTest {
     assertEquals(listOf(PICTURE, PICTURE), downloads)
   }
 
+  @Test
+  fun aPictureThatFailedOfflineIsTriedAgainBackOnline() = test {
+    venuePicture = PICTURE
+    failure = IOException("offline")
+    arrival.complete(Unit)
+    connectivity.online.value = false
+    book("fox")
+    advanceTimeBy(OFFLINE_HINT_DELAY_MS + 1)
+    assertTrue(state.offline)
+    assertEquals(listOf(INITIALS), avatars())
+
+    failure = null
+    connectivity.online.value = true
+    runCurrent()
+
+    assertEquals(listOf(VenueAvatar.Picture(picture)), avatars())
+    assertEquals(listOf(PICTURE, PICTURE), downloads)
+  }
+
   private companion object {
     const val EXPLORER = "explorer"
-    const val PICTURE = "gs://bucket/user-pictures/venue/1"
+    const val PICTURE = "gs://bucket/venue-pictures/venue/1"
     val INITIALS = VenueAvatar.Initials("CL")
   }
 }

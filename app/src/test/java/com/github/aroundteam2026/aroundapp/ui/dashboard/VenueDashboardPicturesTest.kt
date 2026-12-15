@@ -168,12 +168,18 @@ class VenueDashboardPicturesTest {
   }
 
   @Test
-  fun theHeaderShowsTheInitialsWhenTheVenuesPictureFails() = test {
+  fun theHeaderShowsTheInitialsWhenTheVenuesPictureFailsUntilRetry() = test {
     pictures.failure = IOException("offline")
     venuePicture = VENUE_PICTURE
     watch()
 
     assertEquals(VenueAvatar.Initials("CL"), viewModel.uiState.value.avatar)
+    assertEquals(listOf(VENUE_PICTURE), pictures.downloaded)
+
+    pictures.failure = null
+    viewModel.retry()
+
+    assertEquals(VenueAvatar.Picture(decoded), viewModel.uiState.value.avatar)
   }
 
   /** Stores another reservation by the same explorer, so the same picture shows again. */
@@ -198,7 +204,7 @@ class VenueDashboardPicturesTest {
 
   private companion object {
     const val PICTURE = "gs://bucket/user-pictures/explorer/1"
-    const val VENUE_PICTURE = "gs://bucket/user-pictures/venue/1"
+    const val VENUE_PICTURE = "gs://bucket/venue-pictures/venue/1"
     val BYTES = byteArrayOf(1)
   }
 }

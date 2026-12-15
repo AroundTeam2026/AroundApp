@@ -76,7 +76,8 @@ import kotlinx.coroutines.launch
  *
  * Each venue's picture downloads through [pictureRepository], decoded by [decodePicture]; until it
  * arrives, if it fails, or without a repository, its rows show the venue's initials. A failed one
- * is tried again on the next change to the venues or reservations.
+ * is tried again once the device is back online, or on the next change to the venues or
+ * reservations.
  */
 class OverviewViewModel(
     private val explorerUid: String,
@@ -118,6 +119,8 @@ class OverviewViewModel(
     viewModelScope.launch {
       connectivityRepository.observeOffline(TAG).collect { offline ->
         _uiState.update { it.copy(offline = offline) }
+        // A picture that failed offline is tried again once back online
+        if (!offline) pictures.load(pictures.failed.value)
       }
     }
   }
