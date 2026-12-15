@@ -342,6 +342,10 @@ object C {
     const val DASHBOARD_ROW_PARTY_SHORT = "dashboard_row_party_short"
     /** "Message the party", under an approved row whose chat is open. */
     const val DASHBOARD_ROW_MESSAGE = "dashboard_row_message"
+    /**
+     * The sticky slot of the Dashboard's offline card, which keeps it at the top while scrolling.
+     */
+    const val DASHBOARD_OFFLINE_SLOT = "dashboard_offline_slot"
     const val DASHBOARD_PROOFS = "dashboard_proofs"
     /** Followed by `_` and the completion's id, e.g. `dashboard_proof_row_r1_explorer`. */
     const val DASHBOARD_PROOF_ROW = "dashboard_proof_row"

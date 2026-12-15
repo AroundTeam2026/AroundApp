@@ -32,6 +32,8 @@ import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.quest.VenueAvatar
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundColors
+import com.github.aroundteam2026.aroundapp.ui.theme.DarkThemeColors
+import com.github.aroundteam2026.aroundapp.ui.theme.LightThemeColors
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDateTime
@@ -59,9 +61,13 @@ class VenueDashboardScreenTest {
   private var profileOpened = 0
   private val chatsOpened = mutableListOf<String>()
 
-  private fun show(state: VenueDashboardUiState, showOfflineBanner: Boolean = false) {
+  private fun show(
+      state: VenueDashboardUiState,
+      showOfflineBanner: Boolean = false,
+      darkTheme: Boolean = false,
+  ) {
     compose.setContent {
-      AroundAppTheme {
+      AroundAppTheme(darkTheme = darkTheme) {
         VenueDashboardContent(
             state,
             onApprove = { approved += it },
@@ -181,6 +187,30 @@ class VenueDashboardScreenTest {
     compose.onNodeWithTag(C.Tag.OFFLINE_HINT).assertIsDisplayed()
     compose.onNodeWithText(string(R.string.offline_answer_needs_connection)).assertIsDisplayed()
     compose.onNodeWithTag(C.Tag.OFFLINE_BANNER).assertDoesNotExist()
+  }
+
+  // #1000: the sticky slot behind the card painted the app's background, so on the Dashboard's own
+  // colour it drew a band of another colour around the card. Native graphics, to read the colour
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  @Test
+  fun theOfflineCardSitsOnTheDashboardsOwnColourInLightMode() = assertOfflineBackdrop(dark = false)
+
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  @Test
+  fun theOfflineCardSitsOnTheDashboardsOwnColourInDarkMode() = assertOfflineBackdrop(dark = true)
+
+  /** The slot's corner, outside the card's rounded one, is the Dashboard's panel colour. */
+  private fun assertOfflineBackdrop(dark: Boolean) {
+    show(loaded(), showOfflineBanner = true, darkTheme = dark)
+
+    val panel = (if (dark) DarkThemeColors else LightThemeColors).panel
+    val slot = compose.onNodeWithTag(C.Tag.DASHBOARD_OFFLINE_SLOT).captureToImage().toPixelMap()
+    val corner = slot[0, 0]
+    // Within 2/255 a channel: the card's soft shadow tints the corner, the wrong colour is far off
+    listOf(panel.red to corner.red, panel.green to corner.green, panel.blue to corner.blue)
+        .forEach { (expected, actual) ->
+          assertEquals("corner $corner", expected, actual, 2f / 255)
+        }
   }
 
   private fun string(id: Int, vararg args: Any) =
