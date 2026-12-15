@@ -10,9 +10,12 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 
-/** An error line under a field or form, in the error colour, announced when it changes. */
+/**
+ * A line of error text in the error colour, announced when it changes: under a field, or for a
+ * whole form or screen.
+ */
 @Composable
-fun FieldError(text: String, modifier: Modifier = Modifier) {
+fun ErrorLine(text: String, modifier: Modifier = Modifier) {
   Text(
       text,
       style = AroundTextStyles.Caption,

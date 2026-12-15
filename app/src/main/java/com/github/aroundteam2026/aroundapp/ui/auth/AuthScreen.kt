@@ -48,11 +48,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -63,6 +61,7 @@ import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.auth.AuthInputValidation
 import com.github.aroundteam2026.aroundapp.model.user.Role
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.ErrorLine
 import com.github.aroundteam2026.aroundapp.ui.FullHeightScrollColumn
 import com.github.aroundteam2026.aroundapp.ui.screenPadding
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundButton
@@ -488,7 +487,7 @@ private fun AuthCredentials(
 private fun ColumnScope.AuthFormStatus(state: AuthUiState) {
   state.error?.let { error ->
     Spacer(Modifier.height(AroundSpacing.Small))
-    Text(
+    ErrorLine(
         if (error == AuthFormError.PASSWORD_TOO_SHORT) {
           pluralStringResource(
               error.messageResource(),
@@ -498,10 +497,7 @@ private fun ColumnScope.AuthFormStatus(state: AuthUiState) {
         } else {
           stringResource(error.messageResource())
         },
-        style = AroundTextStyles.Caption,
-        color = MaterialTheme.colorScheme.error,
-        modifier =
-            Modifier.testTag(C.Tag.AUTH_ERROR).semantics { liveRegion = LiveRegionMode.Polite },
+        Modifier.testTag(C.Tag.AUTH_ERROR),
     )
   }
   if (state.isLoading) {
