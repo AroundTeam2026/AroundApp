@@ -61,6 +61,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -1308,14 +1309,37 @@ class CompletionViewModelTest {
     runCurrent()
     assertEquals(SaveState.Idle, state.saveState)
     assertTrue(state.isEditable)
+    assertEquals("Not the right fox", state.rejectReason)
 
     viewModel.updateAnswer("The right fox")
     viewModel.submit()
     runCurrent()
 
     assertEquals(SaveState.Saved(id), state.saveState)
+    assertNull(state.rejectReason)
     assertEquals(Proof.Text("The right fox"), stored().single().proof)
     assertEquals(CompletionStatus.PENDING, stored().single().status)
+  }
+
+  // Anyone in the party can send the new proof, so each member needs the reason (#1071)
+  @Test
+  fun aTeammatesRejectedProofGivesTheVenuesReason() = test {
+    reservationId = book("fox")
+    fakeCompletions.submit(reservationId, VENUE_ID, FRIEND, Proof.Text("Blurry")).getOrThrow()
+    fakeCompletions.reject(completionId(reservationId), "Too blurry").getOrThrow()
+    viewModel
+    runCurrent()
+
+    assertEquals("Too blurry", state.rejectReason)
+    assertTrue(state.isEditable)
+  }
+
+  @Test
+  fun aFirstProofHasNoRejectReason() = test {
+    open("fox")
+
+    assertEquals(CompletionFormStatus.READY, state.status)
+    assertNull(state.rejectReason)
   }
 
   // The party has one proof: a member can send a new one over a teammate's that is still waiting
@@ -1327,6 +1351,7 @@ class CompletionViewModelTest {
     runCurrent()
     assertFalse(state.sentByTeammate)
     assertTrue(state.isEditable)
+    assertNull(state.rejectReason)
 
     viewModel.updateAnswer("Sharp")
     viewModel.submit()

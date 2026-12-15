@@ -32,6 +32,8 @@ import com.github.aroundteam2026.aroundapp.ui.SaveState
  * @property preparingPhoto Whether a taken or picked photo is being shrunk; the photo box is locked
  *   meanwhile.
  * @property photoError Why the last taken or picked photo couldn't be used, or null.
+ * @property rejectReason Why the venue rejected the party's last proof, whoever sent it, so a new
+ *   one can fix it; null without a proof, or once the last one is waiting or approved.
  */
 data class CompletionUiState(
     val status: CompletionFormStatus = CompletionFormStatus.LOADING,
@@ -48,6 +50,7 @@ data class CompletionUiState(
     val sendingLater: Boolean = false,
     val preparingPhoto: Boolean = false,
     val photoError: ProofPhotoError? = null,
+    val rejectReason: String? = null,
 ) {
   /**
    * Whether the form can still be changed: the quest is ready, nothing is saving, saved or waiting
