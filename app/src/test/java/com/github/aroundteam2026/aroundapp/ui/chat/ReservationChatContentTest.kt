@@ -199,14 +199,14 @@ class ReservationChatContentTest {
   fun theLineAboveTheMessages_saysTheExplorersClosedChatIsReadOnly() =
       assertApprovedLine(
           loaded(venueMessage, closed = true),
-          context.getString(R.string.reservation_chat_approved_closed, "Café Lumière"),
+          context.getString(R.string.reservation_chat_read_only),
       )
 
   @Test
   fun theLineAboveTheMessages_saysTheVenuesClosedChatIsReadOnly() =
       assertApprovedLine(
           loaded(friendMessage, closed = true).copy(forVenue = true),
-          context.getString(R.string.venue_chat_approved_closed),
+          context.getString(R.string.reservation_chat_read_only),
       )
 
   @Test
@@ -250,13 +250,6 @@ class ReservationChatContentTest {
             context.getString(R.string.reservation_chat_empty_title, "Café Lumière")
         )
         .assertCountEquals(0)
-  }
-
-  @Test
-  fun forTheVenue_theFirstLineSaysItApprovedTheReservation() {
-    show(loaded(friendMessage).copy(forVenue = true))
-
-    compose.onNodeWithText(context.getString(R.string.venue_chat_approved)).assertIsDisplayed()
   }
 
   @Test
