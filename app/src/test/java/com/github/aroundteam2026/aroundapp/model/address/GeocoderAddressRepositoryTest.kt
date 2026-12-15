@@ -271,6 +271,38 @@ class GeocoderAddressRepositoryTest {
   }
 
   @Test
+  fun anotherNearbyMatchFromTheWorldDoesNotTakeTheOtherTownsPlace() = runTest {
+    val nearby =
+        (1..MAX_SUGGESTIONS + 1).map {
+          address(46.52, 6.63, "Rue de Bourg", "$it", "1003", "Lausanne")
+        }
+    // The nearby lookup stops at five; the world one finds the sixth before Zürich
+    geocoding.answer = { _, within ->
+      if (within != null) nearby.take(MAX_SUGGESTIONS) else listOf(nearby.last(), bahnhof)
+    }
+
+    val titles = found(repository.search("rue de bourg", near = visible)).map { it.title }
+
+    assertEquals((1 until MAX_SUGGESTIONS).map { "Rue de Bourg $it" } + "Bahnhofplatz 1", titles)
+  }
+
+  @Test
+  fun anotherNearbyMatchFromTheWorldAloneLeavesTheNearbyListAsIs() = runTest {
+    val nearby =
+        (1..MAX_SUGGESTIONS + 1).map {
+          address(46.52, 6.63, "Rue de Bourg", "$it", "1003", "Lausanne")
+        }
+    geocoding.answer = { _, within ->
+      if (within != null) nearby.take(MAX_SUGGESTIONS) else listOf(nearby.last())
+    }
+
+    val titles = found(repository.search("rue de bourg", near = visible)).map { it.title }
+
+    // No other town to make room for: the five closest stay
+    assertEquals((1..MAX_SUGGESTIONS).map { "Rue de Bourg $it" }, titles)
+  }
+
+  @Test
   fun fiveResultsAroundTheViewStayWhenTheWorldFindsNothingElse() = runTest {
     val nearby =
         (1..MAX_SUGGESTIONS).map { address(46.52, 6.63, "Rue de Bourg", "$it", "1003", "Lausanne") }
