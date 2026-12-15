@@ -5,7 +5,6 @@ package com.github.aroundteam2026.aroundapp.ui.quest
 import android.annotation.SuppressLint
 import android.content.Context
 import android.view.MotionEvent
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -43,6 +42,7 @@ import com.github.aroundteam2026.aroundapp.ui.map.FrameArea
 import com.github.aroundteam2026.aroundapp.ui.map.rememberMapStyle
 import com.github.aroundteam2026.aroundapp.ui.map.toLatLng
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
+import com.github.aroundteam2026.aroundapp.ui.venue.PinMarker
 import com.github.aroundteam2026.aroundapp.ui.venue.rememberDraggableMarker
 import com.google.android.gms.maps.GoogleMapOptions
 import com.google.android.gms.maps.MapView
@@ -142,9 +142,7 @@ private fun RadiusMapContent(
         strokePattern = listOf(Dash(dash), Gap(dash)),
     )
     venue?.let { VenueMarker(it) }
-    MarkerComposable(state = pin, draggable = onMoved != null) {
-      Image(painterResource(R.drawable.ic_venue_pin), contentDescription = null)
-    }
+    PinMarker(pin, draggable = onMoved != null)
     // Some margin around the circle, as in the design. A new radius frames the whole circle again,
     // dropping the venue's zoom, as the circle must show in full.
     // Keyed on the framing, but built on the pin's current spot: after the map moved the pin, a new

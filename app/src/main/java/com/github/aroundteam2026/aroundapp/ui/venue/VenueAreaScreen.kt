@@ -2,6 +2,7 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.venue
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -67,9 +68,10 @@ import com.google.maps.android.compose.CameraPositionState
 import com.google.maps.android.compose.Circle
 import com.google.maps.android.compose.ComposeMapColorScheme
 import com.google.maps.android.compose.GoogleMap
+import com.google.maps.android.compose.GoogleMapComposable
 import com.google.maps.android.compose.MapProperties
 import com.google.maps.android.compose.MapUiSettings
-import com.google.maps.android.compose.Marker
+import com.google.maps.android.compose.MarkerComposable
 import com.google.maps.android.compose.MarkerState
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.drop
@@ -208,7 +210,7 @@ private fun AreaMap(
             strokeColor = color,
             strokeWidth = 2f,
         )
-        Marker(state = markerState, draggable = true)
+        PinMarker(markerState, draggable = true)
       }
       FrameArea(state.areaToFrame, cameraPositionState, width, height, onAreaFramed)
       // The address search prefers what the map shows
@@ -235,6 +237,15 @@ private fun UseMyLocationButton(onClick: () -> Unit, modifier: Modifier = Modifi
       icon = { Icon(painterResource(R.drawable.ic_my_location), contentDescription = null) },
       text = { Text(stringResource(R.string.use_my_location)) },
   )
+}
+
+/** The app's purple pin at [state], for the venue or its quest, which can be [draggable]. */
+@Composable
+@GoogleMapComposable
+internal fun PinMarker(state: MarkerState, draggable: Boolean) {
+  MarkerComposable(state = state, draggable = draggable) {
+    Image(painterResource(R.drawable.ic_venue_pin), contentDescription = null)
+  }
 }
 
 /**
