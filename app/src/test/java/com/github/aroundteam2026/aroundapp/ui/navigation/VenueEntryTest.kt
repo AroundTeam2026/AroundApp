@@ -256,18 +256,6 @@ class VenueEntryTest {
     assertEquals("Find the fox", runBlocking { quests.getQuest("quest-1") }?.title)
   }
 
-  // The dashboard is the home's own tab, so it has no route of its own
-  @Test
-  fun onlyTheCreateQuestRouteIsRegistered() {
-    venues = FakeVenueRepository(listOf(testVenue(id = USER)))
-    enter()
-
-    compose.runOnUiThread {
-      assertEquals(Routes.CREATE_QUEST, navController.graph.findNode(Routes.CREATE_QUEST)?.route)
-      assertNull(navController.graph.findNode(Routes.DASHBOARD))
-    }
-  }
-
   @Test
   fun signingOutFromTheHomeSignsOut() {
     venues = FakeVenueRepository(listOf(testVenue(id = USER)))

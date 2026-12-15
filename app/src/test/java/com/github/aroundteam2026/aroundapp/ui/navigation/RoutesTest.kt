@@ -10,7 +10,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.navigation.NavController
 import androidx.navigation.NavHostController
@@ -18,10 +17,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.resources.C
-import com.github.aroundteam2026.aroundapp.ui.dashboard.dashboardDestination
-import com.github.aroundteam2026.aroundapp.ui.dashboard.navigateToDashboard
 import com.github.aroundteam2026.aroundapp.ui.overview.OverviewOnFakes
 import com.github.aroundteam2026.aroundapp.ui.quest.create.createQuestDestination
 import com.github.aroundteam2026.aroundapp.ui.quest.create.createQuestFactoryOnFakes
@@ -79,7 +75,6 @@ class RoutesTest {
             onClose = { navController.popBackStack() },
             factory = { createQuestFactoryOnFakes() },
         )
-        dashboardDestination()
       }
     }
     composeTestRule.waitForIdle()
@@ -92,14 +87,6 @@ class RoutesTest {
 
   private fun registered(routes: List<String>) = composeTestRule.runOnUiThread {
     routes.filter { navController.graph.findNode(it) != null }
-  }
-
-  /** Checks that the stub tagged [tag] is shown. */
-  private fun assertStub(tag: String) {
-    composeTestRule.onNodeWithTag(tag).assertIsDisplayed()
-    composeTestRule
-        .onNodeWithText(composeTestRule.activity.getString(R.string.coming_soon))
-        .assertIsDisplayed()
   }
 
   // Two routes with the same name would make one screen unreachable
@@ -128,9 +115,6 @@ class RoutesTest {
     open { navigateToVenuePage("venue-1") }
 
     composeTestRule.onNodeWithTag(C.Tag.VENUE_PAGE_SCREEN).assertIsDisplayed()
-    composeTestRule
-        .onNodeWithText(composeTestRule.activity.getString(R.string.coming_soon))
-        .assertDoesNotExist()
   }
 
   // An id with a slash would otherwise be read as two path segments and match no route
@@ -273,16 +257,9 @@ class RoutesTest {
     assertThrows(IllegalArgumentException::class.java) { Routes.editQuest("") }
   }
 
+  // Single-top: opening the same form twice needs only one Back to leave it
   @Test
-  fun dashboardOpensItsStubInTheVenueGraph() {
-    launchVenueGraph()
-    open { navigateToDashboard() }
-    assertStub(C.Tag.DASHBOARD_STUB)
-  }
-
-  // Single-top: opening the same stub twice needs only one Back to leave it
-  @Test
-  fun openingTheSameStubTwiceDoesNotStackIt() {
+  fun openingTheSameFormTwiceDoesNotStackIt() {
     launchVenueGraph()
     open { navigateToCreateQuest() }
     open { navigateToCreateQuest() }

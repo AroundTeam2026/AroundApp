@@ -308,7 +308,6 @@ object C {
     const val CREATE_QUEST_PARTY_EXTRA = "create_quest_party_extra"
     const val CREATE_QUEST_PARTY_AT_LEAST = "create_quest_party_at_least"
     const val CREATE_QUEST_PARTY_EXACTLY = "create_quest_party_exactly"
-    const val DASHBOARD_STUB = "dashboard_stub"
     const val DASHBOARD_LOADING = "dashboard_loading"
     const val DASHBOARD_FAILED = "dashboard_failed"
     const val DASHBOARD_RETRY = "dashboard_retry"

@@ -1,4 +1,5 @@
 <!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
+<!-- Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com> -->
 <resources>
     <string name="app_name">Around</string>
     <string name="tab_quests">Quests</string>
@@ -88,7 +89,6 @@
     <string name="map_venues_failed">Couldn\'t load quests</string>
     <string name="map_load_failed_detail">Something went wrong.</string>
 
-    <!-- Screens that are not built yet: their title, then a note that they are coming soon -->
-    <string name="coming_soon">Coming soon</string>
+    <!-- The venue's Dashboard tab -->
     <string name="dashboard_title">Dashboard</string>
 </resources>

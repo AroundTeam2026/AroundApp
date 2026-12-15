@@ -1,5 +1,6 @@
 // Co-authored-by: OpenAI Codex <noreply@openai.com>
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.navigation
 
 import androidx.compose.runtime.Composable
@@ -39,14 +40,6 @@ object VenueOnboardingRoutes {
 /** Opens the venue's details for editing, from "Edit details" on its Profile tab. */
 fun NavHostController.navigateToVenueEdit() {
   navigate(VenueOnboardingRoutes.EDIT) { launchSingleTop = true }
-}
-
-/**
- * Opens the first step of the venue's setup. Only tests call it: in the app, [VenueEntryNavigation]
- * starts its graph on that step.
- */
-fun NavHostController.navigateToVenueInitialization() {
-  navigate(VenueOnboardingRoutes.INITIALIZATION) { launchSingleTop = true }
 }
 
 /**

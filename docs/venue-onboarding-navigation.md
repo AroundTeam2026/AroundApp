@@ -1,5 +1,6 @@
 <!-- Co-authored-by: OpenAI Codex <noreply@openai.com> -->
 <!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
+<!-- Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com> -->
 
 # Venue entry and onboarding navigation
 
@@ -53,8 +54,7 @@ the area above initialization itself. It registers:
   quests. An explorer can't reach these, since `AroundApp` doesn't register
   them.
 
-The dashboard has no route here: it is the venue home's own Dashboard tab, so
-`dashboardDestination()` isn't registered.
+The dashboard has no route here: it is the venue home's own Dashboard tab.
 
 ## How onboarding moves
 
