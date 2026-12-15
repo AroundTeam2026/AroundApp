@@ -70,7 +70,7 @@
     <!-- Approve is disabled: the venue deleted the quest -->
     <string name="dashboard_approve_quest_missing">This quest was deleted, so it can\'t be approved</string>
     <string name="dashboard_show_all">Show all %d</string>
-    <string name="dashboard_empty_title">No reservations yet</string>
+    <string name="dashboard_empty_title">No reservations right now</string>
     <string name="dashboard_empty_body">When explorers accept your quests, their requests show up here.</string>
     <string name="dashboard_failed">Couldn\'t load your dashboard. Try again.</string>
     <!-- Snackbar when approving or declining a reservation fails -->

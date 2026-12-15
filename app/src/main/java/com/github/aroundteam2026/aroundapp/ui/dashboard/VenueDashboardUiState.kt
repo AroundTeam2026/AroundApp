@@ -52,7 +52,8 @@ data class VenueDashboardUiState(
     get() = needsAnswer.size
 
   /**
-   * Whether the dashboard is shown and has no reservation or proof to list: "No reservations yet".
+   * Whether the dashboard is shown and has no reservation or proof to list: "No reservations right
+   * now".
    */
   val isEmpty: Boolean
     get() =
