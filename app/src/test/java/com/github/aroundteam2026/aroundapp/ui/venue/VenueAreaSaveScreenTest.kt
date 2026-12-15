@@ -2,13 +2,19 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.venue
 
+import android.view.ViewGroup
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.aroundteam2026.aroundapp.model.address.FakeAddressSearchRepository
 import com.github.aroundteam2026.aroundapp.model.common.Location
@@ -17,6 +23,7 @@ import com.github.aroundteam2026.aroundapp.model.testVenue
 import com.github.aroundteam2026.aroundapp.model.venue.FakeVenueRepository
 import com.github.aroundteam2026.aroundapp.model.venue.VenueRepository
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.map.marker.assertDpEquals
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -97,6 +104,31 @@ class VenueAreaSaveScreenTest {
     assertEquals(0, saves)
   }
 
+  // #1086: the phone's navigation buttons covered the bottom of "Save location"
+  @Test
+  fun saveStaysAboveTheNavigationBarAndThePanelGoesBehindIt() {
+    show()
+    val screen = composeTestRule.onNodeWithTag(C.Tag.VENUE_AREA_SCREEN).getUnclippedBoundsInRoot()
+    val before = save.getUnclippedBoundsInRoot()
+
+    val barHeight = with(composeTestRule.density) { NAVIGATION_BAR_HEIGHT.roundToPx() }
+    val bars =
+        WindowInsetsCompat.Builder()
+            .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, 0, barHeight))
+            .build()
+    composeTestRule.runOnUiThread {
+      val content = composeTestRule.activity.findViewById<ViewGroup>(android.R.id.content)
+      ViewCompat.dispatchApplyWindowInsets(content.getChildAt(0), bars)
+    }
+    composeTestRule.waitForIdle()
+
+    val panel = composeTestRule.onNodeWithTag(C.Tag.VENUE_AREA_PANEL).getUnclippedBoundsInRoot()
+    val after = save.getUnclippedBoundsInRoot()
+    assertDpEquals("Save's bottom", before.bottom - NAVIGATION_BAR_HEIGHT, after.bottom)
+    assertDpEquals("Save's height", before.bottom - before.top, after.bottom - after.top)
+    assertDpEquals("the panel's bottom", screen.bottom, panel.bottom)
+  }
+
   @Test
   fun theBackArrowCallsTheCallersBack() {
     show()
@@ -119,5 +151,10 @@ class VenueAreaSaveScreenTest {
     }
 
     save.assertIsEnabled()
+  }
+
+  private companion object {
+    /** The height of a navigation bar with three buttons. */
+    val NAVIGATION_BAR_HEIGHT = 48.dp
   }
 }
