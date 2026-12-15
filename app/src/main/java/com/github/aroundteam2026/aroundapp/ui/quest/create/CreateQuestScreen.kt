@@ -79,8 +79,9 @@ fun CreateQuestScreen(
   val currentOnCreated by rememberUpdatedState(onCreated)
   val currentOnClose by rememberUpdatedState(onClose)
   val focus = remember { QuestFormFocus() }
+  val keyboardOpen = rememberKeyboardOpen()
   // Led to the first invalid field each time Save is tapped on an incomplete form
-  LaunchedEffect(viewModel) { viewModel.invalidField.collect { focus.show(it) } }
+  LaunchedEffect(viewModel) { viewModel.invalidField.collect { focus.show(it, keyboardOpen) } }
   LaunchedEffect(state.questUnavailable) { if (state.questUnavailable) currentOnClose() }
   LaunchedEffect(state.saveState) {
     when (val save = state.saveState) {

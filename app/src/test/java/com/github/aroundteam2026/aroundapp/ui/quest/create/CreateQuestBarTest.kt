@@ -88,6 +88,16 @@ class CreateQuestBarTest {
 
   private fun submitButton() = compose.onNodeWithTag(C.Tag.CREATE_QUEST_SUBMIT)
 
+  /**
+   * Taps "Save" on a form missing a text field. Robolectric opens no keyboard, so the form waits
+   * [QuestFormFocus.KEYBOARD_WAIT_MS] for one before scrolling to the field.
+   */
+  private fun tapSaveAndWaitForTheKeyboard() {
+    submitButton().performClick()
+    compose.mainClock.advanceTimeBy(QuestFormFocus.KEYBOARD_WAIT_MS)
+    compose.waitForIdle()
+  }
+
   private fun string(id: Int) = ApplicationProvider.getApplicationContext<Context>().getString(id)
 
   @Test
@@ -128,8 +138,7 @@ class CreateQuestBarTest {
     compose.runOnIdle { viewModel.selectRewardType(RewardType.OTHER) }
     compose.onNodeWithTag(C.Tag.CREATE_QUEST_REWARD_DESCRIPTION).assertIsNotDisplayed()
 
-    submitButton().performClick()
-    compose.waitForIdle()
+    tapSaveAndWaitForTheKeyboard()
 
     compose.onNodeWithTag(C.Tag.CREATE_QUEST_REWARD_DESCRIPTION).assertIsFocused()
     compose.onNodeWithTag(C.Tag.CREATE_QUEST_REWARD_DESCRIPTION_ERROR).assertIsDisplayed()
@@ -144,8 +153,7 @@ class CreateQuestBarTest {
     fillValid()
     compose.runOnIdle { viewModel.selectRewardType(RewardType.DISCOUNT) }
 
-    submitButton().performClick()
-    compose.waitForIdle()
+    tapSaveAndWaitForTheKeyboard()
 
     compose.onNodeWithTag(C.Tag.CREATE_QUEST_REWARD_AMOUNT).assertIsFocused()
     compose.onNodeWithTag(C.Tag.CREATE_QUEST_REWARD_UNIT_PERCENT).assertIsNotFocused()
