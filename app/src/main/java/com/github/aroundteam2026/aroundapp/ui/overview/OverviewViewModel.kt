@@ -244,15 +244,15 @@ class OverviewViewModel(
               val partySizes = parties.mapValues { (_, members) -> members.count { it.isJoined } }
               val leaves = leavesPartiesOf(booked.map { it.first }, parties, explorerUid)
               overviewRows(
-                  booked,
-                  venues,
-                  partySizes,
-                  proofsOf(completions),
-                  senders,
-                  leaves,
-                  queued,
-                  loaded,
-              )
+                      booked,
+                      venues,
+                      partySizes,
+                      proofsOf(completions),
+                      senders,
+                      leaves,
+                      queued,
+                  )
+                  .withPictures(venues, loaded)
             }
           }
           .catch {
@@ -341,8 +341,8 @@ internal data class QueuedProofs(
 
 /**
  * The rows of the [booked] reservations and their quests, in order. [partySizes], [proofs],
- * [senders] and [leaves] are keyed by reservation id, [queued] gives the queued photo proofs, and
- * [pictures] the venues' downloaded pictures by location; a venue without one shows its initials.
+ * [senders] and [leaves] are keyed by reservation id, and [queued] gives the queued photo proofs.
+ * The rows show their venues' initials; see [withPictures].
  *
  * A reservation whose venue is missing from [venues] has no row, a party missing from [partySizes]
  * counts as just the explorer, and a reservation missing from [leaves] gets a null
@@ -356,7 +356,6 @@ internal fun overviewRows(
     senders: Map<String, ProofSender> = emptyMap(),
     leaves: Map<String, Boolean> = emptyMap(),
     queued: QueuedProofs = QueuedProofs(),
-    pictures: Map<String, ImageBitmap> = emptyMap(),
 ): List<OverviewRow> {
   val venuesById = venues.associateBy { it.id }
   return booked.mapNotNull { (reservation, quest) ->
@@ -365,7 +364,7 @@ internal fun overviewRows(
       // the explorer
       val partySize = partySizes[reservation.id] ?: 1
       val status = rowStatus(reservation, proofs, queued)
-      overviewRow(reservation, quest, venue, pictures, partySize, status)
+      overviewRow(reservation, quest, venue, partySize, status)
           .copy(
               proofSender = senders[reservation.id],
               leave = leaves[reservation.id],
@@ -379,6 +378,20 @@ internal fun overviewRows(
                   },
           )
     }
+  }
+}
+
+/**
+ * These rows with the picture of each one's venue, among [venues], from the downloaded [pictures],
+ * keyed by location. A row whose venue has none there keeps its initials.
+ */
+private fun List<OverviewRow>.withPictures(
+    venues: List<Venue>,
+    pictures: Map<String, ImageBitmap>,
+): List<OverviewRow> {
+  val venuesById = venues.associateBy { it.id }
+  return map { row ->
+    venuePicture(venuesById[row.venueId], pictures)?.let { row.copy(avatar = it) } ?: row
   }
 }
 
@@ -417,7 +430,6 @@ private fun overviewRow(
     reservation: Reservation,
     quest: Quest,
     venue: Venue,
-    pictures: Map<String, ImageBitmap>,
     partySize: Int,
     status: OverviewRowStatus,
 ) =
@@ -429,7 +441,7 @@ private fun overviewRow(
         reward = quest.reward,
         venueName = venue.name,
         address = venue.address,
-        avatar = venuePicture(venue, pictures) ?: INITIALS_AVATAR(venue, venue.name),
+        avatar = INITIALS_AVATAR(venue, venue.name),
         slotStart = reservation.slotStart,
         partySize = partySize,
         status = status,
