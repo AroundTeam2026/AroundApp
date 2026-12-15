@@ -35,7 +35,7 @@ import androidx.compose.ui.unit.dp
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.chat.MAX_MESSAGE_LENGTH
 import com.github.aroundteam2026.aroundapp.resources.C
-import com.github.aroundteam2026.aroundapp.ui.FieldError
+import com.github.aroundteam2026.aroundapp.ui.ErrorLine
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
@@ -66,7 +66,7 @@ internal fun ChatComposer(
   val colors = MaterialTheme.colorScheme
   BottomBar(colors.background, modifier) {
     if (tooLong) {
-      FieldError(
+      ErrorLine(
           pluralStringResource(
               R.plurals.chat_message_too_long,
               MAX_MESSAGE_LENGTH,

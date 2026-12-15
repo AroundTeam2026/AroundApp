@@ -26,7 +26,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.quest.QuestLimits
 import com.github.aroundteam2026.aroundapp.resources.C
-import com.github.aroundteam2026.aroundapp.ui.FieldError
+import com.github.aroundteam2026.aroundapp.ui.ErrorLine
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
@@ -119,7 +119,7 @@ internal fun QuestTextField(
         modifier = Modifier.align(Alignment.End).testTag(counterTag),
     )
     error?.let {
-      FieldError(
+      ErrorLine(
           when (it) {
             QuestTextError.BLANK -> stringResource(R.string.create_quest_blank)
             QuestTextError.TOO_LONG ->
