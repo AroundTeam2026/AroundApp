@@ -15,6 +15,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
@@ -37,6 +38,7 @@ import com.github.aroundteam2026.aroundapp.ui.theme.LARGE_FONT
 import com.github.aroundteam2026.aroundapp.ui.theme.NARROW_PHONE
 import com.github.aroundteam2026.aroundapp.ui.theme.assertButtonFitsAndCentresItsLabel
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -347,7 +349,17 @@ class CompletionScreenTest {
 
     compose.onNodeWithTag(C.Tag.PROOF_REJECT_REASON).assertIsDisplayed()
     compose.onNodeWithText("The fox isn't in the photo").assertIsDisplayed()
-    compose.onNodeWithTag(C.Tag.COMPLETION_ANSWER).assertIsDisplayed()
+    val reason = compose.onNodeWithTag(C.Tag.PROOF_REJECT_REASON).getUnclippedBoundsInRoot()
+    val answer = compose.onNodeWithTag(C.Tag.COMPLETION_ANSWER).getUnclippedBoundsInRoot()
+    assertTrue(reason.bottom <= answer.top)
+  }
+
+  @Test
+  fun whileANewPhotoWaitsToUpload_theReasonItAnswersIsHidden() {
+    state = state.copy(rejectReason = "The fox isn't in the photo", photoWaiting = true)
+    show()
+
+    compose.onNodeWithTag(C.Tag.PROOF_REJECT_REASON).assertDoesNotExist()
   }
 
   @Test

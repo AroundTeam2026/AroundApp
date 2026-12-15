@@ -182,8 +182,9 @@ fun CompletionContent(
         CompletionFormStatus.READY -> {
           if (showOfflineHint) OfflineHint(message = R.string.offline_photo_sent_later)
           CompletionQuestTitle(venueName, state.questTitle)
-          // Why the last proof was rejected, so the new one can fix it (#1071)
-          state.rejectReason?.let { RejectedReason(it) }
+          // Why the last proof was rejected, so the new one can fix it (#1071); a queued photo
+          // already answers it
+          state.rejectReason?.takeUnless { state.photoWaiting }?.let { RejectedReason(it) }
           if (state.requirements.isNotBlank()) CompletionRequirements(state.requirements)
           when (state.proofType) {
             ProofType.TEXT -> CompletionAnswerField(state, onAnswerChange)
