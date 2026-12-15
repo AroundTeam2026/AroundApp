@@ -13,7 +13,9 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -43,6 +45,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -130,7 +133,30 @@ class CreateQuestBarTest {
 
     compose.onNodeWithTag(C.Tag.CREATE_QUEST_REWARD_DESCRIPTION).assertIsFocused()
     compose.onNodeWithTag(C.Tag.CREATE_QUEST_REWARD_DESCRIPTION_ERROR).assertIsDisplayed()
+    assertAboveTheBar(C.Tag.CREATE_QUEST_REWARD_DESCRIPTION_ERROR)
     assertEquals(emptyList<String>(), created)
+  }
+
+  // The marker is on the amount's column, which also holds the unit toggle
+  @Test
+  fun aMissingDiscountFocusesItsAmountRatherThanItsUnit() {
+    show()
+    fillValid()
+    compose.runOnIdle { viewModel.selectRewardType(RewardType.DISCOUNT) }
+
+    submitButton().performClick()
+    compose.waitForIdle()
+
+    compose.onNodeWithTag(C.Tag.CREATE_QUEST_REWARD_AMOUNT).assertIsFocused()
+    compose.onNodeWithTag(C.Tag.CREATE_QUEST_REWARD_UNIT_PERCENT).assertIsNotFocused()
+    assertAboveTheBar(C.Tag.CREATE_QUEST_REWARD_AMOUNT_ERROR)
+  }
+
+  /** Asserts that none of the node tagged [tag] is hidden under the bar holding "Save". */
+  private fun assertAboveTheBar(tag: String) {
+    val bottom = compose.onNodeWithTag(tag).getUnclippedBoundsInRoot().bottom
+    val barTop = submitButton().getUnclippedBoundsInRoot().top
+    assertTrue("$tag ends at $bottom, under the bar at $barTop", bottom <= barTop)
   }
 
   // The expiry opens a date picker rather than taking focus, so it is only scrolled to

@@ -3,6 +3,7 @@ package com.github.aroundteam2026.aroundapp.ui.quest.create
 
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -18,11 +19,14 @@ class QuestFormFocus {
   /**
    * Focuses [field]'s input, which opens the keyboard for a text field, then scrolls the whole
    * field, its error included, into view. Only call it once [field] is shown, as [questField] must
-   * be attached.
+   * be attached, and from a composition's scope, which has the frame clock it waits on.
    */
   suspend fun show(field: QuestFormField) {
     // The expiry opens a dialog rather than taking focus, so it is only scrolled to
     if (field != QuestFormField.REWARD_EXPIRY) focus.getValue(field).requestFocus()
+    // The tap that leads here also shows the field's error, which is drawn on the next frame:
+    // wait for it, so the field is measured with its error and all of it comes into view
+    withFrameNanos {}
     view.getValue(field).bringIntoView()
   }
 }
