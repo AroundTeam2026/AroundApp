@@ -234,7 +234,7 @@ class VenueDashboardViewModelTest {
   }
 
   @Test
-  fun everyApprovedReservationIsUpcomingOldestRequestFirstWhateverItsSlot() = test {
+  fun everyApprovedReservationIsUpcomingNewestFirstWhateverItsSlot() = test {
     val newer = reserve(status = ReservationStatus.APPROVED, requestedAt = NOW - HOUR)
     // Reservations have no visit time yet, so a slot in the past doesn't hide it
     val older =
@@ -245,9 +245,47 @@ class VenueDashboardViewModelTest {
         )
     watch()
 
-    assertEquals(listOf(older, newer), ids(state.upcoming))
+    assertEquals(listOf(newer, older), ids(state.upcoming))
     assertTrue(state.upcoming.all { it.approved })
     assertTrue(state.needsAnswer.isEmpty())
+  }
+
+  // #1072: the order follows the approvals, so newest request first wouldn't do
+  @Test
+  fun theReservationJustApprovedIsOnTopOfUpcomingWheneverItWasRequested() = test {
+    val olderRequest = reserve(requestedAt = NOW - 3 * HOUR)
+    val newerRequest = reserve(requestedAt = NOW - 2 * HOUR)
+    watch()
+
+    createdAt = NOW - HOUR
+    fake.updateStatus(newerRequest, ReservationStatus.APPROVED).getOrThrow()
+    createdAt = NOW
+    fake.updateStatus(olderRequest, ReservationStatus.APPROVED).getOrThrow()
+
+    assertEquals(listOf(olderRequest, newerRequest), ids(state.upcoming))
+  }
+
+  // Reservations approved by v0.1.5 or older don't store when
+  @Test
+  fun anApprovalWithoutItsTimeGoesByItsRequest() {
+    fun approved(id: String, requestedAt: Long, approvedAt: Long?) =
+        newPendingReservation("owl", VENUE_ID, "Ada", NOW)
+            .copy(
+                id = id,
+                status = ReservationStatus.APPROVED,
+                createdAt = requestedAt,
+                approvedAt = approvedAt,
+            )
+    val reservations =
+        listOf(
+            approved("before", NOW - 5 * HOUR, approvedAt = NOW - 4 * HOUR),
+            approved("untimed", NOW - 3 * HOUR, approvedAt = null),
+            approved("after", NOW - 6 * HOUR, approvedAt = NOW - HOUR),
+        )
+
+    val dashboard = dashboardOf(reservations, emptyMap(), emptyList(), null, emptyList())
+
+    assertEquals(listOf("after", "untimed", "before"), ids(dashboard.upcoming))
   }
 
   @Test

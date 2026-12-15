@@ -276,13 +276,15 @@ private fun partyIdsOf(reservations: List<Reservation>, completions: List<Comple
  * keyed by reservation id, [quests], the venue's [completions], and the members' [profiles] and
  * downloaded [pictures], keyed by uid and by location.
  *
- * Pending reservations need an answer and approved ones are upcoming, each oldest request first,
- * ties going to the smallest id; rejected and cancelled ones are left out. The proofs to review
- * follow the same order, and the rejected proofs the opposite one, most recently sent first. A
- * missing party counts as empty, and an unreadable [venue] leaves the header empty. Each pending
- * reservation gets its [ApproveBlock] from its quest and party, and each approved one whose party
- * is now below its quest's size gets that size, [shortOfSizeOf]. Reservations have no visit time
- * yet, so nothing is sorted or filtered by slot.
+ * Pending reservations need an answer, oldest request first, and approved ones are upcoming, most
+ * recently approved first, so the one just approved is on top; one approved by v0.1.5 or older has
+ * no [Reservation.approvedAt] and goes by its request. Ties go to the smallest id; rejected and
+ * cancelled ones are left out. The proofs to review are listed oldest first, and the rejected
+ * proofs the opposite way, most recently sent first. A missing party counts as empty, and an
+ * unreadable [venue] leaves the header empty. Each pending reservation gets its [ApproveBlock] from
+ * its quest and party, and each approved one whose party is now below its quest's size gets that
+ * size, [shortOfSizeOf]. Reservations have no visit time yet, so nothing is sorted or filtered by
+ * slot.
  */
 internal fun dashboardOf(
     reservations: List<Reservation>,
@@ -306,10 +308,10 @@ internal fun dashboardOf(
                 parties[it.reservationId]?.size ?: 0,
             )
           }
-  fun withStatus(status: ReservationStatus) =
+  fun withStatus(status: ReservationStatus, order: Comparator<Reservation>) =
       reservations
           .filter { it.status == status }
-          .sortedWith(compareBy<Reservation> { it.createdAt }.thenBy { it.id })
+          .sortedWith(order.thenBy { it.id })
           .map {
             val members =
                 parties[it.id].orEmpty().creatorFirst(it).map { member ->
@@ -322,8 +324,12 @@ internal fun dashboardOf(
       status = VenueDashboardStatus.LOADED,
       venueName = venue?.name.orEmpty(),
       avatar = venue?.let { INITIALS_AVATAR(it, it.name) },
-      needsAnswer = withStatus(ReservationStatus.PENDING),
-      upcoming = withStatus(ReservationStatus.APPROVED),
+      needsAnswer = withStatus(ReservationStatus.PENDING, compareBy { it.createdAt }),
+      upcoming =
+          withStatus(
+              ReservationStatus.APPROVED,
+              compareByDescending { it.approvedAt ?: it.createdAt },
+          ),
       activeQuestsCount = quests.count { it.status == QuestStatus.ACTIVE },
       proofsToReview = proofs(CompletionStatus.PENDING),
       rejectedProofs = proofs(CompletionStatus.REJECTED).asReversed(),
