@@ -80,11 +80,7 @@ class CreateQuestBarTest {
   }
 
   private fun fillValid() {
-    compose.runOnIdle {
-      viewModel.updateTitle("Find the fox")
-      viewModel.updateDescription("A fox hides here.")
-      viewModel.updateRequirements("Order a drink.")
-    }
+    compose.runOnIdle { viewModel.fillValid() }
   }
 
   private fun submitButton() = compose.onNodeWithTag(C.Tag.CREATE_QUEST_SUBMIT)
