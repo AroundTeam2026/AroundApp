@@ -272,12 +272,25 @@ class RewardFormStateTest {
   }
 
   @Test
-  fun touchingEveryFieldShowsTheBlankErrorOfEachType() {
-    val touched = RewardFormState().withAllFieldsTouched()
+  fun touchingEveryFieldShowsTheBlankErrorOfThePickedTypeOnly() {
+    val discount = RewardFormState(type = RewardType.DISCOUNT).withAllFieldsTouched()
+    val freeItem = RewardFormState(type = RewardType.FREE_ITEM).withAllFieldsTouched()
+    val other = RewardFormState(type = RewardType.OTHER).withAllFieldsTouched()
 
-    assertEquals(DiscountAmountError.BLANK, touched.discountAmountError)
-    assertEquals(QuestTextError.BLANK, touched.itemNameError)
-    assertEquals(QuestTextError.BLANK, touched.descriptionError)
+    assertEquals(DiscountAmountError.BLANK, discount.discountAmountError)
+    assertEquals(QuestTextError.BLANK, freeItem.itemNameError)
+    assertEquals(QuestTextError.BLANK, other.descriptionError)
+    // Picking another type afterwards shows no error until the venue types in it
+    assertNull(discount.copy(type = RewardType.FREE_ITEM).itemNameError)
+    assertNull(freeItem.copy(type = RewardType.OTHER).descriptionError)
+    assertNull(other.copy(type = RewardType.DISCOUNT).discountAmountError)
+  }
+
+  @Test
+  fun touchingEveryFieldWithNoRewardChangesNothing() {
+    val none = RewardFormState()
+
+    assertEquals(none, none.withAllFieldsTouched())
   }
 
   private companion object {

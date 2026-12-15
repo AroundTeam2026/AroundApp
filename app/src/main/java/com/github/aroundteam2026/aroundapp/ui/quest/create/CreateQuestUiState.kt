@@ -223,8 +223,8 @@ data class CreateQuestUiState(
     get() = firstInvalidField == null
 
   /**
-   * This form with every field marked as edited, so each blank one shows its error: what a tap on
-   * "Save" does when the form isn't complete.
+   * This form with every field it shows marked as edited, the picked reward type's included, so
+   * each blank one shows its error: what a tap on "Save" does when the form isn't complete.
    */
   fun withAllFieldsTouched(): CreateQuestUiState =
       copy(

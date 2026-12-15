@@ -168,11 +168,17 @@ data class RewardFormState(
         }
 
   /**
-   * This form with every required field marked as edited, of every type, so a blank one shows its
-   * error.
+   * This form with the required field of [type] marked as edited, so a blank one shows its error;
+   * unchanged for no reward. The other types' fields stay as they were, so picking one later
+   * doesn't show an error before the venue types anything.
    */
   fun withAllFieldsTouched(): RewardFormState =
-      copy(discountAmountTouched = true, itemNameTouched = true, descriptionTouched = true)
+      when (type) {
+        null -> this
+        RewardType.DISCOUNT -> copy(discountAmountTouched = true)
+        RewardType.FREE_ITEM -> copy(itemNameTouched = true)
+        RewardType.OTHER -> copy(descriptionTouched = true)
+      }
 
   /**
    * The reward to save, trimmed, or null for no reward. Only call it when [isValid]: a discount
