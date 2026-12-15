@@ -54,6 +54,7 @@ class DirectChatTest {
   @Test
   fun otherMemberOfDirectChatId_keepsAnUnderscoreInTheOtherUid() {
     assertEquals("b_ob", otherMemberOfDirectChatId("alice_b_ob", "alice"))
+    assertEquals("a_lice", otherMemberOfDirectChatId("a_lice_bob", "bob"))
   }
 
   @Test
