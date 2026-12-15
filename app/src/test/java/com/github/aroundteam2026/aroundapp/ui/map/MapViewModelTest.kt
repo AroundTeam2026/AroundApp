@@ -148,6 +148,42 @@ class MapViewModelTest {
   }
 
   @Test
+  fun locateFramesTheExplorerWhereTheyAreNow() = test {
+    viewModel.onLocationPermissionResult(granted = true)
+    advanceUntilIdle()
+    viewModel.onAreaFramed(zurich.boundsWithin(NEARBY_RADIUS_METERS))
+
+    repository.location = geneva
+    viewModel.onLocate()
+    advanceUntilIdle()
+
+    assertEquals(geneva.boundsWithin(NEARBY_RADIUS_METERS), state.areaToFrame)
+  }
+
+  @Test
+  fun locateTwiceWhileLocatingLooksUpOnce() = test {
+    repository.gate = CompletableDeferred()
+
+    viewModel.onLocate()
+    advanceUntilIdle()
+    viewModel.onLocate()
+    advanceUntilIdle()
+
+    assertEquals(1, repository.calls)
+  }
+
+  @Test
+  fun locateWithoutAPositionLeavesTheCameraWhereItIs() = test {
+    repository.location = null
+    viewModel.onAreaFramed(lausanne)
+
+    viewModel.onLocate()
+    advanceUntilIdle()
+
+    assertNull(state.areaToFrame)
+  }
+
+  @Test
   fun framingTheAreaClearsIt() = test {
     viewModel.onLocationPermissionResult(granted = true)
     advanceUntilIdle()

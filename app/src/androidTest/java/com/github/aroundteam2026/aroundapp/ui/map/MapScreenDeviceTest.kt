@@ -21,6 +21,7 @@ import com.github.aroundteam2026.aroundapp.model.connectivity.FakeConnectivityRe
 import com.github.aroundteam2026.aroundapp.model.location.LocationRepository
 import com.github.aroundteam2026.aroundapp.model.quest.FakeQuestRepository
 import com.github.aroundteam2026.aroundapp.model.venue.FakeVenueRepository
+import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.navigation.AroundApp
 import com.github.aroundteam2026.aroundapp.ui.navigation.Tab
 import com.google.android.gms.maps.CameraUpdateFactory
@@ -162,7 +163,9 @@ class MapScreenDeviceTest {
     composeTestRule.waitUntil(MAP_TIMEOUT_MILLIS) {
       composeTestRule.runOnUiThread { map.isMyLocationEnabled }
     }
-    assertTrue(composeTestRule.runOnUiThread { map.uiSettings.isMyLocationButtonEnabled })
+    composeTestRule.onNodeWithTag(C.Tag.MAP_LOCATE_BUTTON).assertExists()
+    // Google's own stays off: the app's button replaces it
+    assertFalse(composeTestRule.runOnUiThread { map.uiSettings.isMyLocationButtonEnabled })
 
     // Revoked: drawing it anyway makes the Maps SDK throw a SecurityException. A test can't revoke
     // its own app's permission without killing itself, so it reports the refusal directly.
@@ -170,7 +173,7 @@ class MapScreenDeviceTest {
     composeTestRule.waitUntil(MAP_TIMEOUT_MILLIS) {
       composeTestRule.runOnUiThread { !map.isMyLocationEnabled }
     }
-    assertFalse(composeTestRule.runOnUiThread { map.uiSettings.isMyLocationButtonEnabled })
+    composeTestRule.onNodeWithTag(C.Tag.MAP_LOCATE_BUTTON).assertDoesNotExist()
   }
 
   private fun openTab(tab: Tab) {

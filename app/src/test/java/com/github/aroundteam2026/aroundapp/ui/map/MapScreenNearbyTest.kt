@@ -718,15 +718,13 @@ class MapScreenNearbyTest {
   @Test
   fun theMapHasNoZoomButtonsForThePillToCover() {
     // They sit in the pill's corner; pinching and double-tapping still zoom, as in Figma
-    assertFalse(mapUiSettings(showsUserLocation = true).zoomControlsEnabled)
-    assertFalse(mapUiSettings(showsUserLocation = false).zoomControlsEnabled)
+    assertFalse(MAP_UI_SETTINGS.zoomControlsEnabled)
   }
 
   @Test
-  fun theMyLocationButtonFollowsThePermission() {
-    // Without it, the Maps SDK throws a SecurityException
-    assertTrue(mapUiSettings(showsUserLocation = true).myLocationButtonEnabled)
-    assertFalse(mapUiSettings(showsUserLocation = false).myLocationButtonEnabled)
+  fun theMapHidesGooglesLocateButton() {
+    // The app draws its own, see MapLocateButtonTest
+    assertFalse(MAP_UI_SETTINGS.myLocationButtonEnabled)
   }
 
   @Test

@@ -266,7 +266,22 @@ class MapViewModel(
    */
   fun onLocationPermissionResult(granted: Boolean) {
     _uiState.update { it.copy(showsUserLocation = granted, locationRefused = !granted) }
-    if (!granted || located || lookup?.isActive == true) return
+    if (granted && !located) locate()
+  }
+
+  /**
+   * Called when the explorer taps Locate: finds them again and frames their position as when the
+   * map opened, leaving the venue they picked. A venue picked while they are located stays in view.
+   * Does nothing while the position is unknown.
+   */
+  fun onLocate() {
+    picked = false
+    locate()
+  }
+
+  /** Locates the explorer, unless a lookup is already running, and frames them. */
+  private fun locate() {
+    if (lookup?.isActive == true) return
     lookup = viewModelScope.launch {
       val here = locationRepository.currentLocation() ?: return@launch
       located = true

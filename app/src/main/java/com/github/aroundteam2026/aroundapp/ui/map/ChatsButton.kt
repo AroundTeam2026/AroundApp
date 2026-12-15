@@ -6,9 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -16,12 +14,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -54,21 +49,12 @@ internal fun ChatsButton(chats: MapChats) {
         stringResource(R.string.my_chats_title)
       }
   Box {
-    Surface(
-        onClick = chats.onOpen,
-        modifier =
-            Modifier.size(BUTTON_SIZE).testTag(C.Tag.MAP_CHATS_BUTTON).semantics {
-              contentDescription = label
-            },
-        shape = CircleShape,
-        color = colors.surface,
-        contentColor = colors.onSurface,
-        shadowElevation = BUTTON_ELEVATION,
-    ) {
-      Box(contentAlignment = Alignment.Center) {
-        Icon(painterResource(R.drawable.ic_chat), null, Modifier.size(ICON_SIZE))
-      }
-    }
+    MapRoundButton(
+        R.drawable.ic_chat,
+        label,
+        chats.onOpen,
+        Modifier.testTag(C.Tag.MAP_CHATS_BUTTON),
+    )
     if (chats.openCount > 0) {
       Surface(
           Modifier.align(Alignment.TopEnd)
@@ -98,9 +84,6 @@ internal fun badgeText(openCount: Int): String =
     if (openCount > MAX_SHOWN) "$MAX_SHOWN+" else openCount.toString()
 
 // Sizes from the FF.1 frames
-private val BUTTON_SIZE = 48.dp
-private val ICON_SIZE = 22.dp
-private val BUTTON_ELEVATION = 4.dp
 private val BADGE_SIZE = 18.dp
 private val BADGE_OUTSIDE = 4.dp
 private val BADGE_OUTLINE = 2.dp
