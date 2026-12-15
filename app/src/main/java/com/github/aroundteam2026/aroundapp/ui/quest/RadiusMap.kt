@@ -39,11 +39,11 @@ import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.common.Location
 import com.github.aroundteam2026.aroundapp.model.common.boundsWithin
 import com.github.aroundteam2026.aroundapp.ui.map.FrameArea
+import com.github.aroundteam2026.aroundapp.ui.map.PinMarker
+import com.github.aroundteam2026.aroundapp.ui.map.rememberDraggableMarker
 import com.github.aroundteam2026.aroundapp.ui.map.rememberMapStyle
 import com.github.aroundteam2026.aroundapp.ui.map.toLatLng
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
-import com.github.aroundteam2026.aroundapp.ui.venue.PinMarker
-import com.github.aroundteam2026.aroundapp.ui.venue.rememberDraggableMarker
 import com.google.android.gms.maps.GoogleMapOptions
 import com.google.android.gms.maps.MapView
 import com.google.android.gms.maps.model.Dash

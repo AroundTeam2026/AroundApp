@@ -12,11 +12,11 @@
         android:translateY="1.25">
         <path
             android:pathData="M20 0C9 0 0 8.66667 0 19.3333C0 32 16 47 18.5 49.3333C18.9034 49.7204 19.4409 49.9365 20 49.9365C20.5591 49.9365 21.0966 49.7204 21.5 49.3333C24 47 40 32 40 19.3333C40 8.66667 31 0 20 0Z"
-            android:fillColor="#4D0092"
+            android:fillColor="@color/brand_purple"
             android:strokeWidth="2.5"
-            android:strokeColor="#FDFFE8" />
+            android:strokeColor="@color/brand_cream" />
         <path
             android:pathData="M20 25.8333C23.6819 25.8333 26.6667 22.8486 26.6667 19.1667C26.6667 15.4848 23.6819 12.5 20 12.5C16.3181 12.5 13.3333 15.4848 13.3333 19.1667C13.3333 22.8486 16.3181 25.8333 20 25.8333Z"
-            android:fillColor="#62BAAD" />
+            android:fillColor="@color/brand_teal" />
     </group>
 </vector>
