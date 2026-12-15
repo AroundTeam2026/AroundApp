@@ -315,6 +315,7 @@ object C {
     const val DASHBOARD_EMPTY = "dashboard_empty"
     const val DASHBOARD_LIST = "dashboard_list"
     const val DASHBOARD_VENUE = "dashboard_venue"
+    const val DASHBOARD_PROFILE = "dashboard_profile"
     const val DASHBOARD_STAT_PENDING = "dashboard_stat_pending"
     const val DASHBOARD_STAT_ACTIVE_QUESTS = "dashboard_stat_active_quests"
     const val DASHBOARD_NEEDS_ANSWER = "dashboard_needs_answer"
@@ -341,6 +342,10 @@ object C {
     const val DASHBOARD_ROW_PARTY_SHORT = "dashboard_row_party_short"
     /** "Message the party", under an approved row whose chat is open. */
     const val DASHBOARD_ROW_MESSAGE = "dashboard_row_message"
+    /**
+     * The sticky slot of the Dashboard's offline card, which keeps it at the top while scrolling.
+     */
+    const val DASHBOARD_OFFLINE_SLOT = "dashboard_offline_slot"
     const val DASHBOARD_PROOFS = "dashboard_proofs"
     /** Followed by `_` and the completion's id, e.g. `dashboard_proof_row_r1_explorer`. */
     const val DASHBOARD_PROOF_ROW = "dashboard_proof_row"
@@ -500,6 +505,7 @@ object C {
     const val VENUE_CHAT_BACK = "venue_chat_back"
     const val VENUE_CHAT_CONTEXT = "venue_chat_context"
     const val DASHBOARD_MESSAGES = "dashboard_messages"
+    const val MAP_LOCATE_BUTTON = "map_locate_button"
     const val MAP_CHATS_BUTTON = "map_chats_button"
     const val MAP_CHATS_BADGE = "map_chats_badge"
     const val CHAT_MESSAGES = "chat_messages"

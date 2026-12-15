@@ -107,3 +107,6 @@ fun LatLngBounds.toGeoBounds(): GeoBounds =
 
 /** This location as the Maps SDK's [LatLng]. */
 fun Location.toLatLng(): LatLng = LatLng(lat, lng)
+
+/** This point of the map as the app's own location. */
+internal fun LatLng.toLocation() = Location(latitude, longitude)

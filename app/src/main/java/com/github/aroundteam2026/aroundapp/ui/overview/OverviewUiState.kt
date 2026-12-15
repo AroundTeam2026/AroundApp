@@ -73,7 +73,8 @@ data class OverviewUiState(
  * @property reward The quest's reward, or null if it has none.
  * @property venueName The venue's name.
  * @property address The venue's street address, or null if it gave none.
- * @property avatar What the row shows for the venue.
+ * @property avatar What the row shows for the venue: its picture once downloaded, else its
+ *   initials.
  * @property slotStart Start of the booked slot, in epoch milliseconds.
  * @property partySize How many explorers the party has, the explorer included.
  * @property status Whether the venue has approved the reservation yet, and then the proof.

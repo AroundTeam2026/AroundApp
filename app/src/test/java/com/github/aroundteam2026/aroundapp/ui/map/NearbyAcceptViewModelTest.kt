@@ -4,8 +4,12 @@ package com.github.aroundteam2026.aroundapp.ui.map
 
 import com.github.aroundteam2026.aroundapp.model.TEST_EXPLORER_NAME
 import com.github.aroundteam2026.aroundapp.model.connectivity.FakeConnectivityRepository
+import com.github.aroundteam2026.aroundapp.model.reservation.Completion
+import com.github.aroundteam2026.aroundapp.model.reservation.CompletionRepository
+import com.github.aroundteam2026.aroundapp.model.reservation.FakeCompletionRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.FakeRefusedWritesStore
 import com.github.aroundteam2026.aroundapp.model.reservation.FakeReservationRepository
+import com.github.aroundteam2026.aroundapp.model.reservation.Proof
 import com.github.aroundteam2026.aroundapp.model.reservation.RecordedWrite
 import com.github.aroundteam2026.aroundapp.model.reservation.RefusedWrites
 import com.github.aroundteam2026.aroundapp.model.reservation.Reservation
@@ -48,6 +52,8 @@ class NearbyAcceptViewModelTest {
   private val dispatcher = StandardTestDispatcher()
   private val fake = FakeReservationRepository({ NOW })
   private val gated = GatedReservations(fake)
+  private val proofs = FakeCompletionRepository({ NOW })
+  private var completions: CompletionRepository = proofs
   private val users = ScriptedUserRepository(testUsers(EXPLORER))
   private var reservations: ReservationRepository = gated
   private val local = LocalWrites(fake)
@@ -62,6 +68,7 @@ class NearbyAcceptViewModelTest {
   private fun newViewModel(writes: RefusedWrites = RefusedWrites(remembered)) =
       NearbyAcceptViewModel(
           reservations,
+          completions,
           users,
           EXPLORER,
           connectivity,
@@ -257,6 +264,7 @@ class NearbyAcceptViewModelTest {
     val noProfile =
         NearbyAcceptViewModel(
             gated,
+            completions,
             ScriptedUserRepository(),
             EXPLORER,
             connectivity,
@@ -613,6 +621,106 @@ class NearbyAcceptViewModelTest {
     open()
 
     assertEquals(AcceptStatus.NONE, state.statusOf("a"))
+  }
+
+  // #1067: the quest stayed "Accepted" for good once its proof was approved
+  @Test
+  fun aQuestIsCompletedOnceTheVenueApprovesItsProof() = test {
+    reservations = local
+    local.listed.value = listOf(approved("a"), approved("b"))
+    open()
+    assertEquals(AcceptStatus.ACCEPTED, state.statusOf("a"))
+
+    sendProof("a")
+    runCurrent()
+    assertEquals(AcceptStatus.ACCEPTED, state.statusOf("a"))
+
+    proofs.approve("approved-a").getOrThrow()
+    runCurrent()
+
+    assertEquals(AcceptStatus.COMPLETED, state.statusOf("a"))
+    assertEquals(AcceptStatus.ACCEPTED, state.statusOf("b"))
+  }
+
+  @Test
+  fun aRejectedProofLeavesItsQuestAccepted() = test {
+    reservations = local
+    local.listed.value = listOf(approved("a"))
+    sendProof("a")
+    proofs.reject("approved-a", "Too blurry").getOrThrow()
+    open()
+
+    assertEquals(AcceptStatus.ACCEPTED, state.statusOf("a"))
+  }
+
+  @Test
+  fun aCompletedQuestIsNotBookedAgain() = test {
+    reservations = local
+    local.listed.value = listOf(approved("a"))
+    sendProof("a")
+    proofs.approve("approved-a").getOrThrow()
+    open()
+
+    viewModel.accept(quest("a"))
+    runCurrent()
+
+    assertEquals(1, local.listed.value.size)
+    assertEquals(AcceptStatus.COMPLETED, state.statusOf("a"))
+  }
+
+  // As when the explorer also joined a friend's party for it: that visit is still to come
+  @Test
+  fun aQuestWithAnotherReservationStillToCompleteStaysAccepted() = test {
+    reservations = local
+    local.listed.value = listOf(approved("a"), approved("a").copy(id = "second"))
+    sendProof("a")
+    proofs.approve("approved-a").getOrThrow()
+    open()
+
+    assertEquals(AcceptStatus.ACCEPTED, state.statusOf("a"))
+  }
+
+  @Test
+  fun whenTheProofsCantBeReadQuestsStayAcceptedUntilListeningWorksAgain() = test {
+    reservations = local
+    var rounds = 0
+    var fails = true
+    completions =
+        object : CompletionRepository by proofs {
+          override fun observeForReservations(
+              reservationIds: Collection<String>
+          ): Flow<List<Completion>> =
+              if (fails && reservationIds.isNotEmpty()) {
+                flow {
+                  rounds++
+                  throw IOException("No access to the proofs")
+                }
+              } else proofs.observeForReservations(reservationIds)
+        }
+    local.listed.value = listOf(approved("a"))
+    sendProof("a")
+    proofs.approve("approved-a").getOrThrow()
+    open()
+
+    assertEquals("the proofs were listened to", 1, rounds)
+    assertEquals(AcceptStatus.ACCEPTED, state.statusOf("a"))
+    assertTrue(state.canAccept)
+
+    // Another approved reservation starts a new round, which can be read
+    fails = false
+    local.listed.value = listOf(approved("a"), approved("b"))
+    runCurrent()
+
+    assertEquals(AcceptStatus.COMPLETED, state.statusOf("a"))
+    assertEquals(AcceptStatus.ACCEPTED, state.statusOf("b"))
+  }
+
+  private fun approved(questId: String) =
+      newPendingReservation(questId, VENUE_ID, "Ada", NOW)
+          .copy(id = "approved-$questId", status = ReservationStatus.APPROVED)
+
+  private suspend fun sendProof(questId: String) {
+    proofs.submit("approved-$questId", VENUE_ID, EXPLORER, Proof.Text("By the till")).getOrThrow()
   }
 
   private fun queued(questId: String) =

@@ -122,6 +122,15 @@ class VenueHomeTest {
   }
 
   @Test
+  fun theDashboardsAvatarOpensTheProfileTabAndBackReturns() {
+    composeTestRule.onNodeWithTag(C.Tag.DASHBOARD_PROFILE).performClick()
+    assertShowing(VenueTab.PROFILE)
+
+    composeTestRule.pressBack()
+    assertShowing(VenueTab.DASHBOARD)
+  }
+
+  @Test
   fun backFromTheMessagesReturnsToTheDashboard() {
     composeTestRule.onNodeWithTag(C.Tag.DASHBOARD_MESSAGES).performClick()
     composeTestRule.onNodeWithTag(C.Tag.VENUE_MESSAGES_BACK).performClick()

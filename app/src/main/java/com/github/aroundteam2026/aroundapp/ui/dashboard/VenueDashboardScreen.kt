@@ -8,6 +8,7 @@ import android.text.format.DateFormat
 import android.text.format.DateUtils
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,10 +41,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -76,14 +81,14 @@ import kotlinx.coroutines.launch
  * today's date, the pending and active quests counts, then the proofs to review, the reservations
  * that need an answer, the approved ones and the proofs the venue rejected, as `M2 · Dashboard ·
  * rejected proofs`. The header's chat button calls [onOpenMessages], which opens the venue's open
- * chats with explorers. Approve and Decline answer a pending reservation: its buttons are disabled
- * while the answer is saved, and a failed answer shows a snackbar once. Offline, both buttons are
- * disabled. Tapping a proof, to review or rejected, calls [onOpenProof] with its completion's id,
- * and "Message the party" on an approved reservation calls [onOpenChat] with its id. With
- * [showOfflineBanner], by default while the shell says the device is offline, the offline banner
- * sits under the header and stays at the top while the list scrolls. While reservations wait for an
- * answer offline, that slot says instead that Approve and Decline need a connection, so the venue
- * sees one offline card, not two.
+ * chats with explorers, and its avatar [onOpenProfile], which opens the venue's profile. Approve
+ * and Decline answer a pending reservation: its buttons are disabled while the answer is saved, and
+ * a failed answer shows a snackbar once. Offline, both buttons are disabled. Tapping a proof, to
+ * review or rejected, calls [onOpenProof] with its completion's id, and "Message the party" on an
+ * approved reservation calls [onOpenChat] with its id. With [showOfflineBanner], by default while
+ * the shell says the device is offline, the offline banner sits under the header and stays at the
+ * top while the list scrolls. While reservations wait for an answer offline, that slot says instead
+ * that Approve and Decline need a connection, so the venue sees one offline card, not two.
  *
  * Figma's "Today" count is left out: reservations have no visit time yet (see
  * [VenueDashboardUiState]).
@@ -94,6 +99,7 @@ fun VenueDashboardScreen(
     modifier: Modifier = Modifier,
     onOpenProof: (String) -> Unit = {},
     onOpenMessages: () -> Unit = {},
+    onOpenProfile: () -> Unit = {},
     onOpenChat: (String) -> Unit = {},
     showOfflineBanner: Boolean = LocalShowOfflineBanner.current,
 ) {
@@ -118,6 +124,7 @@ fun VenueDashboardScreen(
       modifier = modifier,
       onOpenProof = onOpenProof,
       onOpenMessages = onOpenMessages,
+      onOpenProfile = onOpenProfile,
       onOpenChat = onOpenChat,
       showOfflineBanner = showOfflineBanner,
       snackbarHostState = snackbarHostState,
@@ -127,9 +134,10 @@ fun VenueDashboardScreen(
 /**
  * Stateless dashboard showing [state]. [onApprove] and [onDecline] take a reservation's id;
  * [onRetry] listens again after a failure; [onOpenProof] takes a proof's completion id;
- * [onOpenMessages] opens the venue's open chats from the header's chat button, and [onOpenChat] the
- * chat of an approved reservation's id, from its "Message the party". [snackbarHostState] shows a
- * failed answer. [clock] dates the header and the rows.
+ * [onOpenMessages] opens the venue's open chats from the header's chat button, [onOpenProfile] its
+ * profile from the header's avatar, and [onOpenChat] the chat of an approved reservation's id, from
+ * its "Message the party". [snackbarHostState] shows a failed answer. [clock] dates the header and
+ * the rows.
  */
 @Composable
 internal fun VenueDashboardContent(
@@ -140,6 +148,7 @@ internal fun VenueDashboardContent(
     modifier: Modifier = Modifier,
     onOpenProof: (String) -> Unit = {},
     onOpenMessages: () -> Unit = {},
+    onOpenProfile: () -> Unit = {},
     onOpenChat: (String) -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     clock: Clock = Clock.systemDefaultZone(),
@@ -166,6 +175,7 @@ internal fun VenueDashboardContent(
               onDecline,
               onOpenProof,
               onOpenMessages,
+              onOpenProfile,
               onOpenChat,
               clock,
               showOfflineBanner,
@@ -186,6 +196,7 @@ private fun Dashboard(
     onDecline: (String) -> Unit,
     onOpenProof: (String) -> Unit,
     onOpenMessages: () -> Unit,
+    onOpenProfile: () -> Unit,
     onOpenChat: (String) -> Unit,
     clock: Clock,
     showOfflineBanner: Boolean,
@@ -203,11 +214,17 @@ private fun Dashboard(
       contentPadding = PaddingValues(AroundSpacing.ScreenHorizontal),
       verticalArrangement = Arrangement.spacedBy(AroundSpacing.Medium),
   ) {
-    item { Header(state.venueName, state.avatar, clock, onOpenMessages) }
+    item { Header(state.venueName, state.avatar, clock, onOpenMessages, onOpenProfile) }
     if (showOfflineBanner || state.showsOfflineHint) {
       // Sticky, so the venue still sees why Approve and Decline are off after scrolling down
       stickyHeader {
-        Box(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
+        // Opaque, so rows scrolling under it don't show around the card, and in the Dashboard's
+        // own colour, so it doesn't draw a band of another colour around the card (#1000)
+        Box(
+            Modifier.fillMaxWidth()
+                .background(AroundTheme.colors.panel)
+                .testTag(C.Tag.DASHBOARD_OFFLINE_SLOT)
+        ) {
           // One card: the answer hint replaces the app-wide banner rather than stacking under it
           if (state.showsOfflineHint) OfflineHint(R.string.offline_answer_needs_connection)
           else OfflineBanner()
@@ -260,7 +277,7 @@ private fun Dashboard(
 
 /**
  * "Dashboard", the venue's name and today's date, a chat button that calls [onOpenMessages], and
- * the venue's avatar.
+ * the venue's avatar, a button that calls [onOpenProfile].
  */
 @Composable
 private fun Header(
@@ -268,6 +285,7 @@ private fun Header(
     avatar: VenueAvatar?,
     clock: Clock,
     onOpenMessages: () -> Unit,
+    onOpenProfile: () -> Unit,
 ) {
   val colors = MaterialTheme.colorScheme
   val locale = currentLocale()
@@ -305,9 +323,15 @@ private fun Header(
       )
     }
     if (avatar != null) {
+      val openProfile = stringResource(R.string.dashboard_open_profile)
       QuestAvatar(
           avatar,
           venueAvatarStyle().copy(size = HEADER_AVATAR_SIZE, textStyle = HEADER_AVATAR_STYLE),
+          Modifier.testTag(C.Tag.DASHBOARD_PROFILE)
+              .clip(AroundPillShape)
+              .clickable(role = Role.Button, onClick = onOpenProfile)
+              // Read out as what it opens, rather than as the venue's initials
+              .clearAndSetSemantics { contentDescription = openProfile },
       )
     }
   }

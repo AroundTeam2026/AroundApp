@@ -71,16 +71,20 @@
     <string name="map_nearby_filter_1_km">1 km</string>
     <string name="map_nearby_filter_3_km">3 km</string>
     <string name="map_nearby_filter_discount">Discount</string>
+    <string name="map_nearby_filter_free_item">Free item</string>
     <string name="map_nearby_filter_other">Other</string>
     <string name="map_nearby_within_500_m">within 500 m</string>
     <string name="map_nearby_within_1_km">within 1 km</string>
     <string name="map_nearby_within_3_km">within 3 km</string>
     <string name="map_nearby_discounts">discounts</string>
+    <string name="map_nearby_free_items">free items</string>
     <string name="map_nearby_other_rewards">other rewards</string>
     <string name="map_nearby_filter_reset">Reset filters</string>
     <string name="map_location_off">Location is off</string>
     <string name="map_location_off_fallback">Showing quests around Lausanne.</string>
     <string name="map_location_turn_on">Turn on</string>
+    <!-- After tapping the map's locate button without a position, e.g. with the phone's location off -->
+    <string name="map_locate_failed">Couldn\'t find you. Check that your phone\'s location is on.</string>
     <string name="map_venues_failed">Couldn\'t load quests</string>
     <string name="map_load_failed_detail">Something went wrong.</string>
 

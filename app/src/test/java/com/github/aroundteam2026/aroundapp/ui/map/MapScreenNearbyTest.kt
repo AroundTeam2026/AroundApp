@@ -37,12 +37,17 @@ import com.github.aroundteam2026.aroundapp.model.common.Location
 import com.github.aroundteam2026.aroundapp.model.connectivity.FakeConnectivityRepository
 import com.github.aroundteam2026.aroundapp.model.location.FakeLocationRepository
 import com.github.aroundteam2026.aroundapp.model.quest.ScriptedQuestRepository
+import com.github.aroundteam2026.aroundapp.model.reservation.FakeCompletionRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.FakeRefusedWritesStore
 import com.github.aroundteam2026.aroundapp.model.reservation.FakeReservationRepository
+import com.github.aroundteam2026.aroundapp.model.reservation.Proof
 import com.github.aroundteam2026.aroundapp.model.reservation.RecordedWrite
 import com.github.aroundteam2026.aroundapp.model.reservation.RefusedWrites
+import com.github.aroundteam2026.aroundapp.model.reservation.ReservationStatus
 import com.github.aroundteam2026.aroundapp.model.reservation.WriteState
+import com.github.aroundteam2026.aroundapp.model.reservation.completionId
 import com.github.aroundteam2026.aroundapp.model.reservation.fakeRefusedWrites
+import com.github.aroundteam2026.aroundapp.model.reservation.newPendingReservation
 import com.github.aroundteam2026.aroundapp.model.testQuest
 import com.github.aroundteam2026.aroundapp.model.testUsers
 import com.github.aroundteam2026.aroundapp.model.testVenue
@@ -53,6 +58,7 @@ import com.github.aroundteam2026.aroundapp.ui.navigation.LocalShowOfflineBanner
 import com.github.aroundteam2026.aroundapp.ui.venuepage.AcceptStatus
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -283,6 +289,7 @@ class MapScreenNearbyTest {
     val accept =
         NearbyAcceptViewModel(
             reservations,
+            FakeCompletionRepository(),
             testUsers(EXPLORER),
             EXPLORER,
             FakeConnectivityRepository(),
@@ -301,6 +308,41 @@ class MapScreenNearbyTest {
     node(C.Tag.NEARBY_OVERLAY).assertIsDisplayed()
   }
 
+  // #1067: the card went on saying "Accepted" after the venue approved the proof
+  @Test
+  fun aCardSaysItsQuestIsCompletedOnceTheProofIsApproved() {
+    val reservations = FakeReservationRepository({ 0L })
+    val completions = FakeCompletionRepository({ 0L })
+    runBlocking {
+      val id =
+          reservations
+              .createReservation(newPendingReservation("bar-1", "bar", "Ada", 0L), EXPLORER)
+              .getOrThrow()
+      reservations.updateStatus(id, ReservationStatus.APPROVED).getOrThrow()
+      completions.submit(id, "bar", EXPLORER, Proof.Text("By the till")).getOrThrow()
+      completions.approve(completionId(id)).getOrThrow()
+    }
+    val accept =
+        NearbyAcceptViewModel(
+            reservations,
+            completions,
+            testUsers(EXPLORER),
+            EXPLORER,
+            FakeConnectivityRepository(),
+            refusedWrites = fakeRefusedWrites(),
+        )
+    show(acceptViewModel = accept)
+    openNearby()
+
+    composeTestRule
+        .inQuest("bar-1", C.Tag.NEARBY_ACCEPT)
+        .assertTextEquals(context.getString(R.string.accept_quest_completed))
+        .assertIsNotEnabled()
+    composeTestRule
+        .inQuest("cafe-1", C.Tag.NEARBY_ACCEPT)
+        .assertTextEquals(context.getString(R.string.accept_quest))
+  }
+
   // The write was queued, the app was killed, and the server refused it once it was back online
   @Test
   fun aRefusalFromBeforeARestartIsToldOnceOnTheMap() {
@@ -309,6 +351,7 @@ class MapScreenNearbyTest {
     val accept =
         NearbyAcceptViewModel(
             FakeReservationRepository({ 0L }),
+            FakeCompletionRepository(),
             testUsers(EXPLORER),
             EXPLORER,
             FakeConnectivityRepository(),
@@ -336,6 +379,7 @@ class MapScreenNearbyTest {
     val accept =
         NearbyAcceptViewModel(
             FakeReservationRepository({ 0L }),
+            FakeCompletionRepository(),
             testUsers(EXPLORER),
             EXPLORER,
             FakeConnectivityRepository(),
@@ -374,6 +418,7 @@ class MapScreenNearbyTest {
     val accept =
         NearbyAcceptViewModel(
             FakeReservationRepository({ 0L }),
+            FakeCompletionRepository(),
             testUsers(EXPLORER),
             EXPLORER,
             FakeConnectivityRepository(),
@@ -476,6 +521,7 @@ class MapScreenNearbyTest {
     val accept =
         NearbyAcceptViewModel(
             FakeReservationRepository({ 0L }),
+            FakeCompletionRepository(),
             testUsers(EXPLORER),
             EXPLORER,
             FakeConnectivityRepository(),
@@ -713,20 +759,6 @@ class MapScreenNearbyTest {
 
     node(C.Tag.NEARBY_OVERLAY).assertIsDisplayed()
     assertDpEquals("overlay top", overlayTop, node(C.Tag.NEARBY_OVERLAY).getBoundsInRoot().top)
-  }
-
-  @Test
-  fun theMapHasNoZoomButtonsForThePillToCover() {
-    // They sit in the pill's corner; pinching and double-tapping still zoom, as in Figma
-    assertFalse(mapUiSettings(showsUserLocation = true).zoomControlsEnabled)
-    assertFalse(mapUiSettings(showsUserLocation = false).zoomControlsEnabled)
-  }
-
-  @Test
-  fun theMyLocationButtonFollowsThePermission() {
-    // Without it, the Maps SDK throws a SecurityException
-    assertTrue(mapUiSettings(showsUserLocation = true).myLocationButtonEnabled)
-    assertFalse(mapUiSettings(showsUserLocation = false).myLocationButtonEnabled)
   }
 
   @Test

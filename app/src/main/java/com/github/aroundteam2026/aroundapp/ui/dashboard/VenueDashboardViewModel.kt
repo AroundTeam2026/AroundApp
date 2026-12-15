@@ -45,6 +45,7 @@ import com.github.aroundteam2026.aroundapp.model.venue.VenueRepository
 import com.github.aroundteam2026.aroundapp.model.venue.VenueRepositoryProvider
 import com.github.aroundteam2026.aroundapp.ui.chat.untilClosed
 import com.github.aroundteam2026.aroundapp.ui.map.INITIALS_AVATAR
+import com.github.aroundteam2026.aroundapp.ui.map.venuePicture
 import com.github.aroundteam2026.aroundapp.ui.picture.ProfilePictures
 import com.github.aroundteam2026.aroundapp.ui.picture.decodeAvatar
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -73,7 +74,8 @@ import kotlinx.coroutines.flow.update
  * Each party lists its joined members with their profiles' names and pictures. A picture is
  * downloaded once, the first time a member has it, and decoded with [decode]; until then, or if
  * that fails, the member shows initials. A failed download is tried again on the next change to the
- * members' profiles, or on [retry].
+ * members' profiles, or on [retry]. The header's picture of the venue works the same way, tried
+ * again when the venue changes.
  *
  * It keeps up with changes while the dashboard is watched; if listening fails, it shows
  * [VenueDashboardStatus.FAILED] until [retry]. [approve] and [decline] answer a pending reservation
@@ -108,7 +110,9 @@ class VenueDashboardViewModel(
   /** Saves the answers to reservations. */
   private val answers = AnswerSaver(viewModelScope, TAG)
 
-  /** The members' profile pictures, each downloaded once and tried again after a failure. */
+  /**
+   * The members' and the venue's pictures, each downloaded once and tried again after a failure.
+   */
   private val pictures = ProfilePictures(viewModelScope, pictureRepository, decode)
 
   /** What the dashboard shows now; the screen observes it. */
@@ -215,7 +219,9 @@ class VenueDashboardViewModel(
     combine(
             listsWithParties,
             questRepository.observeQuestsByVenue(venueId),
-            venueRepository.observeVenue(venueId),
+            venueRepository.observeVenue(venueId).onEach { venue ->
+              pictures.load(listOfNotNull(venue?.pictureUrl))
+            },
             profiles,
             pictures.pictures,
         ) { (reservations, completions, joined), quests, venue, profiles, pictures ->
@@ -321,7 +327,7 @@ internal fun dashboardOf(
   return VenueDashboardUiState(
       status = VenueDashboardStatus.LOADED,
       venueName = venue?.name.orEmpty(),
-      avatar = venue?.let { INITIALS_AVATAR(it, it.name) },
+      avatar = venue?.let { venuePicture(it, pictures) ?: INITIALS_AVATAR(it, it.name) },
       needsAnswer = withStatus(ReservationStatus.PENDING),
       upcoming = withStatus(ReservationStatus.APPROVED),
       activeQuestsCount = quests.count { it.status == QuestStatus.ACTIVE },
