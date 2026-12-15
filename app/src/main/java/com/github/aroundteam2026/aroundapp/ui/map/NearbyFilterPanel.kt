@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -38,6 +39,11 @@ import com.github.aroundteam2026.aroundapp.ui.theme.DISABLED_ALPHA
 private val LABEL_WIDTH = 58.dp
 private val OPTIONS_PADDING = 3.dp
 private val OPTION_PADDING = 6.dp
+
+/**
+ * The room around each label sized to fit, both sides together: what a 360 dp wide phone leaves.
+ */
+private val OPTION_ROOM = 10.dp
 private val OUTLINE_WIDTH = 1.dp
 
 /**
@@ -105,8 +111,8 @@ internal fun FilterPanel(
 
 /**
  * One filter: its [title], then its [options] side by side, [selected] filled in purple. They are
- * equally wide, or with [sizeToLabels] as wide as their labels need, so that long and short labels
- * fit on one line together on a narrow phone.
+ * equally wide, or with [sizeToLabels] as wide as their labels need and about the same room around
+ * each, so that long and short labels fit on one line together on a narrow phone.
  */
 @Composable
 internal fun <T> FilterRow(
@@ -119,7 +125,8 @@ internal fun <T> FilterRow(
     sizeToLabels: Boolean = false,
 ) {
   val colors = MaterialTheme.colorScheme
-  val measurer = rememberTextMeasurer()
+  val measurer = if (sizeToLabels) rememberTextMeasurer() else null
+  val room = with(LocalDensity.current) { OPTION_ROOM.toPx() }
   Row(
       horizontalArrangement = Arrangement.spacedBy(AroundSpacing.CompactGap),
       verticalAlignment = Alignment.CenterVertically,
@@ -142,8 +149,7 @@ internal fun <T> FilterRow(
         val content = if (isSelected) colors.onPrimary else colors.onSurface
         val text = stringResource(label(option))
         val share =
-            if (sizeToLabels) measurer.measure(text, AroundTextStyles.Badge).size.width.toFloat()
-            else 1f
+            measurer?.measure(text, AroundTextStyles.Badge)?.size?.width?.let { it + room } ?: 1f
         Surface(
             selected = isSelected,
             onClick = { onSelect(option) },
