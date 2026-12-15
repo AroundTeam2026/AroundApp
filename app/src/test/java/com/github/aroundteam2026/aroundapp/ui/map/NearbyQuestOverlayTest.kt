@@ -413,7 +413,20 @@ class NearbyQuestOverlayTest {
 
   // #1038: two banners in a short area leave less room under them than the grabber and header need
   @Test
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
   fun inAShortAreaUnderTwoBannersTheSheetAtRestShowsItsGrabberAndHeaderAndPullsUp() {
+    assertShortSheetUnderTwoBannersShowsItsHeaderAndPullsUp()
+  }
+
+  // The header's lines grow with the font, less than linearly since Android 14
+  @Test
+  @Config(fontScale = LARGE_FONT)
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  fun withTheLargestFontTheSheetAtRestUnderTwoBannersStillShowsItsWholeHeader() {
+    assertShortSheetUnderTwoBannersShowsItsHeaderAndPullsUp()
+  }
+
+  private fun assertShortSheetUnderTwoBannersShowsItsHeaderAndPullsUp() {
     areaHeight = SHORT_AREA
     pulledUpTop = TWO_BANNERS_STOP
     show()

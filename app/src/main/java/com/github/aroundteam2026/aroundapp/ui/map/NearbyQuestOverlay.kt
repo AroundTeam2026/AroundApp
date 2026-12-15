@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.ZeroCornerSize
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -62,7 +63,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundButtonLabel
@@ -100,12 +100,6 @@ internal val PULLED_UP_TOP = 96.dp
  * whole quest card under the map's controls, so pulled up it covers the whole map instead.
  */
 internal val SHORT_MAP_HEIGHT = 400.dp
-
-/**
- * Room for the header's title over its counter, which a short map's sheet keeps in view at rest. In
- * sp, so it grows with the font, as the header does.
- */
-private val HEADER_ROOM = 48.sp
 
 /** How dark the map gets behind the pulled-up sheet, from Figma, in the light and dark themes. */
 private const val SCRIM_ALPHA_LIGHT = 0.32f
@@ -185,7 +179,7 @@ fun NearbyQuestOverlay(
     acceptState: NearbyAcceptUiState? = null,
     onAccept: (NearbyQuest) -> Unit = {},
 ) {
-  NearbySheet(onClose, pulledUpTop, short, modifier) { listExtraHeight ->
+  NearbySheet(onClose, pulledUpTop, short, modifier) { listExtraHeight, headerModifier ->
     NearbyQuestPager(
         quests,
         locationOn,
@@ -198,6 +192,7 @@ fun NearbyQuestOverlay(
         onAccept = onAccept,
         listExtraHeight = listExtraHeight,
         headerScrolls = short,
+        headerModifier = headerModifier,
     )
   }
 }
@@ -221,7 +216,8 @@ fun NearbyQuestOverlay(
  * @param modifier Places the sheet over the map's whole area; at rest it keeps its own margin along
  *   the bottom edge.
  * @param content What the sheet holds, given how much taller than at rest its list may grow as the
- *   sheet is pulled up. It starts with its header.
+ *   sheet is pulled up, and the modifier for its header's title row, which measures it for a short
+ *   map.
  */
 @Composable
 internal fun NearbySheet(
@@ -229,7 +225,7 @@ internal fun NearbySheet(
     pulledUpTop: Dp,
     short: Boolean,
     modifier: Modifier = Modifier,
-    content: @Composable (listExtraHeight: Dp) -> Unit,
+    content: @Composable (listExtraHeight: Dp, headerModifier: Modifier) -> Unit,
 ) {
   val colors = MaterialTheme.colorScheme
   val density = LocalDensity.current
@@ -237,6 +233,14 @@ internal fun NearbySheet(
   val scope = rememberCoroutineScope()
   val close by rememberUpdatedState(onClose)
   val motion = rememberSaveable(saver = SheetMotion.Saver) { SheetMotion() }
+  // The header's height as it lays itself out, however little room the sheet leaves it, so a short
+  // map's sheet at rest can leave it that room
+  var headerHeight by remember { mutableIntStateOf(0) }
+  val headerModifier = remember {
+    Modifier.wrapContentHeight(Alignment.Top, unbounded = true).onSizeChanged {
+      headerHeight = it.height
+    }
+  }
   val settle: suspend (velocity: Float) -> Unit = { velocity ->
     motion.settle(velocity, flingSpeed) { close() }
   }
@@ -256,7 +260,7 @@ internal fun NearbySheet(
               GRABBER_TOP +
                   GRABBER_HEIGHT +
                   AroundSpacing.SectionGap +
-                  with(density) { HEADER_ROOM.toDp() } +
+                  with(density) { headerHeight.toDp() } +
                   OVERLAY_PADDING +
                   AroundSpacing.Large
           minOf(pulledUpTop, maxHeight - peek).coerceAtLeast(0.dp)
@@ -339,7 +343,10 @@ internal fun NearbySheet(
               .background(colors.outline, AroundPillShape)
       )
       // The list takes the whole travel, plus the bottom margin and padding the sheet drops
-      content(with(density) { ((reach + large + OVERLAY_PADDING.toPx()) * motion.pulled).toDp() })
+      content(
+          with(density) { ((reach + large + OVERLAY_PADDING.toPx()) * motion.pulled).toDp() },
+          headerModifier,
+      )
     }
   }
 }

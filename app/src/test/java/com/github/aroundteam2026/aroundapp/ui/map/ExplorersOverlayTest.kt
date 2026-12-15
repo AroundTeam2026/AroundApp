@@ -31,12 +31,14 @@ import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.map.TestExplorers.LENA
 import com.github.aroundteam2026.aroundapp.ui.map.TestExplorers.TOM
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
+import com.github.aroundteam2026.aroundapp.ui.theme.LARGE_FONT
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /** Tests what the map's Explorers mode adds over the map: its empty note and the profile sheet. */
 @RunWith(AndroidJUnit4::class)
@@ -355,6 +357,18 @@ class ExplorersOverlayTest {
   @Test
   @Config(qualifiers = LANDSCAPE_PHONE_MAP)
   fun onAPhoneInLandscapeUnderTwoBannersTheSheetAtRestShowsItsHeaderAndPullsUp() {
+    assertSheetUnderTwoBannersShowsItsHeaderAndPullsUp()
+  }
+
+  // The header grows with the font; the sheet measures it rather than guess
+  @Test
+  @Config(qualifiers = LANDSCAPE_PHONE_MAP, fontScale = LARGE_FONT)
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  fun withTheLargestFontTheSheetAtRestUnderTwoBannersStillShowsItsHeader() {
+    assertSheetUnderTwoBannersShowsItsHeaderAndPullsUp()
+  }
+
+  private fun assertSheetUnderTwoBannersShowsItsHeaderAndPullsUp() {
     show(loaded(LENA, TOM), listOpen = true, pulledUpTop = TWO_BANNERS_STOP)
 
     grabber().assertIsDisplayed()

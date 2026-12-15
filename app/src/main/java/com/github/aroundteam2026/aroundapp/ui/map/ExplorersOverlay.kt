@@ -74,7 +74,9 @@ internal fun ExplorersOverlay(
 ) {
   Box(modifier.fillMaxSize()) {
     if (listOpen) {
-      NearbySheet(onClose = { onListOpenChange(false) }, pulledUpTop, short) { listExtraHeight ->
+      NearbySheet(onClose = { onListOpenChange(false) }, pulledUpTop, short) {
+          listExtraHeight,
+          headerModifier ->
         ExplorersPager(
             state.status,
             state.explorers,
@@ -85,6 +87,7 @@ internal fun ExplorersOverlay(
             onClose = { onListOpenChange(false) },
             onRetry = onRetry,
             listExtraHeight = listExtraHeight,
+            headerModifier = headerModifier,
         )
       }
     } else {
