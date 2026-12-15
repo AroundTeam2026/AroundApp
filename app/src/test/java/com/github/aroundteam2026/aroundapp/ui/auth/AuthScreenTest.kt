@@ -4,7 +4,11 @@
 package com.github.aroundteam2026.aroundapp.ui.auth
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -101,7 +105,10 @@ class AuthScreenTest {
     compose.onNodeWithTag(C.Tag.AUTH_VENUE_LINK).assertDoesNotExist()
     fill()
     click(C.Tag.AUTH_SUBMIT)
-    compose.onNodeWithTag(C.Tag.AUTH_ERROR).assertTextEquals("Passwords do not match.")
+    compose
+        .onNodeWithTag(C.Tag.AUTH_ERROR)
+        .assertTextEquals("Passwords do not match.")
+        .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
     assertEquals(AuthError.Network, repository.nextError)
     assertNull(repository.currentUserId.value)
     compose.onNodeWithTag(C.Tag.AUTH_CONFIRMATION).performTextInput("123456")
