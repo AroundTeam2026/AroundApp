@@ -3,6 +3,8 @@
 <resources>
     <!-- The venue's name, then today's date, e.g. "Café Lumière · Sat 12 Oct" -->
     <string name="dashboard_venue_and_date">%1$s · %2$s</string>
+    <!-- The header's avatar, read by screen readers -->
+    <string name="dashboard_open_profile">Open your profile</string>
     <string name="dashboard_stat_pending">Pending</string>
     <string name="dashboard_stat_active_quests">Active quests</string>
     <string name="dashboard_needs_answer">Needs your answer</string>
