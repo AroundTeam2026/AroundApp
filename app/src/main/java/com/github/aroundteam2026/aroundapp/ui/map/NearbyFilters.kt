@@ -16,13 +16,15 @@ enum class DistanceFilter(val maxMeters: Double?) {
   WITHIN_3_KM(3_000.0),
 }
 
-/** Which reward a nearby quest must have. */
+/** Which reward a nearby quest must have: the types a venue picks from when it creates a quest. */
 enum class RewardFilter {
   /** Any reward, or none. */
   ANY,
   /** A discount. */
   DISCOUNT,
-  /** A reward that isn't a discount: a free item or another reward. */
+  /** A free item. */
+  FREE_ITEM,
+  /** A reward that is neither a discount nor a free item. */
   OTHER,
 }
 
@@ -62,6 +64,7 @@ data class NearbyFilters(
       when (reward) {
         RewardFilter.ANY -> true
         RewardFilter.DISCOUNT -> questReward is Reward.Discount
-        RewardFilter.OTHER -> questReward != null && questReward !is Reward.Discount
+        RewardFilter.FREE_ITEM -> questReward is Reward.FreeItem
+        RewardFilter.OTHER -> questReward is Reward.Other
       }
 }

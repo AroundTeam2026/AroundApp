@@ -4,9 +4,12 @@ package com.github.aroundteam2026.aroundapp.ui.map
 
 import android.content.Context
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -26,12 +29,17 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.aroundteam2026.aroundapp.R
@@ -44,6 +52,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /** Tests the nearby quest list: what each card shows, the list, the taps, and its two states. */
 @RunWith(AndroidJUnit4::class)
@@ -520,6 +530,49 @@ class NearbyQuestPagerTest {
   }
 
   @Test
+  fun theFreeItemFilterCanBeChosenAndIsNamedInTheHeader() {
+    show(rows(2), withFilters = true)
+    filterButton().performClick()
+
+    option(R.string.map_nearby_filter_free_item).performClick()
+
+    assertEquals(listOf(NearbyFilters(reward = RewardFilter.FREE_ITEM)), filterChanges)
+    option(R.string.map_nearby_filter_free_item).assertIsSelected()
+    option(R.string.map_nearby_filter_other).assertIsNotSelected()
+    node(C.Tag.NEARBY_COUNTER)
+        .assertTextEquals(
+            nearbyHeader(context, 2, context.getString(R.string.map_nearby_free_items))
+        )
+  }
+
+  // Four equally wide options broke "Discount" in the middle of the word (#1073). Native graphics,
+  // so the text is measured as on a phone
+  @Test
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  @Config(qualifiers = "w360dp-h640dp-xhdpi")
+  fun theRewardOptionsStayOnOneLineOnANarrowPhone() {
+    composeTestRule.setContent {
+      Box(Modifier.width(NARROW_PANEL_WIDTH)) { NearbyFilterPanel(NearbyFilters(), true, {}) }
+    }
+
+    listOf(
+            R.string.map_nearby_filter_any,
+            R.string.map_nearby_filter_discount,
+            R.string.map_nearby_filter_free_item,
+            R.string.map_nearby_filter_other,
+        )
+        .forEach { label ->
+          val text = context.getString(label)
+          val layouts = mutableListOf<TextLayoutResult>()
+          composeTestRule
+              .onAllNodesWithText(text, useUnmergedTree = true)
+              .onLast()
+              .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+          assertEquals(text, 1, layouts.single().lineCount)
+        }
+  }
+
+  @Test
   fun whenNothingMatchesTheListSaysSoAndKeepsTheFilters() {
     filters = NearbyFilters(reward = RewardFilter.OTHER)
     show(emptyList(), withFilters = true)
@@ -531,6 +584,9 @@ class NearbyQuestPagerTest {
     option(R.string.map_nearby_filter_other).assertIsSelected()
   }
 }
+
+/** The filters' width on a phone 360 dp wide, less the sheet's margins and padding. */
+private val NARROW_PANEL_WIDTH = 292.dp
 
 /** Where accepting stands once the explorer's reservations are known: a quest can be accepted. */
 private val ACCEPTABLE = NearbyAcceptUiState(available = true)

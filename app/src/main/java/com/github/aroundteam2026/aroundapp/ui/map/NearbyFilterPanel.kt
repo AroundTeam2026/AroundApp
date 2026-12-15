@@ -25,6 +25,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.resources.C
@@ -70,6 +71,7 @@ fun NearbyFilterPanel(
         label = ::rewardLabel,
         enabled = true,
         onSelect = { onFiltersChange(filters.copy(reward = it)) },
+        sizeToLabels = true,
     )
   }
 }
@@ -101,7 +103,11 @@ internal fun FilterPanel(
   }
 }
 
-/** One filter: its [title], then its [options] side by side, [selected] filled in purple. */
+/**
+ * One filter: its [title], then its [options] side by side, [selected] filled in purple. They are
+ * equally wide, or with [sizeToLabels] as wide as their labels need, so that long and short labels
+ * fit on one line together on a narrow phone.
+ */
 @Composable
 internal fun <T> FilterRow(
     title: Int,
@@ -110,8 +116,10 @@ internal fun <T> FilterRow(
     label: (T) -> Int,
     enabled: Boolean,
     onSelect: (T) -> Unit,
+    sizeToLabels: Boolean = false,
 ) {
   val colors = MaterialTheme.colorScheme
+  val measurer = rememberTextMeasurer()
   Row(
       horizontalArrangement = Arrangement.spacedBy(AroundSpacing.CompactGap),
       verticalAlignment = Alignment.CenterVertically,
@@ -132,17 +140,21 @@ internal fun <T> FilterRow(
       options.forEach { option ->
         val isSelected = option == selected
         val content = if (isSelected) colors.onPrimary else colors.onSurface
+        val text = stringResource(label(option))
+        val share =
+            if (sizeToLabels) measurer.measure(text, AroundTextStyles.Badge).size.width.toFloat()
+            else 1f
         Surface(
             selected = isSelected,
             onClick = { onSelect(option) },
-            modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
+            modifier = Modifier.weight(share).semantics { role = Role.RadioButton },
             enabled = enabled,
             shape = AroundCorners.SegmentedOption,
             color = if (isSelected) colors.primary else Color.Transparent,
         ) {
           Box(Modifier.padding(vertical = OPTION_PADDING), Alignment.Center) {
             Text(
-                stringResource(label(option)),
+                text,
                 color = if (enabled) content else content.copy(alpha = DISABLED_ALPHA),
                 style = AroundTextStyles.Badge,
             )
@@ -165,6 +177,7 @@ private fun rewardLabel(reward: RewardFilter) =
     when (reward) {
       RewardFilter.ANY -> R.string.map_nearby_filter_any
       RewardFilter.DISCOUNT -> R.string.map_nearby_filter_discount
+      RewardFilter.FREE_ITEM -> R.string.map_nearby_filter_free_item
       RewardFilter.OTHER -> R.string.map_nearby_filter_other
     }
 
@@ -185,6 +198,7 @@ internal fun filterSummary(filters: NearbyFilters): String? {
       when (filters.reward) {
         RewardFilter.ANY -> null
         RewardFilter.DISCOUNT -> stringResource(R.string.map_nearby_discounts)
+        RewardFilter.FREE_ITEM -> stringResource(R.string.map_nearby_free_items)
         RewardFilter.OTHER -> stringResource(R.string.map_nearby_other_rewards)
       }
   return when {

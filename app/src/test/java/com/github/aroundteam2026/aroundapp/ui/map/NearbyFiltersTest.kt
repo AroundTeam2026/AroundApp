@@ -85,13 +85,21 @@ class NearbyFiltersTest {
   }
 
   @Test
-  fun otherKeepsEveryRewardButADiscount() {
+  fun freeItemKeepsOnlyFreeItems() {
+    val filters = NearbyFilters(reward = RewardFilter.FREE_ITEM)
+
+    assertTrue(filters.isActive)
+    assertTrue(filters.matches(quest(freeItem)))
+    listOf(null, discount, other).forEach { assertFalse(filters.matches(quest(it))) }
+  }
+
+  // #1073: it kept free items too, though a venue's "Other" reward is never one
+  @Test
+  fun otherKeepsOnlyOtherRewards() {
     val filters = NearbyFilters(reward = RewardFilter.OTHER)
 
-    assertTrue(filters.matches(quest(freeItem)))
     assertTrue(filters.matches(quest(other)))
-    assertFalse(filters.matches(quest(discount)))
-    assertFalse("a quest without a reward has none to match", filters.matches(quest(null)))
+    listOf(null, discount, freeItem).forEach { assertFalse(filters.matches(quest(it))) }
   }
 
   @Test
