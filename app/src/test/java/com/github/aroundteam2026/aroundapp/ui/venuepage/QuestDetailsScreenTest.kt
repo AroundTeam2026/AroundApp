@@ -651,6 +651,29 @@ class QuestDetailsScreenTest {
     node(C.Tag.SEND_NEW_PROOF_BUTTON).assertDoesNotExist()
   }
 
+  // #1067: the details went on asking for a proof after the venue approved it
+  @Test
+  fun anApprovedProofIsNotAskedForAgain() {
+    val quest = quest()
+    show(quest, withProof(quest, CompletionStatus.APPROVED))
+
+    node(C.Tag.QUEST_DETAIL_PROOF).assertDoesNotExist()
+    compose
+        .onNodeWithText("The venue checks it, usually within a few minutes.")
+        .assertDoesNotExist()
+    node(C.Tag.QUEST_DETAIL_RADIUS).assertExists()
+    node(C.Tag.QUEST_DETAIL_RADIUS_NOTE).assertDoesNotExist()
+  }
+
+  @Test
+  fun aWaitingProofStillSaysWhatTheQuestAsksFor() {
+    val quest = quest()
+    show(quest, withProof(quest, CompletionStatus.PENDING))
+
+    node(C.Tag.QUEST_DETAIL_PROOF).assertExists()
+    node(C.Tag.QUEST_DETAIL_RADIUS_NOTE).assertExists()
+  }
+
   // Figma's "Quest details · state · rejected"
   @Test
   fun aRejectedProofShowsTheReasonAndANewProofButtonThatOpensTheForm() {
