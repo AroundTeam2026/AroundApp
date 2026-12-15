@@ -32,7 +32,6 @@
     <string name="create_quest_radius_door">At the door</string>
     <string name="create_quest_radius_street">On the street</string>
     <string name="create_quest_radius_map">Map of the %1$d m unlock radius around your venue</string>
-    <!-- Also read out in the quest's details, for explorers -->
     <string name="create_quest_radius_map_elsewhere">Map of the %1$d m unlock radius around the quest\'s pin</string>
     <string name="create_quest_walk_time">≈ %1$d min walk</string>
     <string name="create_quest_distance_from_venue">%1$s from %2$s</string>
