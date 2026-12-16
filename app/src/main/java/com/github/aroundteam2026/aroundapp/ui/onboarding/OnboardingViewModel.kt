@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.github.aroundteam2026.aroundapp.model.AppContainer
 import com.github.aroundteam2026.aroundapp.model.onboarding.OnboardingStore
 import java.io.IOException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -56,9 +57,13 @@ class OnboardingViewModel(private val store: OnboardingStore, private val uid: S
   }
 
   companion object {
-    /** Builds the ViewModel for the account [uid] on [store], for `viewModel(factory = ...)`. */
-    fun factory(store: OnboardingStore, uid: String): ViewModelProvider.Factory = viewModelFactory {
-      initializer { OnboardingViewModel(store, uid) }
-    }
+    /**
+     * Builds the ViewModel for the account [uid] on the [container]'s onboarding store, for
+     * `viewModel(factory = ...)`.
+     */
+    fun factory(container: AppContainer, uid: String): ViewModelProvider.Factory =
+        viewModelFactory {
+          initializer { OnboardingViewModel(container.onboarding, uid) }
+        }
   }
 }

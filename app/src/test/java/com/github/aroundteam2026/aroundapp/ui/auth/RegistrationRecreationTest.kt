@@ -21,6 +21,8 @@ import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import com.github.aroundteam2026.aroundapp.model.AppContainer
+import com.github.aroundteam2026.aroundapp.model.TestAppContainer
 import com.github.aroundteam2026.aroundapp.model.auth.AuthRepository
 import com.github.aroundteam2026.aroundapp.model.auth.FakeAuthRepository
 import com.github.aroundteam2026.aroundapp.model.user.FakePendingRoleStore
@@ -30,6 +32,7 @@ import com.github.aroundteam2026.aroundapp.model.user.ProfileStatus
 import com.github.aroundteam2026.aroundapp.model.user.Role
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.screen.RegistrationScreen
+import com.github.aroundteam2026.aroundapp.ui.WithAppContainer
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
@@ -66,9 +69,17 @@ class RegistrationRecreationTest {
       LaunchedEffect(uid) {
         if (uid != null) ready = (setup.finish().getOrThrow() as ProfileStatus.Ready).role
       }
-      AroundAppTheme {
-        if (ready != null) Text("Ready: $ready")
-        else RegistrationFlow(auth, setup, onAccountSetupComplete = {}, onSignOut = {})
+      val gated = auth
+      val container = remember {
+        object : AppContainer by TestAppContainer() {
+          override val auth = gated
+        }
+      }
+      WithAppContainer(container) {
+        AroundAppTheme {
+          if (ready != null) Text("Ready: $ready")
+          else RegistrationFlow(setup, onAccountSetupComplete = {}, onSignOut = {})
+        }
       }
     }
     val controller = Robolectric.buildActivity(RegistrationRecreationActivity::class.java)

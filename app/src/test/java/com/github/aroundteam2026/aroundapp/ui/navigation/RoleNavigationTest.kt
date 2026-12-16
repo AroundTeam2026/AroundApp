@@ -22,6 +22,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.aroundteam2026.aroundapp.R
+import com.github.aroundteam2026.aroundapp.model.AppContainer
+import com.github.aroundteam2026.aroundapp.model.TestAppContainer
 import com.github.aroundteam2026.aroundapp.model.auth.FakeAuthRepository
 import com.github.aroundteam2026.aroundapp.model.notification.FakeNotificationRegistration
 import com.github.aroundteam2026.aroundapp.model.notification.FakeNotificationTokenRepository
@@ -33,6 +35,7 @@ import com.github.aroundteam2026.aroundapp.model.user.User
 import com.github.aroundteam2026.aroundapp.model.user.UserRepository
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.screen.RegistrationScreen
+import com.github.aroundteam2026.aroundapp.ui.WithAppContainer
 import com.github.aroundteam2026.aroundapp.ui.profile.ProfileViewModel
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import kotlinx.coroutines.CompletableDeferred
@@ -66,23 +69,29 @@ class RoleNavigationTest {
     )
     // Signs out as MainActivity does
     val profile = ProfileViewModel(auth, null, tokens, phone, FakePresenceRepository())
+    val container = containerOf(auth, repository)
     val content: @androidx.compose.runtime.Composable () -> Unit = {
-      AroundAppTheme {
-        RoleNavigation(
-            auth,
-            repository,
-            pending,
-            onSignOut = profile::signOut,
-            explorerScreen = {
-              var count by rememberSaveable { mutableIntStateOf(0) }
-              Text("Explorer $count", Modifier.testTag("explorer").clickable { count++ })
-            },
-            venueScreen = { uid -> Text(uid, Modifier.testTag("venue")) },
-        )
+      WithAppContainer(container) {
+        AroundAppTheme {
+          RoleNavigation(
+              onSignOut = profile::signOut,
+              explorerScreen = {
+                var count by rememberSaveable { mutableIntStateOf(0) }
+                Text("Explorer $count", Modifier.testTag("explorer").clickable { count++ })
+              },
+              venueScreen = { uid -> Text(uid, Modifier.testTag("venue")) },
+          )
+        }
       }
     }
     if (restoration == null) compose.setContent(content) else restoration.setContent(content)
   }
+
+  /** The fakes' container, on [auth], [repository] for the profiles and [pending]. */
+  private fun containerOf(auth: FakeAuthRepository, repository: UserRepository = users) =
+      object : AppContainer by TestAppContainer(auth = auth, pendingRoles = pending) {
+        override val users = repository
+      }
 
   /** Saves this phone's notification ID for [uid], as the registrar does at sign-in. */
   private fun savePhoneToken(uid: String) = runBlocking {
@@ -97,7 +106,9 @@ class RoleNavigationTest {
   fun emptyHomeSlotsStillReturnToAuthOnSessionLoss() {
     profile("restored", Role.EXPLORER)
     val auth = FakeAuthRepository("restored")
-    compose.setContent { AroundAppTheme { RoleNavigation(auth, users, pending, auth::signOut) } }
+    compose.setContent {
+      WithAppContainer(containerOf(auth)) { AroundAppTheme { RoleNavigation(auth::signOut) } }
+    }
     compose.onNodeWithTag(C.Tag.APP_LOADING).assertDoesNotExist()
     compose.onNodeWithTag(C.Tag.ROLE_PROFILE_ERROR).assertDoesNotExist()
     compose.onNodeWithTag(C.Tag.AUTH_SCREEN).assertDoesNotExist()

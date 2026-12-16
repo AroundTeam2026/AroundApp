@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.github.aroundteam2026.aroundapp.model.AppContainer
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationPromptStore
 import java.io.IOException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -84,13 +85,18 @@ class NotificationPermissionViewModel(
   }
 
   companion object {
-    /** Builds the ViewModel from its parameters, for `viewModel(factory = ...)`. */
+    /**
+     * Builds the ViewModel on the [container]'s prompt store, for Android [sdkInt], asking
+     * [isGranted] whether the permission is already given, for `viewModel(factory = ...)`.
+     */
     fun factory(
-        store: NotificationPromptStore,
+        container: AppContainer,
         sdkInt: Int,
         isGranted: () -> Boolean,
     ): ViewModelProvider.Factory = viewModelFactory {
-      initializer { NotificationPermissionViewModel(store, sdkInt, isGranted) }
+      initializer {
+        NotificationPermissionViewModel(container.notificationPrompts, sdkInt, isGranted)
+      }
     }
   }
 }

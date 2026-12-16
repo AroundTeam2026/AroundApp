@@ -16,11 +16,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.github.aroundteam2026.aroundapp.model.auth.AuthRepository
-import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepositoryProvider
-import com.github.aroundteam2026.aroundapp.model.notification.NotificationRegistrationProvider
-import com.github.aroundteam2026.aroundapp.model.notification.NotificationTokenRepositoryProvider
-import com.github.aroundteam2026.aroundapp.model.presence.PresenceRepositoryProvider
+import com.github.aroundteam2026.aroundapp.ui.LocalAppContainer
 import com.github.aroundteam2026.aroundapp.ui.auth.AuthScreen
 import com.github.aroundteam2026.aroundapp.ui.auth.AuthViewModel
 import com.github.aroundteam2026.aroundapp.ui.auth.clearGoogleCredential
@@ -34,7 +30,6 @@ import com.github.aroundteam2026.aroundapp.ui.profile.ProfileViewModel
  * changes, so the next user never sees them. There is no back stack between the two flows: Back
  * can't return to the one that was left.
  *
- * @param repository The session source.
  * @param sessionViewModel Follows the session and keeps the signed-in user's ViewModels.
  * @param mainScreen Draws the signed-in app, given the uid. [RoleNavigation] passes one that picks
  *   the role's home; the default is the explorer's, whatever the role.
@@ -43,29 +38,24 @@ import com.github.aroundteam2026.aroundapp.ui.profile.ProfileViewModel
  */
 @Composable
 fun SessionNavigation(
-    repository: AuthRepository,
     sessionViewModel: SessionViewModel = run {
       val context = LocalContext.current.applicationContext
-      viewModel(factory = SessionViewModel.factory(repository) { clearGoogleCredential(context) })
+      viewModel(
+          factory =
+              SessionViewModel.factory(LocalAppContainer.current) { clearGoogleCredential(context) }
+      )
     },
     mainScreen: @Composable (userId: String) -> Unit = { userId ->
       val profileViewModel: ProfileViewModel =
           viewModel(
               factory =
-                  ProfileViewModel.factory(
-                      repository,
-                      proofUploadQueue = null,
-                      NotificationTokenRepositoryProvider.repository,
-                      NotificationRegistrationProvider.registration,
-                      PresenceRepositoryProvider.repository,
-                  )
+                  ProfileViewModel.factory(LocalAppContainer.current, cancelsProofUploads = false)
           )
       AroundApp(explorerUid = userId, onSignOut = profileViewModel::signOut)
     },
     authFlow: @Composable () -> Unit = {
-      val connectivity = ConnectivityRepositoryProvider.repository(LocalContext.current)
       val authViewModel: AuthViewModel =
-          viewModel(factory = AuthViewModel.factory(repository, connectivity))
+          viewModel(factory = AuthViewModel.factory(LocalAppContainer.current))
       AuthScreen(authViewModel)
     },
 ) {

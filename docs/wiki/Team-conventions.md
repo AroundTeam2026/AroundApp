@@ -47,6 +47,8 @@ Keep platform UI effects in the appropriate UI layer: for example, the Google ac
 | Unit and device tests | `app/src/testSupport/java` | [FakeAuthRepository][shared-fake] |
 | Production APK | Never `Fake*.kt` in `main` or `debug` | [checkNoFakesInMain][fake-check] enforces the source-set restriction |
 
+Screens and ViewModel factories read their repositories from the `AppContainer` (`LocalAppContainer.current`), never from a `*Provider`, so a test provides a `TestAppContainer` of fakes with `WithAppContainer`. `checkProvidersOnlyInContainer` in `check` enforces it.
+
 The [Gradle source-set configuration][source-sets] compiles `testSupport` into both test source sets. The release APK is a debug build, so `src/debug` is not a place for test fakes.
 
 In [AuthScreenTest][auth-test], the test creates `FakeAuthRepository`, passes it to `AuthViewModel`, and draws the real `AuthScreen` inside `AroundAppTheme`. No second authentication implementation is added to production to support the test.

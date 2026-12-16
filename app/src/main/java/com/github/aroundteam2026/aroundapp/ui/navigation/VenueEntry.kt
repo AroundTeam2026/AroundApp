@@ -15,12 +15,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import com.github.aroundteam2026.aroundapp.R
-import com.github.aroundteam2026.aroundapp.model.auth.AuthRepository
-import com.github.aroundteam2026.aroundapp.model.notification.NotificationRegistrationProvider
-import com.github.aroundteam2026.aroundapp.model.notification.NotificationTokenRepositoryProvider
-import com.github.aroundteam2026.aroundapp.model.presence.PresenceRepositoryProvider
-import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
-import com.github.aroundteam2026.aroundapp.model.venue.VenueRepository
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.LocalAppContainer
 import com.github.aroundteam2026.aroundapp.ui.dashboard.VenueDashboardViewModel
@@ -32,13 +26,11 @@ import com.github.aroundteam2026.aroundapp.ui.venue.VenueProfileViewModel
 /**
  * Where a signed-in venue user enters the app: role routing's `venueScreen`, which it fills with
  * the user's uid. It reads the user's venue, then opens [VenueEntryNavigation] at the first
- * onboarding step left (see [startFor]): the business name, the area, or the venue home.
+ * onboarding step left (see [startFor]): the business name, the area, or the venue home. Its
+ * session, venue and pictures come from [LocalAppContainer], like its ViewModels'.
  *
  * @param userId uid of the signed-in venue user, which is also its venue's id.
- * @param authRepository the session, used by the business-name step and the home's sign-out.
- * @param venueRepository where the venue is read and saved.
  * @param onSignOut signs the venue out when its venue can't be read.
- * @param venuePictures stores the venue's picture.
  * @param homeGate wraps the venue's home once it is set up, e.g. in its first-run pages.
  * @param viewModel chooses where the venue starts.
  * @param navController the venue's NavHost controller; tests pass their own to read it.
@@ -53,13 +45,13 @@ import com.github.aroundteam2026.aroundapp.ui.venue.VenueProfileViewModel
 @Composable
 fun VenueEntry(
     userId: String,
-    authRepository: AuthRepository,
-    venueRepository: VenueRepository,
     onSignOut: () -> Unit,
-    venuePictures: UserPictureRepository,
     homeGate: VenueHomeGate,
     viewModel: VenueEntryViewModel =
-        viewModel(key = userId, factory = VenueEntryViewModel.factory(userId, venueRepository)),
+        viewModel(
+            key = userId,
+            factory = VenueEntryViewModel.factory(LocalAppContainer.current, userId),
+        ),
     navController: NavHostController = rememberNavController(),
     areaStep: VenueAreaStep = defaultVenueAreaStep,
     createQuestFactory: ViewModelProvider.Factory =
@@ -71,13 +63,7 @@ fun VenueEntry(
     venueProfileFactory: ViewModelProvider.Factory =
         VenueProfileViewModel.factory(LocalAppContainer.current),
     signOutFactory: ViewModelProvider.Factory =
-        ProfileViewModel.factory(
-            authRepository,
-            proofUploadQueue = null,
-            NotificationTokenRepositoryProvider.repository,
-            NotificationRegistrationProvider.registration,
-            PresenceRepositoryProvider.repository,
-        ),
+        ProfileViewModel.factory(LocalAppContainer.current, cancelsProofUploads = false),
 ) {
   when (val state = viewModel.uiState.collectAsStateWithLifecycle().value) {
     VenueEntryUiState.Loading ->
@@ -96,9 +82,6 @@ fun VenueEntry(
         )
     is VenueEntryUiState.Ready -> {
       VenueEntryNavigation(
-          authRepository,
-          venueRepository,
-          venuePictures,
           locationScreen = areaStep,
           createQuestFactory = createQuestFactory,
           venueQuestsFactory = venueQuestsFactory,

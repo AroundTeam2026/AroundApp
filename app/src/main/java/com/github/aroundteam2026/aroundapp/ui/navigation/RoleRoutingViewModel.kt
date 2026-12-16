@@ -8,6 +8,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.github.aroundteam2026.aroundapp.model.AppContainer
 import com.github.aroundteam2026.aroundapp.model.auth.AuthRepository
 import com.github.aroundteam2026.aroundapp.model.user.ProfileSetup
 import com.github.aroundteam2026.aroundapp.model.user.Role
@@ -92,13 +93,13 @@ class RoleRoutingViewModel(
   companion object {
     private const val TAG = "RoleRoutingViewModel"
 
-    /** Builds the ViewModel on its repositories and the [profileSetup] registration also uses. */
-    fun factory(
-        authRepository: AuthRepository,
-        userRepository: UserRepository,
-        profileSetup: ProfileSetup,
-    ): ViewModelProvider.Factory = viewModelFactory {
-      initializer { RoleRoutingViewModel(authRepository, userRepository, profileSetup) }
-    }
+    /**
+     * Builds the ViewModel on the [container]'s session and profiles, and the [profileSetup]
+     * registration also uses.
+     */
+    fun factory(container: AppContainer, profileSetup: ProfileSetup): ViewModelProvider.Factory =
+        viewModelFactory {
+          initializer { RoleRoutingViewModel(container.auth, container.users, profileSetup) }
+        }
   }
 }

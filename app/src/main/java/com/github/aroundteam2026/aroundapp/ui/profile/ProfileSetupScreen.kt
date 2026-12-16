@@ -56,12 +56,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.aroundteam2026.aroundapp.R
-import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepository
 import com.github.aroundteam2026.aroundapp.model.photo.PhotoFiles
-import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
-import com.github.aroundteam2026.aroundapp.model.user.UserRepository
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.FullScreenColumn
+import com.github.aroundteam2026.aroundapp.ui.LocalAppContainer
 import com.github.aroundteam2026.aroundapp.ui.OfflineHint
 import com.github.aroundteam2026.aroundapp.ui.ProfilePhoto
 import com.github.aroundteam2026.aroundapp.ui.navigation.ProfileError
@@ -77,7 +75,8 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.launch
 
 /**
- * Holds Explorer home until the signed-in account has a saved display name.
+ * Holds Explorer home until the signed-in account has a saved display name, read and saved through
+ * [LocalAppContainer].
  *
  * @param onSignOut The way back to sign-in: from the setup form's back arrow and system back, and
  *   from the load-error state, when the profile can't be read.
@@ -86,16 +85,13 @@ import kotlinx.coroutines.launch
 @Composable
 fun ExplorerProfileSetupGate(
     uid: String,
-    users: UserRepository,
-    pictures: UserPictureRepository,
-    connectivity: ConnectivityRepository,
     onSignOut: () -> Unit,
     home: @Composable (ProfileSetupViewModel) -> Unit,
 ) {
   val model: ProfileSetupViewModel =
       viewModel(
           key = "profile-setup-$uid",
-          factory = ProfileSetupViewModel.factory(uid, users, pictures, connectivity),
+          factory = ProfileSetupViewModel.factory(LocalAppContainer.current, uid),
       )
   val destination by model.destination.collectAsStateWithLifecycle()
   when (destination) {

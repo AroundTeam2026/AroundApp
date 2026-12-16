@@ -3,6 +3,7 @@
 package com.github.aroundteam2026.aroundapp.ui.navigation
 
 import androidx.lifecycle.viewmodel.CreationExtras
+import com.github.aroundteam2026.aroundapp.model.TestAppContainer
 import com.github.aroundteam2026.aroundapp.model.auth.FakeAuthRepository
 import com.github.aroundteam2026.aroundapp.model.user.FakePendingRoleStore
 import com.github.aroundteam2026.aroundapp.model.user.FakeUserRepository
@@ -225,8 +226,7 @@ class RoleRoutingViewModelTest {
         val auth = FakeAuthRepository("restored")
         val vm =
             RoleRoutingViewModel.factory(
-                    auth,
-                    users,
+                    TestAppContainer(auth = auth, users = users),
                     ProfileSetup(auth, users, FakePendingRoleStore()),
                 )
                 .create(RoleRoutingViewModel::class.java, CreationExtras.Empty)

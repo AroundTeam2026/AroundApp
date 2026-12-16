@@ -34,6 +34,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.aroundteam2026.aroundapp.model.AppContainer
+import com.github.aroundteam2026.aroundapp.model.TestAppContainer
 import com.github.aroundteam2026.aroundapp.model.auth.AuthRepository
 import com.github.aroundteam2026.aroundapp.model.auth.FakeAuthRepository
 import com.github.aroundteam2026.aroundapp.resources.C
@@ -62,12 +64,17 @@ import org.junit.runner.RunWith
 class SessionNavigationTest {
   @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
+  /** The fakes' container, with [session] as its sign-in. */
+  private fun containerOn(session: AuthRepository): AppContainer =
+      object : AppContainer by TestAppContainer() {
+        override val auth = session
+      }
+
   private fun launch(repo: FakeAuthRepository) {
     compose.setContent {
-      WithAppContainer() {
+      WithAppContainer(containerOn(repo)) {
         AroundAppTheme {
           SessionNavigation(
-              repo,
               mainScreen = {
                 AroundApp(
                     explorerUid = "explorer",
@@ -137,11 +144,10 @@ class SessionNavigationTest {
               }
         }
     compose.setContent {
-      WithAppContainer() {
+      WithAppContainer(containerOn(delayed)) {
         val vm = remember { SessionViewModel(delayed) }
         DisposableEffect(vm) { onDispose { vm.viewModelScope.cancel() } }
         SessionNavigation(
-            delayed,
             vm,
             mainScreen = {
               AroundApp(
@@ -200,12 +206,11 @@ class SessionNavigationTest {
     repo.addAccount("ada@around.test", "123456")
     installBackFallback()
     compose.setContent {
-      WithAppContainer() {
+      WithAppContainer(containerOn(repo)) {
         AroundAppTheme {
           // A copy of SessionNavigation's default mainScreen, with an overview that doesn't read
           // Firestore: keep the two in sync
           SessionNavigation(
-              repo,
               mainScreen = { userId ->
                 val profile: ProfileViewModel = viewModel(factory = profileFactoryOnFakes(repo))
                 AroundApp(
@@ -259,7 +264,7 @@ class SessionNavigationTest {
   fun authFieldsSurviveConfigurationRecreation() {
     val restoration = StateRestorationTester(compose)
     val repo = FakeAuthRepository()
-    restoration.setContent { WithAppContainer() { SessionNavigation(repo) } }
+    restoration.setContent { WithAppContainer(containerOn(repo)) { SessionNavigation() } }
     click(C.Tag.AUTH_WELCOME_CREATE_ACCOUNT)
     click(C.Tag.AUTH_EXPLORER_CARD)
     compose.onNodeWithTag(C.Tag.AUTH_EMAIL).performTextInput("ada@around.test")
@@ -308,9 +313,8 @@ class SessionNavigationTest {
         }
     val restoration = StateRestorationTester(compose)
     restoration.setContent {
-      WithAppContainer() {
+      WithAppContainer(containerOn(delayed)) {
         SessionNavigation(
-            delayed,
             mainScreen = { Text("home", Modifier.testTag(C.Tag.QUESTS_SCREEN)) },
         )
       }
@@ -459,7 +463,9 @@ class SessionNavigationTest {
     repo.addAccount("ada@around.test", "123456")
     val probes = mutableListOf<TabViewModel>()
     compose.setContent {
-      WithAppContainer() { SessionNavigation(repo, mainScreen = { TabsWithProbe(probes) }) }
+      WithAppContainer(containerOn(repo)) {
+        SessionNavigation(mainScreen = { TabsWithProbe(probes) })
+      }
     }
     submit()
     compose.onNodeWithTag(C.Tag.MAP_TAB).performClick()
@@ -475,7 +481,9 @@ class SessionNavigationTest {
     runBlocking { repo.signInWithGoogle("first").getOrThrow() }
     val probes = mutableListOf<TabViewModel>()
     compose.setContent {
-      WithAppContainer() { SessionNavigation(repo, mainScreen = { TabsWithProbe(probes) }) }
+      WithAppContainer(containerOn(repo)) {
+        SessionNavigation(mainScreen = { TabsWithProbe(probes) })
+      }
     }
     compose.onNodeWithTag(C.Tag.MAP_TAB).performClick()
     compose.onNodeWithTag(C.Tag.MAP_SCREEN).assertIsDisplayed()
@@ -498,7 +506,9 @@ class SessionNavigationTest {
     val probes = mutableListOf<TabViewModel>()
     val restoration = StateRestorationTester(compose)
     restoration.setContent {
-      WithAppContainer() { SessionNavigation(repo, mainScreen = { TabsWithProbe(probes) }) }
+      WithAppContainer(containerOn(repo)) {
+        SessionNavigation(mainScreen = { TabsWithProbe(probes) })
+      }
     }
     compose.onNodeWithTag(C.Tag.MAP_TAB).performClick()
     compose.onNodeWithTag(C.Tag.MAP_SCREEN).assertIsDisplayed()
@@ -529,12 +539,11 @@ class SessionNavigationTest {
     var currentViewModel: SessionViewModel? = null
     val restoration = StateRestorationTester(compose)
     restoration.setContent {
-      WithAppContainer() {
+      WithAppContainer(containerOn(delayed)) {
         val vm = remember { SessionViewModel(delayed) }
         currentViewModel = vm
         DisposableEffect(vm) { onDispose { vm.viewModelScope.cancel() } }
         SessionNavigation(
-            delayed,
             vm,
             mainScreen = {
               AroundApp(

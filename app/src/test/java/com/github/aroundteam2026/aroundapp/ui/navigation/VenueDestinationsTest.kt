@@ -91,6 +91,8 @@ class VenueDestinationsTest {
                   }
                 }
               },
+              // No proof is opened here
+              reviewProofFactory = { _, _ -> viewModelFactory {} },
           )
         }
       }

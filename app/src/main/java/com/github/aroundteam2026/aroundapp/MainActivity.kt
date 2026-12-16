@@ -3,33 +3,16 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp
 
-import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.remember
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.github.aroundteam2026.aroundapp.model.AppContainer
 import com.github.aroundteam2026.aroundapp.model.FirebaseAppContainer
-import com.github.aroundteam2026.aroundapp.model.auth.AuthRepositoryProvider
-import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepositoryProvider
-import com.github.aroundteam2026.aroundapp.model.location.LocationRepositoryProvider
-import com.github.aroundteam2026.aroundapp.model.notification.NotificationPromptStoreSharedPrefs
-import com.github.aroundteam2026.aroundapp.model.notification.NotificationRegistrationProvider
-import com.github.aroundteam2026.aroundapp.model.notification.NotificationTokenRegistrarProvider
-import com.github.aroundteam2026.aroundapp.model.notification.NotificationTokenRepositoryProvider
-import com.github.aroundteam2026.aroundapp.model.onboarding.OnboardingStoreSharedPrefs
-import com.github.aroundteam2026.aroundapp.model.presence.PresenceRepositoryProvider
-import com.github.aroundteam2026.aroundapp.model.quest.RefusedQuestWritesProvider
-import com.github.aroundteam2026.aroundapp.model.reservation.ProofUploadQueueProvider
-import com.github.aroundteam2026.aroundapp.model.reservation.RefusedWritesProvider
-import com.github.aroundteam2026.aroundapp.model.user.PendingRoleStoreSharedPrefs
 import com.github.aroundteam2026.aroundapp.model.user.Role
-import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepositoryProvider
-import com.github.aroundteam2026.aroundapp.model.user.UserRepositoryProvider
-import com.github.aroundteam2026.aroundapp.model.venue.VenueRepositoryProvider
 import com.github.aroundteam2026.aroundapp.ui.LocalAppContainer
 import com.github.aroundteam2026.aroundapp.ui.navigation.AroundApp
 import com.github.aroundteam2026.aroundapp.ui.navigation.LocalOpenedRoute
@@ -50,57 +33,35 @@ class MainActivity : ComponentActivity() {
   /** The route of a tapped notification, until the signed-in role's navigation shows it (#711). */
   private val openedRoute = OpenedRoute()
 
+  /** The repositories every screen reads, through [LocalAppContainer]. */
+  private val container by lazy { FirebaseAppContainer(applicationContext) }
+
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     enableEdgeToEdge()
     // Registers the phone for notifications at each sign-in; only the first call starts it
-    NotificationTokenRegistrarProvider.registrar.start()
+    container.startNotificationRegistration()
     // A recreated activity was already shown its route, and kept the screen it led to
     if (savedInstanceState == null) openRouteOf(intent)
     setContent {
-      val auth = AuthRepositoryProvider.repository
-      val proofUploadQueue = remember { ProofUploadQueueProvider.queue(applicationContext) }
       val profile: ProfileViewModel =
-          viewModel(
-              factory =
-                  ProfileViewModel.factory(
-                      auth,
-                      proofUploadQueue,
-                      NotificationTokenRepositoryProvider.repository,
-                      NotificationRegistrationProvider.registration,
-                      PresenceRepositoryProvider.repository,
-                  )
-          )
-      val pendingRole = remember { PendingRoleStoreSharedPrefs(applicationContext) }
-      val users = UserRepositoryProvider.repository
-      val pictures = remember { UserPictureRepositoryProvider.repository(applicationContext) }
-      val venuePictures = remember {
-        UserPictureRepositoryProvider.venueRepository(applicationContext)
-      }
-      val connectivity = remember { ConnectivityRepositoryProvider.repository(applicationContext) }
-      val locations = remember { LocationRepositoryProvider.repository(applicationContext) }
-      val notificationPrompt = remember { NotificationPromptStoreSharedPrefs(applicationContext) }
-      val onboarding = remember { OnboardingStoreSharedPrefs(applicationContext) }
-      val container = remember { FirebaseAppContainer(applicationContext) }
+          viewModel(factory = ProfileViewModel.factory(container, cancelsProofUploads = true))
       CompositionLocalProvider(
           LocalOpenedRoute provides openedRoute,
           LocalAppContainer provides container,
       ) {
         AroundAppTheme {
           RoleNavigation(
-              authRepository = auth,
-              userRepository = users,
-              pendingRoleStore = pendingRole,
               onSignOut = profile::signOut,
               explorerScreen = { uid ->
                 val signOut = {
-                  RefusedWritesProvider.forget(applicationContext, uid)
+                  container.forgetRefusedWrites(uid)
                   profile.signOut(hidePresence = true)
                 }
-                ExplorerProfileSetupGate(uid, users, pictures, connectivity, signOut) { setup ->
+                ExplorerProfileSetupGate(uid, signOut) { setup ->
                   // The first-run pages come before the notification explanation, never with it
-                  OnboardingGate(uid, Role.EXPLORER, onboarding) {
-                    NotificationPermissionGate(Role.EXPLORER, notificationPrompt) {
+                  OnboardingGate(uid, Role.EXPLORER) {
+                    NotificationPermissionGate(Role.EXPLORER) {
                       AroundApp(
                           explorerUid = uid,
                           onSignOut = signOut,
@@ -108,13 +69,7 @@ class MainActivity : ComponentActivity() {
                             val visibility: VisibilityViewModel =
                                 viewModel(
                                     key = uid,
-                                    factory =
-                                        VisibilityViewModel.factory(
-                                            uid,
-                                            PresenceRepositoryProvider.repository,
-                                            locations,
-                                            connectivity,
-                                        ),
+                                    factory = VisibilityViewModel.factory(container, uid),
                                 )
                             ProfileScreen(signOut, setup, visibility, openHistory)
                           },
@@ -128,19 +83,14 @@ class MainActivity : ComponentActivity() {
                 val introPages: OnboardingViewModel =
                     viewModel(
                         key = "onboarding-$uid",
-                        factory = OnboardingViewModel.factory(onboarding, uid),
+                        factory = OnboardingViewModel.factory(container, uid),
                     )
-                NotificationPermissionGate(Role.VENUE, notificationPrompt) {
+                NotificationPermissionGate(Role.VENUE) {
                   VenueEntry(
                       uid,
-                      auth,
-                      VenueRepositoryProvider.repository,
-                      onSignOut = { venueSignOut(applicationContext, uid, profile::signOut) },
-                      venuePictures = venuePictures,
+                      onSignOut = { venueSignOut(container, uid, profile::signOut) },
                       // Once the venue is set up, its first-run pages come before its home
-                      homeGate = { home ->
-                        OnboardingGate(uid, Role.VENUE, onboarding, introPages, home)
-                      },
+                      homeGate = { home -> OnboardingGate(uid, Role.VENUE, introPages, home) },
                   )
                 }
               },
@@ -165,11 +115,11 @@ class MainActivity : ComponentActivity() {
 }
 
 /**
- * Signs the venue [venueUid] out with [signOut], after forgetting the quest writes this phone
+ * Signs the venue [venueUid] out with [signOut], after forgetting the quest writes the [container]
  * remembers of it, so a second venue signing in on the same phone isn't told about a write that
  * wasn't theirs.
  */
-internal fun venueSignOut(context: Context, venueUid: String, signOut: () -> Unit) {
-  RefusedQuestWritesProvider.forget(context, venueUid)
+internal fun venueSignOut(container: AppContainer, venueUid: String, signOut: () -> Unit) {
+  container.forgetRefusedQuestWrites(venueUid)
   signOut()
 }

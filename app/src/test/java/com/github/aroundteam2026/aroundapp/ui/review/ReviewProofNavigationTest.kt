@@ -17,6 +17,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.aroundteam2026.aroundapp.model.AppContainer
+import com.github.aroundteam2026.aroundapp.model.TestAppContainer
 import com.github.aroundteam2026.aroundapp.model.notification.AroundNotification
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationChannelKind
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationPoster
@@ -42,6 +44,13 @@ class ReviewProofNavigationTest {
   @get:Rule val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
   private val fakes = ReviewProofOnFakes()
+  private val app = ApplicationProvider.getApplicationContext<Application>()
+
+  /** The fakes, but the phone's real notification shade, which the screen clears. */
+  private val container =
+      object : AppContainer by TestAppContainer() {
+        override val notificationShade = NotificationPoster(app)
+      }
   private lateinit var navController: NavHostController
   private lateinit var completionId: String
 
@@ -50,7 +59,7 @@ class ReviewProofNavigationTest {
   fun launch() {
     completionId = runBlocking { fakes.sendProof() }
     composeTestRule.setContent {
-      WithAppContainer() {
+      WithAppContainer(container) {
         navController = rememberNavController()
         NavHost(navController, startDestination = Routes.VENUE_HOME) {
           venueDestinations(
@@ -66,6 +75,8 @@ class ReviewProofNavigationTest {
                       profile = viewModelFactory {},
                   ),
               reviewProofFactory = { _, id -> fakes.reviewProofFactory(id) },
+              // No quest is edited here
+              editQuestFactory = { _, _ -> viewModelFactory {} },
           )
         }
       }
@@ -92,7 +103,6 @@ class ReviewProofNavigationTest {
   // shade, or the party's next proof would arrive silently
   @Test
   fun openingAProofRemovesItsNotificationOnly() {
-    val app = ApplicationProvider.getApplicationContext<Application>()
     shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
     val poster = NotificationPoster(app)
     val shown =

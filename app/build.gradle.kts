@@ -313,6 +313,66 @@ val checkNoFakesInMain =
 
 tasks.named("check") { dependsOn(checkNoFakesInMain) }
 
+// The screens get their repositories from the AppContainer (#790), so a tutorial or a test can run
+// them on fakes. Only the container, the background classes that run without one, and the
+// registrar's provider, which builds on three others, may name another provider in code; comments
+// and imports don't count.
+val checkProvidersOnlyInContainer =
+    tasks.register("checkProvidersOnlyInContainer") {
+      group = "verification"
+      description =
+          "Fails if code outside the AppContainer names one of the app's *Provider objects."
+      // Every source set but the tests', as for checkNoFakesInMain
+      val sources =
+          fileTree("src") {
+            include("**/*.kt")
+            exclude("test*/**", "androidTest*/**")
+          }
+      val allowed =
+          setOf(
+              "FirebaseAppContainer.kt",
+              "ProofUploadWorker.kt",
+              "AroundMessagingService.kt",
+              "NotificationTokenRegistrarProvider.kt",
+          )
+      val root = projectDir
+      inputs.files(sources)
+      doLast {
+        // Only the app's own providers, in model/: Android's FileProvider and Firebase's
+        // GoogleAuthProvider are fine
+        val providers =
+            sources.files.filter {
+              it.name.endsWith("Provider.kt") && "/model/" in it.invariantSeparatorsPath
+            }
+        val named = Regex("\\b(${providers.joinToString("|") { it.nameWithoutExtension }})\\b")
+        val found =
+            sources.files
+                .filter { it.name !in allowed }
+                .flatMap { file ->
+                  file.readLines().mapIndexedNotNull { index, line ->
+                    val code = line.substringBefore("//").trim()
+                    val isComment = code.startsWith("*") || code.startsWith("/*")
+                    val isImport = code.startsWith("import ")
+                    // A provider may name itself
+                    val namesAnother =
+                        named.findAll(code).any { it.value != file.nameWithoutExtension }
+                    if (!isComment && !isImport && namesAnother) {
+                      "${file.relativeTo(root).invariantSeparatorsPath}:${index + 1}"
+                    } else null
+                  }
+                }
+        if (found.isNotEmpty()) {
+          throw GradleException(
+              "Read the repositories from the AppContainer (LocalAppContainer.current in a " +
+                  "composable, the container a factory takes), not from a *Provider: " +
+                  found.joinToString()
+          )
+        }
+      }
+    }
+
+tasks.named("check") { dependsOn(checkProvidersOnlyInContainer) }
+
 /**
  * Forwards the Firebase emulators' ports from every connected device to this machine with `adb
  * reverse`, so device tests reach them on the device's own loopback (`127.0.0.1`).

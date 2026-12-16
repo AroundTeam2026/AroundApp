@@ -12,12 +12,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.aroundteam2026.aroundapp.R
-import com.github.aroundteam2026.aroundapp.model.auth.AuthRepository
-import com.github.aroundteam2026.aroundapp.model.user.PendingRoleStore
 import com.github.aroundteam2026.aroundapp.model.user.ProfileSetup
 import com.github.aroundteam2026.aroundapp.model.user.Role
-import com.github.aroundteam2026.aroundapp.model.user.UserRepository
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.LocalAppContainer
 import com.github.aroundteam2026.aroundapp.ui.auth.RegistrationFlow
 
 /**
@@ -25,11 +23,10 @@ import com.github.aroundteam2026.aroundapp.ui.auth.RegistrationFlow
  *
  * [SessionNavigation] decides whether someone is signed in, and [RoleRoutingViewModel] which role
  * they have. Registration and the router share one [ProfileSetup], so the role chosen at sign-up is
- * the one the router saves. MainActivity supplies the repositories and each role's home.
+ * the one the router saves. The repositories come from [LocalAppContainer]: the session, the
+ * profile whose role selects the destination, and the registration choice kept until that profile
+ * is saved. MainActivity supplies each role's home.
  *
- * @param authRepository The session source, shared with the session gate and registration.
- * @param userRepository Reads and saves the profile whose role selects the destination.
- * @param pendingRoleStore Keeps a registration choice until its profile is saved.
  * @param onSignOut Signs out an account without a role, or whose profile can't be read. Like
  *   `ProfileViewModel.signOut`, it should delete the phone's notification ID first.
  * @param explorerScreen The Explorer home, given the signed-in uid; empty unless given.
@@ -38,23 +35,18 @@ import com.github.aroundteam2026.aroundapp.ui.auth.RegistrationFlow
  */
 @Composable
 fun RoleNavigation(
-    authRepository: AuthRepository,
-    userRepository: UserRepository,
-    pendingRoleStore: PendingRoleStore,
     onSignOut: () -> Unit,
     explorerScreen: @Composable (userId: String) -> Unit = {},
     venueScreen: @Composable (userId: String) -> Unit = {},
 ) {
+  val container = LocalAppContainer.current
   val setup =
-      remember(authRepository, userRepository, pendingRoleStore) {
-        ProfileSetup(authRepository, userRepository, pendingRoleStore)
-      }
+      remember(container) { ProfileSetup(container.auth, container.users, container.pendingRoles) }
   val router: RoleRoutingViewModel =
-      viewModel(factory = RoleRoutingViewModel.factory(authRepository, userRepository, setup))
+      viewModel(factory = RoleRoutingViewModel.factory(container, setup))
   val state by router.uiState.collectAsStateWithLifecycle()
   SessionNavigation(
-      repository = authRepository,
-      authFlow = { RegistrationFlow(authRepository, setup, router::retryProfile, onSignOut) },
+      authFlow = { RegistrationFlow(setup, router::retryProfile, onSignOut) },
       mainScreen = { uid ->
         // Session and profile observers can emit on different frames; never show another uid's
         // home.
@@ -76,7 +68,6 @@ fun RoleNavigation(
             authFlow = {},
             roleSelection = {
               RegistrationFlow(
-                  authRepository,
                   setup,
                   router::retryProfile,
                   onSignOut,

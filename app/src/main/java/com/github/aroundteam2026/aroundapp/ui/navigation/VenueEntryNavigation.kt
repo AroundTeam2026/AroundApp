@@ -12,14 +12,11 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
-import com.github.aroundteam2026.aroundapp.model.auth.AuthRepository
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationRoutes
-import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
-import com.github.aroundteam2026.aroundapp.model.venue.VenueRepository
-import com.github.aroundteam2026.aroundapp.model.venue.VenueRepositoryProvider
 import com.github.aroundteam2026.aroundapp.ui.LocalAppContainer
 import com.github.aroundteam2026.aroundapp.ui.profile.ProfileViewModel
 import com.github.aroundteam2026.aroundapp.ui.quest.create.CreateQuestViewModel
+import com.github.aroundteam2026.aroundapp.ui.review.ReviewProofViewModel
 import com.github.aroundteam2026.aroundapp.ui.venue.VenueAreaScreen
 
 /**
@@ -44,21 +41,18 @@ val defaultVenueAreaStep: VenueAreaStep = { venueId, onSaved, onBack ->
  * replaces onboarding with the home, so Back cannot reopen setup. The session gate clears the graph
  * on sign-out, and [VenueEntry] chooses [start] from the venue's saved state. Tests isolate Maps
  * through the location slot, and the form, quest list, dashboard and profile through
- * [createQuestFactory], [venueQuestsFactory], [dashboardFactory] and [venueProfileFactory].
+ * [createQuestFactory], [venueQuestsFactory], [dashboardFactory] and [venueProfileFactory]. The
+ * session, venue and its pictures come from [LocalAppContainer].
  *
  * @param start where the graph opens: business setup, its area, or the home of a venue already set
  *   up. A venue resuming on its area starts at business setup with the area opened above it.
  * @param navController the graph's controller; [VenueEntry] and tests pass their own to drive it.
- * @param venuePictures stores the venue's picture, from its business details.
  * @param signOutFactory builds the [ProfileViewModel] that signs the venue out; tests pass one on
  *   fakes.
  * @param homeGate wraps the venue's home, e.g. in its first-run pages; nothing by default.
  */
 @Composable
 fun VenueEntryNavigation(
-    authRepository: AuthRepository,
-    venueRepository: VenueRepository = VenueRepositoryProvider.repository,
-    venuePictures: UserPictureRepository,
     locationScreen: VenueAreaStep = defaultVenueAreaStep,
     createQuestFactory: ViewModelProvider.Factory =
         CreateQuestViewModel.factory(LocalAppContainer.current),
@@ -70,6 +64,7 @@ fun VenueEntryNavigation(
     navController: NavHostController = rememberNavController(),
     homeGate: VenueHomeGate = NO_HOME_GATE,
 ) {
+  val container = LocalAppContainer.current
   val profile: ProfileViewModel = viewModel(factory = signOutFactory)
   AroundNavHost(
       navController,
@@ -79,9 +74,9 @@ fun VenueEntryNavigation(
   ) {
     venueOnboardingDestinations(
         navController,
-        authRepository,
-        venueRepository,
-        venuePictures,
+        container.auth,
+        container.venues,
+        container.venuePictures,
         // Setup is the root right after sign-up: Back signs out instead of trapping the owner.
         initializationOnBack = profile::signOut,
     ) { venueId, onBack ->
@@ -101,14 +96,16 @@ fun VenueEntryNavigation(
         profile::signOut,
         createQuestFactory,
         VenueTabFactories(venueQuestsFactory, dashboardFactory, venueProfileFactory),
+        reviewProofFactory = ReviewProofViewModel::factory,
+        editQuestFactory = CreateQuestViewModel::factory,
         homeGate = homeGate,
     )
     // Editing from the profile: saving the area returns to the Profile tab
     venueOnboardingDestinations(
         navController,
-        authRepository,
-        venueRepository,
-        venuePictures,
+        container.auth,
+        container.venues,
+        container.venuePictures,
         editing = true,
     ) { venueId, onBack ->
       locationScreen(

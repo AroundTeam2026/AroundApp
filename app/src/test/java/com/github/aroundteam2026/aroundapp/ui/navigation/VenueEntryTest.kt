@@ -26,12 +26,12 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
+import com.github.aroundteam2026.aroundapp.model.AppContainer
+import com.github.aroundteam2026.aroundapp.model.TestAppContainer
 import com.github.aroundteam2026.aroundapp.model.address.FakeAddressSearchRepository
 import com.github.aroundteam2026.aroundapp.model.auth.FakeAuthRepository
-import com.github.aroundteam2026.aroundapp.model.onboarding.FakeOnboardingStore
 import com.github.aroundteam2026.aroundapp.model.quest.FakeQuestRepository
 import com.github.aroundteam2026.aroundapp.model.testVenue
-import com.github.aroundteam2026.aroundapp.model.user.FakeUserPictureRepository
 import com.github.aroundteam2026.aroundapp.model.user.Role
 import com.github.aroundteam2026.aroundapp.model.venue.FakeVenueRepository
 import com.github.aroundteam2026.aroundapp.model.venue.FlakyVenueRepository
@@ -77,7 +77,11 @@ class VenueEntryTest {
 
   /** Shows the entry of [USER], reading [venues], as when the venue signs in. */
   private fun enter() {
-    compose.setContent { WithAppContainer() { key(signIns) { Entry() } } }
+    val container =
+        object : AppContainer by TestAppContainer(auth = auth) {
+          override val venues = this@VenueEntryTest.venues
+        }
+    compose.setContent { WithAppContainer(container) { key(signIns) { Entry() } } }
     compose.waitForIdle()
   }
 
@@ -92,10 +96,7 @@ class VenueEntryTest {
     navController = rememberNavController()
     VenueEntry(
         USER,
-        auth,
-        venues,
         onSignOut = { signOuts++ },
-        venuePictures = FakeUserPictureRepository(),
         viewModel = remember { VenueEntryViewModel(USER, venues) },
         navController = navController,
         areaStep = { venueId, onSaved, onBack ->
@@ -176,8 +177,7 @@ class VenueEntryTest {
 
   @Test
   fun aNewVenueSeesItsIntroPagesOnceBetweenSetupAndHome() {
-    val store = FakeOnboardingStore()
-    homeGate = { home -> OnboardingGate(USER, Role.VENUE, store, home = home) }
+    homeGate = { home -> OnboardingGate(USER, Role.VENUE, home = home) }
     enter()
     node(C.Tag.ONBOARDING).assertDoesNotExist()
     giveName()

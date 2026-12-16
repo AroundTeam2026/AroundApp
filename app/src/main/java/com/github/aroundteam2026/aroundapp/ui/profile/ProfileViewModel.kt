@@ -9,6 +9,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.github.aroundteam2026.aroundapp.model.AppContainer
 import com.github.aroundteam2026.aroundapp.model.auth.AuthRepository
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationRegistration
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationTokenRepository
@@ -95,25 +96,20 @@ class ProfileViewModel(
     @VisibleForTesting internal const val SIGN_OUT_TIMEOUT_MS = 2_000L
 
     /**
-     * Supplies the repository, queue, notification and presence interfaces when Compose creates
-     * this ViewModel; a venue passes null for the queue.
+     * Builds the ViewModel on the [container]'s session, notification and presence interfaces. It
+     * cancels the queued proofs at sign-out only if [cancelsProofUploads]: a venue has none.
      */
-    fun factory(
-        repository: AuthRepository,
-        proofUploadQueue: ProofUploadQueue?,
-        notificationTokens: NotificationTokenRepository,
-        notificationRegistration: NotificationRegistration,
-        presence: PresenceRepository,
-    ): ViewModelProvider.Factory = viewModelFactory {
-      initializer {
-        ProfileViewModel(
-            repository,
-            proofUploadQueue,
-            notificationTokens,
-            notificationRegistration,
-            presence,
-        )
-      }
-    }
+    fun factory(container: AppContainer, cancelsProofUploads: Boolean): ViewModelProvider.Factory =
+        viewModelFactory {
+          initializer {
+            ProfileViewModel(
+                container.auth,
+                container.proofUploadQueue.takeIf { cancelsProofUploads },
+                container.notificationTokens,
+                container.notificationRegistration,
+                container.presences,
+            )
+          }
+        }
   }
 }

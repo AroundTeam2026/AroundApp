@@ -22,6 +22,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import com.github.aroundteam2026.aroundapp.model.TestAppContainer
 import com.github.aroundteam2026.aroundapp.model.auth.AuthError
 import com.github.aroundteam2026.aroundapp.model.auth.FakeAuthRepository
 import com.github.aroundteam2026.aroundapp.model.user.FakePendingRoleStore
@@ -70,7 +71,7 @@ class RegistrationFlowTest {
         }
     )
     compose.setContent {
-      WithAppContainer() {
+      WithAppContainer(TestAppContainer(auth = auth, users = users)) {
         val uid by auth.currentUserId.collectAsState()
         var retry by remember { mutableIntStateOf(0) }
         var destination by remember { mutableStateOf(AppDestination.LOADING) }
@@ -91,7 +92,6 @@ class RegistrationFlowTest {
               destination = destination,
               authFlow = {
                 RegistrationFlow(
-                    auth,
                     setup,
                     onAccountSetupComplete = { error("Not account setup") },
                     onSignOut = { error("Nobody is signed in") },
@@ -99,7 +99,6 @@ class RegistrationFlowTest {
               },
               roleSelection = {
                 RegistrationFlow(
-                    auth,
                     setup,
                     completeRegistration = true,
                     onSignOut = auth::signOut,

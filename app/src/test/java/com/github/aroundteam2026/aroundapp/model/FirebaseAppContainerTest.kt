@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.model
 
 import android.app.Application
@@ -10,6 +11,11 @@ import com.github.aroundteam2026.aroundapp.model.auth.AuthRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.chat.DirectChatRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.chat.ReservationChatRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.location.FusedLocationRepository
+import com.github.aroundteam2026.aroundapp.model.notification.NotificationPoster
+import com.github.aroundteam2026.aroundapp.model.notification.NotificationPromptStoreSharedPrefs
+import com.github.aroundteam2026.aroundapp.model.notification.NotificationRegistrationProvider
+import com.github.aroundteam2026.aroundapp.model.notification.NotificationTokenRepositoryProvider
+import com.github.aroundteam2026.aroundapp.model.onboarding.OnboardingStoreSharedPrefs
 import com.github.aroundteam2026.aroundapp.model.party.PartyRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.presence.PresenceRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.quest.QuestRepositoryProvider
@@ -19,11 +25,13 @@ import com.github.aroundteam2026.aroundapp.model.reservation.ProofPhotoRepositor
 import com.github.aroundteam2026.aroundapp.model.reservation.ProofUploadQueueWorkManager
 import com.github.aroundteam2026.aroundapp.model.reservation.RefusedWritesProvider
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationRepositoryProvider
+import com.github.aroundteam2026.aroundapp.model.user.PendingRoleStoreSharedPrefs
 import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepositoryStorage
 import com.github.aroundteam2026.aroundapp.model.user.UserRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.venue.VenueRepositoryProvider
 import com.google.firebase.FirebaseApp
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -56,6 +64,23 @@ class FirebaseAppContainerTest {
     assertSame(PresenceRepositoryProvider.repository, container.presences)
     assertSame(DirectChatRepositoryProvider.repository, container.directChats)
     assertSame(ReservationChatRepositoryProvider.repository, container.reservationChats)
+    assertSame(NotificationTokenRepositoryProvider.repository, container.notificationTokens)
+    assertSame(NotificationRegistrationProvider.registration, container.notificationRegistration)
+  }
+
+  @Test
+  fun thePhonesStoresAreBuiltOnceOnTheApplication() {
+    assertTrue(container.notificationShade is NotificationPoster)
+    assertTrue(container.notificationPrompts is NotificationPromptStoreSharedPrefs)
+    assertTrue(container.onboarding is OnboardingStoreSharedPrefs)
+    assertTrue(container.pendingRoles is PendingRoleStoreSharedPrefs)
+    listOf<() -> Any>(
+            { container.notificationShade },
+            { container.notificationPrompts },
+            { container.onboarding },
+            { container.pendingRoles },
+        )
+        .forEach { member -> assertSame(member(), member()) }
   }
 
   @Test
@@ -89,5 +114,17 @@ class FirebaseAppContainerTest {
         RefusedQuestWritesProvider.refusedWrites(app, "venue"),
         container.refusedQuestWrites("venue"),
     )
+  }
+
+  @Test
+  fun forgettingAUsersRefusedWritesDropsThem() {
+    val explorers = container.refusedWrites("explorer")
+    val venues = container.refusedQuestWrites("venue")
+
+    container.forgetRefusedWrites("explorer")
+    container.forgetRefusedQuestWrites("venue")
+
+    assertNotSame(explorers, container.refusedWrites("explorer"))
+    assertNotSame(venues, container.refusedQuestWrites("venue"))
   }
 }

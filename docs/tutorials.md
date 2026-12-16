@@ -107,20 +107,24 @@ viewModel(factory = VenuePageViewModel.factory(LocalAppContainer.current, venueI
   Firebase, so a screen added later works in tutorials without anyone thinking
   about it. A `checkProvidersOnlyInContainer` task, wired into `check` like
   `checkNoFakesInMain`, fails if a `*Provider` is referenced outside
-  `FirebaseAppContainer` and the background classes (`ProofUploadWorker`,
-  `AroundMessagingService`).
+  `FirebaseAppContainer`, the background classes (`ProofUploadWorker`,
+  `AroundMessagingService`) and the providers themselves
+  (`NotificationTokenRegistrarProvider` builds the registrar from three others).
 - **Not only factories read providers.** Besides the ViewModel factories
   (`MapViewModel`'s builds its dependencies inline), these read them directly:
   `MainActivity` (about fifteen uses: auth, presence, notification
   registration, and the per-uid stores), `RegistrationFlow`, `SessionNavigation`,
   `VenueEntry`, `VenueEntryNavigation`, `ReservationChatContent` and
-  `VenueChatScreen`. `VenueDestinations` reaches them through default factory
+  `VenueChatScreen`. `VenueDestinations` reached them through default factory
   parameters (`defaultReviewProofFactory`, `CreateQuestViewModel::factory`),
-  which this change removes. None of these goes on the check's list:
-  `MainActivity` builds the `FirebaseAppContainer` once per process and
-  provides `LocalAppContainer`, and the others read that. Only the container
-  itself and the background classes may name a provider. T1 moves all these
-  sites, which is more work than the factories alone (PO answer 4).
+  which are gone: `VenueEntryNavigation` passes the factories. None of these
+  goes on the check's list: `MainActivity` builds the `FirebaseAppContainer`
+  once per activity and provides `LocalAppContainer`, and the others read that.
+  T1 moved all these sites, which is more work than the factories alone (PO
+  answer 4). The container also holds what they read that has no provider:
+  the notification members (`notificationTokens`, `notificationRegistration`,
+  `notificationShade`, `startNotificationRegistration()`) and the phone's
+  stores (`notificationPrompts`, `onboarding`, `pendingRoles`).
 - **Providers that take a `Context` or a uid.** Not every provider is a plain
   `repository`: `LocationRepositoryProvider.repository(context)`,
   `ProofUploadQueueProvider.queue(context)`,
@@ -131,10 +135,10 @@ viewModel(factory = VenuePageViewModel.factory(LocalAppContainer.current, venueI
   application `Context` once, and the interface exposes `locations`,
   `proofUploadQueue`, `userPictures` and `venuePictures` with no arguments. The
   per-uid stores stay functions of the uid, `refusedWrites(uid)` and
-  `refusedQuestWrites(uid)`, because the container is built once per process,
+  `refusedQuestWrites(uid)`, because the container is built once per activity,
   not per signed-in user: the sign-in and registration screens run before any
-  uid exists and read it too. The `forget` calls at sign-out stay in
-  `MainActivity`, and move behind the container in the second PR of #790.
+  uid exists and read it too. Signing out forgets them through the container
+  too: `forgetRefusedWrites(uid)` and `forgetRefusedQuestWrites(uid)`.
 - **No threading.** The Map tab's ViewModels, `reviewProofFactory` and
   `editQuestFactory` are not passed down today. With the container they need
   no new parameters.

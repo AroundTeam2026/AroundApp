@@ -19,6 +19,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
+import com.github.aroundteam2026.aroundapp.model.TestAppContainer
 import com.github.aroundteam2026.aroundapp.model.onboarding.ALICE
 import com.github.aroundteam2026.aroundapp.model.onboarding.BOB
 import com.github.aroundteam2026.aroundapp.model.onboarding.FakeOnboardingStore
@@ -26,6 +27,7 @@ import com.github.aroundteam2026.aroundapp.model.onboarding.OnboardingStore
 import com.github.aroundteam2026.aroundapp.model.user.Role
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.HomeProbe
+import com.github.aroundteam2026.aroundapp.ui.WithAppContainer
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
@@ -63,9 +65,7 @@ class OnboardingGateTest {
       )
     }
     val model = OnboardingViewModel(store, uid)
-    compose.setContent {
-      AroundAppTheme { OnboardingGate(uid, role, store, model) { home.Content() } }
-    }
+    compose.setContent { AroundAppTheme { OnboardingGate(uid, role, model) { home.Content() } } }
     compose.waitForIdle()
   }
 
@@ -287,7 +287,9 @@ class OnboardingGateTest {
   @Test
   fun withoutAModelTheGateMakesItsOwn() {
     compose.setContent {
-      AroundAppTheme { OnboardingGate(ALICE, Role.EXPLORER, store) { home.Content() } }
+      WithAppContainer(TestAppContainer(onboarding = store)) {
+        AroundAppTheme { OnboardingGate(ALICE, Role.EXPLORER) { home.Content() } }
+      }
     }
 
     compose.onNodeWithTag(C.Tag.ONBOARDING_SKIP).performClick()
@@ -301,7 +303,9 @@ class OnboardingGateTest {
   fun anotherExplorerSigningInOnTheSameScreenSeesThePages() {
     var uid by mutableStateOf(ALICE)
     compose.setContent {
-      AroundAppTheme { OnboardingGate(uid, Role.EXPLORER, store) { home.Content() } }
+      WithAppContainer(TestAppContainer(onboarding = store)) {
+        AroundAppTheme { OnboardingGate(uid, Role.EXPLORER) { home.Content() } }
+      }
     }
     compose.onNodeWithTag(C.Tag.ONBOARDING_SKIP).performClick()
     compose.onNodeWithText(HomeProbe.TEXT).assertIsDisplayed()

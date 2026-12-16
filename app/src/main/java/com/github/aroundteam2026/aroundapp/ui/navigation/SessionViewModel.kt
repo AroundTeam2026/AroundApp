@@ -10,6 +10,7 @@ import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.github.aroundteam2026.aroundapp.model.AppContainer
 import com.github.aroundteam2026.aroundapp.model.auth.AuthRepository
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.SharingStarted
@@ -100,12 +101,15 @@ class SessionViewModel(
   companion object {
     private const val TAG = "SessionViewModel"
 
-    /** Builds the ViewModel on [repository], with what clears the provider's credential. */
+    /**
+     * Builds the ViewModel on the [container]'s session, with what clears the provider's
+     * credential.
+     */
     fun factory(
-        repository: AuthRepository,
+        container: AppContainer,
         clearCredential: suspend () -> Unit,
     ): ViewModelProvider.Factory = viewModelFactory {
-      initializer { SessionViewModel(repository, clearCredential) }
+      initializer { SessionViewModel(container.auth, clearCredential) }
     }
   }
 }
