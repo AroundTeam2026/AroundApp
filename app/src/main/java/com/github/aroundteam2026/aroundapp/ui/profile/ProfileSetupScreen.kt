@@ -305,9 +305,10 @@ internal fun rememberPicturePicker(current: Uri?, onPicked: (Uri) -> Unit): Pict
 }
 
 /**
- * The [avatar] beside the picture's actions, shared by the explorer's and the venue's forms: at
- * setup, a button to add one and a hint that it is optional; when [editing], a button to change it
- * and, while [hasPicture], one to remove it. [saving] locks both buttons.
+ * The [avatar] beside the picture's actions, shared by the explorer's and the venue's forms: a
+ * button to add one, or to change it once there is one or when [editing], and, while [hasPicture],
+ * one to remove it, at setup too (#999). At setup without a picture, a hint says it is optional.
+ * [saving] locks both buttons.
  */
 @Composable
 internal fun PictureRow(
@@ -339,11 +340,13 @@ internal fun PictureRow(
                 ),
             modifier = Modifier.heightIn(min = PHOTO_BUTTON_HEIGHT).testTag(C.Tag.PICTURE_PICK),
         ) {
-          AroundButtonLabel(stringResource(if (editing) labels.change else labels.add))
+          AroundButtonLabel(
+              stringResource(if (editing || hasPicture) labels.change else labels.add)
+          )
         }
       }
       when {
-        editing && hasPicture ->
+        hasPicture ->
             TextButton(
                 onClick = onRemove,
                 enabled = !saving,

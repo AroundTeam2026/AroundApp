@@ -34,6 +34,7 @@ import com.github.aroundteam2026.aroundapp.model.user.Role
 import com.github.aroundteam2026.aroundapp.model.user.User
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.screen.RegistrationScreen
+import com.github.aroundteam2026.aroundapp.ui.WithAppContainer
 import com.github.aroundteam2026.aroundapp.ui.navigation.AppDestination
 import com.github.aroundteam2026.aroundapp.ui.navigation.AppRoot
 import com.github.aroundteam2026.aroundapp.ui.navigation.AroundApp
@@ -69,57 +70,59 @@ class RegistrationFlowTest {
         }
     )
     compose.setContent {
-      val uid by auth.currentUserId.collectAsState()
-      var retry by remember { mutableIntStateOf(0) }
-      var destination by remember { mutableStateOf(AppDestination.LOADING) }
-      LaunchedEffect(uid, retry) {
-        destination =
-            if (uid == null) AppDestination.AUTH
-            else {
-              when (val profile = setup.finish().getOrThrow()) {
-                ProfileStatus.NeedsAccountSetup -> AppDestination.ROLE_SELECTION
-                is ProfileStatus.Ready ->
-                    if (profile.role == Role.EXPLORER) AppDestination.EXPLORER_HOME
-                    else AppDestination.VENUE_ENTRY
+      WithAppContainer() {
+        val uid by auth.currentUserId.collectAsState()
+        var retry by remember { mutableIntStateOf(0) }
+        var destination by remember { mutableStateOf(AppDestination.LOADING) }
+        LaunchedEffect(uid, retry) {
+          destination =
+              if (uid == null) AppDestination.AUTH
+              else {
+                when (val profile = setup.finish().getOrThrow()) {
+                  ProfileStatus.NeedsAccountSetup -> AppDestination.ROLE_SELECTION
+                  is ProfileStatus.Ready ->
+                      if (profile.role == Role.EXPLORER) AppDestination.EXPLORER_HOME
+                      else AppDestination.VENUE_ENTRY
+                }
               }
-            }
-      }
-      AroundAppTheme {
-        AppRoot(
-            destination = destination,
-            authFlow = {
-              RegistrationFlow(
-                  auth,
-                  setup,
-                  onAccountSetupComplete = { error("Not account setup") },
-                  onSignOut = { error("Nobody is signed in") },
-              )
-            },
-            roleSelection = {
-              RegistrationFlow(
-                  auth,
-                  setup,
-                  completeRegistration = true,
-                  onSignOut = auth::signOut,
-                  onAccountSetupComplete = {
-                    completionNotifications++
-                    retry++
-                  },
-              )
-            },
-            explorerHome = {
-              // The app's own overview would read Firestore
-              AroundApp(
-                  explorerUid = "explorer",
-                  onSignOut = {},
-                  overview = { onOpenQuest, onJoinParty ->
-                    OverviewOnFakes(onOpenQuest, onJoinParty)
-                  },
-              )
-            },
-            venueEntry = { Text("Venue entry") },
-            profileError = { error("Unexpected profile failure") },
-        )
+        }
+        AroundAppTheme {
+          AppRoot(
+              destination = destination,
+              authFlow = {
+                RegistrationFlow(
+                    auth,
+                    setup,
+                    onAccountSetupComplete = { error("Not account setup") },
+                    onSignOut = { error("Nobody is signed in") },
+                )
+              },
+              roleSelection = {
+                RegistrationFlow(
+                    auth,
+                    setup,
+                    completeRegistration = true,
+                    onSignOut = auth::signOut,
+                    onAccountSetupComplete = {
+                      completionNotifications++
+                      retry++
+                    },
+                )
+              },
+              explorerHome = {
+                // The app's own overview would read Firestore
+                AroundApp(
+                    explorerUid = "explorer",
+                    onSignOut = {},
+                    overview = { onOpenQuest, onJoinParty ->
+                      OverviewOnFakes(onOpenQuest, onJoinParty)
+                    },
+                )
+              },
+              venueEntry = { Text("Venue entry") },
+              profileError = { error("Unexpected profile failure") },
+          )
+        }
       }
     }
   }

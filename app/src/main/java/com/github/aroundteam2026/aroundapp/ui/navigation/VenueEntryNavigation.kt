@@ -17,6 +17,7 @@ import com.github.aroundteam2026.aroundapp.model.notification.NotificationRoutes
 import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
 import com.github.aroundteam2026.aroundapp.model.venue.VenueRepository
 import com.github.aroundteam2026.aroundapp.model.venue.VenueRepositoryProvider
+import com.github.aroundteam2026.aroundapp.ui.LocalAppContainer
 import com.github.aroundteam2026.aroundapp.ui.profile.ProfileViewModel
 import com.github.aroundteam2026.aroundapp.ui.quest.create.CreateQuestViewModel
 import com.github.aroundteam2026.aroundapp.ui.venue.VenueAreaScreen
@@ -51,6 +52,7 @@ val defaultVenueAreaStep: VenueAreaStep = { venueId, onSaved, onBack ->
  * @param venuePictures stores the venue's picture, from its business details.
  * @param signOutFactory builds the [ProfileViewModel] that signs the venue out; tests pass one on
  *   fakes.
+ * @param homeGate wraps the venue's home, e.g. in its first-run pages; nothing by default.
  */
 @Composable
 fun VenueEntryNavigation(
@@ -58,13 +60,15 @@ fun VenueEntryNavigation(
     venueRepository: VenueRepository = VenueRepositoryProvider.repository,
     venuePictures: UserPictureRepository,
     locationScreen: VenueAreaStep = defaultVenueAreaStep,
-    createQuestFactory: ViewModelProvider.Factory = CreateQuestViewModel.factory(),
+    createQuestFactory: ViewModelProvider.Factory =
+        CreateQuestViewModel.factory(LocalAppContainer.current),
     venueQuestsFactory: ViewModelProvider.Factory,
     dashboardFactory: ViewModelProvider.Factory,
     venueProfileFactory: ViewModelProvider.Factory,
     signOutFactory: ViewModelProvider.Factory,
     start: VenueEntryStart = VenueEntryStart.Initialization,
     navController: NavHostController = rememberNavController(),
+    homeGate: VenueHomeGate = NO_HOME_GATE,
 ) {
   val profile: ProfileViewModel = viewModel(factory = signOutFactory)
   AroundNavHost(
@@ -97,6 +101,7 @@ fun VenueEntryNavigation(
         profile::signOut,
         createQuestFactory,
         VenueTabFactories(venueQuestsFactory, dashboardFactory, venueProfileFactory),
+        homeGate = homeGate,
     )
     // Editing from the profile: saving the area returns to the Profile tab
     venueOnboardingDestinations(

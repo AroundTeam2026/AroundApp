@@ -1,5 +1,6 @@
 // Co-authored-by: OpenAI Codex <noreply@openai.com>
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.theme
 
 import androidx.compose.ui.unit.dp
@@ -32,8 +33,6 @@ object AroundSpacing {
   val InsetPadding = 14.dp
   /** Between the parts of a form or sheet. */
   val SectionGap = 20.dp
-  /** Around a navigation bar's items. */
-  val NavigationPadding = 22.dp
   /** Below the title or icon that opens a setup step. */
   val SetupGap = 28.dp
   /** Around a screen's heading, when it stands apart. */
@@ -42,8 +41,4 @@ object AroundSpacing {
   val ScreenTop = 48.dp
   /** Above the first element of the auth screens. */
   val HeroTop = 56.dp
-  /** Around a full-screen title. */
-  val HeroGap = ScreenTop
-  /** Around a sheet's handle. */
-  val SheetHandleGap = CardPadding
 }

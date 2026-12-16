@@ -1,38 +1,30 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.review
 
-import android.content.Context
 import android.graphics.BitmapFactory
 import android.util.Log
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.github.aroundteam2026.aroundapp.model.AppContainer
 import com.github.aroundteam2026.aroundapp.model.auth.AuthRepository
-import com.github.aroundteam2026.aroundapp.model.auth.AuthRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepository
-import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.party.PartyRepository
-import com.github.aroundteam2026.aroundapp.model.party.PartyRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.party.observeJoinedCounts
 import com.github.aroundteam2026.aroundapp.model.quest.Quest
 import com.github.aroundteam2026.aroundapp.model.quest.QuestRepository
-import com.github.aroundteam2026.aroundapp.model.quest.QuestRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.reservation.Completion
 import com.github.aroundteam2026.aroundapp.model.reservation.CompletionRepository
-import com.github.aroundteam2026.aroundapp.model.reservation.CompletionRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.reservation.CompletionStatus
 import com.github.aroundteam2026.aroundapp.model.reservation.MAX_REJECT_REASON_LENGTH
 import com.github.aroundteam2026.aroundapp.model.reservation.Proof
 import com.github.aroundteam2026.aroundapp.model.reservation.ProofPhotoRepository
-import com.github.aroundteam2026.aroundapp.model.reservation.ProofPhotoRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.reservation.Reservation
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationRepository
-import com.github.aroundteam2026.aroundapp.model.reservation.ReservationRepositoryProvider
 import com.github.aroundteam2026.aroundapp.ui.dashboard.AnswerSaver
 import com.github.aroundteam2026.aroundapp.ui.dashboard.savingAmong
 import com.github.aroundteam2026.aroundapp.ui.observeOffline
@@ -396,24 +388,22 @@ class ReviewProofViewModel(
     private const val STOP_TIMEOUT_MS = 5_000L
 
     /**
-     * Builds the [ReviewProofViewModel] of the proof [completionId] with the app's repositories;
-     * [photos] builds the photo repository from the app's context, so a test can swap it.
+     * Builds the [ReviewProofViewModel] of the proof [completionId] with the app's repositories.
      */
     fun factory(
+        container: AppContainer,
         completionId: String,
-        photos: (Context) -> ProofPhotoRepository = ProofPhotoRepositoryProvider::repository,
     ): ViewModelProvider.Factory = viewModelFactory {
       initializer {
-        val application = this[APPLICATION_KEY]!!
         ReviewProofViewModel(
             completionId,
-            AuthRepositoryProvider.repository,
-            CompletionRepositoryProvider.repository,
-            ReservationRepositoryProvider.repository,
-            PartyRepositoryProvider.repository,
-            QuestRepositoryProvider.repository,
-            photos(application),
-            ConnectivityRepositoryProvider.repository(application),
+            container.auth,
+            container.completions,
+            container.reservations,
+            container.parties,
+            container.quests,
+            container.proofPhotos,
+            container.connectivity,
         )
       }
     }

@@ -3,6 +3,8 @@
 <resources>
     <!-- The venue's name, then today's date, e.g. "Café Lumière · Sat 12 Oct" -->
     <string name="dashboard_venue_and_date">%1$s · %2$s</string>
+    <!-- The header's avatar, read by screen readers -->
+    <string name="dashboard_open_profile">Open your profile</string>
     <string name="dashboard_stat_pending">Pending</string>
     <string name="dashboard_stat_active_quests">Active quests</string>
     <string name="dashboard_needs_answer">Needs your answer</string>
@@ -70,7 +72,7 @@
     <!-- Approve is disabled: the venue deleted the quest -->
     <string name="dashboard_approve_quest_missing">This quest was deleted, so it can\'t be approved</string>
     <string name="dashboard_show_all">Show all %d</string>
-    <string name="dashboard_empty_title">No reservations yet</string>
+    <string name="dashboard_empty_title">No reservations right now</string>
     <string name="dashboard_empty_body">When explorers accept your quests, their requests show up here.</string>
     <string name="dashboard_failed">Couldn\'t load your dashboard. Try again.</string>
     <!-- Snackbar when approving or declining a reservation fails -->

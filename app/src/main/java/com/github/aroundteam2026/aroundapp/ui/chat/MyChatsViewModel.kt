@@ -5,20 +5,17 @@ import android.util.Log
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.github.aroundteam2026.aroundapp.model.AppContainer
 import com.github.aroundteam2026.aroundapp.model.chat.DirectChat
 import com.github.aroundteam2026.aroundapp.model.chat.DirectChatRepository
-import com.github.aroundteam2026.aroundapp.model.chat.DirectChatRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.chat.isOpenAt
 import com.github.aroundteam2026.aroundapp.model.chat.otherMemberOf
 import com.github.aroundteam2026.aroundapp.model.user.User
 import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
-import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.user.UserRepository
-import com.github.aroundteam2026.aroundapp.model.user.UserRepositoryProvider
 import com.github.aroundteam2026.aroundapp.ui.Retries
 import com.github.aroundteam2026.aroundapp.ui.everyMinute
 import com.github.aroundteam2026.aroundapp.ui.picture.ProfilePictures
@@ -132,16 +129,17 @@ class MyChatsViewModel(
     private const val TAG = "MyChatsViewModel"
 
     /** Builds the ViewModel of the explorer [explorerUid]'s chats on the app's repositories. */
-    fun factory(explorerUid: String): ViewModelProvider.Factory = viewModelFactory {
-      initializer {
-        MyChatsViewModel(
-            explorerUid,
-            DirectChatRepositoryProvider.repository,
-            UserRepositoryProvider.repository,
-            UserPictureRepositoryProvider.repository(this[APPLICATION_KEY]!!),
-        )
-      }
-    }
+    fun factory(container: AppContainer, explorerUid: String): ViewModelProvider.Factory =
+        viewModelFactory {
+          initializer {
+            MyChatsViewModel(
+                explorerUid,
+                container.directChats,
+                container.users,
+                container.userPictures,
+            )
+          }
+        }
 
     private const val STOP_TIMEOUT_MS = 5_000L
   }

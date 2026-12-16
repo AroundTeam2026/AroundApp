@@ -114,6 +114,29 @@ class VenueInitializationScreenTest {
     assertTrue(saved?.pictureUrl.orEmpty().contains("/owner-1/"))
   }
 
+  // #999: at setup, a picked picture could only be replaced, never removed
+  @Test
+  fun setupOffersToChangeOrRemoveAPickedPicture() {
+    launch(results = FakeActivityResults(gallery = galleryPicture()))
+    compose.onNodeWithTag(C.Tag.PICTURE_REMOVE).assertDoesNotExist()
+    compose.onNodeWithTag(C.Tag.PICTURE_PICK).performClick()
+    compose.waitUntil(5_000) { viewModel.uiState.value.photo != null }
+    compose.onNodeWithTag(C.Tag.PICTURE_PICK).assertTextEquals("Change picture")
+    compose.onNodeWithText("Optional, you can add one later").assertDoesNotExist()
+
+    compose.onNodeWithTag(C.Tag.PICTURE_REMOVE).assertTextEquals("Remove picture").performClick()
+    compose.onNodeWithTag(C.Tag.PICTURE_REMOVE).assertDoesNotExist()
+    compose.onNodeWithTag(C.Tag.PICTURE_PICK).assertTextEquals("Add a picture")
+    compose.onNodeWithText("Optional, you can add one later").assertIsDisplayed()
+    compose.onNodeWithTag(C.Tag.VENUE_INITIALIZATION_NAME).performTextInput("Café")
+    compose.onNodeWithTag(C.Tag.VENUE_INITIALIZATION_CONTINUE).performClick()
+
+    compose.waitUntil(5_000) { navigatedIds.isNotEmpty() }
+    val saved = runBlocking { repository.getVenue("owner-1") }
+    assertEquals("Café", saved?.name)
+    assertNull(saved?.pictureUrl)
+  }
+
   @Test
   fun editingOffersToChangeOrRemoveTheSavedPicture() {
     runBlocking {

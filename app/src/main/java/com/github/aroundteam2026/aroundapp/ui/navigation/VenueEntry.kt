@@ -22,6 +22,7 @@ import com.github.aroundteam2026.aroundapp.model.presence.PresenceRepositoryProv
 import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
 import com.github.aroundteam2026.aroundapp.model.venue.VenueRepository
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.LocalAppContainer
 import com.github.aroundteam2026.aroundapp.ui.dashboard.VenueDashboardViewModel
 import com.github.aroundteam2026.aroundapp.ui.profile.ProfileViewModel
 import com.github.aroundteam2026.aroundapp.ui.quest.create.CreateQuestViewModel
@@ -38,6 +39,7 @@ import com.github.aroundteam2026.aroundapp.ui.venue.VenueProfileViewModel
  * @param venueRepository where the venue is read and saved.
  * @param onSignOut signs the venue out when its venue can't be read.
  * @param venuePictures stores the venue's picture.
+ * @param homeGate wraps the venue's home once it is set up, e.g. in its first-run pages.
  * @param viewModel chooses where the venue starts.
  * @param navController the venue's NavHost controller; tests pass their own to read it.
  * @param areaStep draws the area step; [defaultVenueAreaStep] unless replaced, e.g. by tests.
@@ -55,14 +57,19 @@ fun VenueEntry(
     venueRepository: VenueRepository,
     onSignOut: () -> Unit,
     venuePictures: UserPictureRepository,
+    homeGate: VenueHomeGate,
     viewModel: VenueEntryViewModel =
         viewModel(key = userId, factory = VenueEntryViewModel.factory(userId, venueRepository)),
     navController: NavHostController = rememberNavController(),
     areaStep: VenueAreaStep = defaultVenueAreaStep,
-    createQuestFactory: ViewModelProvider.Factory = CreateQuestViewModel.factory(),
-    venueQuestsFactory: ViewModelProvider.Factory = VenueQuestsViewModel.factory(),
-    dashboardFactory: ViewModelProvider.Factory = VenueDashboardViewModel.factory(),
-    venueProfileFactory: ViewModelProvider.Factory = VenueProfileViewModel.factory(),
+    createQuestFactory: ViewModelProvider.Factory =
+        CreateQuestViewModel.factory(LocalAppContainer.current),
+    venueQuestsFactory: ViewModelProvider.Factory =
+        VenueQuestsViewModel.factory(LocalAppContainer.current),
+    dashboardFactory: ViewModelProvider.Factory =
+        VenueDashboardViewModel.factory(LocalAppContainer.current),
+    venueProfileFactory: ViewModelProvider.Factory =
+        VenueProfileViewModel.factory(LocalAppContainer.current),
     signOutFactory: ViewModelProvider.Factory =
         ProfileViewModel.factory(
             authRepository,
@@ -100,6 +107,7 @@ fun VenueEntry(
           signOutFactory = signOutFactory,
           start = state.start,
           navController = navController,
+          homeGate = homeGate,
       )
     }
   }

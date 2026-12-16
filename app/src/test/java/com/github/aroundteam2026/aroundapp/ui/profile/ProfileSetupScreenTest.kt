@@ -52,6 +52,7 @@ import com.github.aroundteam2026.aroundapp.ui.theme.NARROW_PHONE
 import com.github.aroundteam2026.aroundapp.ui.theme.assertButtonFitsAndCentresItsLabel
 import com.github.aroundteam2026.aroundapp.ui.theme.assertTakesHeight
 import java.io.File
+import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
@@ -59,6 +60,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -269,6 +271,14 @@ class ProfileSetupScreenTest {
     }
   }
 
+  /** Waits until a picked photo is ready, as "Continue" is off while it is being prepared. */
+  private fun waitUntilContinueEnabled() {
+    compose.waitUntil(5_000) {
+      runCatching { compose.onNodeWithTag(C.Tag.PROFILE_SETUP_CONTINUE).assertIsEnabled() }
+          .isSuccess
+    }
+  }
+
   private fun newExplorer() = runBlocking {
     users.createUser(User("explorer", "", Role.EXPLORER, 1L)).getOrThrow()
   }
@@ -351,16 +361,48 @@ class ProfileSetupScreenTest {
     compose.waitUntil(5_000) { avatar.showsRed() }
 
     compose.onNodeWithTag(C.Tag.PROFILE_SETUP_NAME).performTextInput("Ada")
-    compose.waitUntil(5_000) {
-      runCatching { compose.onNodeWithTag(C.Tag.PROFILE_SETUP_CONTINUE).assertIsEnabled() }
-          .isSuccess
-    }
+    waitUntilContinueEnabled()
     compose.onNodeWithTag(C.Tag.PROFILE_SETUP_CONTINUE).performClick()
     compose.waitUntil(5_000) { runBlocking { users.getUser("explorer")?.pictureUrl } != null }
     val saved = runBlocking { users.getUser("explorer") }
     assertEquals("Ada", saved?.displayName)
     assertTrue(saved?.pictureUrl.orEmpty().contains("user-pictures/explorer/"))
     compose.onNodeWithTag(C.Tag.APP).assertIsDisplayed()
+  }
+
+  // #999: at setup, a picked photo could only be replaced, never removed
+  @Test
+  fun aPickedPhotoCanBeRemovedAtSetupAndIsNotUploaded() {
+    newExplorer()
+    showSetup(
+        // Any upload would fail the save, so saving shows that nothing was uploaded
+        pictures = FakeUserPictureRepository().apply { failure = IOException("Not expected") },
+        results = FakeActivityResults(gallery = galleryPhoto(android.graphics.Color.RED)),
+    )
+    compose.onNodeWithTag(C.Tag.PICTURE_REMOVE).assertDoesNotExist()
+    compose.onNodeWithTag(C.Tag.PICTURE_PICK).performClick()
+    compose.waitUntil(5_000) { compose.onNodeWithTag(C.Tag.PICTURE_AVATAR).showsRed() }
+    compose
+        .onNodeWithTag(C.Tag.PICTURE_PICK)
+        .assertTextEquals(compose.activity.getString(R.string.profile_edit_change_photo))
+    val hint = compose.activity.getString(R.string.profile_setup_photo_optional)
+    compose.onNodeWithText(hint).assertDoesNotExist()
+
+    compose
+        .onNodeWithTag(C.Tag.PICTURE_REMOVE)
+        .assertTextEquals(compose.activity.getString(R.string.profile_edit_remove_photo))
+        .performClick()
+    compose.onNodeWithTag(C.Tag.PICTURE_REMOVE).assertDoesNotExist()
+    compose
+        .onNodeWithTag(C.Tag.PICTURE_PICK)
+        .assertTextEquals(compose.activity.getString(R.string.profile_setup_add_photo))
+    compose.onNodeWithText(hint).assertIsDisplayed()
+    compose.onNodeWithTag(C.Tag.PROFILE_SETUP_NAME).performTextInput("Ada")
+    waitUntilContinueEnabled()
+    compose.onNodeWithTag(C.Tag.PROFILE_SETUP_CONTINUE).performClick()
+
+    compose.waitUntil(5_000) { runBlocking { users.getUser("explorer")?.displayName } == "Ada" }
+    assertNull(runBlocking { users.getUser("explorer") }?.pictureUrl)
   }
 
   @Test

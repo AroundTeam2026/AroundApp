@@ -18,7 +18,6 @@ import androidx.compose.ui.graphics.Color
  * @property lavender The light purple of icon tiles.
  * @property sage The teal of icon tiles and highlighted text, lighter in dark mode.
  * @property babyBlue The light teal of icon tiles.
- * @property mapLabel The labels drawn on a map.
  */
 @Immutable
 data class AroundThemeColors(
@@ -27,7 +26,6 @@ data class AroundThemeColors(
     val lavender: Color,
     val sage: Color,
     val babyBlue: Color,
-    val mapLabel: Color,
 )
 
 /** The extra roles in light mode. */
@@ -38,7 +36,6 @@ internal val LightThemeColors =
         lavender = AroundColors.Lavender,
         sage = AroundColors.Sage,
         babyBlue = AroundColors.BabyBlue,
-        mapLabel = AroundColors.MapLabel,
     )
 
 /** The extra roles in dark mode. */
@@ -49,7 +46,6 @@ internal val DarkThemeColors =
         lavender = AroundColors.DarkLavender,
         sage = AroundColors.Secondary,
         babyBlue = AroundColors.DarkBabyBlue,
-        mapLabel = AroundColors.DarkMapLabel,
     )
 
 /** The extra roles [AroundAppTheme] set; read them through [AroundTheme.colors]. */

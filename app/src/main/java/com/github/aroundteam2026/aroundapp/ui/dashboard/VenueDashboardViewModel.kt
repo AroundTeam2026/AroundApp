@@ -5,46 +5,38 @@ import android.util.Log
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.github.aroundteam2026.aroundapp.model.AppContainer
 import com.github.aroundteam2026.aroundapp.model.auth.AuthRepository
-import com.github.aroundteam2026.aroundapp.model.auth.AuthRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.chat.approvedChatClosesAt
 import com.github.aroundteam2026.aroundapp.model.chat.isChatOpenAt
 import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepository
-import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.party.PartyMember
 import com.github.aroundteam2026.aroundapp.model.party.PartyRepository
-import com.github.aroundteam2026.aroundapp.model.party.PartyRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.party.creatorFirst
 import com.github.aroundteam2026.aroundapp.model.party.meetsPartySize
 import com.github.aroundteam2026.aroundapp.model.party.observeJoinedMembers
 import com.github.aroundteam2026.aroundapp.model.quest.Quest
 import com.github.aroundteam2026.aroundapp.model.quest.QuestRepository
-import com.github.aroundteam2026.aroundapp.model.quest.QuestRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.quest.QuestStatus
 import com.github.aroundteam2026.aroundapp.model.reservation.Completion
 import com.github.aroundteam2026.aroundapp.model.reservation.CompletionRepository
-import com.github.aroundteam2026.aroundapp.model.reservation.CompletionRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.reservation.CompletionStatus
 import com.github.aroundteam2026.aroundapp.model.reservation.Reservation
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationRepository
-import com.github.aroundteam2026.aroundapp.model.reservation.ReservationRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationStatus
 import com.github.aroundteam2026.aroundapp.model.reservation.isActive
 import com.github.aroundteam2026.aroundapp.model.user.User
 import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
-import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.user.UserRepository
-import com.github.aroundteam2026.aroundapp.model.user.UserRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.user.observeProfiles
 import com.github.aroundteam2026.aroundapp.model.venue.Venue
 import com.github.aroundteam2026.aroundapp.model.venue.VenueRepository
-import com.github.aroundteam2026.aroundapp.model.venue.VenueRepositoryProvider
 import com.github.aroundteam2026.aroundapp.ui.chat.untilClosed
 import com.github.aroundteam2026.aroundapp.ui.map.INITIALS_AVATAR
+import com.github.aroundteam2026.aroundapp.ui.map.venuePicture
 import com.github.aroundteam2026.aroundapp.ui.picture.ProfilePictures
 import com.github.aroundteam2026.aroundapp.ui.picture.decodeAvatar
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -73,7 +65,8 @@ import kotlinx.coroutines.flow.update
  * Each party lists its joined members with their profiles' names and pictures. A picture is
  * downloaded once, the first time a member has it, and decoded with [decode]; until then, or if
  * that fails, the member shows initials. A failed download is tried again on the next change to the
- * members' profiles, or on [retry].
+ * members' profiles, or on [retry]. The header's picture of the venue works the same way, tried
+ * again when the venue changes.
  *
  * It keeps up with changes while the dashboard is watched; if listening fails, it shows
  * [VenueDashboardStatus.FAILED] until [retry]. [approve] and [decline] answer a pending reservation
@@ -108,7 +101,9 @@ class VenueDashboardViewModel(
   /** Saves the answers to reservations. */
   private val answers = AnswerSaver(viewModelScope, TAG)
 
-  /** The members' profile pictures, each downloaded once and tried again after a failure. */
+  /**
+   * The members' and the venue's pictures, each downloaded once and tried again after a failure.
+   */
   private val pictures = ProfilePictures(viewModelScope, pictureRepository, decode)
 
   /** What the dashboard shows now; the screen observes it. */
@@ -177,7 +172,8 @@ class VenueDashboardViewModel(
    * a profile that can't be read only leaves its member unnamed.
    *
    * The parties are read again only when the reservations to read change, not on every new or
-   * reviewed proof or every answer that keeps them, and the profiles only when the members change.
+   * rejected proof or every answer that keeps them, and the profiles only when the members change.
+   * An approved proof ends its visit, so it drops that party and the others are read again.
    */
   @OptIn(ExperimentalCoroutinesApi::class)
   private fun listen(venueId: String): Flow<VenueDashboardUiState> = channelFlow {
@@ -215,7 +211,9 @@ class VenueDashboardViewModel(
     combine(
             listsWithParties,
             questRepository.observeQuestsByVenue(venueId),
-            venueRepository.observeVenue(venueId),
+            venueRepository.observeVenue(venueId).onEach { venue ->
+              pictures.load(listOfNotNull(venue?.pictureUrl))
+            },
             profiles,
             pictures.pictures,
         ) { (reservations, completions, joined), quests, venue, profiles, pictures ->
@@ -244,19 +242,18 @@ class VenueDashboardViewModel(
     private const val STOP_TIMEOUT_MS = 5_000L
 
     /** Builds the [VenueDashboardViewModel] of the signed-in venue with the app's repositories. */
-    fun factory(): ViewModelProvider.Factory = viewModelFactory {
+    fun factory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
       initializer {
-        val application = this[APPLICATION_KEY]!!
         VenueDashboardViewModel(
-            AuthRepositoryProvider.repository,
-            ReservationRepositoryProvider.repository,
-            QuestRepositoryProvider.repository,
-            VenueRepositoryProvider.repository,
-            PartyRepositoryProvider.repository,
-            CompletionRepositoryProvider.repository,
-            UserRepositoryProvider.repository,
-            UserPictureRepositoryProvider.repository(application),
-            ConnectivityRepositoryProvider.repository(application),
+            container.auth,
+            container.reservations,
+            container.quests,
+            container.venues,
+            container.parties,
+            container.completions,
+            container.users,
+            container.userPictures,
+            container.connectivity,
         )
       }
     }
@@ -264,12 +261,29 @@ class VenueDashboardViewModel(
 }
 
 /**
- * The reservations whose parties the dashboard shows: the pending and approved ones, and those of
- * the pending and rejected proofs, whose reservation may have been cancelled since.
+ * The ids of the reservations whose visit is over: the venue approved their proof. Their
+ * reservation stays [ReservationStatus.APPROVED], so only the proof tells them apart.
  */
-private fun partyIdsOf(reservations: List<Reservation>, completions: List<Completion>) =
-    reservations.filter { it.status.isActive }.mapTo(HashSet()) { it.id } +
-        completions.filter { it.status != CompletionStatus.APPROVED }.map { it.reservationId }
+private fun finishedIdsOf(completions: List<Completion>) =
+    completions
+        .filter { it.status == CompletionStatus.APPROVED }
+        .mapTo(HashSet()) { it.reservationId }
+
+/**
+ * The reservations whose parties the dashboard shows: the pending and approved ones whose visit
+ * isn't over ([finishedIdsOf]), and those of the pending and rejected proofs, whose reservation may
+ * have been cancelled since.
+ */
+private fun partyIdsOf(
+    reservations: List<Reservation>,
+    completions: List<Completion>,
+): Set<String> {
+  val finished = finishedIdsOf(completions)
+  return reservations
+      .filter { it.status.isActive && it.id !in finished }
+      .mapTo(HashSet()) { it.id } +
+      completions.filter { it.status != CompletionStatus.APPROVED }.map { it.reservationId }
+}
 
 /**
  * The loaded dashboard of [venue], built from [reservations], the joined members of their [parties]
@@ -279,12 +293,12 @@ private fun partyIdsOf(reservations: List<Reservation>, completions: List<Comple
  * Pending reservations need an answer, oldest request first, and approved ones are upcoming, most
  * recently approved first, so the one just approved is on top; one approved by v0.1.5 or older has
  * no [Reservation.approvedAt] and goes by its request. Ties go to the smallest id; rejected and
- * cancelled ones are left out. The proofs to review are listed oldest first, and the rejected
- * proofs the opposite way, most recently sent first. A missing party counts as empty, and an
- * unreadable [venue] leaves the header empty. Each pending reservation gets its [ApproveBlock] from
- * its quest and party, and each approved one whose party is now below its quest's size gets that
- * size, [shortOfSizeOf]. Reservations have no visit time yet, so nothing is sorted or filtered by
- * slot.
+ * cancelled ones are left out, and so are those whose visit is over, their proof approved
+ * ([finishedIdsOf]). The proofs to review are listed oldest first, and the rejected proofs the
+ * opposite way, most recently sent first. A missing party counts as empty, and an unreadable
+ * [venue] leaves the header empty. Each pending reservation gets its [ApproveBlock] from its quest
+ * and party, and each approved one whose party is now below its quest's size gets that size,
+ * [shortOfSizeOf]. Reservations have no visit time yet, so nothing is sorted or filtered by slot.
  */
 internal fun dashboardOf(
     reservations: List<Reservation>,
@@ -297,6 +311,7 @@ internal fun dashboardOf(
 ): VenueDashboardUiState {
   val questsById = quests.associateBy { it.id }
   val reservationsById = reservations.associateBy { it.id }
+  val finished = finishedIdsOf(completions)
   fun proofs(status: CompletionStatus) =
       completions
           .filter { it.status == status }
@@ -310,7 +325,7 @@ internal fun dashboardOf(
           }
   fun withStatus(status: ReservationStatus, order: Comparator<Reservation>) =
       reservations
-          .filter { it.status == status }
+          .filter { it.status == status && it.id !in finished }
           .sortedWith(order.thenBy { it.id })
           .map {
             val members =
@@ -323,7 +338,7 @@ internal fun dashboardOf(
   return VenueDashboardUiState(
       status = VenueDashboardStatus.LOADED,
       venueName = venue?.name.orEmpty(),
-      avatar = venue?.let { INITIALS_AVATAR(it, it.name) },
+      avatar = venue?.let { venuePicture(it, pictures) ?: INITIALS_AVATAR(it, it.name) },
       needsAnswer = withStatus(ReservationStatus.PENDING, compareBy { it.createdAt }),
       upcoming =
           withStatus(

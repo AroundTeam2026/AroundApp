@@ -9,6 +9,8 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import com.github.aroundteam2026.aroundapp.model.AppContainer
+import com.github.aroundteam2026.aroundapp.ui.LocalAppContainer
 import com.github.aroundteam2026.aroundapp.ui.navigation.Routes
 
 private const val TAG = "CreateQuestDestination"
@@ -21,7 +23,7 @@ private const val TAG = "CreateQuestDestination"
  */
 fun NavGraphBuilder.createQuestDestination(
     onClose: () -> Unit,
-    factory: ViewModelProvider.Factory = CreateQuestViewModel.factory(),
+    factory: ViewModelProvider.Factory,
 ) {
   composable(Routes.CREATE_QUEST) {
     CreateQuestScreen(viewModel(factory = factory), onClose = onClose, onCreated = { onClose() })
@@ -36,11 +38,12 @@ fun NavController.navigateToCreateQuest() = navigate(Routes.CREATE_QUEST) { laun
  *
  * @param onClose Called when the venue closes the form, once its changes are saved, or if the quest
  *   can't be read.
- * @param factory Builds the form's ViewModel for a quest's id; tests pass one on fakes.
+ * @param factory Builds the form's ViewModel for a quest's id on the app's container; tests pass
+ *   one on fakes.
  */
 fun NavGraphBuilder.editQuestDestination(
     onClose: () -> Unit,
-    factory: (String) -> ViewModelProvider.Factory = CreateQuestViewModel::factory,
+    factory: (AppContainer, String) -> ViewModelProvider.Factory = CreateQuestViewModel::factory,
 ) {
   composable(
       Routes.EDIT_QUEST,
@@ -51,7 +54,7 @@ fun NavGraphBuilder.editQuestDestination(
     // Keyed by the quest: single-top compares the route pattern, so two quick taps on different
     // quests could otherwise keep the first quest's ViewModel
     CreateQuestScreen(
-        viewModel(key = questId, factory = factory(questId)),
+        viewModel(key = questId, factory = factory(LocalAppContainer.current, questId)),
         onClose = onClose,
         onCreated = { onClose() },
     )

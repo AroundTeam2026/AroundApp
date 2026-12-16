@@ -1,5 +1,6 @@
 // Co-authored-by: OpenAI Codex <noreply@openai.com>
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.theme
 
 import androidx.compose.material3.Typography
@@ -79,8 +80,6 @@ object AroundTextStyles {
   val FieldValue = body(16)
   /** A description of several lines. */
   val Description = body(15, 22)
-  /** What a reward consists of. */
-  val RewardDetails = body(15, 21)
   /** Standard text. */
   val Body = body(15)
   /** Smaller running text, of several lines. */
@@ -117,18 +116,6 @@ object AroundTextStyles {
   val Label = body(11, weight = FontWeight.SemiBold)
   /** The label of a chip. */
   val Chip = body(14, weight = FontWeight.Medium)
-  /** The label of a filter. */
-  val FilterChip = body(13, weight = FontWeight.Medium)
-  /** A place's name drawn on a map. */
-  val MapLabel =
-      TextStyle(
-          fontFamily = AroundFonts.Title,
-          fontWeight = FontWeight.Medium,
-          fontSize = 11.sp,
-          letterSpacing = 0.44.sp,
-      )
-  /** The name of a lake or river drawn on a map, widely spaced. */
-  val MapWaterLabel = MapLabel.copy(fontSize = 13.sp, letterSpacing = 3.12.sp)
 }
 
 /** The [AroundTextStyles] as Material's text roles, for `MaterialTheme.typography`. */

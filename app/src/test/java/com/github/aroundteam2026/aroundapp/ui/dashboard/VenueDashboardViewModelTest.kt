@@ -698,18 +698,62 @@ class VenueDashboardViewModelTest {
   }
 
   @Test
-  fun newAndReviewedProofsOfShownReservationsDontReadThePartiesAgain() = test {
+  fun newAndRejectedProofsOfShownReservationsDontReadThePartiesAgain() = test {
     val reservation = reserve(status = ReservationStatus.APPROVED, partySize = 2)
     watch()
     val readsBefore = partyReads.toMap()
 
     val proof = sendProof(reservation)
     assertEquals(listOf(proof), proofIds(state.proofsToReview))
-    completions.approve(proof).getOrThrow()
-    assertTrue(state.proofsToReview.isEmpty())
+    completions.reject(proof, "Blurry").getOrThrow()
+    assertEquals(listOf(proof), proofIds(state.rejectedProofs))
 
     assertEquals(readsBefore, partyReads)
     assertEquals(2, state.upcoming.single().partySize)
+  }
+
+  @Test
+  fun aVisitLeavesUpcomingOnceItsProofIsApprovedAndNotBefore() = test {
+    val reservation = reserve(status = ReservationStatus.APPROVED)
+    watch()
+
+    val proof = sendProof(reservation)
+    assertEquals(listOf(reservation), ids(state.upcoming))
+    completions.reject(proof, "Blurry").getOrThrow()
+    assertEquals(listOf(reservation), ids(state.upcoming))
+
+    sendProof(reservation, proof = Proof.Photo("gs://proofs/again.jpg"))
+    completions.approve(proof).getOrThrow()
+    assertTrue(state.upcoming.isEmpty())
+    // Nothing else is left, so the dashboard is empty again
+    assertTrue(state.isEmpty)
+  }
+
+  @Test
+  fun finishedVisitsAreLeftOutButTheOthersStayUpcomingInOrder() = test {
+    val older = reserve(status = ReservationStatus.APPROVED, requestedAt = NOW - 3 * HOUR)
+    val finished = reserve(status = ReservationStatus.APPROVED, requestedAt = NOW - 2 * HOUR)
+    val newer = reserve(status = ReservationStatus.APPROVED, requestedAt = NOW - HOUR)
+    completions.approve(sendProof(finished)).getOrThrow()
+    watch()
+
+    assertEquals(listOf(newer, older), ids(state.upcoming))
+  }
+
+  @Test
+  fun anApprovedProofStopsReadingItsParty() = test {
+    val finished = reserve(status = ReservationStatus.APPROVED)
+    val other = reserve(questId = "menu", status = ReservationStatus.APPROVED)
+    val proof = sendProof(finished)
+    watch()
+    val readsBefore = partyReads.toMap()
+
+    completions.approve(proof).getOrThrow()
+
+    // The ids to read changed, so the other party is read again, but not the finished one
+    assertEquals(readsBefore.getValue(other) + 1, partyReads[other])
+    assertEquals(readsBefore[finished], partyReads[finished])
+    assertEquals(listOf(other), ids(state.upcoming))
   }
 
   @Test

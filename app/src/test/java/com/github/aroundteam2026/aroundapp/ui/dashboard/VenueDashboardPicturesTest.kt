@@ -18,6 +18,7 @@ import com.github.aroundteam2026.aroundapp.model.user.Role
 import com.github.aroundteam2026.aroundapp.model.user.User
 import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
 import com.github.aroundteam2026.aroundapp.model.venue.FakeVenueRepository
+import com.github.aroundteam2026.aroundapp.ui.quest.VenueAvatar
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -38,7 +39,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The dashboard's profile pictures: downloaded once, shown on their members, initials otherwise.
+ * The dashboard's pictures, of the members and of the venue: downloaded once, initials otherwise.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -53,12 +54,17 @@ class VenueDashboardPicturesTest {
   private val pictures = CountingPictures()
   private val decoded = ImageBitmap(2, 2)
 
+  /** The picture the venue uploaded, or null without one. */
+  private var venuePicture: String? = null
+
   private val viewModel by lazy {
     VenueDashboardViewModel(
         FakeAuthRepository(VENUE_ID),
         reservations,
         quests,
-        FakeVenueRepository(listOf(testVenue(id = VENUE_ID))),
+        FakeVenueRepository(
+            listOf(testVenue(id = VENUE_ID, name = "Café Lumen").copy(pictureUrl = venuePicture))
+        ),
         party,
         FakeCompletionRepository(),
         users,
@@ -143,6 +149,39 @@ class VenueDashboardPicturesTest {
     assertEquals(listOf(PICTURE, PICTURE), pictures.downloaded)
   }
 
+  // #1074: the header always showed the venue's initials
+  @Test
+  fun theHeaderShowsTheVenuesPictureOnceDownloaded() = test {
+    venuePicture = VENUE_PICTURE
+    watch()
+
+    assertEquals(VenueAvatar.Picture(decoded), viewModel.uiState.value.avatar)
+    assertEquals(listOf(VENUE_PICTURE), pictures.downloaded)
+  }
+
+  @Test
+  fun theHeaderShowsTheInitialsOfAVenueWithoutAPicture() = test {
+    watch()
+
+    assertEquals(VenueAvatar.Initials("CL"), viewModel.uiState.value.avatar)
+    assertEquals(emptyList<String>(), pictures.downloaded)
+  }
+
+  @Test
+  fun theHeaderShowsTheInitialsWhenTheVenuesPictureFailsUntilRetry() = test {
+    pictures.failure = IOException("offline")
+    venuePicture = VENUE_PICTURE
+    watch()
+
+    assertEquals(VenueAvatar.Initials("CL"), viewModel.uiState.value.avatar)
+    assertEquals(listOf(VENUE_PICTURE), pictures.downloaded)
+
+    pictures.failure = null
+    viewModel.retry()
+
+    assertEquals(VenueAvatar.Picture(decoded), viewModel.uiState.value.avatar)
+  }
+
   /** Stores another reservation by the same explorer, so the same picture shows again. */
   private suspend fun reserveAgain() {
     reservations
@@ -165,6 +204,7 @@ class VenueDashboardPicturesTest {
 
   private companion object {
     const val PICTURE = "gs://bucket/user-pictures/explorer/1"
+    const val VENUE_PICTURE = "gs://bucket/venue-pictures/venue/1"
     val BYTES = byteArrayOf(1)
   }
 }

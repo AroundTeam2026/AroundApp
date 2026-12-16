@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -32,9 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
@@ -54,12 +53,15 @@ import com.github.aroundteam2026.aroundapp.model.common.GeoBounds
 import com.github.aroundteam2026.aroundapp.model.common.Location
 import com.github.aroundteam2026.aroundapp.model.venue.VenueLimits
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.LocalAppContainer
 import com.github.aroundteam2026.aroundapp.ui.map.FrameArea
+import com.github.aroundteam2026.aroundapp.ui.map.PinMarker
 import com.github.aroundteam2026.aroundapp.ui.map.ReportVisibleArea
 import com.github.aroundteam2026.aroundapp.ui.map.RequestLocationPermission
+import com.github.aroundteam2026.aroundapp.ui.map.rememberDraggableMarker
 import com.github.aroundteam2026.aroundapp.ui.map.rememberMapCamera
 import com.github.aroundteam2026.aroundapp.ui.map.rememberMapStyle
-import com.github.aroundteam2026.aroundapp.ui.map.toLatLng
+import com.github.aroundteam2026.aroundapp.ui.map.toLocation
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundCorners
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.LatLngBounds
@@ -69,11 +71,7 @@ import com.google.maps.android.compose.ComposeMapColorScheme
 import com.google.maps.android.compose.GoogleMap
 import com.google.maps.android.compose.MapProperties
 import com.google.maps.android.compose.MapUiSettings
-import com.google.maps.android.compose.Marker
-import com.google.maps.android.compose.MarkerState
 import kotlin.math.roundToInt
-import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.flow.filter
 
 /**
  * Where a venue places its marker, by tapping the map, dragging the marker or searching its
@@ -92,7 +90,8 @@ fun VenueAreaScreen(
     venueId: String,
     onSaved: () -> Unit,
     onBack: () -> Unit,
-    viewModel: VenueAreaViewModel = viewModel(factory = VenueAreaViewModel.factory(venueId)),
+    viewModel: VenueAreaViewModel =
+        viewModel(factory = VenueAreaViewModel.factory(LocalAppContainer.current, venueId)),
     cameraPositionState: CameraPositionState = rememberMapCamera(),
 ) {
   val state by viewModel.uiState.collectAsState()
@@ -208,7 +207,7 @@ private fun AreaMap(
             strokeColor = color,
             strokeWidth = 2f,
         )
-        Marker(state = markerState, draggable = true)
+        PinMarker(markerState, draggable = true)
       }
       FrameArea(state.areaToFrame, cameraPositionState, width, height, onAreaFramed)
       // The address search prefers what the map shows
@@ -238,43 +237,9 @@ private fun UseMyLocationButton(onClick: () -> Unit, modifier: Modifier = Modifi
 }
 
 /**
- * The state of a draggable marker at [location]. It moves when [location] changes, and tells
- * [onDropped] where each drag ends.
- */
-@Composable
-internal fun rememberDraggableMarker(
-    location: Location,
-    onDropped: (Location) -> Unit,
-): MarkerState {
-  val markerState = remember { MarkerState(location.toLatLng()) }
-  // The effect below outlives a composition; this keeps it calling the latest callback
-  val currentOnDropped by rememberUpdatedState(onDropped)
-  LaunchedEffect(location) { markerState.position = location.toLatLng() }
-  LaunchedEffect(markerState) {
-    reportDrops({ markerState.isDragging }, { markerState.position }) { currentOnDropped(it) }
-  }
-  return markerState
-}
-
-/**
- * Calls [onDropped] with [position] each time [isDragging] turns false, that is when a drag ends.
- * Both are read as Compose state, as [MarkerState] exposes them. Runs until cancelled.
- */
-internal suspend fun reportDrops(
-    isDragging: () -> Boolean,
-    position: () -> LatLng,
-    onDropped: (Location) -> Unit,
-) {
-  snapshotFlow(isDragging)
-      // The first value is the state when collecting starts, not the end of a drag
-      .drop(1)
-      .filter { dragging -> !dragging }
-      .collect { onDropped(position().toLocation()) }
-}
-
-/**
  * The back arrow and the title, then the visit radius with its value, above a slider bounded by
- * [VenueLimits], and "Save location" with the error of a failed save.
+ * [VenueLimits], and "Save location" with the error of a failed save. The panel's background
+ * reaches the bottom of the screen, its content stays above the navigation bar (#1086).
  */
 @Composable
 private fun AreaPanel(
@@ -284,8 +249,12 @@ private fun AreaPanel(
     onBack: () -> Unit,
 ) {
   val radiusMeters = state.radiusMeters
-  Surface(shape = AroundCorners.TopSheet, shadowElevation = 8.dp) {
-    Column(Modifier.fillMaxWidth().padding(24.dp)) {
+  Surface(
+      Modifier.testTag(C.Tag.VENUE_AREA_PANEL),
+      shape = AroundCorners.TopSheet,
+      shadowElevation = 8.dp,
+  ) {
+    Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(24.dp)) {
       Row(verticalAlignment = Alignment.CenterVertically) {
         IconButton(
             onClick = onBack,
@@ -379,8 +348,6 @@ private fun SaveButton(isSaving: Boolean, enabled: Boolean, onClick: () -> Unit)
     }
   }
 }
-
-private fun LatLng.toLocation() = Location(latitude, longitude)
 
 /** How visible the area is on the map, over the colour it is drawn in. */
 private const val AREA_FILL_ALPHA = 0.3f

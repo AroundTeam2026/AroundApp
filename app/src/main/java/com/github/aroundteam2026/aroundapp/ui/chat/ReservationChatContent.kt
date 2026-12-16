@@ -32,7 +32,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.aroundteam2026.aroundapp.R
-import com.github.aroundteam2026.aroundapp.model.chat.ReservationChatRepositoryProvider
+import com.github.aroundteam2026.aroundapp.model.AppContainer
 import com.github.aroundteam2026.aroundapp.model.user.Role
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.navigation.LocalShowOfflineBanner
@@ -57,12 +57,8 @@ fun ReservationChatRoute(reservationId: String, factory: ViewModelProvider.Facto
  * The factory of the chat of [reservationId] for the explorer in its party, on the app's
  * repositories.
  */
-internal fun explorerChatFactory(reservationId: String) =
-    ReservationChatViewModel.factory(
-        reservationId,
-        Role.EXPLORER,
-        ReservationChatRepositoryProvider.repository,
-    )
+internal fun explorerChatFactory(container: AppContainer, reservationId: String) =
+    ReservationChatViewModel.factory(container, reservationId, Role.EXPLORER)
 
 /**
  * The reservation chat of [viewModel], shown in the quest details: see [ReservationChatContent].
@@ -171,8 +167,10 @@ internal fun ReservationChatContent(
 
 /**
  * The messages, oldest first, under the line saying the venue approved, worded for the venue when
- * it is the one reading, with the day above each day's first message. Scrolls to the newest one
- * when it arrives.
+ * it is the one reading, with the day above each day's first message. Once the chat has closed, the
+ * line only says it is read-only, without the approval or a time: the reservation may have been
+ * cancelled, which closes its chat before [ReservationChatUiState.closesAt] (#1069). Scrolls to the
+ * newest message when it arrives.
  */
 @Composable
 private fun ReservationMessages(state: ReservationChatUiState, venueName: String, clock: Clock) {
@@ -195,8 +193,11 @@ private fun ReservationMessages(state: ReservationChatUiState, venueName: String
   ) {
     item(key = APPROVED_KEY) {
       Text(
-          if (state.forVenue) stringResource(R.string.venue_chat_approved)
-          else stringResource(R.string.reservation_chat_approved, venueName),
+          when {
+            state.closed -> stringResource(R.string.reservation_chat_read_only)
+            state.forVenue -> stringResource(R.string.venue_chat_approved)
+            else -> stringResource(R.string.reservation_chat_approved, venueName)
+          },
           Modifier.fillMaxWidth().testTag(C.Tag.RESERVATION_CHAT_APPROVED),
           color = MaterialTheme.colorScheme.onSurfaceVariant,
           style = AroundTextStyles.Small,
@@ -226,6 +227,7 @@ private fun ReservationMessages(state: ReservationChatUiState, venueName: String
           },
           sender = { Sender(message, venueName) },
           fromVenue = message.fromVenue,
+          notSent = message.notSent,
       )
     }
   }

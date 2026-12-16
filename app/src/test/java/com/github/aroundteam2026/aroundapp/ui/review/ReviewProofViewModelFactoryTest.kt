@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.AP
 import androidx.lifecycle.viewmodel.MutableCreationExtras
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.aroundteam2026.aroundapp.model.FirebaseAppContainer
 import com.google.firebase.FirebaseApp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -40,7 +41,7 @@ class ReviewProofViewModelFactoryTest {
   @Test
   fun itBuildsAReviewThatStartsLoading() {
     val viewModel =
-        ReviewProofViewModel.factory("completion-1")
+        ReviewProofViewModel.factory(FirebaseAppContainer(app), "completion-1")
             .create(
                 ReviewProofViewModel::class.java,
                 MutableCreationExtras().apply { set(APPLICATION_KEY, app) },

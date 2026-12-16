@@ -5,27 +5,22 @@ import android.util.Log
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.github.aroundteam2026.aroundapp.model.AppContainer
 import com.github.aroundteam2026.aroundapp.model.common.GeoBounds
 import com.github.aroundteam2026.aroundapp.model.common.Location
 import com.github.aroundteam2026.aroundapp.model.common.boundsWithin
 import com.github.aroundteam2026.aroundapp.model.common.contains
 import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepository
-import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.location.LocationRepository
-import com.github.aroundteam2026.aroundapp.model.location.LocationRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.quest.Quest
 import com.github.aroundteam2026.aroundapp.model.quest.QuestRepository
-import com.github.aroundteam2026.aroundapp.model.quest.QuestRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.quest.nextExpiryAfter
 import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
-import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.venue.Venue
 import com.github.aroundteam2026.aroundapp.model.venue.VenueRepository
-import com.github.aroundteam2026.aroundapp.model.venue.VenueRepositoryProvider
 import com.github.aroundteam2026.aroundapp.ui.observeOffline
 import com.github.aroundteam2026.aroundapp.ui.picture.ProfilePictures
 import com.github.aroundteam2026.aroundapp.ui.picture.decodeAvatar
@@ -62,6 +57,8 @@ import kotlinx.coroutines.launch
  * @property positionKnown Whether the explorer's position is known, so [nearby] is closest first
  *   with distances. False without the permission, until the first fix, and while the phone's
  *   location is off, even with the permission.
+ * @property locateFailed Whether Locate was tapped but no position was found, e.g. with the phone's
+ *   location off. The screen says so once, then calls [MapViewModel.onLocateFailedShown].
  * @property pins The venues to mark: those on screen with a valid quest that passes [filters], and
  *   the open one wherever it is and whatever its quests. Each features its first quest that passes
  *   them, so its card shows what the explorer filtered for.
@@ -85,6 +82,7 @@ data class MapUiState(
     val showsUserLocation: Boolean = false,
     val locationRefused: Boolean = false,
     val positionKnown: Boolean = false,
+    val locateFailed: Boolean = false,
     val pins: List<VenuePin> = emptyList(),
     val selectedPinKey: String? = null,
     val nearby: List<NearbyQuest> = emptyList(),
@@ -129,6 +127,9 @@ class MapViewModel(
    * Whether the explorer picked a venue, which the first framing of their position must not undo.
    */
   private var picked = false
+
+  /** Whether the explorer tapped Locate since the last lookup ended. */
+  private var locateTapped = false
 
   /** The part of the world on screen, or null until the map reports it. */
   private val visibleArea = MutableStateFlow<GeoBounds?>(null)
@@ -266,9 +267,37 @@ class MapViewModel(
    */
   fun onLocationPermissionResult(granted: Boolean) {
     _uiState.update { it.copy(showsUserLocation = granted, locationRefused = !granted) }
-    if (!granted || located || lookup?.isActive == true) return
+    if (granted && !located) locate()
+  }
+
+  /**
+   * Called when the explorer taps Locate: finds them again and frames their position as when the
+   * map opened, leaving the venue they picked. A venue picked while they are located stays in view.
+   * If no position is found, [MapUiState.locateFailed] says so.
+   */
+  fun onLocate() {
+    picked = false
+    locateTapped = true
+    locate()
+  }
+
+  /** Called once the map has told the explorer about [MapUiState.locateFailed]. */
+  fun onLocateFailedShown() {
+    _uiState.update { it.copy(locateFailed = false) }
+  }
+
+  /** Locates the explorer, unless a lookup is already running, and frames them. */
+  private fun locate() {
+    if (lookup?.isActive == true) return
     lookup = viewModelScope.launch {
-      val here = locationRepository.currentLocation() ?: return@launch
+      val here = locationRepository.currentLocation()
+      val tapped = locateTapped
+      locateTapped = false
+      if (here == null) {
+        // Only a tap asks for an answer: the lookup as the map opens fails quietly
+        if (tapped) _uiState.update { it.copy(locateFailed = true) }
+        return@launch
+      }
       located = true
       explorer.value = here
       // A venue picked meanwhile stays in view: its card would be left off screen
@@ -538,15 +567,14 @@ class MapViewModel(
     const val RELOAD_TIMEOUT_MILLIS = 10_000L
 
     /** Builds the [MapViewModel] with the app's repositories. */
-    val factory: ViewModelProvider.Factory = viewModelFactory {
+    fun factory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
       initializer {
-        val app = this[APPLICATION_KEY]!!
         MapViewModel(
-            LocationRepositoryProvider.repository(app),
-            QuestRepositoryProvider.repository,
-            VenueRepositoryProvider.repository,
-            ConnectivityRepositoryProvider.repository(app),
-            pictureRepository = UserPictureRepositoryProvider.repository(app),
+            container.locations,
+            container.quests,
+            container.venues,
+            container.connectivity,
+            pictureRepository = container.userPictures,
         )
       }
     }

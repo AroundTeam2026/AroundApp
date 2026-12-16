@@ -12,35 +12,28 @@ import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.AP
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.github.aroundteam2026.aroundapp.model.AppContainer
 import com.github.aroundteam2026.aroundapp.model.WriteConfirmation
 import com.github.aroundteam2026.aroundapp.model.common.Location
 import com.github.aroundteam2026.aroundapp.model.common.distanceTo
 import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepository
-import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.location.LocationRepository
-import com.github.aroundteam2026.aroundapp.model.location.LocationRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.photo.PhotoFiles
 import com.github.aroundteam2026.aroundapp.model.photo.PhotoTooBigException
 import com.github.aroundteam2026.aroundapp.model.quest.ProofType
 import com.github.aroundteam2026.aroundapp.model.quest.Quest
 import com.github.aroundteam2026.aroundapp.model.quest.QuestRepository
-import com.github.aroundteam2026.aroundapp.model.quest.QuestRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.reservation.Completion
 import com.github.aroundteam2026.aroundapp.model.reservation.CompletionRepository
-import com.github.aroundteam2026.aroundapp.model.reservation.CompletionRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.reservation.CompletionStatus
 import com.github.aroundteam2026.aroundapp.model.reservation.Proof
 import com.github.aroundteam2026.aroundapp.model.reservation.ProofPhotoRepository
-import com.github.aroundteam2026.aroundapp.model.reservation.ProofPhotoRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.reservation.ProofUploadQueue
-import com.github.aroundteam2026.aroundapp.model.reservation.ProofUploadQueueProvider
 import com.github.aroundteam2026.aroundapp.model.reservation.Reservation
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationRepository
-import com.github.aroundteam2026.aroundapp.model.reservation.ReservationRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationStatus
 import com.github.aroundteam2026.aroundapp.model.reservation.completionId
 import com.github.aroundteam2026.aroundapp.model.venue.VenueRepository
-import com.github.aroundteam2026.aroundapp.model.venue.VenueRepositoryProvider
 import com.github.aroundteam2026.aroundapp.ui.SaveState
 import com.github.aroundteam2026.aroundapp.ui.observeOffline
 import java.io.File
@@ -430,11 +423,11 @@ class CompletionViewModel(
   /**
    * Shows the reservation as completed once the venue approved its party's completion: as saved if
    * [explorerUid] sent it, or as [CompletionUiState.sentByTeammate] if another member did. A
-   * completion still waiting or rejected doesn't lock the form: a new proof replaces it. A form
-   * waiting to send ([CompletionUiState.sendingLater]) ends once the server has the explorer's
-   * proof: as saved, or unlocked if the venue already rejected it. If listening fails, the failure
-   * is only logged and the form stays usable, as the repository refuses to replace an approved
-   * completion.
+   * completion still waiting or rejected doesn't lock the form: a new proof replaces it, with the
+   * venue's reason in [CompletionUiState.rejectReason] once rejected. A form waiting to send
+   * ([CompletionUiState.sendingLater]) ends once the server has the explorer's proof: as saved, or
+   * unlocked if the venue already rejected it. If listening fails, the failure is only logged and
+   * the form stays usable, as the repository refuses to replace an approved completion.
    */
   private suspend fun listenToCompletions() {
     val id = completionId(reservationId)
@@ -442,6 +435,7 @@ class CompletionViewModel(
       completionRepository.observeForReservation(reservationId).collect { completions ->
         val stored = completions.find { it.id == id } ?: return@collect
         seen = stored
+        _uiState.update { it.copy(rejectReason = stored.rejectReason) }
         when (stored.status) {
           CompletionStatus.APPROVED -> showApproved(stored.explorerUid, id)
           // A form waiting to send ends once the server has the proof, or the venue rejected it
@@ -476,28 +470,31 @@ class CompletionViewModel(
      * [explorerUid], with the app's repositories. The location, photo and connectivity repositories
      * and the upload queue are built from the application, so they never keep a screen in memory.
      */
-    fun factory(reservationId: String, explorerUid: String): ViewModelProvider.Factory =
-        viewModelFactory {
-          initializer {
-            val app = this[APPLICATION_KEY]!!
-            val photos = PhotoFiles(app)
-            CompletionViewModel(
-                reservationId,
-                explorerUid,
-                ReservationRepositoryProvider.repository,
-                QuestRepositoryProvider.repository,
-                VenueRepositoryProvider.repository,
-                LocationRepositoryProvider.repository(app),
-                CompletionRepositoryProvider.repository,
-                ProofPhotoRepositoryProvider.repository(app),
-                ConnectivityRepositoryProvider.repository(app),
-                ProofUploadQueueProvider.queue(app),
-                photos::discard,
-                photos::discardStale,
-                photos::shrink,
-            )
-          }
-        }
+    fun factory(
+        container: AppContainer,
+        reservationId: String,
+        explorerUid: String,
+    ): ViewModelProvider.Factory = viewModelFactory {
+      initializer {
+        val app = this[APPLICATION_KEY]!!
+        val photos = PhotoFiles(app)
+        CompletionViewModel(
+            reservationId,
+            explorerUid,
+            container.reservations,
+            container.quests,
+            container.venues,
+            container.locations,
+            container.completions,
+            container.proofPhotos,
+            container.connectivity,
+            container.proofUploadQueue,
+            photos::discard,
+            photos::discardStale,
+            photos::shrink,
+        )
+      }
+    }
   }
 }
 

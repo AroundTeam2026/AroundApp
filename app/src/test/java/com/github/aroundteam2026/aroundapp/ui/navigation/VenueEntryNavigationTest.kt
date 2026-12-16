@@ -32,6 +32,7 @@ import com.github.aroundteam2026.aroundapp.model.testVenue
 import com.github.aroundteam2026.aroundapp.model.user.FakeUserPictureRepository
 import com.github.aroundteam2026.aroundapp.model.venue.FakeVenueRepository
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.WithAppContainer
 import com.github.aroundteam2026.aroundapp.ui.dashboard.venueDashboardFactoryOnFakes
 import com.github.aroundteam2026.aroundapp.ui.profile.profileFactoryOnFakes
 import com.github.aroundteam2026.aroundapp.ui.quest.create.CreateQuestViewModel
@@ -79,27 +80,29 @@ class VenueEntryNavigationTest {
         }
     )
     val content: @androidx.compose.runtime.Composable () -> Unit = {
-      CompositionLocalProvider(LocalOpenedRoute provides opened) {
-        AroundAppTheme {
-          VenueEntryNavigation(
-              auth,
-              venues,
-              FakeUserPictureRepository(),
-              locationScreen = { uid, onSaved, onBack ->
-                Column {
-                  Button(onClick = onSaved, modifier = Modifier.testTag("location")) { Text(uid) }
-                  Button(onClick = onBack, modifier = Modifier.testTag("location-back")) {
-                    Text("Back")
+      WithAppContainer {
+        CompositionLocalProvider(LocalOpenedRoute provides opened) {
+          AroundAppTheme {
+            VenueEntryNavigation(
+                auth,
+                venues,
+                FakeUserPictureRepository(),
+                locationScreen = { uid, onSaved, onBack ->
+                  Column {
+                    Button(onClick = onSaved, modifier = Modifier.testTag("location")) { Text(uid) }
+                    Button(onClick = onBack, modifier = Modifier.testTag("location-back")) {
+                      Text("Back")
+                    }
                   }
-                }
-              },
-              createQuestFactory = createQuestFactoryOnFakes(),
-              venueQuestsFactory = venueQuestsFactoryOnFakes(),
-              dashboardFactory = venueDashboardFactoryOnFakes(),
-              venueProfileFactory = venueProfileFactoryOnFakes(),
-              signOutFactory = profileFactoryOnFakes(auth),
-              start = start,
-          )
+                },
+                createQuestFactory = createQuestFactoryOnFakes(),
+                venueQuestsFactory = venueQuestsFactoryOnFakes(),
+                dashboardFactory = venueDashboardFactoryOnFakes(),
+                venueProfileFactory = venueProfileFactoryOnFakes(),
+                signOutFactory = profileFactoryOnFakes(auth),
+                start = start,
+            )
+          }
         }
       }
     }
@@ -316,25 +319,29 @@ class VenueEntryNavigationTest {
   @Test
   fun realVenueHomeSignOutDisposesTheVenueGraph() {
     compose.setContent {
-      AroundAppTheme {
-        SessionNavigation(
-            auth,
-            mainScreen = {
-              VenueEntryNavigation(
-                  auth,
-                  venues,
-                  FakeUserPictureRepository(),
-                  createQuestFactory = createQuestFactoryOnFakes(),
-                  venueQuestsFactory = venueQuestsFactoryOnFakes(),
-                  dashboardFactory = venueDashboardFactoryOnFakes(),
-                  venueProfileFactory = venueProfileFactoryOnFakes(),
-                  signOutFactory = profileFactoryOnFakes(auth),
-                  locationScreen = { uid, onSaved, _ ->
-                    Button(onClick = onSaved, modifier = Modifier.testTag("location")) { Text(uid) }
-                  },
-              )
-            },
-        )
+      WithAppContainer() {
+        AroundAppTheme {
+          SessionNavigation(
+              auth,
+              mainScreen = {
+                VenueEntryNavigation(
+                    auth,
+                    venues,
+                    FakeUserPictureRepository(),
+                    createQuestFactory = createQuestFactoryOnFakes(),
+                    venueQuestsFactory = venueQuestsFactoryOnFakes(),
+                    dashboardFactory = venueDashboardFactoryOnFakes(),
+                    venueProfileFactory = venueProfileFactoryOnFakes(),
+                    signOutFactory = profileFactoryOnFakes(auth),
+                    locationScreen = { uid, onSaved, _ ->
+                      Button(onClick = onSaved, modifier = Modifier.testTag("location")) {
+                        Text(uid)
+                      }
+                    },
+                )
+              },
+          )
+        }
       }
     }
     compose.onNodeWithTag(C.Tag.VENUE_INITIALIZATION_NAME).performTextInput("Cafe")
@@ -359,20 +366,22 @@ class VenueEntryNavigationTest {
     val quests = FakeQuestRepository()
     val form = CreateQuestViewModel(auth, repository, quests, FakeAddressSearchRepository())
     compose.setContent {
-      AroundAppTheme {
-        VenueEntryNavigation(
-            auth,
-            repository,
-            FakeUserPictureRepository(),
-            locationScreen = { uid, onSaved, _ ->
-              Button(onClick = onSaved, modifier = Modifier.testTag("location")) { Text(uid) }
-            },
-            createQuestFactory = viewModelFactory { initializer { form } },
-            venueQuestsFactory = venueQuestsFactoryOnFakes(),
-            dashboardFactory = venueDashboardFactoryOnFakes(),
-            venueProfileFactory = venueProfileFactoryOnFakes(),
-            signOutFactory = profileFactoryOnFakes(auth),
-        )
+      WithAppContainer() {
+        AroundAppTheme {
+          VenueEntryNavigation(
+              auth,
+              repository,
+              FakeUserPictureRepository(),
+              locationScreen = { uid, onSaved, _ ->
+                Button(onClick = onSaved, modifier = Modifier.testTag("location")) { Text(uid) }
+              },
+              createQuestFactory = viewModelFactory { initializer { form } },
+              venueQuestsFactory = venueQuestsFactoryOnFakes(),
+              dashboardFactory = venueDashboardFactoryOnFakes(),
+              venueProfileFactory = venueProfileFactoryOnFakes(),
+              signOutFactory = profileFactoryOnFakes(auth),
+          )
+        }
       }
     }
     compose.onNodeWithTag(C.Tag.VENUE_INITIALIZATION_CONTINUE).performClick()

@@ -11,8 +11,10 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import com.github.aroundteam2026.aroundapp.model.AppContainer
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationChannelKind
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationPoster
+import com.github.aroundteam2026.aroundapp.ui.LocalAppContainer
 import com.github.aroundteam2026.aroundapp.ui.navigation.Routes
 
 private const val TAG = "ReviewProofDestination"
@@ -25,7 +27,7 @@ private const val TAG = "ReviewProofDestination"
  */
 fun NavGraphBuilder.reviewProofDestination(
     onClose: () -> Unit,
-    factory: (String) -> ViewModelProvider.Factory,
+    factory: (AppContainer, String) -> ViewModelProvider.Factory,
 ) {
   composable(
       Routes.REVIEW_PROOF,
@@ -42,7 +44,7 @@ fun NavGraphBuilder.reviewProofDestination(
     // Keyed by the proof: single-top compares the route pattern, so two quick taps on different
     // proofs could otherwise keep the first proof's ViewModel
     ReviewProofScreen(
-        viewModel(key = completionId, factory = factory(completionId)),
+        viewModel(key = completionId, factory = factory(LocalAppContainer.current, completionId)),
         onBack = onClose,
     )
   }
@@ -52,8 +54,8 @@ fun NavGraphBuilder.reviewProofDestination(
  * Builds the factory of the [ReviewProofViewModel] of the proof [completionId], with the app's
  * repositories: what the app passes to [reviewProofDestination].
  */
-internal fun defaultReviewProofFactory(completionId: String) =
-    ReviewProofViewModel.factory(completionId)
+internal fun defaultReviewProofFactory(container: AppContainer, completionId: String) =
+    ReviewProofViewModel.factory(container, completionId)
 
 /**
  * Opens the Review proof screen of the completion [completionId], without stacking it again if a

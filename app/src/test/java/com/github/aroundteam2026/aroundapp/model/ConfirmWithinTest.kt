@@ -4,6 +4,10 @@ package com.github.aroundteam2026.aroundapp.model
 import android.os.Looper
 import com.google.android.gms.tasks.TaskCompletionSource
 import java.io.IOException
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -40,6 +44,21 @@ class ConfirmWithinTest {
     assertEquals(IOException::class, thrown?.let { it::class })
     assertEquals(refusal.message, thrown?.message)
     runListeners()
+    assertEquals(emptyList<Exception>(), lateRefusals)
+  }
+
+  // The timeout fires first, then the refusal lands before confirmWithin resumes: still in time
+  @Test
+  fun aWriteRefusedJustAfterTheTimeout_throwsAndIsNotReportedAgain() = runTest {
+    // Started undispatched, so its timeout is scheduled before the refusal below
+    val result = async(start = CoroutineStart.UNDISPATCHED) { runCatching { confirm() } }
+    launch {
+      delay(TIMEOUT_MS)
+      write.setException(IOException("refused"))
+      runListeners()
+    }
+
+    assertEquals(IOException::class, result.await().exceptionOrNull()?.let { it::class })
     assertEquals(emptyList<Exception>(), lateRefusals)
   }
 

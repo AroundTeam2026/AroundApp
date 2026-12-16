@@ -1,10 +1,12 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.navigation
 
+import androidx.compose.runtime.Composable
 import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
+import com.github.aroundteam2026.aroundapp.model.AppContainer
 import com.github.aroundteam2026.aroundapp.ui.quest.create.CreateQuestViewModel
 import com.github.aroundteam2026.aroundapp.ui.quest.create.createQuestDestination
 import com.github.aroundteam2026.aroundapp.ui.quest.create.editQuestDestination
@@ -44,26 +46,32 @@ class VenueTabFactories(
  *   on fakes.
  * @param reviewProofFactory builds the Review proof screen's ViewModel for a completion's id; tests
  *   pass one on fakes.
+ * @param homeGate wraps the venue's home, e.g. in its first-run pages; nothing by default.
  */
 fun NavGraphBuilder.venueDestinations(
     navController: NavHostController,
     onSignOut: () -> Unit,
     createQuestFactory: ViewModelProvider.Factory,
     tabFactories: VenueTabFactories,
-    reviewProofFactory: (String) -> ViewModelProvider.Factory = ::defaultReviewProofFactory,
-    editQuestFactory: (String) -> ViewModelProvider.Factory = CreateQuestViewModel::factory,
+    reviewProofFactory: (AppContainer, String) -> ViewModelProvider.Factory =
+        ::defaultReviewProofFactory,
+    editQuestFactory: (AppContainer, String) -> ViewModelProvider.Factory =
+        CreateQuestViewModel::factory,
+    homeGate: VenueHomeGate = NO_HOME_GATE,
 ) {
   composable(Routes.VENUE_HOME) {
-    VenueHome(
-        onCreateQuest = navController::navigateToCreateQuest,
-        onEditQuest = navController::navigateToEditQuest,
-        onSignOut = onSignOut,
-        venueQuestsFactory = tabFactories.quests,
-        dashboardFactory = tabFactories.dashboard,
-        onOpenProof = navController::navigateToReviewProof,
-        venueProfileFactory = tabFactories.profile,
-        onEditDetails = navController::navigateToVenueEdit,
-    )
+    homeGate {
+      VenueHome(
+          onCreateQuest = navController::navigateToCreateQuest,
+          onEditQuest = navController::navigateToEditQuest,
+          onSignOut = onSignOut,
+          venueQuestsFactory = tabFactories.quests,
+          dashboardFactory = tabFactories.dashboard,
+          onOpenProof = navController::navigateToReviewProof,
+          venueProfileFactory = tabFactories.profile,
+          onEditDetails = navController::navigateToVenueEdit,
+      )
+    }
   }
   // By route: a second tap on X during the form's exit fade must not also pop the home
   createQuestDestination(
@@ -81,3 +89,9 @@ fun NavGraphBuilder.venueDestinations(
       factory = reviewProofFactory,
   )
 }
+
+/** Shows the venue's `home`, or something before it, such as its first-run pages. */
+typealias VenueHomeGate = @Composable (home: @Composable () -> Unit) -> Unit
+
+/** Shows the venue's home as it is. */
+val NO_HOME_GATE: VenueHomeGate = { home -> home() }

@@ -28,14 +28,18 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import com.github.aroundteam2026.aroundapp.model.address.FakeAddressSearchRepository
 import com.github.aroundteam2026.aroundapp.model.auth.FakeAuthRepository
+import com.github.aroundteam2026.aroundapp.model.onboarding.FakeOnboardingStore
 import com.github.aroundteam2026.aroundapp.model.quest.FakeQuestRepository
 import com.github.aroundteam2026.aroundapp.model.testVenue
 import com.github.aroundteam2026.aroundapp.model.user.FakeUserPictureRepository
+import com.github.aroundteam2026.aroundapp.model.user.Role
 import com.github.aroundteam2026.aroundapp.model.venue.FakeVenueRepository
 import com.github.aroundteam2026.aroundapp.model.venue.FlakyVenueRepository
 import com.github.aroundteam2026.aroundapp.model.venue.VenueRepository
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.WithAppContainer
 import com.github.aroundteam2026.aroundapp.ui.dashboard.venueDashboardFactoryOnFakes
+import com.github.aroundteam2026.aroundapp.ui.onboarding.OnboardingGate
 import com.github.aroundteam2026.aroundapp.ui.profile.profileFactoryOnFakes
 import com.github.aroundteam2026.aroundapp.ui.quest.create.CreateQuestViewModel
 import com.github.aroundteam2026.aroundapp.ui.quest.list.venueQuestsFactoryOnFakes
@@ -65,12 +69,15 @@ class VenueEntryTest {
   private val quests = FakeQuestRepository()
   private var createQuest: CreateQuestViewModel? = null
 
+  /** Wraps the home, as [VenueEntry]'s `homeGate`. */
+  private var homeGate: VenueHomeGate = NO_HOME_GATE
+
   /** Bumped to sign the venue in again: a new entry, ViewModel and NavHost. */
   private var signIns by mutableIntStateOf(0)
 
   /** Shows the entry of [USER], reading [venues], as when the venue signs in. */
   private fun enter() {
-    compose.setContent { key(signIns) { Entry() } }
+    compose.setContent { WithAppContainer() { key(signIns) { Entry() } } }
     compose.waitForIdle()
   }
 
@@ -110,6 +117,7 @@ class VenueEntryTest {
         dashboardFactory = venueDashboardFactoryOnFakes(),
         venueProfileFactory = venueProfileFactoryOnFakes(),
         signOutFactory = profileFactoryOnFakes(auth),
+        homeGate = homeGate,
     )
   }
 
@@ -164,6 +172,29 @@ class VenueEntryTest {
 
     node(C.Tag.VENUE_HOME).assertIsDisplayed()
     assertEquals("My Cafe", runBlocking { venues.getVenue(USER) }?.name)
+  }
+
+  @Test
+  fun aNewVenueSeesItsIntroPagesOnceBetweenSetupAndHome() {
+    val store = FakeOnboardingStore()
+    homeGate = { home -> OnboardingGate(USER, Role.VENUE, store, home = home) }
+    enter()
+    node(C.Tag.ONBOARDING).assertDoesNotExist()
+    giveName()
+    node(C.Tag.ONBOARDING).assertDoesNotExist()
+    node(AREA_SAVE).performClick()
+    compose.waitForIdle()
+
+    node(C.Tag.ONBOARDING).assertIsDisplayed()
+    node(C.Tag.VENUE_HOME).assertDoesNotExist()
+    node(C.Tag.ONBOARDING_SKIP).performClick()
+    compose.waitForIdle()
+    node(C.Tag.VENUE_HOME).assertIsDisplayed()
+
+    venues = FakeVenueRepository(listOf(testVenue(id = USER)))
+    signInAgain()
+    node(C.Tag.VENUE_HOME).assertIsDisplayed()
+    node(C.Tag.ONBOARDING).assertDoesNotExist()
   }
 
   @Test
@@ -254,18 +285,6 @@ class VenueEntryTest {
 
     node(C.Tag.VENUE_NEW_QUEST).assertIsDisplayed()
     assertEquals("Find the fox", runBlocking { quests.getQuest("quest-1") }?.title)
-  }
-
-  // The dashboard is the home's own tab, so it has no route of its own
-  @Test
-  fun onlyTheCreateQuestRouteIsRegistered() {
-    venues = FakeVenueRepository(listOf(testVenue(id = USER)))
-    enter()
-
-    compose.runOnUiThread {
-      assertEquals(Routes.CREATE_QUEST, navController.graph.findNode(Routes.CREATE_QUEST)?.route)
-      assertNull(navController.graph.findNode(Routes.DASHBOARD))
-    }
   }
 
   @Test

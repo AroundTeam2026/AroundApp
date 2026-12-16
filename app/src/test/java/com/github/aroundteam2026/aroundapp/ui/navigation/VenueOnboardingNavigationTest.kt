@@ -47,7 +47,7 @@ class VenueOnboardingNavigationTest {
         // The auth owner invokes this callback after successful Venue sign-up.
         composable("signup") {
           Button(
-              onClick = { navController.navigateToVenueInitialization() },
+              onClick = { navController.navigate(VenueOnboardingRoutes.INITIALIZATION) },
               modifier = Modifier.testTag("signup"),
           ) {
             Text("Continue")
@@ -101,15 +101,6 @@ class VenueOnboardingNavigationTest {
     compose.onNodeWithTag(C.Tag.VENUE_INITIALIZATION_BACK).performClick()
     compose.onNodeWithTag("signup").assertIsDisplayed()
     assertNull(runBlocking { repository.getVenue("owner-1") })
-  }
-
-  @Test
-  fun repeatedSignupHandoffDoesNotDuplicateInitialization() {
-    launch()
-    compose.runOnUiThread { navController.navigateToVenueInitialization() }
-    compose.waitForIdle()
-    compose.onNodeWithTag(C.Tag.VENUE_INITIALIZATION_BACK).performClick()
-    compose.onNodeWithTag("signup").assertIsDisplayed()
   }
 
   @Test

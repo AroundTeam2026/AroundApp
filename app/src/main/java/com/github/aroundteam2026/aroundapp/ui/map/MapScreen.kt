@@ -35,12 +35,12 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.LocalAppContainer
 import com.github.aroundteam2026.aroundapp.ui.map.marker.MarkerDefaults
 import com.github.aroundteam2026.aroundapp.ui.navigation.LocalShowOfflineBanner
 import com.github.aroundteam2026.aroundapp.ui.navigation.OfflineBanner
@@ -79,7 +79,7 @@ import com.google.maps.android.compose.MapUiSettings
  */
 @Composable
 fun MapScreen(
-    viewModel: MapViewModel = viewModel(factory = MapViewModel.factory),
+    viewModel: MapViewModel = viewModel(factory = MapViewModel.factory(LocalAppContainer.current)),
     cameraPositionState: CameraPositionState = rememberMapCamera(),
     onFocusQuest: (venueId: String, questId: String) -> Unit,
     onOpenQuest: (venueId: String, questId: String) -> Unit,
@@ -129,6 +129,13 @@ fun MapScreen(
       // Only once it was shown through: leaving the map or rotating the phone cancels this effect
       // before, and the explorer is then told when the map is back
       acceptViewModel.onRefusalNoticeShown()
+    }
+  }
+  val locateFailed = stringResource(R.string.map_locate_failed)
+  LaunchedEffect(state.locateFailed) {
+    if (state.locateFailed) {
+      snackbarHostState.showSnackbar(locateFailed)
+      viewModel.onLocateFailedShown()
     }
   }
   val onLocationResult: (Boolean) -> Unit = { granted ->
@@ -182,8 +189,8 @@ fun MapScreen(
   BoxWithConstraints(Modifier.fillMaxSize().testTag(C.Tag.MAP_SCREEN)) {
     val width = constraints.maxWidth
     val height = constraints.maxHeight
-    // A short map's pulled-up nearby sheet covers the banners, so it's drawn over them, and the
-    // snackbar shows over it
+    // A short map's nearby sheet covers the banners pulled up, and may at rest, so it's drawn over
+    // them, and the snackbar shows over it. Worked out here only, for the sheet too
     val short = maxHeight < SHORT_MAP_HEIGHT
     val sheetLayer = Modifier.zIndex(if (short) 1f else 0f)
     GoogleMap(
@@ -195,7 +202,7 @@ fun MapScreen(
                 isMyLocationEnabled = state.showsUserLocation,
                 mapStyleOptions = mapStyle,
             ),
-        uiSettings = mapUiSettings(state.showsUserLocation),
+        uiSettings = MAP_UI_SETTINGS,
         // Whatever the style leaves uncoloured follows the theme too, where the device's Maps
         // renderer has dark colours; it uses the light ones unless told otherwise
         mapColorScheme = ComposeMapColorScheme.FOLLOW_SYSTEM,
@@ -259,6 +266,7 @@ fun MapScreen(
           onPick = { pickedExplorer = it.uid },
           onRetry = explorers.viewModel::onRetry,
           pulledUpTop = maxOf(PULLED_UP_TOP, with(density) { bannersHeight.toDp() }),
+          short = short,
           explorerPictures = explorerPictures,
       )
     } else if (state.showsNearby) {
@@ -273,6 +281,7 @@ fun MapScreen(
           filters = state.filters,
           onFiltersChange = viewModel::onFiltersChange,
           pulledUpTop = maxOf(PULLED_UP_TOP, with(density) { bannersHeight.toDp() }),
+          short = short,
           modifier = sheetLayer,
           acceptState = acceptState,
           onAccept = { acceptViewModel?.accept(it) },
@@ -305,7 +314,11 @@ fun MapScreen(
                 null
               },
       )
-      TopControls(mode.takeIf { explorers != null }, chats, state.showsUserLocation)
+      TopControls(
+          mode.takeIf { explorers != null },
+          chats,
+          onLocate = (viewModel::onLocate).takeIf { state.showsUserLocation },
+      )
       if (!short) SnackbarHost(snackbarHostState)
     }
     if (short) {
@@ -315,15 +328,11 @@ fun MapScreen(
 }
 
 /**
- * The map's own buttons: the my-location one only with [showsUserLocation], which needs the
- * permission, and no zoom buttons, which would sit under the "Nearby quests" pill. Pinching and
- * double-tapping still zoom.
+ * None of Google's own buttons: the app draws its own [LocateButton], and the zoom buttons would
+ * sit under the "Nearby quests" pill. Pinching and double-tapping still zoom.
  */
-internal fun mapUiSettings(showsUserLocation: Boolean) =
-    MapUiSettings(myLocationButtonEnabled = showsUserLocation, zoomControlsEnabled = false)
-
-/** Room for Google's my-location button, as wide as it is, and the gap the frames leave. */
-private val LOCATE_ROOM = 48.dp
+private val MAP_UI_SETTINGS =
+    MapUiSettings(myLocationButtonEnabled = false, zoomControlsEnabled = false)
 
 /**
  * The banners at the top of the map, in the caller's column, each saying why pins may be missing:
@@ -363,17 +372,17 @@ private fun MapBanners(
 }
 
 /**
- * The row under the banners: the Quests / Explorers switch when [mode] is given, and the chat
- * button of [chats] at the end, left of Google's my-location button while it [locates].
+ * The row under the banners: the Quests / Explorers switch when [mode] is given, then at the end
+ * the chat button of [chats] and, with the location permission, Locate, which calls [onLocate].
  */
 @Composable
-private fun TopControls(mode: MutableState<MapMode>?, chats: MapChats?, locates: Boolean) {
-  if (mode == null && chats == null) return
+private fun TopControls(mode: MutableState<MapMode>?, chats: MapChats?, onLocate: (() -> Unit)?) {
+  if (mode == null && chats == null && onLocate == null) return
   Row(verticalAlignment = Alignment.CenterVertically) {
     mode?.let { MapModeSwitch(it.value, onModeChange = { picked -> it.value = picked }) }
     Spacer(Modifier.weight(1f))
     chats?.let { ChatsButton(it) }
-    // Google draws its my-location button in the top end corner, which the FF.1 frames call Locate
-    if (locates) Spacer(Modifier.width(LOCATE_ROOM))
+    if (chats != null && onLocate != null) Spacer(Modifier.width(AroundSpacing.Small))
+    onLocate?.let { LocateButton(it) }
   }
 }

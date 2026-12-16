@@ -15,11 +15,12 @@ import com.github.aroundteam2026.aroundapp.ui.quest.VenueAvatar
  *
  * @property status Whether the dashboard is loading, shown, or failed.
  * @property venueName The venue's name, for the header; empty until it is read.
- * @property avatar What the header shows for the venue, or null until it is read.
+ * @property avatar What the header shows for the venue: its picture once downloaded, else its
+ *   initials. Null until the venue is read.
  * @property needsAnswer The pending reservations, oldest request first. Empty until [status] is
  *   [VenueDashboardStatus.LOADED].
- * @property upcoming The approved reservations, most recently approved first. Empty until [status]
- *   is [VenueDashboardStatus.LOADED].
+ * @property upcoming The approved reservations whose proof isn't approved yet, most recently
+ *   approved first. Empty until [status] is [VenueDashboardStatus.LOADED].
  * @property activeQuestsCount How many of the venue's quests are active, so explorers can take
  *   them.
  * @property proofsToReview The proofs explorers sent and the venue hasn't reviewed, oldest first.
@@ -52,7 +53,8 @@ data class VenueDashboardUiState(
     get() = needsAnswer.size
 
   /**
-   * Whether the dashboard is shown and has no reservation or proof to list: "No reservations yet".
+   * Whether the dashboard is shown and has no reservation or proof to list: "No reservations right
+   * now".
    */
   val isEmpty: Boolean
     get() =

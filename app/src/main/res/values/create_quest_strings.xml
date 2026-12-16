@@ -52,7 +52,7 @@
     <string name="create_quest_reward_type">Reward type</string>
     <string name="create_quest_reward_optional">Optional</string>
     <string name="create_quest_reward_none">No reward</string>
-    <string name="create_quest_reward_none_hint">Explorers still earn points and rank</string>
+    <string name="create_quest_reward_none_hint">Explorers take it on for the fun of it</string>
     <string name="create_quest_reward_discount">Discount</string>
     <string name="create_quest_reward_amount">Discount amount</string>
     <string name="create_quest_reward_unit_percent">%</string>

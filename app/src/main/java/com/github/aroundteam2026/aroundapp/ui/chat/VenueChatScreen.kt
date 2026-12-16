@@ -16,7 +16,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.aroundteam2026.aroundapp.R
-import com.github.aroundteam2026.aroundapp.model.chat.ReservationChatRepositoryProvider
+import com.github.aroundteam2026.aroundapp.model.AppContainer
 import com.github.aroundteam2026.aroundapp.model.user.Role
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.overview.rememberSlotFormats
@@ -26,12 +26,8 @@ import java.time.Clock
 import java.util.Date
 
 /** The factory of the chat of [reservationId] for the venue, on the app's repositories. */
-internal fun venueChatFactory(reservationId: String) =
-    ReservationChatViewModel.factory(
-        reservationId,
-        Role.VENUE,
-        ReservationChatRepositoryProvider.repository,
-    )
+internal fun venueChatFactory(container: AppContainer, reservationId: String) =
+    ReservationChatViewModel.factory(container, reservationId, Role.VENUE)
 
 /**
  * The chat of one approved reservation as the venue sees it (#874), from the M3 frame "Venue chat"

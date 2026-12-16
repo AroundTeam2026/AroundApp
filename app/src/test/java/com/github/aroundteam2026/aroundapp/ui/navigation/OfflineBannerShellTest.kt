@@ -14,9 +14,11 @@ import androidx.compose.ui.test.performClick
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.aroundteam2026.aroundapp.model.TestAppContainer
 import com.github.aroundteam2026.aroundapp.model.connectivity.FakeConnectivityRepository
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.OFFLINE_HINT_DELAY_MS
+import com.github.aroundteam2026.aroundapp.ui.WithAppContainer
 import com.github.aroundteam2026.aroundapp.ui.chat.navigateToChat
 import com.github.aroundteam2026.aroundapp.ui.dashboard.venueDashboardFactoryOnFakes
 import com.github.aroundteam2026.aroundapp.ui.overview.OverviewOnFakes
@@ -43,12 +45,13 @@ class OfflineBannerShellTest {
   @Test
   fun explorerShellShowsOneBannerOnEveryTabWhileOffline() {
     compose.setContent {
-      AroundApp(
-          explorerUid = "explorer",
-          onSignOut = {},
-          overview = { onOpenQuest, onJoinParty -> OverviewOnFakes(onOpenQuest, onJoinParty) },
-          connectivityRepository = connectivity,
-      )
+      WithAppContainer(TestAppContainer(connectivity = connectivity)) {
+        AroundApp(
+            explorerUid = "explorer",
+            onSignOut = {},
+            overview = { onOpenQuest, onJoinParty -> OverviewOnFakes(onOpenQuest, onJoinParty) },
+        )
+      }
     }
 
     banners().assertCountEquals(0)
@@ -66,13 +69,14 @@ class OfflineBannerShellTest {
   @Test
   fun venueShellShowsOneBannerOnEveryTabWhileOffline() {
     compose.setContent {
-      VenueHome(
-          onCreateQuest = {},
-          onSignOut = {},
-          venueQuestsFactory = venueQuestsFactoryOnFakes(),
-          dashboardFactory = venueDashboardFactoryOnFakes(),
-          connectivityRepository = connectivity,
-      )
+      WithAppContainer(TestAppContainer(connectivity = connectivity)) {
+        VenueHome(
+            onCreateQuest = {},
+            onSignOut = {},
+            venueQuestsFactory = venueQuestsFactoryOnFakes(),
+            dashboardFactory = venueDashboardFactoryOnFakes(),
+        )
+      }
     }
 
     banners().assertCountEquals(0)
@@ -103,15 +107,16 @@ class OfflineBannerShellTest {
   fun explorerShellLeavesTheBannerToTheChatWhileOffline() {
     lateinit var navController: NavHostController
     compose.setContent {
-      navController = rememberNavController()
-      AroundApp(
-          explorerUid = "explorer",
-          onSignOut = {},
-          navController = navController,
-          chat = { _, _, _, _ -> Text("chat") },
-          overview = { onOpenQuest, onJoinParty -> OverviewOnFakes(onOpenQuest, onJoinParty) },
-          connectivityRepository = connectivity,
-      )
+      WithAppContainer(TestAppContainer(connectivity = connectivity)) {
+        navController = rememberNavController()
+        AroundApp(
+            explorerUid = "explorer",
+            onSignOut = {},
+            navController = navController,
+            chat = { _, _, _, _ -> Text("chat") },
+            overview = { onOpenQuest, onJoinParty -> OverviewOnFakes(onOpenQuest, onJoinParty) },
+        )
+      }
     }
     compose.runOnUiThread { navController.navigateToChat("chat-1") }
     compose.waitForIdle()
@@ -145,24 +150,25 @@ class OfflineBannerShellTest {
   private fun openVenuePage(questId: String?) {
     lateinit var navController: NavHostController
     compose.setContent {
-      navController = rememberNavController()
-      AroundApp(
-          explorerUid = "explorer",
-          onSignOut = {},
-          navController = navController,
-          venuePage = { venueId, arrivalQuestId, _, onBack, onSubmitProof ->
-            VenuePageOnFakes(
-                venueId,
-                onBack,
-                onSubmitProof,
-                approvedQuestId = QUEST,
-                arrivalQuestId = arrivalQuestId,
-                connectivity = connectivity,
-            )
-          },
-          overview = { onOpenQuest, onJoinParty -> OverviewOnFakes(onOpenQuest, onJoinParty) },
-          connectivityRepository = connectivity,
-      )
+      WithAppContainer(TestAppContainer(connectivity = connectivity)) {
+        navController = rememberNavController()
+        AroundApp(
+            explorerUid = "explorer",
+            onSignOut = {},
+            navController = navController,
+            venuePage = { venueId, arrivalQuestId, _, onBack, onSubmitProof ->
+              VenuePageOnFakes(
+                  venueId,
+                  onBack,
+                  onSubmitProof,
+                  approvedQuestId = QUEST,
+                  arrivalQuestId = arrivalQuestId,
+                  connectivity = connectivity,
+              )
+            },
+            overview = { onOpenQuest, onJoinParty -> OverviewOnFakes(onOpenQuest, onJoinParty) },
+        )
+      }
     }
     compose.runOnUiThread { navController.navigateToVenuePage("venue-1", questId) }
     compose.waitForIdle()

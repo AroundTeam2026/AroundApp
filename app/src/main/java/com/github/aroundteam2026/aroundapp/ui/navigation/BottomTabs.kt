@@ -20,7 +20,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -31,7 +30,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
-import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepository
+import com.github.aroundteam2026.aroundapp.ui.LocalAppContainer
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 
 /**
@@ -71,7 +70,6 @@ interface BottomTab {
  * @param screen draws the screen of a tab. Tabs in [inlineBannerTabs] read [LocalShowOfflineBanner]
  *   to place the offline banner themselves, as do the screens in [inlineBannerRoutes].
  * @param modifier modifier applied to the whole home.
- * @param connectivityRepository reports when the device goes offline; tests provide a fake.
  * @param inlineBannerTabs tabs whose own screens draw the banner, where Figma places it; on any
  *   other screen the scaffold draws it at the top.
  * @param inlineBannerRoutes routes of screens the tabs open that draw the banner themselves, such
@@ -86,15 +84,12 @@ internal fun <T : BottomTab> BottomTabScaffold(
     navBarTag: String,
     screen: @Composable (T) -> Unit,
     modifier: Modifier = Modifier,
-    connectivityRepository: ConnectivityRepository? = null,
     inlineBannerTabs: Set<T> = emptySet(),
     inlineBannerRoutes: Set<String> = emptySet(),
     destinations: NavGraphBuilder.() -> Unit = {},
 ) {
   val offline: OfflineBannerViewModel =
-      viewModel(
-          factory = OfflineBannerViewModel.factory(LocalContext.current, connectivityRepository)
-      )
+      viewModel(factory = OfflineBannerViewModel.factory(LocalAppContainer.current))
   val showBanner by offline.showBanner.collectAsStateWithLifecycle()
   val backStackEntry by navController.currentBackStackEntryAsState()
   // Recomputed whenever the shown screen changes, since it reads backStackEntry

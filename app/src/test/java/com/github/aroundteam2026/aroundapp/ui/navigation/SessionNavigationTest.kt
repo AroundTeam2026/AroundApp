@@ -37,6 +37,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.aroundteam2026.aroundapp.model.auth.AuthRepository
 import com.github.aroundteam2026.aroundapp.model.auth.FakeAuthRepository
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.WithAppContainer
 import com.github.aroundteam2026.aroundapp.ui.overview.OverviewOnFakes
 import com.github.aroundteam2026.aroundapp.ui.profile.ProfileViewModel
 import com.github.aroundteam2026.aroundapp.ui.profile.profileFactoryOnFakes
@@ -63,20 +64,22 @@ class SessionNavigationTest {
 
   private fun launch(repo: FakeAuthRepository) {
     compose.setContent {
-      AroundAppTheme {
-        SessionNavigation(
-            repo,
-            mainScreen = {
-              AroundApp(
-                  explorerUid = "explorer",
-                  onSignOut = {},
-                  screen = {
-                    var count by rememberSaveable { mutableIntStateOf(0) }
-                    Text("$count", Modifier.testTag(it.screenTag).clickable { count++ })
-                  },
-              )
-            },
-        )
+      WithAppContainer() {
+        AroundAppTheme {
+          SessionNavigation(
+              repo,
+              mainScreen = {
+                AroundApp(
+                    explorerUid = "explorer",
+                    onSignOut = {},
+                    screen = {
+                      var count by rememberSaveable { mutableIntStateOf(0) }
+                      Text("$count", Modifier.testTag(it.screenTag).clickable { count++ })
+                    },
+                )
+              },
+          )
+        }
       }
     }
   }
@@ -134,19 +137,21 @@ class SessionNavigationTest {
               }
         }
     compose.setContent {
-      val vm = remember { SessionViewModel(delayed) }
-      DisposableEffect(vm) { onDispose { vm.viewModelScope.cancel() } }
-      SessionNavigation(
-          delayed,
-          vm,
-          mainScreen = {
-            AroundApp(
-                explorerUid = "explorer",
-                onSignOut = {},
-                screen = { Text(it.route, Modifier.testTag(it.screenTag)) },
-            )
-          },
-      )
+      WithAppContainer() {
+        val vm = remember { SessionViewModel(delayed) }
+        DisposableEffect(vm) { onDispose { vm.viewModelScope.cancel() } }
+        SessionNavigation(
+            delayed,
+            vm,
+            mainScreen = {
+              AroundApp(
+                  explorerUid = "explorer",
+                  onSignOut = {},
+                  screen = { Text(it.route, Modifier.testTag(it.screenTag)) },
+              )
+            },
+        )
+      }
     }
     compose.onNodeWithTag(C.Tag.APP_LOADING).assertIsDisplayed()
     compose.onNodeWithTag(C.Tag.AUTH_SCREEN).assertDoesNotExist()
@@ -195,22 +200,24 @@ class SessionNavigationTest {
     repo.addAccount("ada@around.test", "123456")
     installBackFallback()
     compose.setContent {
-      AroundAppTheme {
-        // A copy of SessionNavigation's default mainScreen, with an overview that doesn't read
-        // Firestore: keep the two in sync
-        SessionNavigation(
-            repo,
-            mainScreen = { userId ->
-              val profile: ProfileViewModel = viewModel(factory = profileFactoryOnFakes(repo))
-              AroundApp(
-                  explorerUid = userId,
-                  onSignOut = profile::signOut,
-                  overview = { onOpenQuest, onJoinParty ->
-                    OverviewOnFakes(onOpenQuest, onJoinParty)
-                  },
-              )
-            },
-        )
+      WithAppContainer() {
+        AroundAppTheme {
+          // A copy of SessionNavigation's default mainScreen, with an overview that doesn't read
+          // Firestore: keep the two in sync
+          SessionNavigation(
+              repo,
+              mainScreen = { userId ->
+                val profile: ProfileViewModel = viewModel(factory = profileFactoryOnFakes(repo))
+                AroundApp(
+                    explorerUid = userId,
+                    onSignOut = profile::signOut,
+                    overview = { onOpenQuest, onJoinParty ->
+                      OverviewOnFakes(onOpenQuest, onJoinParty)
+                    },
+                )
+              },
+          )
+        }
       }
     }
     submit()
@@ -252,7 +259,7 @@ class SessionNavigationTest {
   fun authFieldsSurviveConfigurationRecreation() {
     val restoration = StateRestorationTester(compose)
     val repo = FakeAuthRepository()
-    restoration.setContent { SessionNavigation(repo) }
+    restoration.setContent { WithAppContainer() { SessionNavigation(repo) } }
     click(C.Tag.AUTH_WELCOME_CREATE_ACCOUNT)
     click(C.Tag.AUTH_EXPLORER_CARD)
     compose.onNodeWithTag(C.Tag.AUTH_EMAIL).performTextInput("ada@around.test")
@@ -301,10 +308,12 @@ class SessionNavigationTest {
         }
     val restoration = StateRestorationTester(compose)
     restoration.setContent {
-      SessionNavigation(
-          delayed,
-          mainScreen = { Text("home", Modifier.testTag(C.Tag.QUESTS_SCREEN)) },
-      )
+      WithAppContainer() {
+        SessionNavigation(
+            delayed,
+            mainScreen = { Text("home", Modifier.testTag(C.Tag.QUESTS_SCREEN)) },
+        )
+      }
     }
     click(C.Tag.AUTH_WELCOME_SIGN_IN)
     compose.onNodeWithTag(C.Tag.AUTH_EMAIL).performTextInput("ada@around.test")
@@ -449,7 +458,9 @@ class SessionNavigationTest {
     val repo = FakeAuthRepository()
     repo.addAccount("ada@around.test", "123456")
     val probes = mutableListOf<TabViewModel>()
-    compose.setContent { SessionNavigation(repo, mainScreen = { TabsWithProbe(probes) }) }
+    compose.setContent {
+      WithAppContainer() { SessionNavigation(repo, mainScreen = { TabsWithProbe(probes) }) }
+    }
     submit()
     compose.onNodeWithTag(C.Tag.MAP_TAB).performClick()
     compose.onNodeWithTag(C.Tag.MAP_SCREEN).assertIsDisplayed()
@@ -463,7 +474,9 @@ class SessionNavigationTest {
     val repo = FakeAuthRepository()
     runBlocking { repo.signInWithGoogle("first").getOrThrow() }
     val probes = mutableListOf<TabViewModel>()
-    compose.setContent { SessionNavigation(repo, mainScreen = { TabsWithProbe(probes) }) }
+    compose.setContent {
+      WithAppContainer() { SessionNavigation(repo, mainScreen = { TabsWithProbe(probes) }) }
+    }
     compose.onNodeWithTag(C.Tag.MAP_TAB).performClick()
     compose.onNodeWithTag(C.Tag.MAP_SCREEN).assertIsDisplayed()
     val original = probes.single()
@@ -484,7 +497,9 @@ class SessionNavigationTest {
     val repo = FakeAuthRepository("existing")
     val probes = mutableListOf<TabViewModel>()
     val restoration = StateRestorationTester(compose)
-    restoration.setContent { SessionNavigation(repo, mainScreen = { TabsWithProbe(probes) }) }
+    restoration.setContent {
+      WithAppContainer() { SessionNavigation(repo, mainScreen = { TabsWithProbe(probes) }) }
+    }
     compose.onNodeWithTag(C.Tag.MAP_TAB).performClick()
     compose.onNodeWithTag(C.Tag.MAP_SCREEN).assertIsDisplayed()
     val original = probes.single()
@@ -514,20 +529,22 @@ class SessionNavigationTest {
     var currentViewModel: SessionViewModel? = null
     val restoration = StateRestorationTester(compose)
     restoration.setContent {
-      val vm = remember { SessionViewModel(delayed) }
-      currentViewModel = vm
-      DisposableEffect(vm) { onDispose { vm.viewModelScope.cancel() } }
-      SessionNavigation(
-          delayed,
-          vm,
-          mainScreen = {
-            AroundApp(
-                explorerUid = "explorer",
-                onSignOut = {},
-                screen = { Text(it.route, Modifier.testTag(it.screenTag)) },
-            )
-          },
-      )
+      WithAppContainer() {
+        val vm = remember { SessionViewModel(delayed) }
+        currentViewModel = vm
+        DisposableEffect(vm) { onDispose { vm.viewModelScope.cancel() } }
+        SessionNavigation(
+            delayed,
+            vm,
+            mainScreen = {
+              AroundApp(
+                  explorerUid = "explorer",
+                  onSignOut = {},
+                  screen = { Text(it.route, Modifier.testTag(it.screenTag)) },
+              )
+            },
+        )
+      }
     }
     compose.onNodeWithTag(C.Tag.PROFILE_TAB).performClick()
     compose.onNodeWithTag(C.Tag.PROFILE_SCREEN).assertIsDisplayed()

@@ -21,6 +21,8 @@ import com.github.aroundteam2026.aroundapp.model.connectivity.FakeConnectivityRe
 import com.github.aroundteam2026.aroundapp.model.location.LocationRepository
 import com.github.aroundteam2026.aroundapp.model.quest.FakeQuestRepository
 import com.github.aroundteam2026.aroundapp.model.venue.FakeVenueRepository
+import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.WithAppContainer
 import com.github.aroundteam2026.aroundapp.ui.navigation.AroundApp
 import com.github.aroundteam2026.aroundapp.ui.navigation.Tab
 import com.google.android.gms.maps.CameraUpdateFactory
@@ -109,19 +111,26 @@ class MapScreenDeviceTest {
     // it.
     var camera: CameraPositionState? = null
     composeTestRule.setContent {
-      AroundApp(
-          explorerUid = "explorer",
-          onSignOut = {},
-          screen = { tab ->
-            if (tab == Tab.MAP) {
-              val mapCamera = rememberMapCamera()
-              SideEffect { camera = mapCamera }
-              MapScreen(viewModel, mapCamera, onFocusQuest = { _, _ -> }, onOpenQuest = { _, _ -> })
-            } else {
-              Text("")
-            }
-          },
-      )
+      WithAppContainer {
+        AroundApp(
+            explorerUid = "explorer",
+            onSignOut = {},
+            screen = { tab ->
+              if (tab == Tab.MAP) {
+                val mapCamera = rememberMapCamera()
+                SideEffect { camera = mapCamera }
+                MapScreen(
+                    viewModel,
+                    mapCamera,
+                    onFocusQuest = { _, _ -> },
+                    onOpenQuest = { _, _ -> },
+                )
+              } else {
+                Text("")
+              }
+            },
+        )
+      }
     }
     openTab(Tab.MAP)
     awaitCameraAt(here) { camera }
@@ -162,7 +171,11 @@ class MapScreenDeviceTest {
     composeTestRule.waitUntil(MAP_TIMEOUT_MILLIS) {
       composeTestRule.runOnUiThread { map.isMyLocationEnabled }
     }
-    assertTrue(composeTestRule.runOnUiThread { map.uiSettings.isMyLocationButtonEnabled })
+    composeTestRule.onNodeWithTag(C.Tag.MAP_LOCATE_BUTTON).assertExists()
+    // Google's own stays off: the app's button replaces it
+    assertFalse(composeTestRule.runOnUiThread { map.uiSettings.isMyLocationButtonEnabled })
+    // Nor its zoom buttons, which would sit under "Nearby quests"
+    assertFalse(composeTestRule.runOnUiThread { map.uiSettings.isZoomControlsEnabled })
 
     // Revoked: drawing it anyway makes the Maps SDK throw a SecurityException. A test can't revoke
     // its own app's permission without killing itself, so it reports the refusal directly.
@@ -170,7 +183,7 @@ class MapScreenDeviceTest {
     composeTestRule.waitUntil(MAP_TIMEOUT_MILLIS) {
       composeTestRule.runOnUiThread { !map.isMyLocationEnabled }
     }
-    assertFalse(composeTestRule.runOnUiThread { map.uiSettings.isMyLocationButtonEnabled })
+    composeTestRule.onNodeWithTag(C.Tag.MAP_LOCATE_BUTTON).assertDoesNotExist()
   }
 
   private fun openTab(tab: Tab) {

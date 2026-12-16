@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.work.testing.WorkManagerTestInitHelper
+import com.github.aroundteam2026.aroundapp.model.FirebaseAppContainer
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import com.google.firebase.FirebaseApp
@@ -50,7 +51,12 @@ class ExplorerChatFactoryTest {
   @Test
   fun itBuildsTheChatOfTheReservation_loadingUntilItIsRead() {
     compose.setContent {
-      AroundAppTheme { ReservationChatRoute("reservation-1", explorerChatFactory("reservation-1")) }
+      AroundAppTheme {
+        ReservationChatRoute(
+            "reservation-1",
+            explorerChatFactory(FirebaseAppContainer(app), "reservation-1"),
+        )
+      }
     }
 
     compose.onNodeWithTag(C.Tag.CHAT_LOADING).assertIsDisplayed()

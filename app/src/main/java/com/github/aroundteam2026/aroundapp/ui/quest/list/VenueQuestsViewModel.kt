@@ -4,18 +4,15 @@ package com.github.aroundteam2026.aroundapp.ui.quest.list
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.github.aroundteam2026.aroundapp.model.AppContainer
 import com.github.aroundteam2026.aroundapp.model.auth.AuthRepository
-import com.github.aroundteam2026.aroundapp.model.auth.AuthRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.quest.Quest
 import com.github.aroundteam2026.aroundapp.model.quest.QuestRepository
-import com.github.aroundteam2026.aroundapp.model.quest.QuestRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.quest.QuestStatus
 import com.github.aroundteam2026.aroundapp.model.quest.RefusedQuestWrites
-import com.github.aroundteam2026.aroundapp.model.quest.RefusedQuestWritesProvider
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -117,14 +114,13 @@ class VenueQuestsViewModel(
     private const val STOP_TIMEOUT_MS = 5_000L
 
     /** Builds the [VenueQuestsViewModel] of the signed-in venue with the app's repositories. */
-    fun factory(): ViewModelProvider.Factory = viewModelFactory {
+    fun factory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
       initializer {
-        val application = this[APPLICATION_KEY]!!
         VenueQuestsViewModel(
-            AuthRepositoryProvider.repository,
-            QuestRepositoryProvider.repository,
+            container.auth,
+            container.quests,
         ) {
-          RefusedQuestWritesProvider.refusedWrites(application, it)
+          container.refusedQuestWrites(it)
         }
       }
     }

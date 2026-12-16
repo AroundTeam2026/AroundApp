@@ -12,6 +12,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.github.aroundteam2026.aroundapp.model.FirebaseAppContainer
 import com.github.aroundteam2026.aroundapp.model.auth.AuthRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.location.LocationRepositoryProvider
@@ -29,6 +30,7 @@ import com.github.aroundteam2026.aroundapp.model.user.Role
 import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.user.UserRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.venue.VenueRepositoryProvider
+import com.github.aroundteam2026.aroundapp.ui.LocalAppContainer
 import com.github.aroundteam2026.aroundapp.ui.navigation.AroundApp
 import com.github.aroundteam2026.aroundapp.ui.navigation.LocalOpenedRoute
 import com.github.aroundteam2026.aroundapp.ui.navigation.OpenedRoute
@@ -36,6 +38,7 @@ import com.github.aroundteam2026.aroundapp.ui.navigation.RoleNavigation
 import com.github.aroundteam2026.aroundapp.ui.navigation.VenueEntry
 import com.github.aroundteam2026.aroundapp.ui.notification.NotificationPermissionGate
 import com.github.aroundteam2026.aroundapp.ui.onboarding.OnboardingGate
+import com.github.aroundteam2026.aroundapp.ui.onboarding.OnboardingViewModel
 import com.github.aroundteam2026.aroundapp.ui.profile.ExplorerProfileSetupGate
 import com.github.aroundteam2026.aroundapp.ui.profile.ProfileScreen
 import com.github.aroundteam2026.aroundapp.ui.profile.ProfileViewModel
@@ -78,7 +81,11 @@ class MainActivity : ComponentActivity() {
       val locations = remember { LocationRepositoryProvider.repository(applicationContext) }
       val notificationPrompt = remember { NotificationPromptStoreSharedPrefs(applicationContext) }
       val onboarding = remember { OnboardingStoreSharedPrefs(applicationContext) }
-      CompositionLocalProvider(LocalOpenedRoute provides openedRoute) {
+      val container = remember { FirebaseAppContainer(applicationContext) }
+      CompositionLocalProvider(
+          LocalOpenedRoute provides openedRoute,
+          LocalAppContainer provides container,
+      ) {
         AroundAppTheme {
           RoleNavigation(
               authRepository = auth,
@@ -92,7 +99,7 @@ class MainActivity : ComponentActivity() {
                 }
                 ExplorerProfileSetupGate(uid, users, pictures, connectivity, signOut) { setup ->
                   // The first-run pages come before the notification explanation, never with it
-                  OnboardingGate(uid, onboarding) {
+                  OnboardingGate(uid, Role.EXPLORER, onboarding) {
                     NotificationPermissionGate(Role.EXPLORER, notificationPrompt) {
                       AroundApp(
                           explorerUid = uid,
@@ -117,6 +124,12 @@ class MainActivity : ComponentActivity() {
                 }
               },
               venueScreen = { uid ->
+                // Above the venue's NavHost, so a second home, opened by a notification, shares it
+                val introPages: OnboardingViewModel =
+                    viewModel(
+                        key = "onboarding-$uid",
+                        factory = OnboardingViewModel.factory(onboarding, uid),
+                    )
                 NotificationPermissionGate(Role.VENUE, notificationPrompt) {
                   VenueEntry(
                       uid,
@@ -124,6 +137,10 @@ class MainActivity : ComponentActivity() {
                       VenueRepositoryProvider.repository,
                       onSignOut = { venueSignOut(applicationContext, uid, profile::signOut) },
                       venuePictures = venuePictures,
+                      // Once the venue is set up, its first-run pages come before its home
+                      homeGate = { home ->
+                        OnboardingGate(uid, Role.VENUE, onboarding, introPages, home)
+                      },
                   )
                 }
               },

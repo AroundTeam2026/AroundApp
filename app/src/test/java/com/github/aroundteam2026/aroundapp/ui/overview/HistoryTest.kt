@@ -29,6 +29,7 @@ import com.github.aroundteam2026.aroundapp.model.user.FakeUserPictureRepository
 import com.github.aroundteam2026.aroundapp.model.user.FakeUserRepository
 import com.github.aroundteam2026.aroundapp.model.venue.FakeVenueRepository
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.WithAppContainer
 import com.github.aroundteam2026.aroundapp.ui.navigation.AroundApp
 import com.github.aroundteam2026.aroundapp.ui.navigation.LocalOpenedRoute
 import com.github.aroundteam2026.aroundapp.ui.navigation.OpenedRoute
@@ -72,7 +73,9 @@ class HistoryTest {
 
   private fun showHistory(state: OverviewUiState, onBack: () -> Unit = {}) {
     compose.setContent {
-      HistoryContent(state, onBack, { _, _ -> opened++ }, onRetry = {}, clock = CLOCK)
+      WithAppContainer() {
+        HistoryContent(state, onBack, { _, _ -> opened++ }, onRetry = {}, clock = CLOCK)
+      }
     }
   }
 
@@ -85,9 +88,11 @@ class HistoryTest {
   private fun launchApp(rows: List<OverviewRow> = emptyList(), closes: Int = 1) {
     val profile = profile()
     compose.setContent {
-      navController = rememberNavController()
-      CompositionLocalProvider(LocalOpenedRoute provides openedRoute) {
-        AppOnFakes(rows, closes, profile)
+      WithAppContainer() {
+        navController = rememberNavController()
+        CompositionLocalProvider(LocalOpenedRoute provides openedRoute) {
+          AppOnFakes(rows, closes, profile)
+        }
       }
     }
     compose.onNodeWithTag(Tab.PROFILE.tabTag).performClick()
@@ -172,7 +177,9 @@ class HistoryTest {
             FakeConnectivityRepository(),
             FakeProofUploadQueue(),
         )
-    compose.setContent { HistoryScreen(viewModel, onBack = {}, onOpenQuest = { _, _ -> }) }
+    compose.setContent {
+      WithAppContainer() { HistoryScreen(viewModel, onBack = {}, onOpenQuest = { _, _ -> }) }
+    }
     compose.onNodeWithText(text(R.string.history_failed)).assertIsDisplayed()
 
     reservations.broken = false
@@ -309,7 +316,7 @@ class HistoryTest {
   @Test
   fun withoutAnActionTheProfileHasNoHistoryRow() {
     val profile = profile()
-    compose.setContent { ProfileScreen({}, profile) }
+    compose.setContent { WithAppContainer() { ProfileScreen({}, profile) } }
     compose.waitUntil(TIMEOUT_MS) { profile.destination.value == ProfileSetupDestination.HOME }
 
     compose.onNodeWithTag(C.Tag.PROFILE_HISTORY).assertDoesNotExist()

@@ -317,6 +317,8 @@ enum class AcceptStatus {
   ACCEPTING,
   /** The explorer has a pending or approved reservation for the quest. */
   ACCEPTED,
+  /** The venue approved the proof. Only the map shows it: here, [VenuePageUiState.proof] does. */
+  COMPLETED,
   /** Accepted, but the server hasn't confirmed it yet: it is sent once the device is online. */
   SENDING,
   /** The last try failed; accepting again retries. */

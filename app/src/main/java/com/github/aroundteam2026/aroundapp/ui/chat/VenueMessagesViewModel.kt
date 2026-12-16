@@ -5,32 +5,25 @@ import android.util.Log
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.github.aroundteam2026.aroundapp.model.AppContainer
 import com.github.aroundteam2026.aroundapp.model.auth.AuthRepository
-import com.github.aroundteam2026.aroundapp.model.auth.AuthRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.chat.ReservationChatRepository
-import com.github.aroundteam2026.aroundapp.model.chat.ReservationChatRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.chat.ReservationChatSummary
 import com.github.aroundteam2026.aroundapp.model.chat.isOpenAt
 import com.github.aroundteam2026.aroundapp.model.party.PartyMember
 import com.github.aroundteam2026.aroundapp.model.party.PartyRepository
-import com.github.aroundteam2026.aroundapp.model.party.PartyRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.party.creatorFirst
 import com.github.aroundteam2026.aroundapp.model.party.observeJoinedMembers
 import com.github.aroundteam2026.aroundapp.model.quest.Quest
 import com.github.aroundteam2026.aroundapp.model.quest.QuestRepository
-import com.github.aroundteam2026.aroundapp.model.quest.QuestRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.reservation.Reservation
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationRepository
-import com.github.aroundteam2026.aroundapp.model.reservation.ReservationRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.user.User
 import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
-import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.user.UserRepository
-import com.github.aroundteam2026.aroundapp.model.user.UserRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.user.observeProfiles
 import com.github.aroundteam2026.aroundapp.ui.Retries
 import com.github.aroundteam2026.aroundapp.ui.everyMinute
@@ -200,16 +193,16 @@ class VenueMessagesViewModel(
     private const val STOP_TIMEOUT_MS = 5_000L
 
     /** Builds the ViewModel of the signed-in venue's chats on the app's repositories. */
-    fun factory(): ViewModelProvider.Factory = viewModelFactory {
+    fun factory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
       initializer {
         VenueMessagesViewModel(
-            AuthRepositoryProvider.repository,
-            ReservationChatRepositoryProvider.repository,
-            ReservationRepositoryProvider.repository,
-            QuestRepositoryProvider.repository,
-            PartyRepositoryProvider.repository,
-            UserRepositoryProvider.repository,
-            UserPictureRepositoryProvider.repository(this[APPLICATION_KEY]!!),
+            container.auth,
+            container.reservationChats,
+            container.reservations,
+            container.quests,
+            container.parties,
+            container.users,
+            container.userPictures,
         )
       }
     }

@@ -33,8 +33,6 @@ object AroundCorners {
   val InsetField = RoundedCornerShape(12.dp)
   /** One option of a row of choices, such as the map's filters. */
   val SegmentedOption = RoundedCornerShape(9.dp)
-  /** A filter standing on its own. */
-  val FilterOption = RoundedCornerShape(10.dp)
   /** Status banners, such as the location and offline ones. */
   val LocationBanner = RoundedCornerShape(18.dp)
   /** The map's nearby quests. */

@@ -158,7 +158,6 @@ class AroundAppThemeTest {
     assertEquals(Color(0xFFF3E8FF), colors.lavender)
     assertEquals(Color(0xFF3E8C80), colors.sage)
     assertEquals(Color(0xFFDDF1EE), colors.babyBlue)
-    assertEquals(Color(0xFF8A7560), colors.mapLabel)
   }
 
   @Test
@@ -169,7 +168,6 @@ class AroundAppThemeTest {
     assertEquals(Color(0xFF533B73), colors.lavender)
     assertEquals(Color(0xFF62BAAD), colors.sage)
     assertEquals(Color(0xFF2F4744), colors.babyBlue)
-    assertEquals(Color(0xFFC9B8A4), colors.mapLabel)
   }
 
   private fun extendedPalette(darkTheme: Boolean): AroundThemeColors {
@@ -230,9 +228,6 @@ class AroundAppThemeTest {
             Triple(AroundTextStyles.Helper, AroundFonts.Body, FontWeight.SemiBold),
             Triple(AroundTextStyles.Badge, AroundFonts.Body, FontWeight.SemiBold),
             Triple(AroundTextStyles.Chip, AroundFonts.Body, FontWeight.Medium),
-            Triple(AroundTextStyles.FilterChip, AroundFonts.Body, FontWeight.Medium),
-            Triple(AroundTextStyles.MapLabel, AroundFonts.Title, FontWeight.Medium),
-            Triple(AroundTextStyles.MapWaterLabel, AroundFonts.Title, FontWeight.Medium),
         )
     autoStyles.forEach { (style, family, weight) ->
       assertEquals(TextUnit.Unspecified, style.lineHeight)
@@ -240,16 +235,12 @@ class AroundAppThemeTest {
       assertEquals(weight, style.fontWeight)
     }
     assertEquals(
-        listOf(30, 22, 20, 13, 16, 15, 14, 13, 12, 16, 17, 15, 14, 13, 12, 14, 13, 11, 13).map {
-          it.sp
-        },
+        listOf(30, 22, 20, 13, 16, 15, 14, 13, 12, 16, 17, 15, 14, 13, 12, 14).map { it.sp },
         autoStyles.map { it.first.fontSize },
     )
     assertEquals(0.sp, AroundTextStyles.OverlayTitle.letterSpacing)
     assertEquals(0.sp, AroundTextStyles.AvatarLarge.letterSpacing)
     assertEquals(0.sp, AroundTextStyles.AvatarSmall.letterSpacing)
-    assertEquals(0.44.sp, AroundTextStyles.MapLabel.letterSpacing)
-    assertEquals(3.12.sp, AroundTextStyles.MapWaterLabel.letterSpacing)
   }
 
   @Test
@@ -263,15 +254,14 @@ class AroundAppThemeTest {
             AroundTextStyles.BodyLarge,
             AroundTextStyles.TextArea,
             AroundTextStyles.Description,
-            AroundTextStyles.RewardDetails,
             AroundTextStyles.BodyMedium,
         )
     assertEquals(
-        listOf(38, 32, 30, 24, 16, 16, 15, 15, 14).map { it.sp },
+        listOf(38, 32, 30, 24, 16, 16, 15, 14).map { it.sp },
         fixedStyles.map { it.fontSize },
     )
     assertEquals(
-        listOf(41, 35, 33, 26, 24, 23, 22, 21, 20).map { it.sp },
+        listOf(41, 35, 33, 26, 24, 23, 22, 20).map { it.sp },
         fixedStyles.map { it.lineHeight },
     )
     fixedStyles.forEachIndexed { index, style ->
@@ -287,26 +277,22 @@ class AroundAppThemeTest {
   @Test
   fun remainingSharedVariablesAndGeometryMatchFigma() {
     assertEquals(Color(0xFF36006A), AroundColors.PrimaryDark)
-    assertEquals(RoundedCornerShape(10.dp), AroundCorners.FilterOption)
     assertEquals(RoundedCornerShape(18.dp), AroundCorners.LocationBanner)
     assertEquals(RoundedCornerShape(32.dp), AroundCorners.Overlay)
     assertEquals(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), AroundCorners.BottomSheet)
     assertEquals(
-        listOf(6.dp, 10.dp, 14.dp, 20.dp, 22.dp, 28.dp, 36.dp, 48.dp, 56.dp),
+        listOf(6.dp, 10.dp, 14.dp, 20.dp, 28.dp, 36.dp, 48.dp, 56.dp),
         listOf(
             AroundSpacing.SegmentGap,
             AroundSpacing.CompactGap,
             AroundSpacing.InsetPadding,
             AroundSpacing.SectionGap,
-            AroundSpacing.NavigationPadding,
             AroundSpacing.SetupGap,
             AroundSpacing.HeadingGap,
             AroundSpacing.ScreenTop,
             AroundSpacing.HeroTop,
         ),
     )
-    assertEquals(48.dp, AroundSpacing.HeroGap)
-    assertEquals(18.dp, AroundSpacing.SheetHandleGap)
   }
 
   @Test

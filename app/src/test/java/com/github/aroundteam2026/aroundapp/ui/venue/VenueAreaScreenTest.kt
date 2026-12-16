@@ -46,6 +46,8 @@ import com.github.aroundteam2026.aroundapp.model.venue.VenueLimits.MAX_RADIUS_ME
 import com.github.aroundteam2026.aroundapp.model.venue.VenueLimits.MIN_RADIUS_METERS
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.map.marker.assertDpEquals
+import com.github.aroundteam2026.aroundapp.ui.map.rememberDraggableMarker
+import com.github.aroundteam2026.aroundapp.ui.map.reportDrops
 import com.github.aroundteam2026.aroundapp.ui.map.toLatLng
 import com.github.aroundteam2026.aroundapp.ui.venue.AddressSearchController.Companion.SEARCH_DELAY_MILLIS
 import com.google.android.gms.maps.model.LatLng

@@ -136,10 +136,18 @@ class ReservationChatViewModelTest {
 
   private fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
 
+  /** The reservation as the reservations' repository has it. */
+  private suspend fun reservation() = reservations.observeForVenue(VENUE_ID).first().single()
+
   /** Moves the reservation to [status], for the chats too, which keep their own copy. */
   private suspend fun setStatus(status: ReservationStatus) {
     reservations.updateStatus(reservationId, status).getOrThrow()
-    chats.putReservation(reservations.observeForVenue(VENUE_ID).first().single())
+    chats.putReservation(reservation())
+  }
+
+  /** Cancels the reservation for the chats only: the server has it before the phone does. */
+  private suspend fun cancelOnTheServerFirst() {
+    chats.putReservation(reservation().copy(status = ReservationStatus.CANCELLED))
   }
 
   /** Keeps [chat]'s state collected, as the screen does. */
@@ -476,6 +484,80 @@ class ReservationChatViewModelTest {
 
     chats.offline = false
     assertEquals(listOf(false), state.messages.map { it.pending })
+    assertEquals(listOf(false), state.messages.map { it.notSent })
+    assertFalse(state.sendFailed)
+  }
+
+  // #1036: a message that waited to send, refused once the phone is back online
+  @Test
+  fun aQueuedMessageRefusedAfterTheChatClosed_staysAsNotSent() = test {
+    watch()
+    chats.offline = true
+    typeAndSend("Still there?")
+    advanceTimeBy(RESERVATION_CHAT_DURATION)
+    runCurrent()
+    assertTrue(state.closed)
+
+    chats.offline = false
+
+    val message = state.messages.single()
+    assertEquals("Still there?", message.text)
+    assertTrue(message.mine)
+    assertTrue(message.notSent)
+    assertFalse(message.pending)
+    // The field is gone once closed, so the text isn't given back
+    assertEquals("", state.input)
+    assertFalse(state.sendFailed)
+  }
+
+  @Test
+  fun aQueuedMessageRefusedWhileTheChatIsOpen_comesBackToTheInputWithTheError() = test {
+    watch()
+    chats.offline = true
+    typeAndSend("On our way")
+    cancelOnTheServerFirst()
+
+    chats.offline = false
+
+    assertFalse(state.closed)
+    assertEquals(listOf(true), state.messages.map { it.notSent })
+    assertEquals("On our way", state.input)
+    assertTrue(state.sendFailed)
+  }
+
+  @Test
+  fun theVenuesRefusedMessage_showsAsTheVenuesOwn() = test {
+    val chat = viewModel(VENUE_ID, Role.VENUE)
+    watch(chat)
+    chats.currentUid = VENUE_ID
+    chats.offline = true
+    chat.setInput("Your table is ready")
+    chat.send()
+    cancelOnTheServerFirst()
+
+    chats.offline = false
+
+    val message = chat.uiState.value.messages.single()
+    assertTrue(message.notSent)
+    assertTrue(message.mine)
+    assertTrue(message.fromVenue)
+    assertEquals(VENUE_NAME, message.senderName)
+  }
+
+  @Test
+  fun aRefusedMessage_keepsItsPlaceAmongTheOthers() = test {
+    watch()
+    chats.offline = true
+    typeAndSend("First")
+    cancelOnTheServerFirst()
+    chats.offline = false
+    chats.putReservation(reservation())
+    advanceTimeBy(1.seconds)
+
+    sendAs(LENA, "Later")
+
+    assertEquals(listOf("First", "Later"), state.messages.map { it.text })
+    assertEquals(listOf(true, false), state.messages.map { it.notSent })
   }
 
   @Test
