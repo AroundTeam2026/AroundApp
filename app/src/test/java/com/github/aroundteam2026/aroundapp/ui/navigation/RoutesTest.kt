@@ -18,6 +18,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.WithAppContainer
 import com.github.aroundteam2026.aroundapp.ui.overview.OverviewOnFakes
 import com.github.aroundteam2026.aroundapp.ui.quest.create.createQuestDestination
 import com.github.aroundteam2026.aroundapp.ui.quest.create.createQuestFactoryOnFakes
@@ -47,16 +48,18 @@ class RoutesTest {
   /** Shows the explorer's app. */
   private fun launchApp() {
     composeTestRule.setContent {
-      navController = rememberNavController()
-      AroundApp(
-          explorerUid = "explorer",
-          onSignOut = {},
-          navController = navController,
-          venuePage = { venueId, questId, _, onBack, onSubmitProof ->
-            VenuePageOnFakes(venueId, onBack, onSubmitProof, arrivalQuestId = questId)
-          },
-          overview = { onOpenQuest, onJoinParty -> OverviewOnFakes(onOpenQuest, onJoinParty) },
-      )
+      WithAppContainer() {
+        navController = rememberNavController()
+        AroundApp(
+            explorerUid = "explorer",
+            onSignOut = {},
+            navController = navController,
+            venuePage = { venueId, questId, _, onBack, onSubmitProof ->
+              VenuePageOnFakes(venueId, onBack, onSubmitProof, arrivalQuestId = questId)
+            },
+            overview = { onOpenQuest, onJoinParty -> OverviewOnFakes(onOpenQuest, onJoinParty) },
+        )
+      }
     }
     composeTestRule.waitForIdle()
   }
@@ -64,17 +67,19 @@ class RoutesTest {
   /** Shows a stand-in for the venue's NavHost, which registers the venue routes. */
   private fun launchVenueGraph() {
     composeTestRule.setContent {
-      navController = rememberNavController()
-      NavHost(navController, startDestination = VENUE_START) {
-        composable(VENUE_START) { Text("Venue home", Modifier.testTag(VENUE_START)) }
-        createQuestDestination(
-            onClose = { navController.popBackStack() },
-            factory = createQuestFactoryOnFakes(),
-        )
-        editQuestDestination(
-            onClose = { navController.popBackStack() },
-            factory = { createQuestFactoryOnFakes() },
-        )
+      WithAppContainer() {
+        navController = rememberNavController()
+        NavHost(navController, startDestination = VENUE_START) {
+          composable(VENUE_START) { Text("Venue home", Modifier.testTag(VENUE_START)) }
+          createQuestDestination(
+              onClose = { navController.popBackStack() },
+              factory = createQuestFactoryOnFakes(),
+          )
+          editQuestDestination(
+              onClose = { navController.popBackStack() },
+              factory = { _, _ -> createQuestFactoryOnFakes() },
+          )
+        }
       }
     }
     composeTestRule.waitForIdle()

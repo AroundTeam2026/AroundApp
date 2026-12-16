@@ -5,27 +5,22 @@ import android.util.Log
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.github.aroundteam2026.aroundapp.model.AppContainer
 import com.github.aroundteam2026.aroundapp.model.common.GeoBounds
 import com.github.aroundteam2026.aroundapp.model.common.Location
 import com.github.aroundteam2026.aroundapp.model.common.boundsWithin
 import com.github.aroundteam2026.aroundapp.model.common.contains
 import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepository
-import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.location.LocationRepository
-import com.github.aroundteam2026.aroundapp.model.location.LocationRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.quest.Quest
 import com.github.aroundteam2026.aroundapp.model.quest.QuestRepository
-import com.github.aroundteam2026.aroundapp.model.quest.QuestRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.quest.nextExpiryAfter
 import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
-import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.venue.Venue
 import com.github.aroundteam2026.aroundapp.model.venue.VenueRepository
-import com.github.aroundteam2026.aroundapp.model.venue.VenueRepositoryProvider
 import com.github.aroundteam2026.aroundapp.ui.observeOffline
 import com.github.aroundteam2026.aroundapp.ui.picture.ProfilePictures
 import com.github.aroundteam2026.aroundapp.ui.picture.decodeAvatar
@@ -572,15 +567,14 @@ class MapViewModel(
     const val RELOAD_TIMEOUT_MILLIS = 10_000L
 
     /** Builds the [MapViewModel] with the app's repositories. */
-    val factory: ViewModelProvider.Factory = viewModelFactory {
+    fun factory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
       initializer {
-        val app = this[APPLICATION_KEY]!!
         MapViewModel(
-            LocationRepositoryProvider.repository(app),
-            QuestRepositoryProvider.repository,
-            VenueRepositoryProvider.repository,
-            ConnectivityRepositoryProvider.repository(app),
-            pictureRepository = UserPictureRepositoryProvider.repository(app),
+            container.locations,
+            container.quests,
+            container.venues,
+            container.connectivity,
+            pictureRepository = container.userPictures,
         )
       }
     }

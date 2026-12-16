@@ -20,6 +20,7 @@ import androidx.lifecycle.viewmodel.MutableCreationExtras
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.aroundteam2026.aroundapp.R
+import com.github.aroundteam2026.aroundapp.model.FirebaseAppContainer
 import com.github.aroundteam2026.aroundapp.model.chat.CHAT_DURATION
 import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.HOUR
 import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.LENA
@@ -189,7 +190,7 @@ class MyChatsScreenTest {
     try {
       if (FirebaseApp.getApps(app).isEmpty()) FirebaseApp.initializeApp(app)
       val viewModel =
-          MyChatsViewModel.factory(ME)
+          MyChatsViewModel.factory(FirebaseAppContainer(app), ME)
               .create(
                   MyChatsViewModel::class.java,
                   MutableCreationExtras().apply { set(APPLICATION_KEY, app) },

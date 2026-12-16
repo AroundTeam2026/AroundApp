@@ -13,6 +13,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.WithAppContainer
 import com.github.aroundteam2026.aroundapp.ui.chat.VenueChatsOnFakes.Companion.LENA_MESSAGE
 import com.github.aroundteam2026.aroundapp.ui.chat.VenueChatsOnFakes.Companion.QUEST_TITLE
 import com.github.aroundteam2026.aroundapp.ui.navigation.Routes
@@ -42,17 +43,19 @@ class VenueChatNavigationTest {
   @Before
   fun launch() {
     compose.setContent {
-      navController = rememberNavController()
-      VenueHome(
-          onCreateQuest = {},
-          onSignOut = {},
-          venueQuestsFactory = venueQuestsFactoryOnFakes(),
-          dashboardFactory = fakes.dashboard,
-          venueProfileFactory = venueProfileFactoryOnFakes(),
-          messagesFactory = fakes.messages,
-          chatFactory = fakes::chat,
-          navController = navController,
-      )
+      WithAppContainer() {
+        navController = rememberNavController()
+        VenueHome(
+            onCreateQuest = {},
+            onSignOut = {},
+            venueQuestsFactory = venueQuestsFactoryOnFakes(),
+            dashboardFactory = fakes.dashboard,
+            venueProfileFactory = venueProfileFactoryOnFakes(),
+            messagesFactory = fakes.messages,
+            chatFactory = { _, id -> fakes.chat(id) },
+            navController = navController,
+        )
+      }
     }
   }
 

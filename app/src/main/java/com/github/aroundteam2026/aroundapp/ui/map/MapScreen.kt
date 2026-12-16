@@ -40,6 +40,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.LocalAppContainer
 import com.github.aroundteam2026.aroundapp.ui.map.marker.MarkerDefaults
 import com.github.aroundteam2026.aroundapp.ui.navigation.LocalShowOfflineBanner
 import com.github.aroundteam2026.aroundapp.ui.navigation.OfflineBanner
@@ -78,7 +79,7 @@ import com.google.maps.android.compose.MapUiSettings
  */
 @Composable
 fun MapScreen(
-    viewModel: MapViewModel = viewModel(factory = MapViewModel.factory),
+    viewModel: MapViewModel = viewModel(factory = MapViewModel.factory(LocalAppContainer.current)),
     cameraPositionState: CameraPositionState = rememberMapCamera(),
     onFocusQuest: (venueId: String, questId: String) -> Unit,
     onOpenQuest: (venueId: String, questId: String) -> Unit,

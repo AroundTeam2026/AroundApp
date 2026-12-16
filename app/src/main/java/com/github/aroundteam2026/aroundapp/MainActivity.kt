@@ -12,6 +12,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.github.aroundteam2026.aroundapp.model.FirebaseAppContainer
 import com.github.aroundteam2026.aroundapp.model.auth.AuthRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.location.LocationRepositoryProvider
@@ -29,6 +30,7 @@ import com.github.aroundteam2026.aroundapp.model.user.Role
 import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.user.UserRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.venue.VenueRepositoryProvider
+import com.github.aroundteam2026.aroundapp.ui.LocalAppContainer
 import com.github.aroundteam2026.aroundapp.ui.navigation.AroundApp
 import com.github.aroundteam2026.aroundapp.ui.navigation.LocalOpenedRoute
 import com.github.aroundteam2026.aroundapp.ui.navigation.OpenedRoute
@@ -78,7 +80,11 @@ class MainActivity : ComponentActivity() {
       val locations = remember { LocationRepositoryProvider.repository(applicationContext) }
       val notificationPrompt = remember { NotificationPromptStoreSharedPrefs(applicationContext) }
       val onboarding = remember { OnboardingStoreSharedPrefs(applicationContext) }
-      CompositionLocalProvider(LocalOpenedRoute provides openedRoute) {
+      val container = remember { FirebaseAppContainer(applicationContext) }
+      CompositionLocalProvider(
+          LocalOpenedRoute provides openedRoute,
+          LocalAppContainer provides container,
+      ) {
         AroundAppTheme {
           RoleNavigation(
               authRepository = auth,

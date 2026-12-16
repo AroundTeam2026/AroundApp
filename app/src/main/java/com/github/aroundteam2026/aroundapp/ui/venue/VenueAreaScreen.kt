@@ -52,6 +52,7 @@ import com.github.aroundteam2026.aroundapp.model.common.GeoBounds
 import com.github.aroundteam2026.aroundapp.model.common.Location
 import com.github.aroundteam2026.aroundapp.model.venue.VenueLimits
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.LocalAppContainer
 import com.github.aroundteam2026.aroundapp.ui.map.FrameArea
 import com.github.aroundteam2026.aroundapp.ui.map.PinMarker
 import com.github.aroundteam2026.aroundapp.ui.map.ReportVisibleArea
@@ -88,7 +89,8 @@ fun VenueAreaScreen(
     venueId: String,
     onSaved: () -> Unit,
     onBack: () -> Unit,
-    viewModel: VenueAreaViewModel = viewModel(factory = VenueAreaViewModel.factory(venueId)),
+    viewModel: VenueAreaViewModel =
+        viewModel(factory = VenueAreaViewModel.factory(LocalAppContainer.current, venueId)),
     cameraPositionState: CameraPositionState = rememberMapCamera(),
 ) {
   val state by viewModel.uiState.collectAsState()

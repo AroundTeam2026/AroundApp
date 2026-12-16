@@ -12,9 +12,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import com.github.aroundteam2026.aroundapp.R
-import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepository
+import com.github.aroundteam2026.aroundapp.model.AppContainer
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationRoutes
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.LocalAppContainer
 import com.github.aroundteam2026.aroundapp.ui.chat.VenueMessagesViewModel
 import com.github.aroundteam2026.aroundapp.ui.chat.navigateToVenueChat
 import com.github.aroundteam2026.aroundapp.ui.chat.navigateToVenueMessages
@@ -95,7 +96,6 @@ private val VENUE_INLINE_BANNER_TABS = setOf(VenueTab.DASHBOARD)
  * @param chatFactory Builds the ViewModel of the chat of a reservation's id, which a row of the
  *   Messages or "Message the party" on the Dashboard opens; tests pass one on fakes.
  * @param screen Draws the screen of a tab; tests pass their own to check the navigation alone.
- * @param connectivityRepository Tells the shell when the device is offline; tests pass a fake.
  */
 @Composable
 fun VenueHome(
@@ -105,10 +105,13 @@ fun VenueHome(
     dashboardFactory: ViewModelProvider.Factory,
     onOpenProof: (String) -> Unit = {},
     onEditQuest: (String) -> Unit = {},
-    venueProfileFactory: ViewModelProvider.Factory = VenueProfileViewModel.factory(),
+    venueProfileFactory: ViewModelProvider.Factory =
+        VenueProfileViewModel.factory(LocalAppContainer.current),
     onEditDetails: () -> Unit = {},
-    messagesFactory: ViewModelProvider.Factory = VenueMessagesViewModel.factory(),
-    chatFactory: (reservationId: String) -> ViewModelProvider.Factory = ::venueChatFactory,
+    messagesFactory: ViewModelProvider.Factory =
+        VenueMessagesViewModel.factory(LocalAppContainer.current),
+    chatFactory: (AppContainer, reservationId: String) -> ViewModelProvider.Factory =
+        ::venueChatFactory,
     navController: NavHostController = rememberNavController(),
     screen: @Composable (VenueTab) -> Unit = {
       VenueTabScreen(
@@ -128,7 +131,6 @@ fun VenueHome(
           },
       )
     },
-    connectivityRepository: ConnectivityRepository? = null,
 ) {
   // A tapped notification for the venue shows the Dashboard tab (#711)
   ShowOpenedRoute(navController, accepts = { it == NotificationRoutes.VENUE_DASHBOARD }) {
@@ -141,7 +143,6 @@ fun VenueHome(
       navBarTag = C.Tag.VENUE_NAV_BAR,
       screen = screen,
       modifier = Modifier.testTag(C.Tag.VENUE_HOME),
-      connectivityRepository = connectivityRepository,
       inlineBannerTabs = VENUE_INLINE_BANNER_TABS,
       // The Messages place the banner under their header, as the Dashboard does, and the chat says
       // it is offline in its message field instead, as the party's does

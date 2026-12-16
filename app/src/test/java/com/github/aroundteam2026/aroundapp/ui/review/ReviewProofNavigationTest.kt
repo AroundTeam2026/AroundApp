@@ -21,6 +21,7 @@ import com.github.aroundteam2026.aroundapp.model.notification.AroundNotification
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationChannelKind
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationPoster
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.WithAppContainer
 import com.github.aroundteam2026.aroundapp.ui.navigation.Routes
 import com.github.aroundteam2026.aroundapp.ui.navigation.VenueTab
 import com.github.aroundteam2026.aroundapp.ui.navigation.VenueTabFactories
@@ -49,22 +50,24 @@ class ReviewProofNavigationTest {
   fun launch() {
     completionId = runBlocking { fakes.sendProof() }
     composeTestRule.setContent {
-      navController = rememberNavController()
-      NavHost(navController, startDestination = Routes.VENUE_HOME) {
-        venueDestinations(
-            navController,
-            onSignOut = {},
-            // Neither the form nor the Quests tab is opened here
-            createQuestFactory = viewModelFactory {},
-            tabFactories =
-                VenueTabFactories(
-                    quests = viewModelFactory {},
-                    dashboard = fakes.dashboardFactory(),
-                    // Not opened here either
-                    profile = viewModelFactory {},
-                ),
-            reviewProofFactory = fakes::reviewProofFactory,
-        )
+      WithAppContainer() {
+        navController = rememberNavController()
+        NavHost(navController, startDestination = Routes.VENUE_HOME) {
+          venueDestinations(
+              navController,
+              onSignOut = {},
+              // Neither the form nor the Quests tab is opened here
+              createQuestFactory = viewModelFactory {},
+              tabFactories =
+                  VenueTabFactories(
+                      quests = viewModelFactory {},
+                      dashboard = fakes.dashboardFactory(),
+                      // Not opened here either
+                      profile = viewModelFactory {},
+                  ),
+              reviewProofFactory = { _, id -> fakes.reviewProofFactory(id) },
+          )
+        }
       }
     }
   }

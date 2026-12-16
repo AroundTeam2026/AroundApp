@@ -7,6 +7,7 @@ import androidx.lifecycle.viewmodel.MutableCreationExtras
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.work.testing.WorkManagerTestInitHelper
+import com.github.aroundteam2026.aroundapp.model.FirebaseAppContainer
 import com.google.firebase.FirebaseApp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -41,7 +42,7 @@ class JoinPartyViewModelFactoryTest {
   @After fun tearDown() = Dispatchers.resetMain()
 
   private fun build(code: String?) =
-      JoinPartyViewModel.factory(JoinPartyOnFakes.EXPLORER, code)
+      JoinPartyViewModel.factory(FirebaseAppContainer(app), JoinPartyOnFakes.EXPLORER, code)
           .create(
               JoinPartyViewModel::class.java,
               MutableCreationExtras().apply { set(APPLICATION_KEY, app) },

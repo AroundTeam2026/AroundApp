@@ -5,27 +5,20 @@ import android.util.Log
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.github.aroundteam2026.aroundapp.model.AppContainer
 import com.github.aroundteam2026.aroundapp.model.chat.DirectChatRepository
-import com.github.aroundteam2026.aroundapp.model.chat.DirectChatRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.chat.isOpenAt
 import com.github.aroundteam2026.aroundapp.model.common.Location
 import com.github.aroundteam2026.aroundapp.model.common.boundsWithin
 import com.github.aroundteam2026.aroundapp.model.common.distanceTo
 import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepository
-import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.location.LocationRepository
-import com.github.aroundteam2026.aroundapp.model.location.LocationRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.presence.PresenceRepository
-import com.github.aroundteam2026.aroundapp.model.presence.PresenceRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
-import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.user.UserRepository
-import com.github.aroundteam2026.aroundapp.model.user.UserRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.user.observeProfiles
 import com.github.aroundteam2026.aroundapp.ui.map.MapViewModel.Companion.NEARBY_RADIUS_METERS
 import com.github.aroundteam2026.aroundapp.ui.observeOffline
@@ -390,20 +383,19 @@ class NearbyExplorersViewModel(
     internal const val MOVED_METERS = 100.0
 
     /** Builds the ViewModel of the explorer [explorerUid] on the app's repositories. */
-    fun factory(explorerUid: String): ViewModelProvider.Factory = viewModelFactory {
-      initializer {
-        NearbyExplorersViewModel(
-            explorerUid,
-            LocationRepositoryProvider.repository(app()),
-            PresenceRepositoryProvider.repository,
-            UserRepositoryProvider.repository,
-            ConnectivityRepositoryProvider.repository(app()),
-            DirectChatRepositoryProvider.repository,
-            UserPictureRepositoryProvider.repository(app()),
-        )
-      }
-    }
-
-    private fun CreationExtras.app() = this[APPLICATION_KEY]!!
+    fun factory(container: AppContainer, explorerUid: String): ViewModelProvider.Factory =
+        viewModelFactory {
+          initializer {
+            NearbyExplorersViewModel(
+                explorerUid,
+                container.locations,
+                container.presences,
+                container.users,
+                container.connectivity,
+                container.directChats,
+                container.userPictures,
+            )
+          }
+        }
   }
 }

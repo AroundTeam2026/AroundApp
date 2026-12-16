@@ -32,7 +32,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.aroundteam2026.aroundapp.R
-import com.github.aroundteam2026.aroundapp.model.chat.ReservationChatRepositoryProvider
+import com.github.aroundteam2026.aroundapp.model.AppContainer
 import com.github.aroundteam2026.aroundapp.model.user.Role
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.navigation.LocalShowOfflineBanner
@@ -57,12 +57,8 @@ fun ReservationChatRoute(reservationId: String, factory: ViewModelProvider.Facto
  * The factory of the chat of [reservationId] for the explorer in its party, on the app's
  * repositories.
  */
-internal fun explorerChatFactory(reservationId: String) =
-    ReservationChatViewModel.factory(
-        reservationId,
-        Role.EXPLORER,
-        ReservationChatRepositoryProvider.repository,
-    )
+internal fun explorerChatFactory(container: AppContainer, reservationId: String) =
+    ReservationChatViewModel.factory(container, reservationId, Role.EXPLORER)
 
 /**
  * The reservation chat of [viewModel], shown in the quest details: see [ReservationChatContent].

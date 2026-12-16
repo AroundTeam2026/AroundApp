@@ -7,40 +7,31 @@ import android.util.Log
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.github.aroundteam2026.aroundapp.model.AppContainer
 import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepository
-import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.party.PartyRepository
-import com.github.aroundteam2026.aroundapp.model.party.PartyRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.party.isJoined
 import com.github.aroundteam2026.aroundapp.model.party.leavesPartiesOf
 import com.github.aroundteam2026.aroundapp.model.party.observeParties
 import com.github.aroundteam2026.aroundapp.model.quest.Quest
 import com.github.aroundteam2026.aroundapp.model.quest.QuestRepository
-import com.github.aroundteam2026.aroundapp.model.quest.QuestRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.reservation.Completion
 import com.github.aroundteam2026.aroundapp.model.reservation.CompletionRepository
-import com.github.aroundteam2026.aroundapp.model.reservation.CompletionRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.reservation.CompletionStatus
 import com.github.aroundteam2026.aroundapp.model.reservation.ProofUploadQueue
-import com.github.aroundteam2026.aroundapp.model.reservation.ProofUploadQueueProvider
 import com.github.aroundteam2026.aroundapp.model.reservation.Reservation
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationCanceller
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationRepository
-import com.github.aroundteam2026.aroundapp.model.reservation.ReservationRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationStatus
 import com.github.aroundteam2026.aroundapp.model.reservation.UploadFailure
 import com.github.aroundteam2026.aroundapp.model.reservation.isActive
 import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
-import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.user.UserRepository
-import com.github.aroundteam2026.aroundapp.model.user.UserRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.venue.Venue
 import com.github.aroundteam2026.aroundapp.model.venue.VenueRepository
-import com.github.aroundteam2026.aroundapp.model.venue.VenueRepositoryProvider
 import com.github.aroundteam2026.aroundapp.ui.map.INITIALS_AVATAR
 import com.github.aroundteam2026.aroundapp.ui.map.venuePicture
 import com.github.aroundteam2026.aroundapp.ui.observeOffline
@@ -292,22 +283,23 @@ class OverviewViewModel(
     /**
      * Builds the [OverviewViewModel] of the explorer [explorerUid], with the app's repositories.
      */
-    fun factory(explorerUid: String): ViewModelProvider.Factory = viewModelFactory {
-      initializer {
-        OverviewViewModel(
-            explorerUid,
-            ReservationRepositoryProvider.repository,
-            QuestRepositoryProvider.repository,
-            VenueRepositoryProvider.repository,
-            PartyRepositoryProvider.repository,
-            CompletionRepositoryProvider.repository,
-            UserRepositoryProvider.repository,
-            ConnectivityRepositoryProvider.repository(this[APPLICATION_KEY]!!),
-            ProofUploadQueueProvider.queue(this[APPLICATION_KEY]!!),
-            UserPictureRepositoryProvider.repository(this[APPLICATION_KEY]!!),
-        )
-      }
-    }
+    fun factory(container: AppContainer, explorerUid: String): ViewModelProvider.Factory =
+        viewModelFactory {
+          initializer {
+            OverviewViewModel(
+                explorerUid,
+                container.reservations,
+                container.quests,
+                container.venues,
+                container.parties,
+                container.completions,
+                container.users,
+                container.connectivity,
+                container.proofUploadQueue,
+                container.userPictures,
+            )
+          }
+        }
   }
 }
 

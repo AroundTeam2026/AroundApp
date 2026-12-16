@@ -26,6 +26,7 @@ import com.github.aroundteam2026.aroundapp.model.testQuest
 import com.github.aroundteam2026.aroundapp.model.testVenue
 import com.github.aroundteam2026.aroundapp.model.venue.FakeVenueRepository
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.WithAppContainer
 import com.github.aroundteam2026.aroundapp.ui.dashboard.venueDashboardFactoryOnFakes
 import com.github.aroundteam2026.aroundapp.ui.quest.create.CreateQuestViewModel
 import com.github.aroundteam2026.aroundapp.ui.quest.list.VenueQuestsViewModel
@@ -58,38 +59,40 @@ class VenueDestinationsTest {
   @Before
   fun launch() {
     composeTestRule.setContent {
-      navController = rememberNavController()
-      NavHost(navController, startDestination = Routes.VENUE_HOME) {
-        venueDestinations(
-            navController,
-            { signOuts++ },
-            createQuestFactory = viewModelFactory { initializer { form } },
-            tabFactories =
-                VenueTabFactories(
-                    quests =
-                        viewModelFactory {
-                          initializer {
-                            VenueQuestsViewModel(auth, quests, ::fakeRefusedQuestWrites)
-                          }
-                        },
-                    dashboard = venueDashboardFactoryOnFakes(VENUE_ID),
-                    profile = venueProfileFactoryOnFakes(VENUE_ID),
-                ),
-            editQuestFactory = { id ->
-              viewModelFactory {
-                initializer {
-                  CreateQuestViewModel(
-                      auth,
-                      venues,
-                      quests,
-                      FakeAddressSearchRepository(),
-                      questId = id,
-                      reservationRepository = FakeReservationRepository(),
-                  )
+      WithAppContainer() {
+        navController = rememberNavController()
+        NavHost(navController, startDestination = Routes.VENUE_HOME) {
+          venueDestinations(
+              navController,
+              { signOuts++ },
+              createQuestFactory = viewModelFactory { initializer { form } },
+              tabFactories =
+                  VenueTabFactories(
+                      quests =
+                          viewModelFactory {
+                            initializer {
+                              VenueQuestsViewModel(auth, quests, ::fakeRefusedQuestWrites)
+                            }
+                          },
+                      dashboard = venueDashboardFactoryOnFakes(VENUE_ID),
+                      profile = venueProfileFactoryOnFakes(VENUE_ID),
+                  ),
+              editQuestFactory = { _, id ->
+                viewModelFactory {
+                  initializer {
+                    CreateQuestViewModel(
+                        auth,
+                        venues,
+                        quests,
+                        FakeAddressSearchRepository(),
+                        questId = id,
+                        reservationRepository = FakeReservationRepository(),
+                    )
+                  }
                 }
-              }
-            },
-        )
+              },
+          )
+        }
       }
     }
   }

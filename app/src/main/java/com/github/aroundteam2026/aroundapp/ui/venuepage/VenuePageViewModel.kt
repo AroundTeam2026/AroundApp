@@ -9,11 +9,10 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.github.aroundteam2026.aroundapp.model.AppContainer
 import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepository
-import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.party.PartyMember
 import com.github.aroundteam2026.aroundapp.model.party.PartyRepository
-import com.github.aroundteam2026.aroundapp.model.party.PartyRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.party.createdParty
 import com.github.aroundteam2026.aroundapp.model.party.isJoined
 import com.github.aroundteam2026.aroundapp.model.party.leavesPartiesOf
@@ -21,35 +20,26 @@ import com.github.aroundteam2026.aroundapp.model.party.observeParties
 import com.github.aroundteam2026.aroundapp.model.party.partyCapacity
 import com.github.aroundteam2026.aroundapp.model.quest.Quest
 import com.github.aroundteam2026.aroundapp.model.quest.QuestRepository
-import com.github.aroundteam2026.aroundapp.model.quest.QuestRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.quest.isValidAt
 import com.github.aroundteam2026.aroundapp.model.quest.nextExpiryAfter
 import com.github.aroundteam2026.aroundapp.model.reservation.Completion
 import com.github.aroundteam2026.aroundapp.model.reservation.CompletionRepository
-import com.github.aroundteam2026.aroundapp.model.reservation.CompletionRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.reservation.Proof
 import com.github.aroundteam2026.aroundapp.model.reservation.ProofPhotoRepository
-import com.github.aroundteam2026.aroundapp.model.reservation.ProofPhotoRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.reservation.ProofUploadQueue
-import com.github.aroundteam2026.aroundapp.model.reservation.ProofUploadQueueProvider
 import com.github.aroundteam2026.aroundapp.model.reservation.RefusedWrites
-import com.github.aroundteam2026.aroundapp.model.reservation.RefusedWritesProvider
 import com.github.aroundteam2026.aroundapp.model.reservation.Reservation
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationCanceller
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationRepository
-import com.github.aroundteam2026.aroundapp.model.reservation.ReservationRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationStatus
 import com.github.aroundteam2026.aroundapp.model.reservation.bookQuest
 import com.github.aroundteam2026.aroundapp.model.reservation.isActive
 import com.github.aroundteam2026.aroundapp.model.user.User
 import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
-import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.user.UserRepository
-import com.github.aroundteam2026.aroundapp.model.user.UserRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.user.observeProfiles
 import com.github.aroundteam2026.aroundapp.model.venue.Venue
 import com.github.aroundteam2026.aroundapp.model.venue.VenueRepository
-import com.github.aroundteam2026.aroundapp.model.venue.VenueRepositoryProvider
 import com.github.aroundteam2026.aroundapp.ui.map.INITIALS_AVATAR
 import com.github.aroundteam2026.aroundapp.ui.map.NEWEST_FIRST
 import com.github.aroundteam2026.aroundapp.ui.observeOffline
@@ -597,6 +587,7 @@ class VenuePageViewModel(
      * [focusQuestId] if given.
      */
     fun factory(
+        container: AppContainer,
         venueId: String,
         explorerUid: String,
         arrivalQuestId: String? = null,
@@ -605,34 +596,20 @@ class VenuePageViewModel(
       initializer {
         VenuePageViewModel(
             venueId,
-            VenueRepositoryProvider.repository,
-            QuestRepositoryProvider.repository,
-            ReservationRepositoryProvider.repository,
-            UserRepositoryProvider.repository,
-            PartyRepositoryProvider.repository,
-            CompletionRepositoryProvider.repository,
-            ConnectivityRepositoryProvider.repository(
-                this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY]!!
-            ),
-            ProofUploadQueueProvider.queue(
-                this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY]!!
-            ),
+            container.venues,
+            container.quests,
+            container.reservations,
+            container.users,
+            container.parties,
+            container.completions,
+            container.connectivity,
+            container.proofUploadQueue,
             explorerUid,
             arrivalQuestId = arrivalQuestId,
             focusQuestId = focusQuestId,
-            pictureRepository =
-                this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY]?.let {
-                  UserPictureRepositoryProvider.repository(it)
-                },
-            refusedWrites =
-                RefusedWritesProvider.refusedWrites(
-                    this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY]!!,
-                    explorerUid,
-                ),
-            proofPhotoRepository =
-                ProofPhotoRepositoryProvider.repository(
-                    this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY]!!
-                ),
+            pictureRepository = container.userPictures,
+            refusedWrites = container.refusedWrites(explorerUid),
+            proofPhotoRepository = container.proofPhotos,
         )
       }
     }

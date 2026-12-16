@@ -5,28 +5,23 @@ package com.github.aroundteam2026.aroundapp.ui.joinparty
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.github.aroundteam2026.aroundapp.model.AppContainer
 import com.github.aroundteam2026.aroundapp.model.WriteConfirmation
 import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepository
-import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.party.PARTY_CODE_LENGTH
 import com.github.aroundteam2026.aroundapp.model.party.PartyMemberStatus
 import com.github.aroundteam2026.aroundapp.model.party.PartyRepository
-import com.github.aroundteam2026.aroundapp.model.party.PartyRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.party.TooManyPartyCodeLookupsException
 import com.github.aroundteam2026.aroundapp.model.party.isJoined
 import com.github.aroundteam2026.aroundapp.model.party.partyCapacity
 import com.github.aroundteam2026.aroundapp.model.quest.QuestRepository
-import com.github.aroundteam2026.aroundapp.model.quest.QuestRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.reservation.PartyPreview
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationRepository
-import com.github.aroundteam2026.aroundapp.model.reservation.ReservationRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationStatus
 import com.github.aroundteam2026.aroundapp.model.venue.VenueRepository
-import com.github.aroundteam2026.aroundapp.model.venue.VenueRepositoryProvider
 import com.github.aroundteam2026.aroundapp.ui.overview.OverviewRow
 import com.github.aroundteam2026.aroundapp.ui.overview.overviewRows
 import kotlin.coroutines.cancellation.CancellationException
@@ -245,19 +240,22 @@ class JoinPartyViewModel(
      * Builds the [JoinPartyViewModel] of the explorer [explorerUid], with the app's repositories,
      * opening with [code] filled in if given.
      */
-    fun factory(explorerUid: String, code: String? = null): ViewModelProvider.Factory =
-        viewModelFactory {
-          initializer {
-            JoinPartyViewModel(
-                explorerUid,
-                ReservationRepositoryProvider.repository,
-                QuestRepositoryProvider.repository,
-                VenueRepositoryProvider.repository,
-                PartyRepositoryProvider.repository,
-                ConnectivityRepositoryProvider.repository(this[APPLICATION_KEY]!!),
-                code,
-            )
-          }
-        }
+    fun factory(
+        container: AppContainer,
+        explorerUid: String,
+        code: String? = null,
+    ): ViewModelProvider.Factory = viewModelFactory {
+      initializer {
+        JoinPartyViewModel(
+            explorerUid,
+            container.reservations,
+            container.quests,
+            container.venues,
+            container.parties,
+            container.connectivity,
+            code,
+        )
+      }
+    }
   }
 }

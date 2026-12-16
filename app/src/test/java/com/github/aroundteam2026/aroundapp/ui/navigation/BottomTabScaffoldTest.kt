@@ -24,8 +24,10 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.aroundteam2026.aroundapp.model.TestAppContainer
 import com.github.aroundteam2026.aroundapp.model.connectivity.FakeConnectivityRepository
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.WithAppContainer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -46,19 +48,20 @@ class BottomTabScaffoldTest {
   private fun launch(offline: Boolean = false) {
     val connectivity = FakeConnectivityRepository().apply { online.value = !offline }
     composeTestRule.setContent {
-      BottomTabScaffold(
-          tabs = VenueTab.entries,
-          startTab = VenueTab.DASHBOARD,
-          navController = rememberNavController(),
-          navBarTag = C.Tag.VENUE_NAV_BAR,
-          connectivityRepository = connectivity,
-          screen = {
-            Box(Modifier.fillMaxSize()) {
-              Probe(TOP_PROBE, Modifier.align(Alignment.TopStart))
-              Probe(BOTTOM_PROBE, Modifier.align(Alignment.BottomStart))
-            }
-          },
-      )
+      WithAppContainer(TestAppContainer(connectivity = connectivity)) {
+        BottomTabScaffold(
+            tabs = VenueTab.entries,
+            startTab = VenueTab.DASHBOARD,
+            navController = rememberNavController(),
+            navBarTag = C.Tag.VENUE_NAV_BAR,
+            screen = {
+              Box(Modifier.fillMaxSize()) {
+                Probe(TOP_PROBE, Modifier.align(Alignment.TopStart))
+                Probe(BOTTOM_PROBE, Modifier.align(Alignment.BottomStart))
+              }
+            },
+        )
+      }
     }
     sendSystemBars()
   }

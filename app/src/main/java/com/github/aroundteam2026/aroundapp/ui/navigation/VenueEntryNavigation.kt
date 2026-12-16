@@ -17,6 +17,7 @@ import com.github.aroundteam2026.aroundapp.model.notification.NotificationRoutes
 import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
 import com.github.aroundteam2026.aroundapp.model.venue.VenueRepository
 import com.github.aroundteam2026.aroundapp.model.venue.VenueRepositoryProvider
+import com.github.aroundteam2026.aroundapp.ui.LocalAppContainer
 import com.github.aroundteam2026.aroundapp.ui.profile.ProfileViewModel
 import com.github.aroundteam2026.aroundapp.ui.quest.create.CreateQuestViewModel
 import com.github.aroundteam2026.aroundapp.ui.venue.VenueAreaScreen
@@ -58,7 +59,8 @@ fun VenueEntryNavigation(
     venueRepository: VenueRepository = VenueRepositoryProvider.repository,
     venuePictures: UserPictureRepository,
     locationScreen: VenueAreaStep = defaultVenueAreaStep,
-    createQuestFactory: ViewModelProvider.Factory = CreateQuestViewModel.factory(),
+    createQuestFactory: ViewModelProvider.Factory =
+        CreateQuestViewModel.factory(LocalAppContainer.current),
     venueQuestsFactory: ViewModelProvider.Factory,
     dashboardFactory: ViewModelProvider.Factory,
     venueProfileFactory: ViewModelProvider.Factory,

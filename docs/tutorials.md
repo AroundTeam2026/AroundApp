@@ -117,7 +117,7 @@ viewModel(factory = VenuePageViewModel.factory(LocalAppContainer.current, venueI
   `VenueChatScreen`. `VenueDestinations` reaches them through default factory
   parameters (`defaultReviewProofFactory`, `CreateQuestViewModel::factory`),
   which this change removes. None of these goes on the check's list:
-  `MainActivity` builds the `FirebaseAppContainer` once per signed-in user and
+  `MainActivity` builds the `FirebaseAppContainer` once per process and
   provides `LocalAppContainer`, and the others read that. Only the container
   itself and the background classes may name a provider. T1 moves all these
   sites, which is more work than the factories alone (PO answer 4).
@@ -127,12 +127,14 @@ viewModel(factory = VenuePageViewModel.factory(LocalAppContainer.current, venueI
   `UserPictureRepositoryProvider.repository(context)` and `venueRepository(context)`,
   and the per-uid stores `RefusedWritesProvider.refusedWrites(context, uid)`
   and `RefusedQuestWritesProvider.refusedWrites(context, uid)`, with their
-  `forget(...)` calls at sign-out. `FirebaseAppContainer(context, uid)` takes
-  the application `Context` and the signed-in uid once, so the interface
-  exposes `locationRepository`, `proofUploadQueue`, `userPictures`,
-  `refusedWrites` and `refusedQuestWrites` with no arguments. A container lives
-  for one signed-in session; signing out drops it and calls the `forget`s, as
-  `MainActivity` does today. T1 settles the exact members.
+  `forget(...)` calls at sign-out. `FirebaseAppContainer(context)` takes the
+  application `Context` once, and the interface exposes `locations`,
+  `proofUploadQueue`, `userPictures` and `venuePictures` with no arguments. The
+  per-uid stores stay functions of the uid, `refusedWrites(uid)` and
+  `refusedQuestWrites(uid)`, because the container is built once per process,
+  not per signed-in user: the sign-in and registration screens run before any
+  uid exists and read it too. The `forget` calls at sign-out stay in
+  `MainActivity`, and move behind the container in the second PR of #790.
 - **No threading.** The Map tab's ViewModels, `reviewProofFactory` and
   `editQuestFactory` are not passed down today. With the container they need
   no new parameters.

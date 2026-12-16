@@ -7,7 +7,9 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.aroundteam2026.aroundapp.model.FirebaseAppContainer
 import com.github.aroundteam2026.aroundapp.model.quest.ProofType
 import com.github.aroundteam2026.aroundapp.model.quest.Quest
 import com.github.aroundteam2026.aroundapp.model.quest.QuestLimits
@@ -22,6 +24,7 @@ import com.github.aroundteam2026.aroundapp.model.venue.VenueRepositoryProvider
 import com.github.aroundteam2026.aroundapp.testing.FirebaseEmulator
 import com.github.aroundteam2026.aroundapp.testing.SETUP_TIMEOUT_MS
 import com.github.aroundteam2026.aroundapp.testing.TIMEOUT_MS
+import com.github.aroundteam2026.aroundapp.ui.WithAppContainer
 import com.github.aroundteam2026.aroundapp.ui.venuepage.navigateToVenuePage
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
@@ -124,14 +127,16 @@ class AroundAppVenuePageDeviceTest {
 
   private fun openVenuePage() {
     composeTestRule.setContent {
-      navController = rememberNavController()
-      // The app opens on the Quests tab; an empty overview keeps its listener off this test
-      AroundApp(
-          explorerUid = explorerUid,
-          onSignOut = {},
-          navController = navController,
-          overview = { _, _ -> },
-      )
+      WithAppContainer(FirebaseAppContainer(ApplicationProvider.getApplicationContext())) {
+        navController = rememberNavController()
+        // The app opens on the Quests tab; an empty overview keeps its listener off this test
+        AroundApp(
+            explorerUid = explorerUid,
+            onSignOut = {},
+            navController = navController,
+            overview = { _, _ -> },
+        )
+      }
     }
     composeTestRule.runOnUiThread { navController.navigateToVenuePage(venue.id) }
   }

@@ -5,16 +5,13 @@ import android.util.Log
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.github.aroundteam2026.aroundapp.model.AppContainer
 import com.github.aroundteam2026.aroundapp.model.auth.AuthRepository
-import com.github.aroundteam2026.aroundapp.model.auth.AuthRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
-import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.venue.VenueRepository
-import com.github.aroundteam2026.aroundapp.model.venue.VenueRepositoryProvider
 import com.github.aroundteam2026.aroundapp.ui.picture.ProfilePictures
 import com.github.aroundteam2026.aroundapp.ui.picture.decodeAvatar
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -123,12 +120,12 @@ class VenueProfileViewModel(
     private const val STOP_TIMEOUT_MS = 5_000L
 
     /** Builds the ViewModel on the app's repositories. */
-    fun factory(): ViewModelProvider.Factory = viewModelFactory {
+    fun factory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
       initializer {
         VenueProfileViewModel(
-            AuthRepositoryProvider.repository,
-            VenueRepositoryProvider.repository,
-            UserPictureRepositoryProvider.venueRepository(this[APPLICATION_KEY]!!),
+            container.auth,
+            container.venues,
+            container.venuePictures,
         )
       }
     }

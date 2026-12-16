@@ -35,6 +35,7 @@ import com.github.aroundteam2026.aroundapp.model.venue.FakeVenueRepository
 import com.github.aroundteam2026.aroundapp.model.venue.FlakyVenueRepository
 import com.github.aroundteam2026.aroundapp.model.venue.VenueRepository
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.WithAppContainer
 import com.github.aroundteam2026.aroundapp.ui.dashboard.venueDashboardFactoryOnFakes
 import com.github.aroundteam2026.aroundapp.ui.profile.profileFactoryOnFakes
 import com.github.aroundteam2026.aroundapp.ui.quest.create.CreateQuestViewModel
@@ -70,7 +71,7 @@ class VenueEntryTest {
 
   /** Shows the entry of [USER], reading [venues], as when the venue signs in. */
   private fun enter() {
-    compose.setContent { key(signIns) { Entry() } }
+    compose.setContent { WithAppContainer() { key(signIns) { Entry() } } }
     compose.waitForIdle()
   }
 

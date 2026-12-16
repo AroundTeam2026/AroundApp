@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.aroundteam2026.aroundapp.ui.WithAppContainer
 import com.github.aroundteam2026.aroundapp.ui.chat.navigateToChat
 import com.github.aroundteam2026.aroundapp.ui.chat.navigateToMyChats
 import com.github.aroundteam2026.aroundapp.ui.map.MapMode
@@ -42,24 +43,26 @@ class MyChatsNavigationTest {
   /** The app with stand-ins for the tabs, "My chats" and the chat, on the Map tab. */
   private fun launchOnMap() {
     compose.setContent {
-      navController = rememberNavController()
-      AroundApp(
-          explorerUid = "explorer",
-          onSignOut = {},
-          navController = navController,
-          screen = { Text(it.route, Modifier.testTag(it.screenTag)) },
-          mapMode = mapMode,
-          myChats = { close, onOpenChat, onFindExplorers ->
-            closeMyChats = close
-            openChat = onOpenChat
-            findExplorers = onFindExplorers
-            Text("my chats", Modifier.testTag(MY_CHATS_STUB))
-          },
-          chat = { chatId, _, onExploreQuests, _ ->
-            exploreQuests = onExploreQuests
-            Text("chat:$chatId", Modifier.testTag(CHAT_STUB))
-          },
-      )
+      WithAppContainer() {
+        navController = rememberNavController()
+        AroundApp(
+            explorerUid = "explorer",
+            onSignOut = {},
+            navController = navController,
+            screen = { Text(it.route, Modifier.testTag(it.screenTag)) },
+            mapMode = mapMode,
+            myChats = { close, onOpenChat, onFindExplorers ->
+              closeMyChats = close
+              openChat = onOpenChat
+              findExplorers = onFindExplorers
+              Text("my chats", Modifier.testTag(MY_CHATS_STUB))
+            },
+            chat = { chatId, _, onExploreQuests, _ ->
+              exploreQuests = onExploreQuests
+              Text("chat:$chatId", Modifier.testTag(CHAT_STUB))
+            },
+        )
+      }
     }
     compose.onNodeWithTag(Tab.MAP.tabTag).performClick()
     compose.waitForIdle()

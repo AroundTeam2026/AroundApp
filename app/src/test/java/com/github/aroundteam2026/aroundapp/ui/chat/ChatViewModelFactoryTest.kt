@@ -8,8 +8,7 @@ import androidx.lifecycle.viewmodel.MutableCreationExtras
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.work.testing.WorkManagerTestInitHelper
-import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.ME
-import com.github.aroundteam2026.aroundapp.model.chat.FakeReservationChatRepository
+import com.github.aroundteam2026.aroundapp.model.FirebaseAppContainer
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.RESERVATION_ID
 import com.github.aroundteam2026.aroundapp.model.user.Role
 import com.google.firebase.FirebaseApp
@@ -49,7 +48,7 @@ class ChatViewModelFactoryTest {
   @Test
   fun itBuildsTheViewModel() {
     val viewModel =
-        ChatViewModel.factory("chat-1")
+        ChatViewModel.factory(FirebaseAppContainer(app), "chat-1")
             .create(
                 ChatViewModel::class.java,
                 MutableCreationExtras().apply { set(APPLICATION_KEY, app) },
@@ -61,7 +60,7 @@ class ChatViewModelFactoryTest {
   @Test
   fun itBuildsTheVenueMessagesViewModel() {
     val viewModel =
-        VenueMessagesViewModel.factory()
+        VenueMessagesViewModel.factory(FirebaseAppContainer(app))
             .create(
                 VenueMessagesViewModel::class.java,
                 MutableCreationExtras().apply { set(APPLICATION_KEY, app) },
@@ -73,11 +72,7 @@ class ChatViewModelFactoryTest {
   @Test
   fun itBuildsTheReservationChatsViewModel() {
     val viewModel =
-        ReservationChatViewModel.factory(
-                RESERVATION_ID,
-                Role.VENUE,
-                FakeReservationChatRepository(ME),
-            )
+        ReservationChatViewModel.factory(FirebaseAppContainer(app), RESERVATION_ID, Role.VENUE)
             .create(
                 ReservationChatViewModel::class.java,
                 MutableCreationExtras().apply { set(APPLICATION_KEY, app) },
@@ -89,7 +84,7 @@ class ChatViewModelFactoryTest {
   @Test
   fun itBuildsTheVenuesChatViewModel() {
     val viewModel =
-        venueChatFactory(RESERVATION_ID)
+        venueChatFactory(FirebaseAppContainer(app), RESERVATION_ID)
             .create(
                 ReservationChatViewModel::class.java,
                 MutableCreationExtras().apply { set(APPLICATION_KEY, app) },
