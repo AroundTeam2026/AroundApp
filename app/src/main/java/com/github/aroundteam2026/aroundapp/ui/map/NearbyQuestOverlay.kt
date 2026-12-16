@@ -110,17 +110,21 @@ private const val SCRIM_ALPHA_LIGHT = 0.32f
 private const val SCRIM_ALPHA_DARK = 0.5f
 
 /**
- * How far the filter dot moves in from the pill's top-end corner, to sit inside its rounded end,
- * clear of the label, rather than float past it as on a square box.
+ * How far the filter dot moves in from the pill's end, to sit inside its rounded end, clear of the
+ * label, rather than float past it as on a square box.
  */
-private val BADGE_INSET_END = 4.dp
-private val BADGE_INSET_TOP = 8.dp
+private val BADGE_INSET_END = AroundSpacing.ExtraSmall
+
+/** How far the filter dot moves down from the pill's top, with [BADGE_INSET_END]. */
+private val BADGE_INSET_TOP = AroundSpacing.Small
 
 /**
- * The filter dot's size with its ring, in the map's background colour, which sets the dot apart
- * from the pill: inside it, the dot is as big as the one on the sheet's filter button.
+ * The filter dot's size with its ring: inside the ring, the dot is as big as the one on the sheet's
+ * filter button.
  */
 private val BADGE_SIZE = 10.dp
+
+/** The dot's ring, in the app's background colour, to set the dot apart from the pill. */
 private val BADGE_RING = 2.dp
 
 /** How far up a sheet let go must be to settle pulled up rather than at rest, with no fling. */
