@@ -261,6 +261,7 @@ object C {
     const val NEARBY_FILTERS = "nearby_filters"
     const val NEARBY_FILTERS_RESET = "nearby_filters_reset"
     const val NEARBY_FILTERS_ON = "nearby_filters_on"
+    const val NEARBY_BUTTON_FILTERS_ON = "nearby_button_filters_on"
     const val LOCATION_BANNER = "location_banner"
     const val LOCATION_TURN_ON = "location_turn_on"
     const val VENUES_ERROR_BANNER = "venues_error_banner"
