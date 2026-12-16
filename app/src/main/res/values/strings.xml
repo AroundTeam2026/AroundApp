@@ -62,6 +62,8 @@
     <string name="map_nearby_close">Close nearby quests</string>
     <string name="map_nearby_grabber">Drag handle</string>
     <string name="map_nearby_filters">Filter nearby quests</string>
+    <!-- Read after the "Nearby quests" pill's name while a filter hides some of the map's pins -->
+    <string name="map_nearby_filtered">Filtered</string>
     <!-- Two parts of a line: the count and the order or filters, or the distance and the reward -->
     <string name="map_nearby_pair">%1$s · %2$s</string>
     <string name="map_nearby_no_match">No quests match these filters.</string>

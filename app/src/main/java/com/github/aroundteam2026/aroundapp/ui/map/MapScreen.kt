@@ -290,6 +290,8 @@ fun MapScreen(
       NearbyButton(
           viewModel::onNearbyOpen,
           Modifier.align(Alignment.BottomEnd).padding(AroundSpacing.Large),
+          // The filters hide pins too (#1010), so the closed map says one is on
+          filtersOn = state.filters.isActive,
       )
     }
     // Drawn after the nearby quests, so the banners stay visible and usable over the dim, except in

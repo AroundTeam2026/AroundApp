@@ -24,7 +24,10 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.ZeroCornerSize
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -59,6 +62,7 @@ import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
@@ -105,6 +109,24 @@ internal val SHORT_MAP_HEIGHT = 400.dp
 private const val SCRIM_ALPHA_LIGHT = 0.32f
 private const val SCRIM_ALPHA_DARK = 0.5f
 
+/**
+ * How far the filter dot moves in from the pill's end, to sit inside its rounded end, clear of the
+ * label, rather than float past it as on a square box.
+ */
+private val BADGE_INSET_END = AroundSpacing.ExtraSmall
+
+/** How far the filter dot moves down from the pill's top, with [BADGE_INSET_END]. */
+private val BADGE_INSET_TOP = AroundSpacing.Small
+
+/**
+ * The filter dot's size with its ring: inside the ring, the dot is as big as the one on the sheet's
+ * filter button.
+ */
+private val BADGE_SIZE = 10.dp
+
+/** The dot's ring, in the app's background colour, to set the dot apart from the pill. */
+private val BADGE_RING = 2.dp
+
 /** How far up a sheet let go must be to settle pulled up rather than at rest, with no fling. */
 private const val HALFWAY = 0.5f
 
@@ -118,6 +140,8 @@ private val CLOSING_FLING = 1_000.dp
  * @param modifier Places the pill; the map puts it in its bottom-end corner.
  * @param text What the pill says: "Nearby quests", or "Nearby explorers" in Explorers mode.
  * @param tag The pill's test tag.
+ * @param filtersOn Whether a filter is on, so some pins are missing from the map: the pill then
+ *   carries the dot of the sheet's filter button, and screen readers hear "Filtered" (#1106).
  */
 @Composable
 fun NearbyButton(
@@ -125,24 +149,42 @@ fun NearbyButton(
     modifier: Modifier = Modifier,
     @StringRes text: Int = R.string.map_nearby_title,
     tag: String = C.Tag.NEARBY_BUTTON,
+    filtersOn: Boolean = false,
 ) {
-  Button(
-      onClick,
-      modifier.testTag(tag).heightIn(min = NEARBY_BUTTON_HEIGHT),
-      shape = AroundPillShape,
-      elevation = ButtonDefaults.buttonElevation(defaultElevation = BUTTON_ELEVATION),
-      contentPadding = PaddingValues(start = BUTTON_START_PADDING, end = BUTTON_END_PADDING),
+  val filtered = stringResource(R.string.map_nearby_filtered)
+  BadgedBox(
+      badge = {
+        if (filtersOn) {
+          Badge(
+              Modifier.offset(x = -BADGE_INSET_END, y = BADGE_INSET_TOP)
+                  .size(BADGE_SIZE)
+                  .border(BADGE_RING, MaterialTheme.colorScheme.background, CircleShape)
+                  .testTag(C.Tag.NEARBY_BUTTON_FILTERS_ON)
+          )
+        }
+      },
+      modifier,
   ) {
-    Icon(
-        painterResource(R.drawable.ic_address_pin),
-        contentDescription = null,
-        Modifier.size(BUTTON_ICON_SIZE),
-    )
-    AroundButtonLabel(
-        stringResource(text),
-        Modifier.padding(start = AroundSpacing.Small),
-        style = AroundTextStyles.Subtitle,
-    )
+    Button(
+        onClick,
+        Modifier.testTag(tag).heightIn(min = NEARBY_BUTTON_HEIGHT).semantics {
+          if (filtersOn) stateDescription = filtered
+        },
+        shape = AroundPillShape,
+        elevation = ButtonDefaults.buttonElevation(defaultElevation = BUTTON_ELEVATION),
+        contentPadding = PaddingValues(start = BUTTON_START_PADDING, end = BUTTON_END_PADDING),
+    ) {
+      Icon(
+          painterResource(R.drawable.ic_address_pin),
+          contentDescription = null,
+          Modifier.size(BUTTON_ICON_SIZE),
+      )
+      AroundButtonLabel(
+          stringResource(text),
+          Modifier.padding(start = AroundSpacing.Small),
+          style = AroundTextStyles.Subtitle,
+      )
+    }
   }
 }
 

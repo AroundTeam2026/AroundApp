@@ -14,6 +14,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsProperties.StateDescription
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
@@ -170,6 +173,27 @@ class MapScreenNearbyTest {
   private fun assertOverlayClosed() {
     node(C.Tag.NEARBY_OVERLAY).assertDoesNotExist()
     node(C.Tag.NEARBY_BUTTON).assertIsDisplayed()
+  }
+
+  // #1106: the filters hide pins too, so the closed map says one is on, to the eye and to TalkBack
+  @Test
+  fun thePillShowsWhileAFilterHidesPins() {
+    show()
+    val filtered = context.getString(R.string.map_nearby_filtered)
+    node(C.Tag.NEARBY_BUTTON_FILTERS_ON).assertDoesNotExist()
+    node(C.Tag.NEARBY_BUTTON).assert(SemanticsMatcher.keyNotDefined(StateDescription))
+
+    viewModel.onFiltersChange(
+        NearbyFilters(distance = DistanceFilter.entries.first { it.maxMeters != null })
+    )
+    composeTestRule.waitForIdle()
+    node(C.Tag.NEARBY_BUTTON_FILTERS_ON).assertIsDisplayed()
+    node(C.Tag.NEARBY_BUTTON).assert(SemanticsMatcher.expectValue(StateDescription, filtered))
+
+    viewModel.onFiltersChange(NearbyFilters())
+    composeTestRule.waitForIdle()
+    node(C.Tag.NEARBY_BUTTON_FILTERS_ON).assertDoesNotExist()
+    node(C.Tag.NEARBY_BUTTON).assert(SemanticsMatcher.keyNotDefined(StateDescription))
   }
 
   @Test
