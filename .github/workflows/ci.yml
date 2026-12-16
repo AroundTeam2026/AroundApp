@@ -24,7 +24,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # The Firebase CLI whose emulators the tests run on. Pinned, as the latest one can break every run
-# at once: 16.0.0 needs Java 25, and the jobs run it on Java 21.
+# at once: 16.0.0 needs Java 25, and the jobs run it on Java 21. README.md and AGENTS.md name the
+# major version to install locally; update them when this moves to a new major version.
 env:
   FIREBASE_TOOLS_VERSION: "15.40.0"
 
