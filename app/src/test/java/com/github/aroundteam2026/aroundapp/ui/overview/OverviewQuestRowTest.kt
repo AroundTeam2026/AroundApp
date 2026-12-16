@@ -10,6 +10,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -31,7 +32,6 @@ import com.github.aroundteam2026.aroundapp.ui.quest.CancelStatus
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import java.time.Clock
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Date
@@ -39,7 +39,6 @@ import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -77,14 +76,12 @@ class OverviewQuestRowTest {
       )
 
   @Test
-  fun aWaitingCardShowsItsQuestVenueSlotAndParty() {
-    ShadowSettings.set24HourTimeFormat(true)
+  fun aWaitingCardShowsItsQuestVenueAndParty() {
     show(row())
 
     part(C.Tag.OVERVIEW_ROW_TITLE).assertTextEquals("Find the hidden fox")
     part(C.Tag.OVERVIEW_ROW_VENUE).assertTextEquals("Café Lumen · Rue du Pont 1")
     part(C.Tag.QUEST_CHIP_REWARD).assertTextEquals("Free Coffee")
-    part(C.Tag.OVERVIEW_ROW_SLOT).assertTextEquals("Today · 08:00")
     part(C.Tag.OVERVIEW_ROW_PARTY).assertTextEquals("1 person")
     status("WAITING FOR THE VENUE").assertIsDisplayed()
     status("APPROVED").assertDoesNotExist()
@@ -211,9 +208,22 @@ class OverviewQuestRowTest {
     status(app.getString(R.string.overview_status_proof_sent).uppercase()).assertIsDisplayed()
   }
 
-  // #852: once the day it was completed is known, it takes the slot's place, which would repeat it
+  // #1105: accepting a quest picks no visit time, so the card shows none, today or another day
   @Test
-  fun aCompletedCardShowsItsDayInPlaceOfTheSlot() {
+  fun aCardShowsNoSlotTime() {
+    ShadowSettings.set24HourTimeFormat(true)
+    show(row(slotStart = SLOT + 2 * DAY))
+
+    compose
+        .onAllNodes(hasText("08:00", substring = true), useUnmergedTree = true)
+        .assertCountEquals(0)
+    compose
+        .onAllNodes(hasText("Jan 17", substring = true), useUnmergedTree = true)
+        .assertCountEquals(0)
+  }
+
+  @Test
+  fun aCompletedCardShowsTheDayItWasCompleted() {
     var completedAt by mutableStateOf<Long?>(null)
     compose.setContent {
       AroundAppTheme {
@@ -225,47 +235,9 @@ class OverviewQuestRowTest {
       }
     }
     status("COMPLETED").assertIsDisplayed()
-    part(C.Tag.OVERVIEW_ROW_SLOT).assertIsDisplayed()
 
     completedAt = SLOT
     status("COMPLETED ON JAN 15, 2027").assertIsDisplayed()
-    part(C.Tag.OVERVIEW_ROW_SLOT).assertDoesNotExist()
-  }
-
-  @Test
-  fun aSlotOnAnotherDayShowsItsWeekdayAndDate() {
-    val later = SLOT + 2 * DAY
-    ShadowSettings.set24HourTimeFormat(true)
-    show(row(slotStart = later))
-
-    part(C.Tag.OVERVIEW_ROW_SLOT).assertTextEquals("Sun, Jan 17 · 08:00")
-  }
-
-  // The day and time follow the phone's language, here German on the 24-hour clock
-  @Test
-  @Config(qualifiers = "de")
-  fun inGermanTheSlotShowsTheGermanDay() {
-    ShadowSettings.set24HourTimeFormat(true)
-    show(row(slotStart = SLOT + 2 * DAY))
-
-    part(C.Tag.OVERVIEW_ROW_SLOT)
-        .assert(hasText("17. Jan", substring = true) and hasText("08:00", substring = true))
-  }
-
-  // The app passes no clock, so the card reads the device's: a quest booked now is today. Skipped
-  // on the rare run where midnight passes while the card is drawn, as then "now" is yesterday.
-  @Test
-  fun withoutAClockTheCardUsesTheDevicesDay() {
-    val dayBefore = LocalDate.now()
-    compose.setContent {
-      AroundAppTheme {
-        OverviewQuestRow(row(slotStart = System.currentTimeMillis()), onClick = { clicks++ })
-      }
-    }
-    compose.waitForIdle()
-    assumeTrue(LocalDate.now() == dayBefore)
-
-    part(C.Tag.OVERVIEW_ROW_SLOT).assert(hasText("Today · ", substring = true))
   }
 
   @Test
@@ -313,22 +285,32 @@ class OverviewQuestRowTest {
 
   // Traditional Chinese on the 12-hour clock puts the day period before the time
   @Test
-  @Config(qualifiers = "zh-rTW")
-  fun inTraditionalChineseOnThe12HourClockTheSlotShowsItsTime() {
-    ShadowSettings.set24HourTimeFormat(false)
-    show(row(slotStart = SLOT + 2 * DAY))
+  fun inTraditionalChineseOnThe12HourClockTheTimeFormatShowsTheTime() {
+    val time = SlotFormats(Locale.TRADITIONAL_CHINESE, false, UTC).time.format(Date(SLOT))
 
-    part(C.Tag.OVERVIEW_ROW_SLOT).assert(hasText("8:00", substring = true))
+    assertTrue(time, "8:00" in time)
   }
 
-  // The phone's 12-hour setting adds AM or PM; checked in parts, as the space before it varies
+  // The phone's 12-hour setting adds AM or PM, through the formats the chat really uses; checked
+  // in parts, as the space before it varies
   @Test
-  fun onThe12HourClockTheSlotSaysAmOrPm() {
+  fun onThePhones12HourClockTheTimeFormatSaysAmOrPm() {
     ShadowSettings.set24HourTimeFormat(false)
-    show(row())
+    var formats: SlotFormats? = null
+    compose.setContent { formats = rememberSlotFormats(UTC) }
+    compose.waitForIdle()
 
-    part(C.Tag.OVERVIEW_ROW_SLOT)
-        .assert(hasText("Today · 8:00", substring = true) and hasText("AM", substring = true))
+    val time = checkNotNull(formats).time.format(Date(SLOT))
+
+    assertTrue(time, time.startsWith("8:00") && time.endsWith("AM"))
+  }
+
+  // The day follows the phone's language, here German
+  @Test
+  fun inGermanTheDayFormatShowsTheGermanDay() {
+    val day = SlotFormats(Locale.GERMAN, true, UTC).day.format(Date(SLOT + 2 * DAY))
+
+    assertTrue(day, "17. Jan" in day)
   }
 
   @Test
