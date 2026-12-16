@@ -56,6 +56,8 @@ import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.quest.Quest
 import com.github.aroundteam2026.aroundapp.model.quest.QuestStatus
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.CenteredMessage
+import com.github.aroundteam2026.aroundapp.ui.LoadFailed
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundButtonLabel
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundPillShape
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
@@ -154,7 +156,15 @@ private fun QuestsTab(
     when (state) {
       VenueQuestsUiState.Loading ->
           Centered { CircularProgressIndicator(Modifier.testTag(C.Tag.VENUE_QUESTS_LOADING)) }
-      VenueQuestsUiState.Failed -> Centered { LoadFailed(onRetry) }
+      VenueQuestsUiState.Failed ->
+          Centered {
+            LoadFailed(
+                stringResource(R.string.venue_quests_failed),
+                onRetry,
+                messageModifier = Modifier.testTag(C.Tag.VENUE_QUESTS_FAILED),
+                retryModifier = Modifier.testTag(C.Tag.VENUE_QUESTS_RETRY),
+            )
+          }
       is VenueQuestsUiState.Loaded ->
           if (empty) Centered { NoQuests(onCreateQuest) }
           else QuestList(state.quests, onEditQuest, onSetArchived)
@@ -361,7 +371,7 @@ private fun NoQuests(onCreateQuest: () -> Unit) {
         color = MaterialTheme.colorScheme.onBackground,
         textAlign = TextAlign.Center,
     )
-    Message(R.string.venue_quests_empty_body)
+    CenteredMessage(stringResource(R.string.venue_quests_empty_body))
     Spacer(Modifier.height(AroundSpacing.ExtraSmall))
     Button(
         onClick = onCreateQuest,
@@ -374,32 +384,6 @@ private fun NoQuests(onCreateQuest: () -> Unit) {
       AroundButtonLabel(stringResource(R.string.venue_quests_create_first))
     }
   }
-}
-
-/** Why the quests couldn't be loaded, and a button to try again. */
-@Composable
-private fun LoadFailed(onRetry: () -> Unit) {
-  Column(
-      horizontalAlignment = Alignment.CenterHorizontally,
-      verticalArrangement = Arrangement.spacedBy(AroundSpacing.Large),
-  ) {
-    Message(R.string.venue_quests_failed, Modifier.testTag(C.Tag.VENUE_QUESTS_FAILED))
-    Button(onRetry, Modifier.testTag(C.Tag.VENUE_QUESTS_RETRY)) {
-      Text(stringResource(R.string.try_again), style = AroundTextStyles.Button)
-    }
-  }
-}
-
-/** A centred line of muted text. */
-@Composable
-private fun Message(@StringRes text: Int, modifier: Modifier = Modifier) {
-  Text(
-      stringResource(text),
-      style = AroundTextStyles.Description,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-      textAlign = TextAlign.Center,
-      modifier = modifier,
-  )
 }
 
 /** Fills the rest of the tab and centres [content] in it. */

@@ -44,6 +44,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.reservation.UploadFailure
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.CenteredInScreen
+import com.github.aroundteam2026.aroundapp.ui.CenteredMessage
+import com.github.aroundteam2026.aroundapp.ui.LoadFailed
 import com.github.aroundteam2026.aroundapp.ui.LocalAppContainer
 import com.github.aroundteam2026.aroundapp.ui.navigation.AroundHeader
 import com.github.aroundteam2026.aroundapp.ui.navigation.LocalShowOfflineBanner
@@ -187,10 +190,19 @@ internal fun OverviewBody(
 ) =
     when (state.status) {
       OverviewStatus.LOADING ->
-          Centered { CircularProgressIndicator(Modifier.testTag(C.Tag.OVERVIEW_LOADING)) }
-      OverviewStatus.FAILED -> Centered { Failed(onRetry, failed) }
+          CenteredInScreen { CircularProgressIndicator(Modifier.testTag(C.Tag.OVERVIEW_LOADING)) }
+      OverviewStatus.FAILED ->
+          CenteredInScreen {
+            LoadFailed(
+                stringResource(failed),
+                onRetry,
+                Modifier.testTag(C.Tag.OVERVIEW_FAILED),
+                messageModifier = Modifier.fillMaxWidth(),
+                retryModifier = Modifier.testTag(C.Tag.OVERVIEW_RETRY),
+            )
+          }
       OverviewStatus.LOADED ->
-          if (rows.isEmpty()) Centered { Empty(emptyTitle, emptyBody) }
+          if (rows.isEmpty()) CenteredInScreen { Empty(emptyTitle, emptyBody) }
           else Rows(state, rows, onOpenQuest, onCancel, onSendNewProof, onRetryProof, clock)
     }
 
@@ -344,46 +356,8 @@ private fun Empty(@StringRes title: Int, @StringRes body: Int) {
         style = AroundTextStyles.SheetTitle,
         textAlign = TextAlign.Center,
     )
-    Message(body)
+    CenteredMessage(stringResource(body), Modifier.fillMaxWidth())
   }
-}
-
-/** Why the list couldn't load, [message], and a button to try again. */
-@Composable
-private fun Failed(onRetry: () -> Unit, @StringRes message: Int) {
-  Column(
-      Modifier.testTag(C.Tag.OVERVIEW_FAILED),
-      horizontalAlignment = Alignment.CenterHorizontally,
-      verticalArrangement = Arrangement.spacedBy(AroundSpacing.Large),
-  ) {
-    Message(message)
-    Button(onRetry, Modifier.testTag(C.Tag.OVERVIEW_RETRY)) {
-      Text(stringResource(R.string.try_again), style = AroundTextStyles.Button)
-    }
-  }
-}
-
-/** Fills the rest of the screen and centres [content] in it. */
-@Composable
-private fun Centered(content: @Composable () -> Unit) {
-  Box(
-      Modifier.fillMaxSize().padding(horizontal = AroundSpacing.ScreenHorizontal),
-      contentAlignment = Alignment.Center,
-  ) {
-    content()
-  }
-}
-
-/** A short centred message about the overview. */
-@Composable
-private fun Message(text: Int) {
-  Text(
-      stringResource(text),
-      Modifier.fillMaxWidth(),
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-      style = AroundTextStyles.Description,
-      textAlign = TextAlign.Center,
-  )
 }
 
 private val ILLUSTRATION_SIZE = 136.dp

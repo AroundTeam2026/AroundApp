@@ -58,6 +58,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.quest.ProofType
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.LoadFailed
 import com.github.aroundteam2026.aroundapp.ui.OfflineHint
 import com.github.aroundteam2026.aroundapp.ui.navigation.LocalShowOfflineBanner
 import com.github.aroundteam2026.aroundapp.ui.navigation.OfflineBanner
@@ -167,7 +168,13 @@ internal fun VenueDashboardContent(
     when (state.status) {
       VenueDashboardStatus.LOADING ->
           CircularProgressIndicator(Modifier.testTag(C.Tag.DASHBOARD_LOADING))
-      VenueDashboardStatus.FAILED -> LoadFailed(onRetry)
+      VenueDashboardStatus.FAILED ->
+          LoadFailed(
+              stringResource(R.string.dashboard_failed),
+              onRetry,
+              messageModifier = Modifier.testTag(C.Tag.DASHBOARD_FAILED),
+              retryModifier = Modifier.testTag(C.Tag.DASHBOARD_RETRY),
+          )
       VenueDashboardStatus.LOADED ->
           Dashboard(
               state,
@@ -475,26 +482,6 @@ private fun NoReservations() {
         style = AroundTextStyles.Description,
         textAlign = TextAlign.Center,
     )
-  }
-}
-
-/** Why the dashboard couldn't be loaded, and a button to try again. */
-@Composable
-private fun LoadFailed(onRetry: () -> Unit) {
-  Column(
-      horizontalAlignment = Alignment.CenterHorizontally,
-      verticalArrangement = Arrangement.spacedBy(AroundSpacing.Large),
-  ) {
-    Text(
-        stringResource(R.string.dashboard_failed),
-        Modifier.testTag(C.Tag.DASHBOARD_FAILED),
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        style = AroundTextStyles.Description,
-        textAlign = TextAlign.Center,
-    )
-    Button(onRetry, Modifier.testTag(C.Tag.DASHBOARD_RETRY)) {
-      Text(stringResource(R.string.try_again), style = AroundTextStyles.Button)
-    }
   }
 }
 
