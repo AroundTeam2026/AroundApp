@@ -123,6 +123,7 @@ internal fun shownQuestTextError(value: String, maxLength: Int, touched: Boolean
  *   reservations; also true until they are read.
  * @property hasActiveReservations Whether the quest being edited is known to have pending or
  *   approved reservations, so explorers will see the edits; false until they are read.
+ * @property original What the venue filled in, as it was before their first edit; null until then.
  */
 data class CreateQuestUiState(
     val title: String = "",
@@ -152,7 +153,36 @@ data class CreateQuestUiState(
     val partySizeLocked: Boolean = false,
     val proofTypeLocked: Boolean = false,
     val hasActiveReservations: Boolean = false,
+    val original: QuestFormContent? = null,
 ) {
+  /** What the venue has filled in so far, without whether each field was touched. */
+  val content: QuestFormContent
+    get() =
+        QuestFormContent(
+            title = title,
+            description = description,
+            requirements = requirements,
+            proofType = proofType,
+            radiusMeters = radiusMeters,
+            customRadius = customRadius,
+            questLocation = questLocation,
+            addressQuery = addressQuery,
+            minPartySize = minPartySize,
+            exactPartySize = exactPartySize,
+            reward = reward.untouched(),
+        )
+
+  /**
+   * Whether the venue changed anything since the form opened, so leaving asks first (#1065). A
+   * field changed and then put back as it was counts as unchanged.
+   */
+  val hasChanges: Boolean
+    get() = original != null && original != content
+
+  /** This form, keeping its content as [original] unless an edit already did. */
+  fun rememberingOriginal(): CreateQuestUiState =
+      if (original == null) copy(original = content) else this
+
   /**
    * This form filled in with [quest], its fields untouched, so it opens without errors. The quest
    * stays where it is: at the venue if it has no location of its own. The reward expiry is read in
@@ -274,3 +304,22 @@ data class CreateQuestUiState(
           updatedAt = 0,
       )
 }
+
+/**
+ * What a venue fills in on the quest form, compared to tell whether they changed anything. It
+ * leaves out whether each field was touched, and what the app fills in itself, such as the venue's
+ * name.
+ */
+data class QuestFormContent(
+    val title: String,
+    val description: String,
+    val requirements: String,
+    val proofType: ProofType,
+    val radiusMeters: Int,
+    val customRadius: Boolean,
+    val questLocation: Location?,
+    val addressQuery: String,
+    val minPartySize: Int,
+    val exactPartySize: Boolean,
+    val reward: RewardFormState,
+)

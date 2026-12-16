@@ -129,6 +129,19 @@ class EditQuestViewModelTest {
     assertTrue(state.canSave)
   }
 
+  // #1065: the quest as it was read is the form's starting point, not an empty form
+  @Test
+  fun anOpenedQuestHasNoChangesUntilEdited() {
+    open()
+    assertFalse(state.hasChanges)
+
+    viewModel.updateTitle("Find the golden fox")
+    assertTrue(state.hasChanges)
+
+    viewModel.updateTitle(quest.title)
+    assertFalse(state.hasChanges)
+  }
+
   @Test
   fun savingUpdatesTheQuestKeepingItsIdAndStatus() = runTest {
     open()

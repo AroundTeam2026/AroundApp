@@ -77,6 +77,15 @@ data class RewardFormState(
     val itemNameTouched: Boolean = false,
     val descriptionTouched: Boolean = false,
 ) {
+  /** This reward with no field touched and no past expiry flagged, to compare what was typed. */
+  fun untouched(): RewardFormState =
+      copy(
+          expiryInPast = false,
+          discountAmountTouched = false,
+          itemNameTouched = false,
+          descriptionTouched = false,
+      )
+
   /** [discountAmount] as an exact decimal, or null if it doesn't match [AMOUNT_FORMAT]. */
   private val parsedAmount: BigDecimal? =
       discountAmount.trim().let {

@@ -33,9 +33,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -49,6 +52,8 @@ import androidx.compose.ui.unit.dp
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.common.Location
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.ConfirmDialog
+import com.github.aroundteam2026.aroundapp.ui.ConfirmDialogTexts
 import com.github.aroundteam2026.aroundapp.ui.SaveState
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundCorners
@@ -59,11 +64,12 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
 import kotlinx.coroutines.launch
 
 /**
- * The form a venue fills in to create or edit a quest. [onClose] leaves it without saving, but
- * neither it nor Back can leave once the quest is being saved, and [onCreated] gets the id of the
- * quest once it is saved. A failed save keeps the form: creating shows a snackbar once, editing
- * shows a message above the button until the next save. A venue that couldn't be read can be read
- * again from the form. A quest to edit that can't be read closes the form through [onClose].
+ * The form a venue fills in to create or edit a quest. [onClose] leaves it without saving, after
+ * asking first if the venue changed anything, but neither it nor Back can leave once the quest is
+ * being saved, and [onCreated] gets the id of the quest once it is saved. A failed save keeps the
+ * form: creating shows a snackbar once, editing shows a message above the button until the next
+ * save. A venue that couldn't be read can be read again from the form. A quest to edit that can't
+ * be read closes the form through [onClose].
  */
 @Composable
 fun CreateQuestScreen(
@@ -99,8 +105,13 @@ fun CreateQuestScreen(
       SaveState.Saving -> Unit
     }
   }
+  var askingToDiscard by rememberSaveable { mutableStateOf(false) }
+  val saving = state.saveState == SaveState.Saving
+  // A form with changes asks before they're lost (#1065)
+  val close = { if (state.hasChanges) askingToDiscard = true else onClose() }
   // Leaving would cancel the save the venue is waiting on, though its write may still happen
-  BackHandler(enabled = state.saveState == SaveState.Saving) {}
+  BackHandler(enabled = saving || state.hasChanges) { if (!saving) askingToDiscard = true }
+  if (askingToDiscard) DiscardDialog(onDiscard = onClose) { askingToDiscard = false }
   CreateQuestContent(
       state = state,
       onTitleChange = viewModel::updateTitle,
@@ -137,7 +148,7 @@ fun CreateQuestScreen(
               onExpiryDateChange = viewModel::updateExpiryDate,
           ),
       onSubmit = viewModel::submit,
-      onClose = onClose,
+      onClose = close,
       onRetryVenue = viewModel::retryVenue,
       onRetryQuest = viewModel::retryQuest,
       snackbarHostState = snackbarHostState,
@@ -233,6 +244,23 @@ private fun ReservedBanner() {
         color = MaterialTheme.colorScheme.onSurface,
     )
   }
+}
+
+/** Asks before closing a form with changes: [onDiscard] once confirmed; both buttons [onClose]. */
+@Composable
+private fun DiscardDialog(onDiscard: () -> Unit, onClose: () -> Unit) {
+  ConfirmDialog(
+      ConfirmDialogTexts(
+          title = stringResource(R.string.create_quest_discard_title),
+          text = stringResource(R.string.create_quest_discard_text),
+          confirm = stringResource(R.string.create_quest_discard_confirm),
+          keep = stringResource(R.string.create_quest_discard_keep),
+      ),
+      onConfirm = onDiscard,
+      onDismiss = onClose,
+      confirmTag = C.Tag.CREATE_QUEST_DISCARD_CONFIRM,
+      keepTag = C.Tag.CREATE_QUEST_DISCARD_KEEP,
+  )
 }
 
 /**

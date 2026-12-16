@@ -42,6 +42,8 @@ import com.github.aroundteam2026.aroundapp.ui.dashboard.venueDashboardFactoryOnF
 import com.github.aroundteam2026.aroundapp.ui.onboarding.OnboardingGate
 import com.github.aroundteam2026.aroundapp.ui.profile.profileFactoryOnFakes
 import com.github.aroundteam2026.aroundapp.ui.quest.create.CreateQuestViewModel
+import com.github.aroundteam2026.aroundapp.ui.quest.create.QuestFormFixtures.VALID_TITLE
+import com.github.aroundteam2026.aroundapp.ui.quest.create.fillValid
 import com.github.aroundteam2026.aroundapp.ui.quest.list.venueQuestsFactoryOnFakes
 import com.github.aroundteam2026.aroundapp.ui.venue.venueProfileFactoryOnFakes
 import kotlinx.coroutines.runBlocking
@@ -274,17 +276,13 @@ class VenueEntryTest {
   @Test
   fun savingAQuestReturnsToMyQuests() {
     openCreateQuest()
-    compose.runOnIdle {
-      createQuest!!.updateTitle("Find the fox")
-      createQuest!!.updateDescription("A fox hides here.")
-      createQuest!!.updateRequirements("Order a drink.")
-    }
+    compose.runOnIdle { createQuest!!.fillValid() }
 
     node(C.Tag.CREATE_QUEST_SUBMIT).performClick()
     compose.waitForIdle()
 
     node(C.Tag.VENUE_NEW_QUEST).assertIsDisplayed()
-    assertEquals("Find the fox", runBlocking { quests.getQuest("quest-1") }?.title)
+    assertEquals(VALID_TITLE, runBlocking { quests.getQuest("quest-1") }?.title)
   }
 
   @Test

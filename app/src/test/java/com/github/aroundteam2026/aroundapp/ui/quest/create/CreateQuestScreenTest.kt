@@ -2,6 +2,7 @@
 package com.github.aroundteam2026.aroundapp.ui.quest.create
 
 import android.content.Context
+import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -16,7 +17,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasImeAction
-import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -37,6 +38,8 @@ import com.github.aroundteam2026.aroundapp.model.quest.ProofType
 import com.github.aroundteam2026.aroundapp.model.quest.QuestLimits
 import com.github.aroundteam2026.aroundapp.model.venue.FakeVenueRepository
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.navigation.pressBack
+import com.github.aroundteam2026.aroundapp.ui.quest.create.QuestFormFixtures.VALID_TITLE
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
@@ -52,7 +55,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w413dp-h917dp-mdpi")
 class CreateQuestScreenTest {
-  @get:Rule val compose = createComposeRule()
+  @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
   private val viewModel =
       CreateQuestViewModel(
           FakeAuthRepository(),
@@ -142,9 +145,43 @@ class CreateQuestScreenTest {
         .assertTextEquals("Use $max characters or fewer.")
   }
 
+  // An unchanged form has nothing to lose, so it closes without asking (#1065)
   @Test
   fun closeButtonCallsOnClose() {
     compose.onNodeWithTag(C.Tag.CREATE_QUEST_CLOSE).performClick()
+    assertEquals(1, closeCalls)
+    compose.onNodeWithTag(C.Tag.CREATE_QUEST_DISCARD_CONFIRM).assertDoesNotExist()
+  }
+
+  @Test
+  fun closingAFormWithChangesAsksFirst() {
+    viewModel.updateTitle(VALID_TITLE)
+    compose.onNodeWithTag(C.Tag.CREATE_QUEST_CLOSE).performClick()
+    compose
+        .onNodeWithText(
+            ApplicationProvider.getApplicationContext<Context>()
+                .getString(R.string.create_quest_discard_title)
+        )
+        .assertIsDisplayed()
+    assertEquals(0, closeCalls)
+
+    compose.onNodeWithTag(C.Tag.CREATE_QUEST_DISCARD_KEEP).performClick()
+    compose.onNodeWithTag(C.Tag.CREATE_QUEST_DISCARD_CONFIRM).assertDoesNotExist()
+    assertEquals(0, closeCalls)
+    assertEquals(VALID_TITLE, viewModel.uiState.value.title)
+
+    compose.onNodeWithTag(C.Tag.CREATE_QUEST_CLOSE).performClick()
+    compose.onNodeWithTag(C.Tag.CREATE_QUEST_DISCARD_CONFIRM).performClick()
+    assertEquals(1, closeCalls)
+  }
+
+  @Test
+  fun backOnAFormWithChangesAsksFirst() {
+    viewModel.updateTitle(VALID_TITLE)
+    compose.waitForIdle()
+    compose.pressBack()
+    compose.onNodeWithTag(C.Tag.CREATE_QUEST_DISCARD_CONFIRM).performClick()
+
     assertEquals(1, closeCalls)
   }
 
