@@ -13,6 +13,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -222,12 +223,12 @@ class AcceptQuestBarTest {
   }
 
   @Test
-  fun beforeAcceptingTheNeedForMorePeopleCountsTheExplorerAndTheQuestCanStillBeAccepted() {
+  fun beforeAcceptingItSaysAcceptingStartsAPartyAndTheQuestCanStillBeAccepted() {
     show(LOADED.copy(selectedQuestId = "b"))
 
     compose
         .onNodeWithTag(C.Tag.ACCEPT_QUEST_NEEDS_MORE)
-        .assertTextContains(plural(R.plurals.accept_quest_needs_you_and_more, 2))
+        .assertTextEquals(plural(R.plurals.accept_quest_starts_party, 2))
     button.assertIsEnabled().performClick()
 
     assertEquals(1, accepts)
@@ -241,12 +242,12 @@ class AcceptQuestBarTest {
   }
 
   @Test
-  fun theNeedForMorePeopleStaysOnceTheQuestIsAccepted() {
+  fun onceAcceptedItSaysHowManyMoreThePartyNeedsAndThatTheyJoinWithItsCode() {
     show(LOADED.copy(selectedQuestId = "b", acceptedParties = mapOf("b" to 2)))
 
     compose
         .onNodeWithTag(C.Tag.ACCEPT_QUEST_NEEDS_MORE)
-        .assertTextContains(plural(R.plurals.accept_quest_needs_more, 1))
+        .assertTextEquals(plural(R.plurals.accept_quest_party_needs_more, 1))
   }
 
   @Test
