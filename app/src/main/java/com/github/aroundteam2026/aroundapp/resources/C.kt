@@ -351,6 +351,8 @@ object C {
     /** Followed by `_` and the completion's id, e.g. `dashboard_proof_row_r1_explorer`. */
     const val DASHBOARD_PROOF_ROW = "dashboard_proof_row"
     const val DASHBOARD_PROOF_EXPLORER = "dashboard_proof_explorer"
+    const val DASHBOARD_PROOF_PICTURE = "dashboard_proof_picture"
+    const val DASHBOARD_PROOF_INITIALS = "dashboard_proof_initials"
     const val DASHBOARD_PROOF_DETAILS = "dashboard_proof_details"
     const val DASHBOARD_PROOF_SENT = "dashboard_proof_sent"
     const val DASHBOARD_PROOF_ICON = "dashboard_proof_icon"

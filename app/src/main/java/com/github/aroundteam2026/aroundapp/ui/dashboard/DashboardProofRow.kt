@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -25,12 +26,14 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.quest.ProofType
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.ProfilePhoto
 import com.github.aroundteam2026.aroundapp.ui.quest.initialsOf
 import com.github.aroundteam2026.aroundapp.ui.review.RejectedReason
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
@@ -95,20 +98,30 @@ private fun ProofSummary(proof: DashboardProof, now: Long) {
       horizontalArrangement = Arrangement.spacedBy(AroundSpacing.Medium),
       verticalAlignment = Alignment.CenterVertically,
   ) {
-    // The name beside it says the same, so screen readers skip the initials
+    val picture = proof.picture
+    // The name beside it says the same, so screen readers skip the picture or the initials
     Box(
         Modifier.size(AVATAR_SIZE)
-            .background(colors.primary, AroundPillShape)
-            .clearAndSetSemantics {},
+            .clip(AroundPillShape)
+            .background(colors.primary)
+            .clearAndSetSemantics {
+              testTag =
+                  if (picture != null) C.Tag.DASHBOARD_PROOF_PICTURE
+                  else C.Tag.DASHBOARD_PROOF_INITIALS
+            },
         contentAlignment = Alignment.Center,
     ) {
-      Text(
-          proof.explorerName?.let(::initialsOf)
-              ?: stringResource(R.string.dashboard_unknown_initials),
-          color = colors.onPrimary,
-          style = AroundTextStyles.AvatarSmall,
-          maxLines = 1,
-      )
+      if (picture != null) {
+        ProfilePhoto(picture, Modifier.fillMaxSize())
+      } else {
+        Text(
+            proof.explorerName?.let(::initialsOf)
+                ?: stringResource(R.string.dashboard_unknown_initials),
+            color = colors.onPrimary,
+            style = AroundTextStyles.AvatarSmall,
+            maxLines = 1,
+        )
+      }
     }
     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TEXT_GAP)) {
       Text(

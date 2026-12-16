@@ -155,6 +155,8 @@ sealed interface ApproveBlock {
  * @property sentAt When the explorer sent it, in epoch milliseconds.
  * @property rejectReason Why the venue rejected it, as the explorers see it; null for a proof to
  *   review.
+ * @property picture The profile picture of the explorer [explorerName] names, once downloaded; null
+ *   while it downloads, if it failed, or without one, where the row shows their initials.
  */
 data class DashboardProof(
     val completionId: String,
@@ -164,6 +166,7 @@ data class DashboardProof(
     val proofType: ProofType,
     val sentAt: Long,
     val rejectReason: String? = null,
+    val picture: ImageBitmap? = null,
 )
 
 /** Where the dashboard stands. */
