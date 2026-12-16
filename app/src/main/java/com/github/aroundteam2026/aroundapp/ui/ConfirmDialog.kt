@@ -27,10 +27,10 @@ data class ConfirmDialogTexts(
 )
 
 /**
- * Asks before an action that can't be undone, such as archiving a quest or discarding a form
- * (#1065): [texts]' question, with its confirm button in the error colour and its keep button.
- * Every way out closes it through [onDismiss]: either button, Back, or a tap outside. Confirming
- * then calls [onConfirm].
+ * Asks before an action that can't be undone, such as archiving a quest or discarding a form:
+ * [texts]' question, with its confirm button in the error colour and its keep button. Every way out
+ * closes it through [onDismiss]: either button, Back, or a tap outside. Confirming then calls
+ * [onConfirm].
  *
  * @param texts What the dialog says.
  * @param onConfirm Called once the user confirms, after [onDismiss].

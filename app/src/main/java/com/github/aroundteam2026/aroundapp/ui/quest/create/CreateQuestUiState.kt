@@ -156,7 +156,7 @@ data class CreateQuestUiState(
     val original: QuestFormContent? = null,
 ) {
   /** What the venue has filled in so far, without whether each field was touched. */
-  val content: QuestFormContent
+  internal val content: QuestFormContent
     get() =
         QuestFormContent(
             title = title,
@@ -180,7 +180,7 @@ data class CreateQuestUiState(
     get() = original != null && original != content
 
   /** This form, keeping its content as [original] unless an edit already did. */
-  fun rememberingOriginal(): CreateQuestUiState =
+  internal fun rememberingOriginal(): CreateQuestUiState =
       if (original == null) copy(original = content) else this
 
   /**

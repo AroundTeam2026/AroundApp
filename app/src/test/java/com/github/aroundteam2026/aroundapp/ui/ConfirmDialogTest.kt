@@ -6,6 +6,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.test.espresso.Espresso
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -60,6 +61,16 @@ class ConfirmDialogTest {
     show()
 
     compose.onNodeWithTag(KEEP).performClick()
+
+    assertEquals(listOf(DISMISS), calls)
+  }
+
+  @Test
+  fun backOnlyClosesIt() {
+    show()
+
+    Espresso.pressBack()
+    compose.waitForIdle()
 
     assertEquals(listOf(DISMISS), calls)
   }

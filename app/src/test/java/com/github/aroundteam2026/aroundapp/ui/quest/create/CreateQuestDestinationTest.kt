@@ -88,6 +88,15 @@ class CreateQuestDestinationTest {
     assertNull(runBlocking { quests.getQuest("quest-1") })
   }
 
+  // An unchanged form has nothing to lose, so Back leaves it without asking (#1065)
+  @Test
+  fun backOnAnUnchangedFormLeavesWithoutAsking() {
+    compose.pressBack()
+
+    compose.onNodeWithTag(START).assertIsDisplayed()
+    compose.onNodeWithTag(C.Tag.CREATE_QUEST_DISCARD_CONFIRM).assertDoesNotExist()
+  }
+
   @Test
   fun savingTheQuestReturnsToTheCaller() {
     fillValid()
