@@ -209,7 +209,7 @@ data class VenuePageUiState(
   /**
    * How many more people the picked quest needs: its minimum party size less the party's size,
    * never below 0. Until the quest is accepted it counts the explorer's own seat, though the party
-   * card shows 0 joined then, so the bar says the explorer is included. 0 when none is picked.
+   * card shows 0 joined then, so the bar says accepting starts the party. 0 when none is picked.
    */
   val morePeopleNeeded: Int
     get() {
