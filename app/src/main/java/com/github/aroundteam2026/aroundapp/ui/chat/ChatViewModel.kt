@@ -16,6 +16,7 @@ import com.github.aroundteam2026.aroundapp.model.chat.DirectChatRepository
 import com.github.aroundteam2026.aroundapp.model.chat.isOpenAt
 import com.github.aroundteam2026.aroundapp.model.chat.isValidMessageText
 import com.github.aroundteam2026.aroundapp.model.chat.otherMemberOf
+import com.github.aroundteam2026.aroundapp.model.chat.otherMemberOfDirectChatId
 import com.github.aroundteam2026.aroundapp.model.user.User
 import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
 import com.github.aroundteam2026.aroundapp.model.user.UserRepository
@@ -44,12 +45,12 @@ import kotlinx.coroutines.flow.update
  * name and picture, the time left and the message being written.
  *
  * Once `closesAt` passes by [clock], or the chat no longer exists (a TTL policy deletes closed
- * chats), it is [ChatUiState.closed] and [send] does nothing. A failing listener, or nobody signed
- * in, gives [ChatStatus.FAILED] until [retry]; a profile or picture that fails is only left out.
- * Sending goes through [ChatDraft]. A pending message the server refuses once the phone reconnects,
- * e.g. as the chat closed meanwhile, stays shown as [ChatMessageItem.notSent] while this ViewModel
- * lives (#915); if the chat is still open, its text also comes back to the input with
- * [ChatUiState.sendFailed].
+ * chats), it is [ChatUiState.closed] and [send] does nothing. A deleted chat still shows the other
+ * explorer, read from [chatId]. A failing listener, or nobody signed in, gives [ChatStatus.FAILED]
+ * until [retry]; a profile or picture that fails is only left out. Sending goes through
+ * [ChatDraft]. A pending message the server refuses once the phone reconnects, e.g. as the chat
+ * closed meanwhile, stays shown as [ChatMessageItem.notSent] while this ViewModel lives (#915); if
+ * the chat is still open, its text also comes back to the input with [ChatUiState.sendFailed].
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ChatViewModel(
@@ -66,9 +67,6 @@ class ChatViewModel(
 
   private val draft = ChatDraft(viewModelScope)
 
-  /** The messages the server refused after they waited to send, oldest first (#915). */
-  private val notSent = MutableStateFlow<List<ChatMessageItem>>(emptyList())
-
   /** The other explorer's picture, downloaded once. */
   private val pictures = ProfilePictures(viewModelScope, pictureRepository, decode)
 
@@ -84,7 +82,7 @@ class ChatViewModel(
                   .onEach { heard -> pictures.load(listOfNotNull(heard.other?.pictureUrl)) },
               pictures.pictures,
               combine(draft.text, draft.sendFailed, ::Pair),
-              notSent,
+              draft.notSent,
           ) { heard, pictures, (input, sendFailed), notSent ->
             heard.toUiState(pictures, notSent).copy(input = input, sendFailed = sendFailed)
           }
@@ -109,29 +107,14 @@ class ChatViewModel(
     draft.send { text ->
       val sentAt = clock()
       chatRepository
-          .send(chatId, uid, text, onRefusedLater = { refused(text, sentAt) })
+          .send(
+              chatId,
+              uid,
+              text,
+              onRefusedLater = { draft.refused(text, sentAt, chatOpen = !uiState.value.closed) },
+          )
           .getOrThrow()
     }
-  }
-
-  /**
-   * Keeps [text], sent at [sentAt] and then refused by the server, on screen as not sent, and gives
-   * it back to send again if the chat is still open.
-   */
-  private fun refused(text: String, sentAt: Long) {
-    Log.w(TAG, "A message that waited to send in chat $chatId was refused")
-    notSent.update {
-      it +
-          ChatMessageItem(
-              id = "$NOT_SENT_ID_PREFIX${it.size}",
-              text = text,
-              sentAt = sentAt,
-              mine = true,
-              pending = false,
-              notSent = true,
-          )
-    }
-    if (!uiState.value.closed) draft.giveBack(text)
   }
 
   /** Clears [ChatUiState.sendFailed], once the screen has shown it. */
@@ -150,9 +133,9 @@ class ChatViewModel(
       chatRepository
           .observeChat(chatId)
           .flatMapLatest { chat ->
-            combine(chatRepository.observeMessages(chatId), profileOf(chat?.otherMemberOf(uid))) {
-                messages,
-                other ->
+            val otherUid = chat?.otherMemberOf(uid) ?: otherMemberOfDirectChatId(chatId, uid)
+            combine(chatRepository.observeMessages(chatId), profileOf(otherUid)) { messages, other
+              ->
               Heard(ChatStatus.LOADED, uid, chat, messages, other)
             }
           }
@@ -183,7 +166,7 @@ class ChatViewModel(
      */
     fun toUiState(
         pictures: Map<String, ImageBitmap>,
-        notSent: List<ChatMessageItem>,
+        notSent: List<RefusedMessage>,
     ): ChatUiState {
       if (status != ChatStatus.LOADED) return ChatUiState(status = status)
       val open = chat?.takeIf { it.isOpenAt(now) }
@@ -198,7 +181,17 @@ class ChatViewModel(
                         it.senderUid == myUid,
                         it.pendingWrite,
                     )
-                  } + notSent)
+                  } +
+                      notSent.map {
+                        ChatMessageItem(
+                            it.id,
+                            it.text,
+                            it.sentAt,
+                            mine = true,
+                            pending = false,
+                            notSent = true,
+                        )
+                      })
                   .sortedBy { it.sentAt },
           otherName = other?.displayName?.ifBlank { null },
           otherPicture = other?.pictureUrl?.let(pictures::get),
@@ -211,9 +204,6 @@ class ChatViewModel(
 
   companion object {
     private const val TAG = "ChatViewModel"
-
-    /** Starts the ids of [ChatMessageItem.notSent] messages, which no stored message id can. */
-    private const val NOT_SENT_ID_PREFIX = "not-sent-"
 
     /** Builds the ViewModel of the chat [chatId] on the app's repositories. */
     fun factory(container: AppContainer, chatId: String): ViewModelProvider.Factory =

@@ -227,6 +227,7 @@ private fun ReservationMessages(state: ReservationChatUiState, venueName: String
           },
           sender = { Sender(message, venueName) },
           fromVenue = message.fromVenue,
+          notSent = message.notSent,
       )
     }
   }

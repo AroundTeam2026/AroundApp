@@ -56,7 +56,11 @@ import kotlinx.coroutines.flow.update
  * It closes by itself as [ChatViewModel]'s does, at once when the reservation is cancelled, and
  * shows as closed without messages once the reservation isn't the user's, e.g. after they left the
  * party. A failing listener, or nobody signed in, gives [ChatStatus.FAILED] until [retry]; a name,
- * picture or quest title that can't be read is only left out. Sending goes through [ChatDraft].
+ * picture or quest title that can't be read is only left out. Sending goes through [ChatDraft]. A
+ * pending message the server refuses once the phone reconnects, e.g. as the chat closed meanwhile,
+ * stays shown as [ReservationChatMessageItem.notSent] while this ViewModel lives (#1036); if the
+ * chat is still open, its text also comes back to the input with
+ * [ReservationChatUiState.sendFailed], as in [ChatViewModel].
  *
  * The venue also gets what its screen's header shows: the quest's title, read again only when the
  * reservation changes, and the party's leader, named as in the venue's Messages, its size and the
@@ -99,9 +103,10 @@ class ReservationChatViewModel(
               pictures.pictures,
               draft.text,
               draft.sendFailed,
-          ) { heard, pictures, input, sendFailed ->
+              draft.notSent,
+          ) { heard, pictures, input, sendFailed, notSent ->
             heard
-                .toUiState(pictures, forVenue = role == Role.VENUE)
+                .toUiState(pictures, notSent, forVenue = role == Role.VENUE)
                 .copy(input = input, sendFailed = sendFailed)
           }
           .stateIn(
@@ -121,7 +126,14 @@ class ReservationChatViewModel(
     val state = uiState.value
     if (authRepository.currentUserId.value == null) return
     if (state.status != ChatStatus.LOADED || state.closed) return
-    draft.send { text -> chatRepository.send(reservationId, text) }
+    draft.send { text ->
+      val sentAt = clock()
+      chatRepository.send(
+          reservationId,
+          text,
+          onRefusedLater = { draft.refused(text, sentAt, chatOpen = !uiState.value.closed) },
+      )
+    }
   }
 
   /** Clears [ReservationChatUiState.sendFailed], once the screen has shown it. */
@@ -267,16 +279,22 @@ class ReservationChatViewModel(
             ?: reservation?.explorerName?.ifBlank { null }
 
     /**
-     * The state the screen shows, with the downloaded [pictures] keyed by location, to the venue if
-     * [forVenue].
+     * The state the screen shows, with the downloaded [pictures] keyed by location and the
+     * [notSent] messages among the others, by when they were sent, to the venue if [forVenue].
      */
-    fun toUiState(pictures: Map<String, ImageBitmap>, forVenue: Boolean): ReservationChatUiState {
+    fun toUiState(
+        pictures: Map<String, ImageBitmap>,
+        notSent: List<RefusedMessage>,
+        forVenue: Boolean,
+    ): ReservationChatUiState {
       if (status != ChatStatus.LOADED) return ReservationChatUiState(status = status)
       val closesAt = reservation?.chatClosesAt
       val open = reservation?.isChatOpenAt(now) == true
       return ReservationChatUiState(
           status = status,
-          messages = messages.map { it.toItem(pictures) },
+          messages =
+              (messages.map { it.toItem(pictures) } + notSent.map { it.toItem(pictures, forVenue) })
+                  .sortedBy { it.sentAt },
           venueName = venueName,
           timeLeft = if (open && closesAt != null) (closesAt - now).milliseconds else Duration.ZERO,
           closesAt = closesAt,
@@ -287,6 +305,18 @@ class ReservationChatViewModel(
           partySize = party.joined,
           slotStart = reservation?.slotStart,
       )
+    }
+
+    /** This message of the signed-in user, sent as the venue if [forVenue], as not sent. */
+    private fun RefusedMessage.toItem(
+        pictures: Map<String, ImageBitmap>,
+        forVenue: Boolean,
+    ): ReservationChatMessageItem {
+      val role = if (forVenue) Role.VENUE else Role.EXPLORER
+      // A loaded chat always has myUid: see listen
+      return ReservationChatMessage(id, myUid!!, role, text, sentAt)
+          .toItem(pictures)
+          .copy(notSent = true)
     }
 
     private fun ReservationChatMessage.toItem(

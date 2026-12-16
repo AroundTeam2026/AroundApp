@@ -61,7 +61,11 @@ class ReservationChatRepositoryFirestore(
    * chat, [IllegalArgumentException] for an invalid text and [NoSuchElementException] for a missing
    * reservation.
    */
-  override suspend fun send(reservationId: String, text: String): WriteConfirmation {
+  override suspend fun send(
+      reservationId: String,
+      text: String,
+      onRefusedLater: (Throwable) -> Unit,
+  ): WriteConfirmation {
     val uid =
         FirebaseAuth.getInstance(db.app).currentUser?.uid
             ?: throw IllegalStateException("Sending a message needs a signed-in user")
@@ -82,7 +86,7 @@ class ReservationChatRepositoryFirestore(
                 SENT_AT to FieldValue.serverTimestamp(),
             )
         )
-        .confirmWithin(confirmTimeoutMs, TAG, "message ${document.path}")
+        .confirmWithin(confirmTimeoutMs, TAG, "message ${document.path}", onRefusedLater)
   }
 
   /**

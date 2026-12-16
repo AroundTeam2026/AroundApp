@@ -17,6 +17,8 @@ import kotlin.time.Duration
  * @property senderName The sender's name, or null until read or if it can't be.
  * @property senderPicture The sender's picture, or null until downloaded or without one.
  * @property pending Whether it is waiting to send: the server doesn't have it yet, e.g. offline.
+ * @property notSent Whether the server refused it after it waited to send, e.g. as the chat closed
+ *   meanwhile (#1036). Only this phone still shows it; nobody else got it.
  */
 data class ReservationChatMessageItem(
     val id: String,
@@ -27,6 +29,7 @@ data class ReservationChatMessageItem(
     val senderName: String?,
     val senderPicture: ImageBitmap?,
     val pending: Boolean,
+    val notSent: Boolean = false,
 )
 
 /**

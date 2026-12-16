@@ -23,6 +23,7 @@ import com.github.aroundteam2026.aroundapp.model.onboarding.ALICE
 import com.github.aroundteam2026.aroundapp.model.onboarding.BOB
 import com.github.aroundteam2026.aroundapp.model.onboarding.FakeOnboardingStore
 import com.github.aroundteam2026.aroundapp.model.onboarding.OnboardingStore
+import com.github.aroundteam2026.aroundapp.model.user.Role
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.HomeProbe
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
@@ -46,8 +47,12 @@ class OnboardingGateTest {
   /** Back presses the gate let through, which would leave the app. */
   private var backsToTheActivity = 0
 
-  /** The gate over [home] on [store], as when the explorer [uid] reaches home. */
-  private fun show(uid: String = ALICE, store: OnboardingStore = this.store) {
+  /** The gate over [home] on [store], as when [uid] reaches home. */
+  private fun show(
+      uid: String = ALICE,
+      role: Role = Role.EXPLORER,
+      store: OnboardingStore = this.store,
+  ) {
     compose.runOnUiThread {
       compose.activity.onBackPressedDispatcher.addCallback(
           object : OnBackPressedCallback(true) {
@@ -58,7 +63,9 @@ class OnboardingGateTest {
       )
     }
     val model = OnboardingViewModel(store, uid)
-    compose.setContent { AroundAppTheme { OnboardingGate(uid, store, model) { home.Content() } } }
+    compose.setContent {
+      AroundAppTheme { OnboardingGate(uid, role, store, model) { home.Content() } }
+    }
     compose.waitForIdle()
   }
 
@@ -110,6 +117,23 @@ class OnboardingGateTest {
   }
 
   @Test
+  fun aVenueGoesThroughItsOwnThreePages() {
+    show(role = Role.VENUE)
+
+    assertPage("Post quests", 1)
+    compose.onNodeWithTag(C.Tag.ONBOARDING_NEXT).performClick()
+    assertPage("Welcome the parties", 2)
+    compose.onNodeWithTag(C.Tag.ONBOARDING_NEXT).performClick()
+    assertPage("Check their proof", 3)
+    assertEquals(0, home.starts)
+    compose.onNodeWithTag(C.Tag.ONBOARDING_GET_STARTED).performClick()
+    compose.waitForIdle()
+
+    compose.onNodeWithText(HomeProbe.TEXT).assertIsDisplayed()
+    assertTrue(ALICE in store.seen)
+  }
+
+  @Test
   fun aTallPageShowsItsIconTile() {
     show()
 
@@ -129,6 +153,18 @@ class OnboardingGateTest {
     assertShownWhole("Go with others", "Accept a quest and share its party code")
     compose.onNodeWithTag(C.Tag.ONBOARDING_NEXT).performClick()
     assertShownWhole("Prove it and get your reward", "Send a photo or an answer at the venue.")
+  }
+
+  @Test
+  @Config(qualifiers = "w917dp-h340dp-land-mdpi")
+  fun inLandscapeEachVenuePageShowsItsWholeTitleAndText() {
+    show(role = Role.VENUE)
+
+    assertShownWhole("Post quests", "Say what a party does at your place")
+    compose.onNodeWithTag(C.Tag.ONBOARDING_NEXT).performClick()
+    assertShownWhole("Welcome the parties", "Parties book your quest.")
+    compose.onNodeWithTag(C.Tag.ONBOARDING_NEXT).performClick()
+    assertShownWhole("Check their proof", "At your place, they send a photo or an answer.")
   }
 
   /**
@@ -250,7 +286,9 @@ class OnboardingGateTest {
 
   @Test
   fun withoutAModelTheGateMakesItsOwn() {
-    compose.setContent { AroundAppTheme { OnboardingGate(ALICE, store) { home.Content() } } }
+    compose.setContent {
+      AroundAppTheme { OnboardingGate(ALICE, Role.EXPLORER, store) { home.Content() } }
+    }
 
     compose.onNodeWithTag(C.Tag.ONBOARDING_SKIP).performClick()
     compose.waitForIdle()
@@ -262,7 +300,9 @@ class OnboardingGateTest {
   @Test
   fun anotherExplorerSigningInOnTheSameScreenSeesThePages() {
     var uid by mutableStateOf(ALICE)
-    compose.setContent { AroundAppTheme { OnboardingGate(uid, store) { home.Content() } } }
+    compose.setContent {
+      AroundAppTheme { OnboardingGate(uid, Role.EXPLORER, store) { home.Content() } }
+    }
     compose.onNodeWithTag(C.Tag.ONBOARDING_SKIP).performClick()
     compose.onNodeWithText(HomeProbe.TEXT).assertIsDisplayed()
 
@@ -276,7 +316,7 @@ class OnboardingGateTest {
   @Test
   fun theOpenPageSurvivesRotation() {
     val restoration = StateRestorationTester(compose)
-    restoration.setContent { AroundAppTheme { OnboardingScreen(onDone = {}) } }
+    restoration.setContent { AroundAppTheme { OnboardingScreen(Role.EXPLORER, onDone = {}) } }
     compose.onNodeWithTag(C.Tag.ONBOARDING_NEXT).performClick()
     compose.waitForIdle()
 

@@ -52,6 +52,7 @@ val defaultVenueAreaStep: VenueAreaStep = { venueId, onSaved, onBack ->
  * @param venuePictures stores the venue's picture, from its business details.
  * @param signOutFactory builds the [ProfileViewModel] that signs the venue out; tests pass one on
  *   fakes.
+ * @param homeGate wraps the venue's home, e.g. in its first-run pages; nothing by default.
  */
 @Composable
 fun VenueEntryNavigation(
@@ -67,6 +68,7 @@ fun VenueEntryNavigation(
     signOutFactory: ViewModelProvider.Factory,
     start: VenueEntryStart = VenueEntryStart.Initialization,
     navController: NavHostController = rememberNavController(),
+    homeGate: VenueHomeGate = NO_HOME_GATE,
 ) {
   val profile: ProfileViewModel = viewModel(factory = signOutFactory)
   AroundNavHost(
@@ -99,6 +101,7 @@ fun VenueEntryNavigation(
         profile::signOut,
         createQuestFactory,
         VenueTabFactories(venueQuestsFactory, dashboardFactory, venueProfileFactory),
+        homeGate = homeGate,
     )
     // Editing from the profile: saving the area returns to the Profile tab
     venueOnboardingDestinations(

@@ -38,6 +38,7 @@ import com.github.aroundteam2026.aroundapp.ui.navigation.RoleNavigation
 import com.github.aroundteam2026.aroundapp.ui.navigation.VenueEntry
 import com.github.aroundteam2026.aroundapp.ui.notification.NotificationPermissionGate
 import com.github.aroundteam2026.aroundapp.ui.onboarding.OnboardingGate
+import com.github.aroundteam2026.aroundapp.ui.onboarding.OnboardingViewModel
 import com.github.aroundteam2026.aroundapp.ui.profile.ExplorerProfileSetupGate
 import com.github.aroundteam2026.aroundapp.ui.profile.ProfileScreen
 import com.github.aroundteam2026.aroundapp.ui.profile.ProfileViewModel
@@ -98,7 +99,7 @@ class MainActivity : ComponentActivity() {
                 }
                 ExplorerProfileSetupGate(uid, users, pictures, connectivity, signOut) { setup ->
                   // The first-run pages come before the notification explanation, never with it
-                  OnboardingGate(uid, onboarding) {
+                  OnboardingGate(uid, Role.EXPLORER, onboarding) {
                     NotificationPermissionGate(Role.EXPLORER, notificationPrompt) {
                       AroundApp(
                           explorerUid = uid,
@@ -123,6 +124,12 @@ class MainActivity : ComponentActivity() {
                 }
               },
               venueScreen = { uid ->
+                // Above the venue's NavHost, so a second home, opened by a notification, shares it
+                val introPages: OnboardingViewModel =
+                    viewModel(
+                        key = "onboarding-$uid",
+                        factory = OnboardingViewModel.factory(onboarding, uid),
+                    )
                 NotificationPermissionGate(Role.VENUE, notificationPrompt) {
                   VenueEntry(
                       uid,
@@ -130,6 +137,10 @@ class MainActivity : ComponentActivity() {
                       VenueRepositoryProvider.repository,
                       onSignOut = { venueSignOut(applicationContext, uid, profile::signOut) },
                       venuePictures = venuePictures,
+                      // Once the venue is set up, its first-run pages come before its home
+                      homeGate = { home ->
+                        OnboardingGate(uid, Role.VENUE, onboarding, introPages, home)
+                      },
                   )
                 }
               },
