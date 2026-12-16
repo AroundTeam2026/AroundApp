@@ -45,6 +45,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.chat.CHAT_DURATION
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.LoadFailed
 import com.github.aroundteam2026.aroundapp.ui.ROUND_BACK_BUTTON_SIZE
 import com.github.aroundteam2026.aroundapp.ui.RoundBackButton
 import com.github.aroundteam2026.aroundapp.ui.navigation.LocalShowOfflineBanner
@@ -187,11 +188,12 @@ private fun ChatBody(state: ChatUiState, actions: ChatActions, clock: Clock, for
     state.status == ChatStatus.LOADING ->
         CircularProgressIndicator(Modifier.testTag(C.Tag.CHAT_LOADING))
     state.status == ChatStatus.FAILED ->
-        ChatLoadFailed(
+        LoadFailed(
             stringResource(R.string.chat_load_failed),
-            C.Tag.CHAT_FAILED,
-            C.Tag.CHAT_RETRY,
             actions.onRetry,
+            Modifier.padding(horizontal = AroundSpacing.ScreenHorizontal)
+                .testTag(C.Tag.CHAT_FAILED),
+            retryModifier = Modifier.testTag(C.Tag.CHAT_RETRY),
         )
     state.messages.isEmpty() && !state.closed ->
         ChatEmptyState(
@@ -458,26 +460,6 @@ internal fun ChatEmptyState(
       )
     }
     below?.invoke()
-  }
-}
-
-/** Why a chat screen couldn't load: [message], and "Try again". Shared with "My chats". */
-@Composable
-internal fun ChatLoadFailed(message: String, tag: String, retryTag: String, onRetry: () -> Unit) {
-  Column(
-      Modifier.padding(horizontal = AroundSpacing.ScreenHorizontal).testTag(tag),
-      horizontalAlignment = Alignment.CenterHorizontally,
-      verticalArrangement = Arrangement.spacedBy(AroundSpacing.Large),
-  ) {
-    Text(
-        message,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        style = AroundTextStyles.Body,
-        textAlign = TextAlign.Center,
-    )
-    Button(onRetry, Modifier.testTag(retryTag)) {
-      Text(stringResource(R.string.try_again), style = AroundTextStyles.Button)
-    }
   }
 }
 

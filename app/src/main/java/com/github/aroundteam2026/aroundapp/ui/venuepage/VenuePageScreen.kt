@@ -20,7 +20,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -43,7 +42,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -52,6 +50,9 @@ import com.github.aroundteam2026.aroundapp.model.quest.DiscountUnit
 import com.github.aroundteam2026.aroundapp.model.quest.ProofType
 import com.github.aroundteam2026.aroundapp.model.quest.Reward
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.CenteredInScreen
+import com.github.aroundteam2026.aroundapp.ui.CenteredMessage
+import com.github.aroundteam2026.aroundapp.ui.LoadFailed
 import com.github.aroundteam2026.aroundapp.ui.RoundBackButton
 import com.github.aroundteam2026.aroundapp.ui.navigation.LocalShowOfflineBanner
 import com.github.aroundteam2026.aroundapp.ui.navigation.OfflineBanner
@@ -207,12 +208,23 @@ fun VenuePageContent(
     }
     when (state.status) {
       VenuePageStatus.LOADING ->
-          Centered { CircularProgressIndicator(Modifier.testTag(C.Tag.VENUE_PAGE_LOADING)) }
+          CenteredInScreen { CircularProgressIndicator(Modifier.testTag(C.Tag.VENUE_PAGE_LOADING)) }
       VenuePageStatus.NOT_FOUND ->
-          Centered {
-            Message(R.string.venue_page_not_found, Modifier.testTag(C.Tag.VENUE_PAGE_NOT_FOUND))
+          CenteredInScreen {
+            CenteredMessage(
+                stringResource(R.string.venue_page_not_found),
+                Modifier.testTag(C.Tag.VENUE_PAGE_NOT_FOUND),
+            )
           }
-      VenuePageStatus.FAILED -> Centered { Failed(onRetry) }
+      VenuePageStatus.FAILED ->
+          CenteredInScreen {
+            LoadFailed(
+                stringResource(R.string.venue_page_failed),
+                onRetry,
+                Modifier.testTag(C.Tag.VENUE_PAGE_FAILED),
+                retryModifier = Modifier.testTag(C.Tag.VENUE_PAGE_RETRY),
+            )
+          }
       VenuePageStatus.LOADED -> {
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth().testTag(C.Tag.VENUE_PAGE_QUESTS),
@@ -223,8 +235,8 @@ fun VenuePageContent(
           item { Header(state) }
           item {
             if (state.quests.isEmpty()) {
-              Message(
-                  R.string.venue_page_no_quests,
+              CenteredMessage(
+                  stringResource(R.string.venue_page_no_quests),
                   Modifier.fillMaxWidth()
                       .padding(top = AroundSpacing.ExtraLarge)
                       .testTag(C.Tag.VENUE_PAGE_EMPTY),
@@ -391,44 +403,6 @@ internal fun venueAvatarStyle(): QuestAvatarStyle {
       content = colors.onTertiary,
       shape = AroundPillShape,
       textStyle = AroundTextStyles.AvatarLarge,
-  )
-}
-
-/** Why the page couldn't load, and a button to try again. */
-@Composable
-private fun Failed(onRetry: () -> Unit) {
-  Column(
-      Modifier.testTag(C.Tag.VENUE_PAGE_FAILED),
-      horizontalAlignment = Alignment.CenterHorizontally,
-      verticalArrangement = Arrangement.spacedBy(AroundSpacing.Large),
-  ) {
-    Message(R.string.venue_page_failed)
-    Button(onRetry, Modifier.testTag(C.Tag.VENUE_PAGE_RETRY)) {
-      Text(stringResource(R.string.try_again), style = AroundTextStyles.Button)
-    }
-  }
-}
-
-/** Fills the rest of the page and centres [content] in it. */
-@Composable
-private fun Centered(content: @Composable () -> Unit) {
-  Box(
-      Modifier.fillMaxSize().padding(horizontal = AroundSpacing.ScreenHorizontal),
-      contentAlignment = Alignment.Center,
-  ) {
-    content()
-  }
-}
-
-/** A short centred message about the page. */
-@Composable
-private fun Message(text: Int, modifier: Modifier = Modifier) {
-  Text(
-      stringResource(text),
-      modifier,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-      style = AroundTextStyles.Description,
-      textAlign = TextAlign.Center,
   )
 }
 

@@ -9,12 +9,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -74,11 +77,42 @@ class ScreenLayoutsTest {
     assertEquals(HEIGHT - PADDING * 2, height)
   }
 
+  // Centred in the whole space, between the screen's side margins
+  @Test
+  fun centeredInScreenCentresItsContent() {
+    compose.setContent {
+      AroundAppTheme { CenteredInScreen { Box(Modifier.size(CONTENT_SIZE).testTag(CONTENT)) } }
+    }
+
+    val root = compose.onRoot().getBoundsInRoot()
+    val content = compose.onNodeWithTag(CONTENT).getBoundsInRoot()
+    assertEquals(root.left + root.right, content.left + content.right)
+    assertEquals(root.top + root.bottom, content.top + content.bottom)
+  }
+
+  @Test
+  fun centeredInScreenKeepsTheScreensSideMargins() {
+    compose.setContent {
+      AroundAppTheme {
+        CenteredInScreen {
+          Box(Modifier.size(width = 10_000.dp, height = CONTENT_SIZE).testTag(CONTENT))
+        }
+      }
+    }
+
+    val root = compose.onRoot().getBoundsInRoot()
+    val content = compose.onNodeWithTag(CONTENT).getBoundsInRoot()
+    assertEquals(root.left + AroundSpacing.ScreenHorizontal, content.left)
+    assertEquals(root.right - AroundSpacing.ScreenHorizontal, content.right)
+  }
+
   private companion object {
     const val TAG = "item"
     val WIDTH = 360.dp
     val HEIGHT = 640.dp
     val ITEM = 40.dp
     val PADDING = 24.dp
+    const val CONTENT = "content"
+    val CONTENT_SIZE = 40.dp
   }
 }

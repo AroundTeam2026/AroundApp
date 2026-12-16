@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.LoadFailed
 import com.github.aroundteam2026.aroundapp.ui.profile.NotificationsCard
 import com.github.aroundteam2026.aroundapp.ui.profile.ProfileCard
 import com.github.aroundteam2026.aroundapp.ui.profile.SignOutCard
@@ -94,7 +95,13 @@ internal fun VenueProfileContent(
           Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator(Modifier.testTag(C.Tag.VENUE_PROFILE_LOADING))
           }
-      VenueProfileStatus.FAILED -> LoadFailed(onRetry)
+      VenueProfileStatus.FAILED ->
+          LoadFailed(
+              stringResource(R.string.venue_profile_failed),
+              onRetry,
+              Modifier.fillMaxWidth().testTag(C.Tag.VENUE_PROFILE_FAILED),
+              retryModifier = Modifier.testTag(C.Tag.VENUE_PROFILE_RETRY),
+          )
       VenueProfileStatus.MISSING ->
           Text(
               stringResource(R.string.venue_profile_missing),
@@ -170,24 +177,6 @@ private fun EditDetailsCard(onEditDetails: () -> Unit) {
 }
 
 private val EDIT_ICON_SIZE = 20.dp
-
-/** Says the venue couldn't be read, with "Try again". */
-@Composable
-private fun LoadFailed(onRetry: () -> Unit) {
-  Column(
-      Modifier.fillMaxWidth().testTag(C.Tag.VENUE_PROFILE_FAILED),
-      verticalArrangement = Arrangement.spacedBy(AroundSpacing.Medium),
-      horizontalAlignment = Alignment.CenterHorizontally,
-  ) {
-    Text(
-        stringResource(R.string.venue_profile_failed),
-        color = MaterialTheme.colorScheme.onBackground,
-    )
-    Button(onRetry, Modifier.testTag(C.Tag.VENUE_PROFILE_RETRY)) {
-      Text(stringResource(R.string.try_again))
-    }
-  }
-}
 
 @Preview(name = "Light", widthDp = 413)
 @Preview(name = "Dark", widthDp = 413, uiMode = Configuration.UI_MODE_NIGHT_YES)

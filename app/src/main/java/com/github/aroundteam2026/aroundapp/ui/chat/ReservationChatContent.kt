@@ -35,6 +35,7 @@ import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.AppContainer
 import com.github.aroundteam2026.aroundapp.model.user.Role
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.LoadFailed
 import com.github.aroundteam2026.aroundapp.ui.navigation.LocalShowOfflineBanner
 import com.github.aroundteam2026.aroundapp.ui.overview.rememberSlotFormats
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundCorners
@@ -128,11 +129,12 @@ internal fun ReservationChatContent(
         state.status == ChatStatus.LOADING ->
             CircularProgressIndicator(Modifier.testTag(C.Tag.CHAT_LOADING))
         state.status == ChatStatus.FAILED ->
-            ChatLoadFailed(
+            LoadFailed(
                 stringResource(R.string.chat_load_failed),
-                C.Tag.CHAT_FAILED,
-                C.Tag.CHAT_RETRY,
                 onRetry,
+                Modifier.padding(horizontal = AroundSpacing.ScreenHorizontal)
+                    .testTag(C.Tag.CHAT_FAILED),
+                retryModifier = Modifier.testTag(C.Tag.CHAT_RETRY),
             )
         state.messages.isEmpty() && !state.closed ->
             ChatEmptyState(
