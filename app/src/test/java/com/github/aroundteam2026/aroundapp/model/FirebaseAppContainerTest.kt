@@ -19,9 +19,11 @@ import com.github.aroundteam2026.aroundapp.model.reservation.ProofPhotoRepositor
 import com.github.aroundteam2026.aroundapp.model.reservation.ProofUploadQueueWorkManager
 import com.github.aroundteam2026.aroundapp.model.reservation.RefusedWritesProvider
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationRepositoryProvider
+import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepositoryStorage
 import com.github.aroundteam2026.aroundapp.model.user.UserRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.venue.VenueRepositoryProvider
 import com.google.firebase.FirebaseApp
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -69,8 +71,12 @@ class FirebaseAppContainerTest {
   }
 
   @Test
-  fun theVenuesAndExplorersPicturesAreKeptApart() {
-    assertTrue(container.userPictures !== container.venuePictures)
+  fun theVenuesAndExplorersPicturesAreKeptInTheirOwnFolders() {
+    val explorers = container.userPictures as UserPictureRepositoryStorage
+    val venues = container.venuePictures as UserPictureRepositoryStorage
+
+    assertEquals(UserPictureRepositoryStorage.USER_PICTURES, explorers.folder)
+    assertEquals(UserPictureRepositoryStorage.VENUE_PICTURES, venues.folder)
   }
 
   @Test

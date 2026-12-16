@@ -36,6 +36,7 @@ class TestAppContainer(
     override val completions: FakeCompletionRepository = FakeCompletionRepository(),
     override val presences: FakePresenceRepository = FakePresenceRepository(),
     override val directChats: FakeDirectChatRepository = FakeDirectChatRepository(),
+    // No one is signed in to the chat by default: a test that sends a message sets its sender
     override val reservationChats: FakeReservationChatRepository =
         FakeReservationChatRepository(currentUid = ""),
     override val proofPhotos: FakeProofPhotoRepository = FakeProofPhotoRepository(),

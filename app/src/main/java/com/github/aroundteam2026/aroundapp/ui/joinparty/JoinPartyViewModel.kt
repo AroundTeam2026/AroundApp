@@ -130,10 +130,12 @@ class JoinPartyViewModel(
    * send": Firestore still sends it.
    */
   private suspend fun awaitConfirmation(reservationId: String) {
+    // observeMembership emits null while the explorer has no membership, so the null checks below
+    // are real: Sonar's kotlin:S6619 misses it
     val answered =
         try {
           partyRepository.observeMembership(reservationId, explorerUid).first {
-            it == null || !it.pendingWrite
+            it == null || !it.pendingWrite // NOSONAR
           }
         } catch (e: CancellationException) {
           throw e
@@ -141,7 +143,7 @@ class JoinPartyViewModel(
           Log.w(TAG, "Waiting for the server to confirm the join of $reservationId failed", e)
           return
         }
-    if (answered?.isJoined == true) {
+    if (answered?.isJoined == true) { // NOSONAR
       _uiState.update { it.copy(join = JoinPartyUiState.Join.JOINED) }
     } else {
       Log.w(TAG, "The server refused the queued join of $reservationId")
