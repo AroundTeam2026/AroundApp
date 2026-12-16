@@ -119,4 +119,10 @@ sealed interface ProofPhoto {
    * The photo couldn't be downloaded or isn't an image; [ReviewProofViewModel.retry] tries again.
    */
   data object Failed : ProofPhoto
+
+  /**
+   * The device is offline and the photo wasn't downloaded yet, so the screen doesn't wait for a
+   * download that can't succeed. It is downloaded once the device is back online.
+   */
+  data object Offline : ProofPhoto
 }

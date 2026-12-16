@@ -66,7 +66,9 @@ import kotlinx.coroutines.withContext
  * already rejected opens with only [approve] left, for a venue that changes its mind. A proof that
  * can't be found, or its listener failing, shows [ReviewProofStatus.FAILED] until [retry]. The
  * reservation, party or quest failing only leaves out what they tell, and a photo that can't be
- * downloaded or decoded shows [ProofPhoto.Failed] until [retry].
+ * downloaded or decoded shows [ProofPhoto.Failed] until [retry]. Offline, a photo not yet
+ * downloaded shows [ProofPhoto.Offline] rather than waiting for a download that can't succeed, and
+ * is downloaded once the device is back online.
  *
  * [approve] and [reject] save through an [AnswerSaver]: a double tap saves once, and a failure is
  * reported until [clearUpdateError].
@@ -296,40 +298,57 @@ class ReviewProofViewModel(
 
   /**
    * The photo of [proof] once downloaded, after [ProofPhoto.Loading]; null for a written answer.
+   * While not [online], a photo not yet downloaded is [ProofPhoto.Offline], and a disconnect
+   * cancels a download in progress, which can't succeed; it starts again once back online. This
+   * follows [online], not [offline], which waits before saying the device is offline: a proof
+   * opened offline starts no download at all.
    */
+  @OptIn(ExperimentalCoroutinesApi::class)
   private fun photoOf(proof: Proof): Flow<ProofPhoto?> =
       when (proof) {
         is Proof.Text -> flowOf(null)
-        is Proof.Photo ->
-            flow<ProofPhoto?> {
-              val kept = downloaded?.takeIf { (location, _) -> location == proof.location }
-              if (kept != null) {
-                emit(kept.second)
-                return@flow
-              }
-              emit(ProofPhoto.Loading)
-              emit(
-                  proofPhotoRepository
-                      .download(proof.location)
-                      .fold<ProofPhoto, ByteArray>(
-                          { bytes ->
-                            // A photo that can't be shown can't be approved, so it fails like a
-                            // download and the screen offers to try again
-                            decode(bytes)?.let { image ->
-                              ProofPhoto.Loaded(image).also { downloaded = proof.location to it }
-                            }
-                                ?: ProofPhoto.Failed.also {
-                                  Log.w(TAG, "The photo of $completionId isn't an image")
-                                }
-                          },
-                          {
-                            Log.w(TAG, "Downloading the photo of $completionId failed", it)
-                            ProofPhoto.Failed
-                          },
-                      )
-              )
-            }
+        is Proof.Photo -> online.flatMapLatest { isOnline -> photoOf(proof, isOffline = !isOnline) }
       }
+
+  /**
+   * The photo of [proof]: the one already downloaded, if any; else [ProofPhoto.Offline] if
+   * [isOffline]; else [ProofPhoto.Loading], then the download's outcome.
+   */
+  private fun photoOf(proof: Proof.Photo, isOffline: Boolean): Flow<ProofPhoto> = flow {
+    val kept = downloaded?.takeIf { (location, _) -> location == proof.location }
+    when {
+      kept != null -> emit(kept.second)
+      isOffline -> emit(ProofPhoto.Offline)
+      else -> {
+        emit(ProofPhoto.Loading)
+        emit(download(proof))
+      }
+    }
+  }
+
+  /**
+   * The photo of [proof] downloaded and decoded, or [ProofPhoto.Failed] if it can't be downloaded
+   * or isn't an image. A decoded photo is kept in [downloaded].
+   */
+  private suspend fun download(proof: Proof.Photo): ProofPhoto =
+      proofPhotoRepository
+          .download(proof.location)
+          .fold<ProofPhoto, ByteArray>(
+              { bytes ->
+                // A photo that can't be shown can't be approved, so it fails like a download and
+                // the screen offers to try again
+                decode(bytes)?.let { image ->
+                  ProofPhoto.Loaded(image).also { downloaded = proof.location to it }
+                }
+                    ?: ProofPhoto.Failed.also {
+                      Log.w(TAG, "The photo of $completionId isn't an image")
+                    }
+              },
+              {
+                Log.w(TAG, "Downloading the photo of $completionId failed", it)
+                ProofPhoto.Failed
+              },
+          )
 
   /** What the screen shows of [completion], with what was [read] about it. */
   private fun stateOf(completion: Completion, read: Details) =
