@@ -7,7 +7,6 @@ import com.github.aroundteam2026.aroundapp.model.party.isPartyCode
 import com.github.aroundteam2026.aroundapp.model.quest.QuestStatus
 import com.github.aroundteam2026.aroundapp.model.reservation.PartyPreview
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationStatus
-import com.github.aroundteam2026.aroundapp.model.reservation.newPendingReservation
 import com.github.aroundteam2026.aroundapp.model.testQuest
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -25,7 +24,7 @@ class SandboxReservationRepositoryTest {
   private val reservations = SandboxReservationRepository(world)
 
   private fun booking(questId: String = "solo", venueId: String = "cafe") =
-      newPendingReservation(questId, venueId, "Ada", slotStart = 1_000L)
+      adasBooking(questId, venueId)
 
   private suspend fun book(questId: String = "solo", uid: String = "ada") =
       reservations.createReservation(booking(questId), uid).getOrThrow()
@@ -141,9 +140,8 @@ class SandboxReservationRepositoryTest {
     // Cancelling keeps when it was approved
     assertEquals(5_000L, stored(approved).approvedAt)
 
-    listOf(world.approveBooking(declined), world.declineBooking(approved)).forEach {
-      assertTrue("$it", it.exceptionOrNull() is IllegalStateException)
-    }
+    assertRefused(world.approveBooking(declined))
+    assertRefused(world.declineBooking(approved))
     val missing = world.approveBooking("missing").exceptionOrNull()
     assertTrue("$missing", missing is NoSuchElementException)
   }
@@ -152,8 +150,7 @@ class SandboxReservationRepositoryTest {
   fun aPartyTooSmallForItsQuestCantBeApprovedYet() = runTest {
     val id = book("duo")
 
-    val error = world.approveBooking(id).exceptionOrNull()
-    assertTrue("$error", error is IllegalStateException)
+    assertRefused(world.approveBooking(id))
     assertEquals(ReservationStatus.PENDING, stored(id).status)
 
     world.joinParty(id, "bob").getOrThrow()

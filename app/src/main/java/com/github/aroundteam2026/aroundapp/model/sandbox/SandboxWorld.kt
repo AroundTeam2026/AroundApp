@@ -41,8 +41,9 @@ data class SandboxSnapshot(
  *
  * @param now Clock for the times the world sets, in epoch milliseconds.
  * @param initial What the world starts with, stored exactly as given.
- * @throws IllegalArgumentException If two things of the same kind in [initial] share an id, or
- *   something has an id the world could give to something new ([newId]).
+ * @throws IllegalArgumentException If two things of the same kind in [initial] share an id, two
+ *   bookings share a party code, or something has an id the world could give to something new
+ *   ([newId]).
  */
 class SandboxWorld(
     internal val now: () -> Long = System::currentTimeMillis,
@@ -61,6 +62,7 @@ class SandboxWorld(
     requireIds("quests", initial.quests.map { it.id })
     requireIds("reservations", initial.reservations.map { it.id })
     requireIds("members", initial.members.map { partyMemberId(it.reservationId, it.uid) })
+    requireIds("party codes", initial.reservations.mapNotNull { it.partyCode })
   }
 
   /**

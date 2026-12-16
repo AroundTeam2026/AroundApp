@@ -3,29 +3,16 @@ package com.github.aroundteam2026.aroundapp.model.sandbox
 
 import com.github.aroundteam2026.aroundapp.model.party.PartyMember
 import com.github.aroundteam2026.aroundapp.model.party.PartyMemberStatus
-import com.github.aroundteam2026.aroundapp.model.reservation.newPendingReservation
 import com.github.aroundteam2026.aroundapp.model.testQuest
 import com.github.aroundteam2026.aroundapp.model.testVenue
 import com.github.aroundteam2026.aroundapp.model.user.User
 import java.util.concurrent.CyclicBarrier
 import kotlin.concurrent.thread
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
-
-/** What this flow emits from now until the test ends, added to the list as it comes. */
-@OptIn(ExperimentalCoroutinesApi::class)
-internal fun <T> TestScope.emissionsOf(flow: Flow<T>): List<T> =
-    mutableListOf<T>().also { emitted ->
-      backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { flow.collect(emitted::add) }
-    }
 
 class SandboxWorldTest {
   private val start = SandboxSnapshot(venues = listOf(testVenue()), quests = listOf(testQuest()))
@@ -37,13 +24,16 @@ class SandboxWorldTest {
   }
 
   @Test
-  fun aWorldRefusesToStartWithTwoOfTheSameId() {
+  fun aWorldRefusesToStartWithTwoOfTheSameIdOrPartyCode() {
     val user = User("u", "Ada", role = null, createdAt = 0L)
     val member = PartyMember("r", "u", PartyMemberStatus.JOINED, joinedAt = 0L, updatedAt = 0L)
-    val booking = newPendingReservation("quest", "venue", "Ada", slotStart = 0L)
+    val booking = adasBooking()
     listOf(
             SandboxSnapshot(members = listOf(member, member.copy(joinedAt = 1L))),
             SandboxSnapshot(reservations = listOf(booking, booking.copy(explorerName = "Bob"))),
+            SandboxSnapshot(
+                reservations = listOf("a", "b").map { booking.copy(id = it, partyCode = "7KQM42") }
+            ),
             SandboxSnapshot(users = listOf(user, user)),
             SandboxSnapshot(venues = listOf(testVenue(), testVenue(name = "Other"))),
             SandboxSnapshot(quests = listOf(testQuest(), testQuest(title = "Other"))),

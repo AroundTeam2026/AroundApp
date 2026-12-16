@@ -6,7 +6,6 @@ import com.github.aroundteam2026.aroundapp.model.party.PartyMember
 import com.github.aroundteam2026.aroundapp.model.party.PartyMemberStatus
 import com.github.aroundteam2026.aroundapp.model.party.createdParty
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationStatus
-import com.github.aroundteam2026.aroundapp.model.reservation.newPendingReservation
 import com.github.aroundteam2026.aroundapp.model.testQuest
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -25,11 +24,7 @@ class SandboxPartyRepositoryTest {
   private val parties = SandboxPartyRepository(world)
 
   /** A booking of [questId] made by "ada". */
-  private fun book(questId: String = "big") =
-      world.book(newPendingReservation(questId, "venue", "Ada", slotStart = 0L), "ada").getOrThrow()
-
-  private fun assertRefused(result: Result<*>) =
-      assertTrue("$result", result.exceptionOrNull() is IllegalStateException)
+  private fun book(questId: String = "big") = world.book(adasBooking(questId), "ada").getOrThrow()
 
   @Test
   fun joiningAndLeavingReachWhoeverWatchesTheParty() = runTest {

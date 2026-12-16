@@ -27,13 +27,14 @@ import com.github.aroundteam2026.aroundapp.model.reservation.isActive
  * the same time, which is how the app tells who made a booking ([createdParty]). Its id, creation
  * time, status, party code and approval time are ignored.
  *
- * @return The new reservation's id, or a failure if its venue has no such active quest.
+ * @return The new reservation's id, or a failure: [NoSuchElementException] if the quest is missing,
+ *   or [IllegalStateException] if it isn't an active one of its venue.
  */
 fun SandboxWorld.book(reservation: Reservation, creatorUid: String): Result<String> {
   val id = newId()
   val time = now()
   return write { world ->
-    val quest = world.quest(reservation.questId)
+    val quest = world.requireQuest(reservation.questId)
     check(quest.status == QuestStatus.ACTIVE && quest.venueId == reservation.venueId) {
       "Quest ${quest.id} isn't an active quest of ${reservation.venueId}"
     }
@@ -66,9 +67,9 @@ fun SandboxWorld.declineBooking(reservationId: String): Result<Unit> =
  * Moves the booking [reservationId] to [status]; approving it also stores when. Doesn't check who
  * asks: in a tutorial, the user only has the buttons of their own role.
  *
- * @return Success, or a failure: [NoSuchElementException] if there is no such booking, or
- *   [IllegalStateException] if [canTransition] forbids the change or the party doesn't have the
- *   size its quest asks for.
+ * @return Success, or a failure: [NoSuchElementException] if there is no such booking, or its quest
+ *   is missing when approving, or [IllegalStateException] if [canTransition] forbids the change or
+ *   the party doesn't have the size its quest asks for.
  */
 internal fun SandboxWorld.changeBooking(
     reservationId: String,
@@ -81,7 +82,7 @@ internal fun SandboxWorld.changeBooking(
     val approves = status == ReservationStatus.APPROVED
     if (approves) {
       val joined = world.joinedCount(reservationId)
-      check(world.quest(current.questId).meetsPartySize(joined)) {
+      check(world.requireQuest(current.questId).meetsPartySize(joined)) {
         "A party of $joined doesn't have the size of quest ${current.questId}"
       }
     }
@@ -94,8 +95,9 @@ internal fun SandboxWorld.changeBooking(
 /**
  * [uid] joins the party of the pending booking [reservationId], after its creator.
  *
- * @return Success, or a failure: [NoSuchElementException] if there is no such booking, or
- *   [IllegalStateException] if it isn't pending, its party is full, or [uid] ever joined it.
+ * @return Success, or a failure: [NoSuchElementException] if there is no such booking or its quest
+ *   is missing, or [IllegalStateException] if it isn't pending, its party is full, or [uid] ever
+ *   joined it.
  */
 fun SandboxWorld.joinParty(reservationId: String, uid: String): Result<Unit> {
   val time = now()
@@ -107,7 +109,9 @@ fun SandboxWorld.joinParty(reservationId: String, uid: String): Result<Unit> {
     check(world.member(reservationId, uid) == null) {
       "$uid already has a membership in $reservationId"
     }
-    check(world.joinedCount(reservationId) < world.quest(reservation.questId).partyCapacity) {
+    check(
+        world.joinedCount(reservationId) < world.requireQuest(reservation.questId).partyCapacity
+    ) {
       "The party of $reservationId is full"
     }
     // Only the creator joins at the booking's own time, so a join in the same millisecond is later
@@ -159,7 +163,8 @@ internal fun SandboxSnapshot.joinedCount(reservationId: String): Int = members.c
   it.reservationId == reservationId && it.isJoined
 }
 
-private fun SandboxSnapshot.quest(id: String): Quest =
+/** The quest [id], or a [NoSuchElementException] if there is none. */
+private fun SandboxSnapshot.requireQuest(id: String): Quest =
     quests.find { it.id == id } ?: throw NoSuchElementException("No quest with id $id")
 
 private fun joinedMember(reservationId: String, uid: String, time: Long) =
