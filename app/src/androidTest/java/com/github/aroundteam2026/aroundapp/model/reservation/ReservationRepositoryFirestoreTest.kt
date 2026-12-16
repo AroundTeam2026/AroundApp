@@ -22,6 +22,7 @@ import com.github.aroundteam2026.aroundapp.testing.emulatorClient
 import com.github.aroundteam2026.aroundapp.testing.signInNewUser
 import com.github.aroundteam2026.aroundapp.testing.withTimeoutBlocking
 import com.github.aroundteam2026.aroundapp.testing.writeBypassingRules
+import com.google.android.gms.tasks.Tasks
 import com.google.firebase.FirebaseApp
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
@@ -217,6 +218,38 @@ class ReservationRepositoryFirestoreTest {
         repository.createReservation(reservation().copy(questId = "missing"), explorerUid)
     )
     assertNoLookupCounted()
+    assertEquals(MAX_PARTY_CODE_ATTEMPTS, draws)
+  }
+
+  /**
+   * Review of #955: a refused reservation whose retry gets no answer in time, e.g. offline, is
+   * reported as created, though once sent the retry is almost surely refused for the same reason.
+   */
+  @Test
+  fun createReservation_refusedThenRetriedOffline_returnsTheRefusal() = withTimeoutBlocking {
+    var draws = 0
+    val repository =
+        ReservationRepositoryFirestore(
+            explorerDb,
+            confirmTimeoutMs = SHORT_TIMEOUT_MS,
+            newCode = {
+              // Offline before the retry, so the server doesn't answer it in time
+              if (++draws == MAX_PARTY_CODE_ATTEMPTS) Tasks.await(explorerDb.disableNetwork())
+              newPartyCode()
+            },
+        ) {
+          FIXED_NOW
+        }
+
+    val result =
+        try {
+          repository.createReservation(reservation().copy(questId = "missing"), explorerUid)
+        } finally {
+          explorerDb.enableNetwork().await()
+        }
+    explorerDb.waitForPendingWrites().await()
+
+    assertPermissionDenied(result)
     assertEquals(MAX_PARTY_CODE_ATTEMPTS, draws)
   }
 

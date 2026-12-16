@@ -82,7 +82,9 @@ class ReservationRepositoryFirestore(
    * code until the last attempt. With about 887 million codes, a refusal of the last one is almost
    * never a taken code: it is returned as the Firestore exception, e.g. if [creatorUid] isn't the
    * signed-in user, and drops the local copy. A refusal after [confirmTimeoutMs], a taken code
-   * included, is only logged.
+   * included, is only logged. When a retry gets no answer in that time, it returns the first
+   * refusal: the retry was almost surely refused for the same reason. If the first code was taken
+   * after all, the retry's queued write still creates the reservation once sent.
    */
   override suspend fun createReservation(
       reservation: Reservation,
@@ -100,7 +102,8 @@ class ReservationRepositoryFirestore(
 
   /**
    * Like [create] with a new code from [newCode], drawing another after each refusal; throws the
-   * refusal of the last of [MAX_PARTY_CODE_ATTEMPTS] codes, and any other failure at once.
+   * refusal of the last of [MAX_PARTY_CODE_ATTEMPTS] codes, and any other failure at once. A retry
+   * the server doesn't answer in time throws the first refusal instead of returning its id.
    */
   private suspend fun createDrawingCodes(
       reservation: Reservation,
@@ -108,33 +111,47 @@ class ReservationRepositoryFirestore(
       time: Timestamp,
   ): String {
     var attempt = 1
+    var refusal: FirebaseFirestoreException? = null
     while (true) {
       val code = newCode()
-      try {
-        return create(reservation, creatorUid, time, code)
-      } catch (e: FirebaseFirestoreException) {
-        if (
-            e.code != FirebaseFirestoreException.Code.PERMISSION_DENIED ||
-                attempt == MAX_PARTY_CODE_ATTEMPTS
-        ) {
-          throw e
-        }
-        Log.i(TAG, "Reservation with party code $code refused, drawing another")
-        attempt++
+      val created =
+          try {
+            create(reservation, creatorUid, time, code)
+          } catch (e: FirebaseFirestoreException) {
+            if (
+                e.code != FirebaseFirestoreException.Code.PERMISSION_DENIED ||
+                    attempt == MAX_PARTY_CODE_ATTEMPTS
+            ) {
+              throw e
+            }
+            Log.i(TAG, "Reservation with party code $code refused, drawing another")
+            refusal = e
+            attempt++
+            continue
+          }
+      if (!created.confirmed) {
+        refusal?.let { throw it }
       }
+      return created.id
     }
   }
 
   /**
-   * Writes a new reservation's batch with [code], created at [time], and returns its id, also when
-   * the server hasn't answered within [confirmTimeoutMs]; throws a refusal in that time.
+   * A reservation [create] wrote under [id]: [confirmed] if the server accepted it in time, false
+   * if it hasn't answered yet.
+   */
+  private data class Created(val id: String, val confirmed: Boolean)
+
+  /**
+   * Writes a new reservation's batch with [code], created at [time], and returns it, also when the
+   * server hasn't answered within [confirmTimeoutMs]; throws a refusal in that time.
    */
   private suspend fun create(
       reservation: Reservation,
       creatorUid: String,
       time: Timestamp,
       code: String,
-  ): String {
+  ): Created {
     val document = reservations.document()
     val write =
         db.batch()
@@ -147,9 +164,13 @@ class ReservationRepositoryFirestore(
             .set(partyCodes.document(code), mapOf(CODE_RESERVATION_ID to document.id))
             .commit()
     write.addOnFailureListener { Log.w(TAG, "Write of reservation ${document.id} failed", it) }
-    // Null when the server hasn't answered in time; a refusal throws
-    withTimeoutOrNull(confirmTimeoutMs) { write.await() }
-    return document.id
+    // A refusal throws; null when the server hasn't answered in time
+    val answered =
+        withTimeoutOrNull(confirmTimeoutMs) {
+          write.await()
+          true
+        } ?: false
+    return Created(document.id, answered)
   }
 
   /**
