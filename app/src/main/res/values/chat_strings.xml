@@ -5,6 +5,8 @@
     <string name="chat_message_hint">Message</string>
     <!-- The send button's description for screen readers -->
     <string name="chat_send">Send</string>
+    <!-- "Today", where the chat writes a day, e.g. "Today" or "Sun 2 Nov" -->
+    <string name="chat_today">Today</string>
     <!-- Above the message field when the message is too long to send. %1$d: the most characters
          a message can have -->
     <plurals name="chat_message_too_long">

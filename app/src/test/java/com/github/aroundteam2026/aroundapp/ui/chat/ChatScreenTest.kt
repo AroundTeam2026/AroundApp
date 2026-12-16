@@ -43,7 +43,6 @@ import com.github.aroundteam2026.aroundapp.model.user.FakeUserRepository
 import com.github.aroundteam2026.aroundapp.model.user.Role
 import com.github.aroundteam2026.aroundapp.model.user.User
 import com.github.aroundteam2026.aroundapp.resources.C
-import com.github.aroundteam2026.aroundapp.ui.overview.SlotFormats
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import java.time.Clock
 import java.time.Instant
@@ -179,7 +178,7 @@ class ChatScreenTest {
         listOf(
             formats.day.format(Date(earlier)),
             string(R.string.chat_yesterday),
-            string(R.string.overview_slot_today),
+            string(R.string.chat_today),
         ),
         days.map { it.text() },
     )

@@ -76,8 +76,8 @@ import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.OfflineHint
 import com.github.aroundteam2026.aroundapp.ui.SegmentedSwitch
 import com.github.aroundteam2026.aroundapp.ui.SwitchSegment
+import com.github.aroundteam2026.aroundapp.ui.chat.slotFormat
 import com.github.aroundteam2026.aroundapp.ui.navigation.OfflineBanner
-import com.github.aroundteam2026.aroundapp.ui.overview.slotFormat
 import com.github.aroundteam2026.aroundapp.ui.proof.ProofPhotoViewer
 import com.github.aroundteam2026.aroundapp.ui.proof.ProofSender
 import com.github.aroundteam2026.aroundapp.ui.quest.CancelReservationAction
