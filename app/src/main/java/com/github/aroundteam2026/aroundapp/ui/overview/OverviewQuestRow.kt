@@ -372,13 +372,13 @@ internal fun rememberSlotFormats(zone: ZoneId): SlotFormats {
 }
 
 /**
- * The day and time formats of a slot, for the phone's [locale] and clock setting, in [zone]. The
- * chat uses them too, for its days and message times.
+ * The day and time formats of a slot, for the phone's [locale] and clock setting, in [zone]. Only
+ * the chat uses them, for its days and message times.
  */
 internal class SlotFormats(locale: Locale, is24Hour: Boolean, zone: ZoneId) {
-  /** The day of a slot, e.g. "Fri, Jan 15". */
+  /** A day, e.g. "Fri, Jan 15". */
   val day: IcuDateFormat = slotFormat(DAY_SKELETON, locale, zone)
-  /** The time of a slot, on the phone's 12 or 24 hour clock. */
+  /** A time, on the phone's 12 or 24 hour clock. */
   val time: IcuDateFormat = slotFormat(if (is24Hour) HOURS_24 else HOURS_12, locale, zone)
 }
 

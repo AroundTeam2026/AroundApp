@@ -291,10 +291,16 @@ class OverviewQuestRowTest {
     assertTrue(time, "8:00" in time)
   }
 
-  // The 12-hour setting adds AM or PM; checked in parts, as the space before it varies
+  // The phone's 12-hour setting adds AM or PM, through the formats the chat really uses; checked
+  // in parts, as the space before it varies
   @Test
-  fun onThe12HourClockTheTimeFormatSaysAmOrPm() {
-    val time = SlotFormats(Locale.ENGLISH, false, UTC).time.format(Date(SLOT))
+  fun onThePhones12HourClockTheTimeFormatSaysAmOrPm() {
+    ShadowSettings.set24HourTimeFormat(false)
+    var formats: SlotFormats? = null
+    compose.setContent { formats = rememberSlotFormats(UTC) }
+    compose.waitForIdle()
+
+    val time = checkNotNull(formats).time.format(Date(SLOT))
 
     assertTrue(time, time.startsWith("8:00") && time.endsWith("AM"))
   }
