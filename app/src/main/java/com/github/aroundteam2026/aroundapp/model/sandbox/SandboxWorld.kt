@@ -33,7 +33,8 @@ data class SandboxSnapshot(
  *
  * @param now Clock for the times the world sets, in epoch milliseconds.
  * @param initial What the world starts with, stored exactly as given.
- * @throws IllegalArgumentException If two users, venues or quests of [initial] share an id.
+ * @throws IllegalArgumentException If two users, venues or quests of [initial] share an id, or one
+ *   has an id the world could give to something new ([newId]).
  */
 class SandboxWorld(
     internal val now: () -> Long = System::currentTimeMillis,
@@ -47,16 +48,16 @@ class SandboxWorld(
   private val lastId = AtomicInteger()
 
   init {
-    requireUnique("users", initial.users.map { it.uid })
-    requireUnique("venues", initial.venues.map { it.id })
-    requireUnique("quests", initial.quests.map { it.id })
+    requireIds("users", initial.users.map { it.uid })
+    requireIds("venues", initial.venues.map { it.id })
+    requireIds("quests", initial.quests.map { it.id })
   }
 
   /**
    * An id for something new, e.g. `sandbox-1`: counted rather than random, so a tutorial plays the
-   * same way each time. The ids of the initial snapshot shouldn't look like it.
+   * same way each time. The initial snapshot can't hold such ids, so a new one is never taken.
    */
-  internal fun newId(): String = "sandbox-${lastId.incrementAndGet()}"
+  internal fun newId(): String = "$NEW_ID_START${lastId.incrementAndGet()}"
 
   /** Emits what [select] picks from the world, and again only when that changes. */
   internal fun <T> observe(select: (SandboxSnapshot) -> T): Flow<T> =
@@ -71,8 +72,17 @@ class SandboxWorld(
     current.update(change)
   }
 
-  private fun requireUnique(what: String, ids: List<String>) =
-      require(ids.distinct().size == ids.size) { "The sandbox's $what must have unique ids" }
+  private fun requireIds(what: String, ids: List<String>) {
+    require(ids.distinct().size == ids.size) { "The sandbox's $what must have unique ids" }
+    require(ids.none { it.startsWith(NEW_ID_START) }) {
+      "The initial $what can't have ids starting with $NEW_ID_START, kept for new ones"
+    }
+  }
+
+  private companion object {
+    /** How the ids the world gives start, and no initial one may. */
+    const val NEW_ID_START = "sandbox-"
+  }
 }
 
 /** This list with [change] applied to the items [matches] picks. */

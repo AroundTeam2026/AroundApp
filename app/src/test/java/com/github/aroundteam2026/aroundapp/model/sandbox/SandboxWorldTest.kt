@@ -46,6 +46,16 @@ class SandboxWorldTest {
         }
   }
 
+  // Else a new quest could get the id of an initial one, and an update would change both
+  @Test
+  fun aWorldRefusesToStartWithAnIdItCouldGive() {
+    val id = SandboxWorld().newId()
+
+    assertThrows(IllegalArgumentException::class.java) {
+      SandboxWorld(initial = SandboxSnapshot(quests = listOf(testQuest(id = id))))
+    }
+  }
+
   @Test
   fun twoWorldsGiveTheSameIdsInTheSameOrder() {
     val ids = List(2) { SandboxWorld().run { List(3) { newId() } } }
