@@ -23,6 +23,11 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# The Firebase CLI whose emulators the tests run on. Pinned, as the latest one can break every run
+# at once: 16.0.0 needs Java 25, and the jobs run it on Java 21.
+env:
+  FIREBASE_TOOLS_VERSION: "15.40.0"
+
 # The jobs run in parallel, each on its own runner, so a run takes as long as its slowest job
 # rather than the sum of its parts: `checks` formats, lints and unit-tests; `functions` builds and
 # tests the Cloud Functions; each `instrumented` job boots an emulator and runs one shard of the
@@ -131,15 +136,11 @@ jobs:
 
       # Same cache as the instrumented jobs: the CLI downloads the Firestore emulator's jar once
       # per CLI version
-      - name: Look up the Firebase CLI version
-        id: firebase-cli
-        run: echo "version=$(npm view firebase-tools version)" >> "$GITHUB_OUTPUT"
-
       - name: Firebase emulators cache
         uses: actions/cache@v6
         with:
           path: ~/.cache/firebase/emulators
-          key: firebase-emulators-${{ runner.os }}-${{ steps.firebase-cli.outputs.version }}
+          key: firebase-emulators-${{ runner.os }}-${{ env.FIREBASE_TOOLS_VERSION }}
 
       # emulators:exec starts the Firestore emulator, runs the tests and stops it, failing when a
       # test fails
@@ -147,7 +148,7 @@ jobs:
         run: |
           export JAVA_HOME="$JAVA_HOME_21_X64"
           export PATH="$JAVA_HOME/bin:$PATH"
-          npm install -g firebase-tools
+          npm install -g "firebase-tools@$FIREBASE_TOOLS_VERSION"
           npm run test:emulator
 
   instrumented:
@@ -217,17 +218,12 @@ jobs:
           node-version: 22
 
       # The CLI downloads the emulator jars it needs on first use, so they are cached per CLI
-      # version, which the registry answers before the CLI installs; a new version downloads its
-      # jars once.
-      - name: Look up the Firebase CLI version
-        id: firebase-cli
-        run: echo "version=$(npm view firebase-tools version)" >> "$GITHUB_OUTPUT"
-
+      # version; a new version downloads its jars once.
       - name: Firebase emulators cache
         uses: actions/cache@v6
         with:
           path: ~/.cache/firebase/emulators
-          key: firebase-emulators-${{ runner.os }}-${{ steps.firebase-cli.outputs.version }}
+          key: firebase-emulators-${{ runner.os }}-${{ env.FIREBASE_TOOLS_VERSION }}
 
       # Installed and started in the background this early, so the emulators boot while the caches
       # below are restored and the app is assembled; the instrumented tests wait for them before
@@ -237,7 +233,7 @@ jobs:
         run: |
           export JAVA_HOME="$JAVA_HOME_21_X64"
           export PATH="$JAVA_HOME/bin:$PATH"
-          (npm install -g firebase-tools && NODE_OPTIONS="--require $PWD/.github/scripts/keep-emulator-connections.cjs" firebase emulators:start --only auth,firestore,storage --project demo-project) > firebase-emulators.log 2>&1 &
+          (npm install -g "firebase-tools@$FIREBASE_TOOLS_VERSION" && NODE_OPTIONS="--require $PWD/.github/scripts/keep-emulator-connections.cjs" firebase emulators:start --only auth,firestore,storage --project demo-project) > firebase-emulators.log 2>&1 &
 
       # android-emulator-runner downloads the latest emulator in every job, and a download that comes
       # back broken fails the job ("Error reading Zip content", 4 jobs since 4 Nov; #393). Installed
