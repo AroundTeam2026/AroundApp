@@ -234,7 +234,7 @@ class VenueDashboardViewModelTest {
   }
 
   @Test
-  fun everyApprovedReservationIsUpcomingOldestRequestFirstWhateverItsSlot() = test {
+  fun everyApprovedReservationIsUpcomingNewestFirstWhateverItsSlot() = test {
     val newer = reserve(status = ReservationStatus.APPROVED, requestedAt = NOW - HOUR)
     // Reservations have no visit time yet, so a slot in the past doesn't hide it
     val older =
@@ -245,9 +245,49 @@ class VenueDashboardViewModelTest {
         )
     watch()
 
-    assertEquals(listOf(older, newer), ids(state.upcoming))
+    assertEquals(listOf(newer, older), ids(state.upcoming))
     assertTrue(state.upcoming.all { it.approved })
     assertTrue(state.needsAnswer.isEmpty())
+  }
+
+  // #1072: the order follows the approvals. Requests oldest first would give first, second, third,
+  // and newest first the reverse
+  @Test
+  fun upcomingIsOrderedByApprovalNotByRequest() = test {
+    val first = reserve(requestedAt = NOW - 4 * HOUR)
+    val second = reserve(requestedAt = NOW - 3 * HOUR)
+    val third = reserve(requestedAt = NOW - 2 * HOUR)
+    watch()
+
+    for ((id, at) in listOf(first to NOW - HOUR, third to NOW - HOUR / 2, second to NOW)) {
+      createdAt = at
+      fake.updateStatus(id, ReservationStatus.APPROVED).getOrThrow()
+    }
+
+    assertEquals(listOf(second, third, first), ids(state.upcoming))
+  }
+
+  // Reservations approved by v0.1.5 or older don't store when
+  @Test
+  fun anApprovalWithoutItsTimeGoesByItsRequest() {
+    fun approved(id: String, requestedAt: Long, approvedAt: Long?) =
+        newPendingReservation("owl", VENUE_ID, "Ada", NOW)
+            .copy(
+                id = id,
+                status = ReservationStatus.APPROVED,
+                createdAt = requestedAt,
+                approvedAt = approvedAt,
+            )
+    val reservations =
+        listOf(
+            approved("before", NOW - 5 * HOUR, approvedAt = NOW - 4 * HOUR),
+            approved("untimed", NOW - 3 * HOUR, approvedAt = null),
+            approved("after", NOW - 6 * HOUR, approvedAt = NOW - HOUR),
+        )
+
+    val dashboard = dashboardOf(reservations, emptyMap(), emptyList(), null, emptyList())
+
+    assertEquals(listOf("after", "untimed", "before"), ids(dashboard.upcoming))
   }
 
   @Test
@@ -697,7 +737,7 @@ class VenueDashboardViewModelTest {
     completions.approve(sendProof(finished)).getOrThrow()
     watch()
 
-    assertEquals(listOf(older, newer), ids(state.upcoming))
+    assertEquals(listOf(newer, older), ids(state.upcoming))
   }
 
   @Test

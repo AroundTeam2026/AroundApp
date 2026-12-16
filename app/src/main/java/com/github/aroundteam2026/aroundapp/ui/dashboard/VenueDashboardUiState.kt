@@ -19,8 +19,8 @@ import com.github.aroundteam2026.aroundapp.ui.quest.VenueAvatar
  *   initials. Null until the venue is read.
  * @property needsAnswer The pending reservations, oldest request first. Empty until [status] is
  *   [VenueDashboardStatus.LOADED].
- * @property upcoming The approved reservations whose proof isn't approved yet, oldest request
- *   first. Empty until [status] is [VenueDashboardStatus.LOADED].
+ * @property upcoming The approved reservations whose proof isn't approved yet, most recently
+ *   approved first. Empty until [status] is [VenueDashboardStatus.LOADED].
  * @property activeQuestsCount How many of the venue's quests are active, so explorers can take
  *   them.
  * @property proofsToReview The proofs explorers sent and the venue hasn't reviewed, oldest first.
