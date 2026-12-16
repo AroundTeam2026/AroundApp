@@ -172,7 +172,8 @@ class VenueDashboardViewModel(
    * a profile that can't be read only leaves its member unnamed.
    *
    * The parties are read again only when the reservations to read change, not on every new or
-   * reviewed proof or every answer that keeps them, and the profiles only when the members change.
+   * rejected proof or every answer that keeps them, and the profiles only when the members change.
+   * An approved proof ends its visit, so it drops that party and the others are read again.
    */
   @OptIn(ExperimentalCoroutinesApi::class)
   private fun listen(venueId: String): Flow<VenueDashboardUiState> = channelFlow {
@@ -260,12 +261,29 @@ class VenueDashboardViewModel(
 }
 
 /**
- * The reservations whose parties the dashboard shows: the pending and approved ones, and those of
- * the pending and rejected proofs, whose reservation may have been cancelled since.
+ * The ids of the reservations whose visit is over: the venue approved their proof. Their
+ * reservation stays [ReservationStatus.APPROVED], so only the proof tells them apart.
  */
-private fun partyIdsOf(reservations: List<Reservation>, completions: List<Completion>) =
-    reservations.filter { it.status.isActive }.mapTo(HashSet()) { it.id } +
-        completions.filter { it.status != CompletionStatus.APPROVED }.map { it.reservationId }
+private fun finishedIdsOf(completions: List<Completion>) =
+    completions
+        .filter { it.status == CompletionStatus.APPROVED }
+        .mapTo(HashSet()) { it.reservationId }
+
+/**
+ * The reservations whose parties the dashboard shows: the pending and approved ones whose visit
+ * isn't over ([finishedIdsOf]), and those of the pending and rejected proofs, whose reservation may
+ * have been cancelled since.
+ */
+private fun partyIdsOf(
+    reservations: List<Reservation>,
+    completions: List<Completion>,
+): Set<String> {
+  val finished = finishedIdsOf(completions)
+  return reservations
+      .filter { it.status.isActive && it.id !in finished }
+      .mapTo(HashSet()) { it.id } +
+      completions.filter { it.status != CompletionStatus.APPROVED }.map { it.reservationId }
+}
 
 /**
  * The loaded dashboard of [venue], built from [reservations], the joined members of their [parties]
@@ -273,12 +291,13 @@ private fun partyIdsOf(reservations: List<Reservation>, completions: List<Comple
  * downloaded [pictures], keyed by uid and by location.
  *
  * Pending reservations need an answer and approved ones are upcoming, each oldest request first,
- * ties going to the smallest id; rejected and cancelled ones are left out. The proofs to review
- * follow the same order, and the rejected proofs the opposite one, most recently sent first. A
- * missing party counts as empty, and an unreadable [venue] leaves the header empty. Each pending
- * reservation gets its [ApproveBlock] from its quest and party, and each approved one whose party
- * is now below its quest's size gets that size, [shortOfSizeOf]. Reservations have no visit time
- * yet, so nothing is sorted or filtered by slot.
+ * ties going to the smallest id; rejected and cancelled ones are left out, and so are those whose
+ * visit is over, their proof approved ([finishedIdsOf]). The proofs to review follow the same
+ * order, and the rejected proofs the opposite one, most recently sent first. A missing party counts
+ * as empty, and an unreadable [venue] leaves the header empty. Each pending reservation gets its
+ * [ApproveBlock] from its quest and party, and each approved one whose party is now below its
+ * quest's size gets that size, [shortOfSizeOf]. Reservations have no visit time yet, so nothing is
+ * sorted or filtered by slot.
  */
 internal fun dashboardOf(
     reservations: List<Reservation>,
@@ -291,6 +310,7 @@ internal fun dashboardOf(
 ): VenueDashboardUiState {
   val questsById = quests.associateBy { it.id }
   val reservationsById = reservations.associateBy { it.id }
+  val finished = finishedIdsOf(completions)
   fun proofs(status: CompletionStatus) =
       completions
           .filter { it.status == status }
@@ -304,7 +324,7 @@ internal fun dashboardOf(
           }
   fun withStatus(status: ReservationStatus) =
       reservations
-          .filter { it.status == status }
+          .filter { it.status == status && it.id !in finished }
           .sortedWith(compareBy<Reservation> { it.createdAt }.thenBy { it.id })
           .map {
             val members =
