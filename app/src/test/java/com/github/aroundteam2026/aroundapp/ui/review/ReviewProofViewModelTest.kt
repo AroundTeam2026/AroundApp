@@ -53,6 +53,7 @@ import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -363,6 +364,23 @@ class ReviewProofViewModelTest {
     assertTrue(state.offline)
     assertSame(photo, state.photo)
     assertEquals(1, downloads)
+  }
+
+  // The kept photo belongs to the old proof, so the new one is downloaded
+  @Test
+  fun aPhotoProofReplacedWhileShownDownloadsTheNewPhoto() = test {
+    val reservationId = reserve()
+    sendProof(reservationId, Proof.Photo(photos.upload(reservationId, PHOTO).getOrThrow()))
+    completions.reject(id, "Blurry").getOrThrow()
+    watch()
+    val first = state.photo
+    assertTrue(first is ProofPhoto.Loaded)
+
+    sendProof(reservationId, Proof.Photo(photos.upload(reservationId, PHOTO).getOrThrow()))
+
+    assertTrue(state.photo is ProofPhoto.Loaded)
+    assertNotSame(first, state.photo)
+    assertEquals(2, downloads)
   }
 
   // Waiting for the connection replaces the retry: back online, it downloads by itself
