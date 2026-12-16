@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.github.aroundteam2026.aroundapp.model.AppContainer
 import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepository
 import com.github.aroundteam2026.aroundapp.model.location.LocationRepository
 import com.github.aroundteam2026.aroundapp.model.presence.ExplorerPresence
@@ -274,14 +275,17 @@ class VisibilityViewModel(
     internal const val STOP_TIMEOUT_MS = 5_000L
     private const val TAG = "Visibility"
 
-    /** Builds the ViewModel of the explorer [uid] on these repositories. */
-    fun factory(
-        uid: String,
-        presence: PresenceRepository,
-        locations: LocationRepository,
-        connectivity: ConnectivityRepository,
-    ): ViewModelProvider.Factory = viewModelFactory {
-      initializer { VisibilityViewModel(uid, presence, locations, connectivity) }
-    }
+    /** Builds the ViewModel of the explorer [uid] on the [container]'s repositories. */
+    fun factory(container: AppContainer, uid: String): ViewModelProvider.Factory =
+        viewModelFactory {
+          initializer {
+            VisibilityViewModel(
+                uid,
+                container.presences,
+                container.locations,
+                container.connectivity,
+            )
+          }
+        }
   }
 }

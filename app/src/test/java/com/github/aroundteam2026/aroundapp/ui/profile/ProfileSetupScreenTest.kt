@@ -8,7 +8,9 @@ import android.view.ViewGroup
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
@@ -36,13 +38,17 @@ import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.github.aroundteam2026.aroundapp.R
+import com.github.aroundteam2026.aroundapp.model.AppContainer
+import com.github.aroundteam2026.aroundapp.model.TestAppContainer
 import com.github.aroundteam2026.aroundapp.model.connectivity.FakeConnectivityRepository
 import com.github.aroundteam2026.aroundapp.model.user.FakeUserPictureRepository
 import com.github.aroundteam2026.aroundapp.model.user.FakeUserRepository
 import com.github.aroundteam2026.aroundapp.model.user.Role
 import com.github.aroundteam2026.aroundapp.model.user.User
+import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
 import com.github.aroundteam2026.aroundapp.model.user.UserRepository
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.WithAppContainer
 import com.github.aroundteam2026.aroundapp.ui.completion.FakeActivityResults
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import com.github.aroundteam2026.aroundapp.ui.theme.DarkColorScheme
@@ -77,17 +83,35 @@ class ProfileSetupScreenTest {
   private val connectivity = FakeConnectivityRepository()
   private val users = FakeUserRepository()
 
+  /**
+   * The gate of "explorer" over [home], on a container of fakes whose profiles are [profiles] and
+   * pictures [photos].
+   */
+  @Composable
+  private fun Gate(
+      profiles: UserRepository,
+      photos: UserPictureRepository,
+      onSignOut: () -> Unit,
+      home: @Composable (ProfileSetupViewModel) -> Unit,
+  ) {
+    val container = remember {
+      object : AppContainer by TestAppContainer(connectivity = connectivity) {
+        override val users = profiles
+        override val userPictures = photos
+      }
+    }
+    WithAppContainer(container) { ExplorerProfileSetupGate("explorer", onSignOut, home) }
+  }
+
   // The label is a separate Text, so TalkBack only reads it if the field carries it as its name
   @Test
   fun theNameFieldIsNamedAfterItsLabel() {
     runBlocking { users.createUser(User("explorer", "", Role.EXPLORER, 1L)).getOrThrow() }
     compose.setContent {
       AroundAppTheme {
-        ExplorerProfileSetupGate(
-            "explorer",
+        Gate(
             users,
             FakeUserPictureRepository(),
-            connectivity = connectivity,
             onSignOut = {},
         ) {}
       }
@@ -107,11 +131,9 @@ class ProfileSetupScreenTest {
     runBlocking { users.createUser(User("explorer", "", Role.EXPLORER, 1L)).getOrThrow() }
     compose.setContent {
       AroundAppTheme {
-        ExplorerProfileSetupGate(
-            "explorer",
+        Gate(
             users,
             FakeUserPictureRepository(),
-            connectivity = connectivity,
             onSignOut = {},
         ) {
           Text("Explorer home", modifier = Modifier.testTag(C.Tag.APP))
@@ -142,11 +164,9 @@ class ProfileSetupScreenTest {
         }
     compose.setContent {
       AroundAppTheme {
-        ExplorerProfileSetupGate(
-            "explorer",
+        Gate(
             refusing,
             FakeUserPictureRepository(),
-            connectivity = connectivity,
             onSignOut = {},
         ) {
           Text("Explorer home", modifier = Modifier.testTag(C.Tag.APP))
@@ -178,11 +198,9 @@ class ProfileSetupScreenTest {
     var signOuts = 0
     compose.setContent {
       AroundAppTheme {
-        ExplorerProfileSetupGate(
-            "explorer",
+        Gate(
             flaky,
             FakeUserPictureRepository(),
-            connectivity = connectivity,
             onSignOut = { signOuts++ },
         ) {}
       }
@@ -257,11 +275,9 @@ class ProfileSetupScreenTest {
     compose.setContent {
       CompositionLocalProvider(LocalActivityResultRegistryOwner provides results) {
         AroundAppTheme {
-          ExplorerProfileSetupGate(
-              "explorer",
+          Gate(
               repository,
               pictures,
-              connectivity = connectivity,
               onSignOut = onSignOut,
           ) {
             Text("Explorer home", modifier = Modifier.testTag(C.Tag.APP))
@@ -498,11 +514,9 @@ class ProfileSetupScreenTest {
     runBlocking { users.createUser(User("explorer", "", Role.EXPLORER, 1L)).getOrThrow() }
     compose.setContent {
       AroundAppTheme(darkTheme = true) {
-        ExplorerProfileSetupGate(
-            "explorer",
+        Gate(
             users,
             FakeUserPictureRepository(),
-            connectivity = connectivity,
             onSignOut = {},
         ) {}
       }

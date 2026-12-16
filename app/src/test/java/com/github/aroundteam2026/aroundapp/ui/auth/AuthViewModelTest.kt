@@ -4,6 +4,7 @@ package com.github.aroundteam2026.aroundapp.ui.auth
 
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
+import com.github.aroundteam2026.aroundapp.model.TestAppContainer
 import com.github.aroundteam2026.aroundapp.model.auth.AuthError
 import com.github.aroundteam2026.aroundapp.model.auth.AuthRepository
 import com.github.aroundteam2026.aroundapp.model.auth.FakeAuthRepository
@@ -247,7 +248,7 @@ class AuthViewModelTest {
   fun factoryCreatesAViewModelBackedByTheGivenRepository() =
       runTest(dispatcher) {
         val created =
-            AuthViewModel.factory(repo, connectivity)
+            AuthViewModel.factory(TestAppContainer(auth = repo, connectivity = connectivity))
                 .create(AuthViewModel::class.java, CreationExtras.Empty)
         val uid = repo.addAccount("ada@around.test", PASSWORD)
         created.onEmailChange("ada@around.test")

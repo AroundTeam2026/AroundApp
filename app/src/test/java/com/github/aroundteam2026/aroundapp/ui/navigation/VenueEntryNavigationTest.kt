@@ -24,6 +24,7 @@ import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.github.aroundteam2026.aroundapp.model.TestAppContainer
 import com.github.aroundteam2026.aroundapp.model.address.FakeAddressSearchRepository
 import com.github.aroundteam2026.aroundapp.model.auth.FakeAuthRepository
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationRoutes
@@ -319,10 +320,9 @@ class VenueEntryNavigationTest {
   @Test
   fun realVenueHomeSignOutDisposesTheVenueGraph() {
     compose.setContent {
-      WithAppContainer() {
+      WithAppContainer(TestAppContainer(auth = auth)) {
         AroundAppTheme {
           SessionNavigation(
-              auth,
               mainScreen = {
                 VenueEntryNavigation(
                     auth,

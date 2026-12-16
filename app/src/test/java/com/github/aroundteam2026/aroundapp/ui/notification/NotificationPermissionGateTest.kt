@@ -13,11 +13,13 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import com.github.aroundteam2026.aroundapp.model.TestAppContainer
 import com.github.aroundteam2026.aroundapp.model.notification.FakeNotificationPromptStore
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationPromptStore
 import com.github.aroundteam2026.aroundapp.model.user.Role
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.HomeProbe
+import com.github.aroundteam2026.aroundapp.ui.WithAppContainer
 import com.github.aroundteam2026.aroundapp.ui.completion.FakeActivityResults
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import com.github.aroundteam2026.aroundapp.ui.theme.LANDSCAPE_PHONE
@@ -47,7 +49,7 @@ class NotificationPermissionGateTest {
     val model = NotificationPermissionViewModel(store, Build.VERSION_CODES.TIRAMISU) { false }
     compose.setContent {
       CompositionLocalProvider(LocalActivityResultRegistryOwner provides results) {
-        AroundAppTheme { NotificationPermissionGate(role, store, model) { home.Content() } }
+        AroundAppTheme { NotificationPermissionGate(role, model) { home.Content() } }
       }
     }
     compose.waitForIdle()
@@ -151,6 +153,19 @@ class NotificationPermissionGateTest {
     compose.onNodeWithText("A party asks to book one of your quests").assertIsDisplayed()
     compose.onNodeWithText("A party sends a proof to review").assertIsDisplayed()
     compose.onNodeWithText("A party cancels its reservation").assertIsDisplayed()
+  }
+
+  @Test
+  fun withoutAModelTheGateReadsTheContainersStore() {
+    store.answered = true
+    compose.setContent {
+      WithAppContainer(TestAppContainer(notificationPrompts = store)) {
+        AroundAppTheme { NotificationPermissionGate(Role.EXPLORER) { home.Content() } }
+      }
+    }
+
+    compose.onNodeWithTag(C.Tag.NOTIFICATION_PROMPT).assertDoesNotExist()
+    compose.onNodeWithText(HomeProbe.TEXT).assertIsDisplayed()
   }
 
   @Test

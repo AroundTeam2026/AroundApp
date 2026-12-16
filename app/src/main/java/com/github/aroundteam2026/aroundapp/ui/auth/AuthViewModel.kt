@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.github.aroundteam2026.aroundapp.model.AppContainer
 import com.github.aroundteam2026.aroundapp.model.auth.AuthError
 import com.github.aroundteam2026.aroundapp.model.auth.AuthInputValidation
 import com.github.aroundteam2026.aroundapp.model.auth.AuthRepository
@@ -346,13 +347,15 @@ class AuthViewModel(
           else -> AuthFormError.UNKNOWN
         }
 
-    /** Builds the ViewModel with its repositories, for `viewModel(factory = ...)` in Compose. */
+    /**
+     * Builds the ViewModel on the [container]'s session and connectivity, saving the role chosen at
+     * sign-up through [registration] if given, for `viewModel(factory = ...)` in Compose.
+     */
     fun factory(
-        repository: AuthRepository,
-        connectivity: ConnectivityRepository,
+        container: AppContainer,
         registration: RegistrationChoice? = null,
     ): ViewModelProvider.Factory = viewModelFactory {
-      initializer { AuthViewModel(repository, connectivity, registration) }
+      initializer { AuthViewModel(container.auth, container.connectivity, registration) }
     }
   }
 }

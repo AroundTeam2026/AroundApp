@@ -37,12 +37,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.aroundteam2026.aroundapp.R
-import com.github.aroundteam2026.aroundapp.model.onboarding.OnboardingStore
 import com.github.aroundteam2026.aroundapp.model.user.Role
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.FullHeightScrollColumn
 import com.github.aroundteam2026.aroundapp.ui.FullScreenColumn
 import com.github.aroundteam2026.aroundapp.ui.IconTile
+import com.github.aroundteam2026.aroundapp.ui.LocalAppContainer
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundButton
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundPillShape
@@ -61,16 +61,18 @@ import kotlinx.coroutines.launch
  * never show with either. Home isn't composed until the pages are done, so its own permission
  * requests don't open over them.
  *
- * @param store remembers who has seen the pages.
- * @param model decides whether to show them; tests pass one built on a fake store.
+ * @param model decides whether to show them, on [LocalAppContainer]'s store of who has seen them;
+ *   tests pass one built on a fake store.
  */
 @Composable
 fun OnboardingGate(
     uid: String,
     role: Role,
-    store: OnboardingStore,
     model: OnboardingViewModel =
-        viewModel(key = "onboarding-$uid", factory = OnboardingViewModel.factory(store, uid)),
+        viewModel(
+            key = "onboarding-$uid",
+            factory = OnboardingViewModel.factory(LocalAppContainer.current, uid),
+        ),
     home: @Composable () -> Unit,
 ) {
   val state by model.state.collectAsStateWithLifecycle()

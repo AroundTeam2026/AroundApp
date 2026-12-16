@@ -9,6 +9,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.github.aroundteam2026.aroundapp.model.AppContainer
 import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepository
 import com.github.aroundteam2026.aroundapp.model.user.User
 import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
@@ -216,13 +217,17 @@ class ProfileSetupViewModel(
     const val MAX_NAME_LENGTH = 100
     private const val TAG = "ProfileSetup"
 
-    fun factory(
-        uid: String,
-        users: UserRepository,
-        pictures: UserPictureRepository,
-        connectivity: ConnectivityRepository,
-    ): ViewModelProvider.Factory = viewModelFactory {
-      initializer { ProfileSetupViewModel(uid, users, pictures, connectivity) }
-    }
+    /** Builds the profile setup of the explorer [uid] on the [container]'s repositories. */
+    fun factory(container: AppContainer, uid: String): ViewModelProvider.Factory =
+        viewModelFactory {
+          initializer {
+            ProfileSetupViewModel(
+                uid,
+                container.users,
+                container.userPictures,
+                container.connectivity,
+            )
+          }
+        }
   }
 }

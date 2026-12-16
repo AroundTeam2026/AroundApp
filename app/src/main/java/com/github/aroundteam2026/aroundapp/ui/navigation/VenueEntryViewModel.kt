@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.github.aroundteam2026.aroundapp.model.AppContainer
 import com.github.aroundteam2026.aroundapp.model.venue.Venue
 import com.github.aroundteam2026.aroundapp.model.venue.VenueRepository
 import kotlinx.coroutines.CancellationException
@@ -83,10 +84,10 @@ class VenueEntryViewModel(
   companion object {
     private const val TAG = "VenueEntryViewModel"
 
-    /** Builds the [VenueEntryViewModel] of the venue user [userId], reading [venueRepository]. */
-    fun factory(userId: String, venueRepository: VenueRepository): ViewModelProvider.Factory =
+    /** Builds the [VenueEntryViewModel] of the venue user [userId], on the [container]'s venues. */
+    fun factory(container: AppContainer, userId: String): ViewModelProvider.Factory =
         viewModelFactory {
-          initializer { VenueEntryViewModel(userId, venueRepository) }
+          initializer { VenueEntryViewModel(userId, container.venues) }
         }
   }
 }

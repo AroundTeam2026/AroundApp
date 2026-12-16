@@ -16,9 +16,6 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.auth.AuthRepository
-import com.github.aroundteam2026.aroundapp.model.notification.NotificationRegistrationProvider
-import com.github.aroundteam2026.aroundapp.model.notification.NotificationTokenRepositoryProvider
-import com.github.aroundteam2026.aroundapp.model.presence.PresenceRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
 import com.github.aroundteam2026.aroundapp.model.venue.VenueRepository
 import com.github.aroundteam2026.aroundapp.resources.C
@@ -59,7 +56,10 @@ fun VenueEntry(
     venuePictures: UserPictureRepository,
     homeGate: VenueHomeGate,
     viewModel: VenueEntryViewModel =
-        viewModel(key = userId, factory = VenueEntryViewModel.factory(userId, venueRepository)),
+        viewModel(
+            key = userId,
+            factory = VenueEntryViewModel.factory(LocalAppContainer.current, userId),
+        ),
     navController: NavHostController = rememberNavController(),
     areaStep: VenueAreaStep = defaultVenueAreaStep,
     createQuestFactory: ViewModelProvider.Factory =
@@ -71,13 +71,7 @@ fun VenueEntry(
     venueProfileFactory: ViewModelProvider.Factory =
         VenueProfileViewModel.factory(LocalAppContainer.current),
     signOutFactory: ViewModelProvider.Factory =
-        ProfileViewModel.factory(
-            authRepository,
-            proofUploadQueue = null,
-            NotificationTokenRepositoryProvider.repository,
-            NotificationRegistrationProvider.registration,
-            PresenceRepositoryProvider.repository,
-        ),
+        ProfileViewModel.factory(LocalAppContainer.current, cancelsProofUploads = false),
 ) {
   when (val state = viewModel.uiState.collectAsStateWithLifecycle().value) {
     VenueEntryUiState.Loading ->

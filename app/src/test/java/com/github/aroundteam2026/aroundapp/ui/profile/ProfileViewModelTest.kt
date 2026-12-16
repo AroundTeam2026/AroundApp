@@ -4,7 +4,10 @@ package com.github.aroundteam2026.aroundapp.ui.profile
 
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import com.github.aroundteam2026.aroundapp.model.TEST_LOCATION
+import com.github.aroundteam2026.aroundapp.model.TestAppContainer
 import com.github.aroundteam2026.aroundapp.model.auth.FakeAuthRepository
 import com.github.aroundteam2026.aroundapp.model.notification.FakeNotificationRegistration
 import com.github.aroundteam2026.aroundapp.model.notification.FakeNotificationTokenRepository
@@ -58,8 +61,35 @@ class ProfileViewModelTest {
   ): ProfileViewModel =
       ViewModelProvider(
           store,
-          ProfileViewModel.factory(repository, queue, tokens, registration, presence),
+          viewModelFactory {
+            initializer { ProfileViewModel(repository, queue, tokens, registration, presence) }
+          },
       )[ProfileViewModel::class.java]
+
+  /** The [ProfileViewModel] the app's factory builds on [container]. */
+  private fun fromFactory(container: TestAppContainer, cancelsProofUploads: Boolean) =
+      ViewModelProvider(store, ProfileViewModel.factory(container, cancelsProofUploads))[
+          ProfileViewModel::class.java]
+
+  @Test
+  fun theFactoryForAnExplorerCancelsTheContainersQueueAtSignOut() = runTest {
+    val container = TestAppContainer(auth = repository, proofUploadQueue = queue)
+
+    fromFactory(container, cancelsProofUploads = true).signOut()
+
+    assertEquals(1, queue.cancelAllCount)
+    assertNull(repository.currentUserId.value)
+  }
+
+  @Test
+  fun theFactoryForAVenueLeavesTheQueueAlone() = runTest {
+    val container = TestAppContainer(auth = repository, proofUploadQueue = queue)
+
+    fromFactory(container, cancelsProofUploads = false).signOut()
+
+    assertEquals(0, queue.cancelAllCount)
+    assertNull(repository.currentUserId.value)
+  }
 
   /** Shows the explorer to other explorers until far in the future, as the Meet card does. */
   private suspend fun showExplorer() {

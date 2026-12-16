@@ -28,7 +28,6 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import com.github.aroundteam2026.aroundapp.model.address.FakeAddressSearchRepository
 import com.github.aroundteam2026.aroundapp.model.auth.FakeAuthRepository
-import com.github.aroundteam2026.aroundapp.model.onboarding.FakeOnboardingStore
 import com.github.aroundteam2026.aroundapp.model.quest.FakeQuestRepository
 import com.github.aroundteam2026.aroundapp.model.testVenue
 import com.github.aroundteam2026.aroundapp.model.user.FakeUserPictureRepository
@@ -176,8 +175,7 @@ class VenueEntryTest {
 
   @Test
   fun aNewVenueSeesItsIntroPagesOnceBetweenSetupAndHome() {
-    val store = FakeOnboardingStore()
-    homeGate = { home -> OnboardingGate(USER, Role.VENUE, store, home = home) }
+    homeGate = { home -> OnboardingGate(USER, Role.VENUE, home = home) }
     enter()
     node(C.Tag.ONBOARDING).assertDoesNotExist()
     giveName()

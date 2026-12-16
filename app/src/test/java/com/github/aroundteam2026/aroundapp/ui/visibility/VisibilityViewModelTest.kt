@@ -2,6 +2,7 @@
 package com.github.aroundteam2026.aroundapp.ui.visibility
 
 import androidx.lifecycle.viewmodel.CreationExtras
+import com.github.aroundteam2026.aroundapp.model.TestAppContainer
 import com.github.aroundteam2026.aroundapp.model.common.Location
 import com.github.aroundteam2026.aroundapp.model.connectivity.FakeConnectivityRepository
 import com.github.aroundteam2026.aroundapp.model.location.FakeLocationRepository
@@ -405,7 +406,14 @@ class VisibilityViewModelTest {
   @Test
   fun theFactoryBuildsTheViewModel() {
     val factory =
-        VisibilityViewModel.factory(VISIBILITY_TEST_UID, presence, locations, connectivity)
+        VisibilityViewModel.factory(
+            TestAppContainer(
+                presences = presence.fake,
+                locations = locations,
+                connectivity = connectivity,
+            ),
+            VISIBILITY_TEST_UID,
+        )
 
     val model = factory.create(VisibilityViewModel::class.java, CreationExtras.Empty)
 
