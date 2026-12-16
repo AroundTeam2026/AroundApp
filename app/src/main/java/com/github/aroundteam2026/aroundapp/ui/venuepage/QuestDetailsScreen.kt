@@ -87,6 +87,7 @@ import com.github.aroundteam2026.aroundapp.ui.quest.RadiusMap
 import com.github.aroundteam2026.aroundapp.ui.quest.VenueAvatar
 import com.github.aroundteam2026.aroundapp.ui.quest.currentLocale
 import com.github.aroundteam2026.aroundapp.ui.quest.offlineCancelHint
+import com.github.aroundteam2026.aroundapp.ui.quest.rewardText
 import com.github.aroundteam2026.aroundapp.ui.review.ProofPhoto
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundCorners
@@ -169,7 +170,7 @@ fun QuestDetailsScreen(
     ) {
       Header(state, quest)
       state.proof?.let {
-        ProofStatusCard(it, state.venueName, state.proofSender)
+        ProofStatusCard(it, state.venueName, state.proofSender, quest.reward)
         SentProofCard(it.proof, state.proofPhoto, quest.title, onRetryProofPhoto)
       }
       if (quest.description.isNotBlank()) {
@@ -316,10 +317,15 @@ private fun Header(state: VenuePageUiState, quest: VenuePageQuest) {
  * its answer, with the reason of a rejection. A waiting proof another member sent names its
  * [sender], as the frame "Quest details · proof sent by a member" does, and says anyone in the
  * party can still send a new one. A proof the server hasn't confirmed yet says it is waiting to
- * send.
+ * send. An approved one says how to get the quest's [reward], if it has one.
  */
 @Composable
-private fun ProofStatusCard(proof: Completion, venueName: String, sender: ProofSender?) {
+private fun ProofStatusCard(
+    proof: Completion,
+    venueName: String,
+    sender: ProofSender?,
+    reward: Reward?,
+) {
   val colors = MaterialTheme.colorScheme
   val theme = AroundTheme.colors
   val look =
@@ -351,7 +357,14 @@ private fun ProofStatusCard(proof: Completion, venueName: String, sender: ProofS
                 R.drawable.ic_check,
                 R.string.quest_detail_proof_approved_label,
                 stringResource(R.string.quest_detail_proof_approved_title),
-                stringResource(R.string.quest_detail_proof_approved_text, venueName),
+                if (reward == null)
+                    stringResource(R.string.quest_detail_proof_approved_text, venueName)
+                else
+                    stringResource(
+                        R.string.quest_detail_proof_approved_text_reward,
+                        venueName,
+                        rewardText(reward),
+                    ),
                 tile = theme.sage,
                 icon = colors.surface,
                 dot = theme.sage,

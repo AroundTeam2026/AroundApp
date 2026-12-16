@@ -59,7 +59,9 @@
     <string name="quest_detail_proof_pending_text_by">%1$s is checking it, usually within a few minutes. Anyone in the party can send a new one until then.</string>
     <string name="quest_detail_proof_approved_label">Completed</string>
     <string name="quest_detail_proof_approved_title">Quest complete!</string>
-    <string name="quest_detail_proof_approved_text">%1$s approved your proof. Your reward is ready.</string>
+    <string name="quest_detail_proof_approved_text">%1$s approved your proof.</string>
+    <!-- The arguments are the venue's name and the reward, e.g. "Free croissant". No full stop, as a venue's own text may end with one -->
+    <string name="quest_detail_proof_approved_text_reward">%1$s approved your proof. Show this at the counter to get your reward: %2$s</string>
     <string name="quest_detail_proof_rejected_label">Rejected</string>
     <string name="quest_detail_proof_rejected_title">Proof not approved</string>
     <!-- What the party sent, under where its proof stands, for every member to see -->
