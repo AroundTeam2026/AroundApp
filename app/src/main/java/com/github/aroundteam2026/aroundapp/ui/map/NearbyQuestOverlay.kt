@@ -110,10 +110,11 @@ private const val SCRIM_ALPHA_LIGHT = 0.32f
 private const val SCRIM_ALPHA_DARK = 0.5f
 
 /**
- * How far the filter dot moves down from the pill's top-end corner, to sit on its rounded edge
- * rather than float past it as on a square box.
+ * How far the filter dot moves in from the pill's top-end corner, to sit inside its rounded end,
+ * clear of the label, rather than float past it as on a square box.
  */
-private val BADGE_INSET = 5.dp
+private val BADGE_INSET_END = 4.dp
+private val BADGE_INSET_TOP = 8.dp
 
 /**
  * The filter dot's size with its ring, in the map's background colour, which sets the dot apart
@@ -151,7 +152,7 @@ fun NearbyButton(
       badge = {
         if (filtersOn) {
           Badge(
-              Modifier.offset(y = BADGE_INSET)
+              Modifier.offset(x = -BADGE_INSET_END, y = BADGE_INSET_TOP)
                   .size(BADGE_SIZE)
                   .border(BADGE_RING, MaterialTheme.colorScheme.background, CircleShape)
                   .testTag(C.Tag.NEARBY_BUTTON_FILTERS_ON)
