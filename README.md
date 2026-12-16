@@ -133,7 +133,7 @@ Instrumented tests that exercise the Firestore repository run against the Fireba
 
 - Node 20+
 - JDK 21
-- [firebase-tools](https://firebase.google.com/docs/cli)
+- [firebase-tools](https://firebase.google.com/docs/cli) 15, as the CI does (`npm install -g firebase-tools@15`): 16 needs JDK 25
 
 Start the Auth, Firestore and Storage emulators from the repository root, as the CI does:
 
