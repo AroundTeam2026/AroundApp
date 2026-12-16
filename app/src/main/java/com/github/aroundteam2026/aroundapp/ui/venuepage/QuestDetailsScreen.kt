@@ -68,6 +68,7 @@ import com.github.aroundteam2026.aroundapp.model.party.PARTY_CODE_HALF
 import com.github.aroundteam2026.aroundapp.model.quest.ProofType
 import com.github.aroundteam2026.aroundapp.model.quest.QuestLimits
 import com.github.aroundteam2026.aroundapp.model.quest.Reward
+import com.github.aroundteam2026.aroundapp.model.quest.isValidAt
 import com.github.aroundteam2026.aroundapp.model.reservation.Completion
 import com.github.aroundteam2026.aroundapp.model.reservation.CompletionStatus
 import com.github.aroundteam2026.aroundapp.model.reservation.Proof
@@ -115,7 +116,7 @@ import java.util.Date
  * @param onBack Called by the back arrow and system back.
  * @param onAccept Accepts the quest.
  * @param onCancel Cancels the quest's reservation, or leaves its party, once confirmed.
- * @param clock Tells the time zone the reward's expiry is written in.
+ * @param clock Tells whether the reward has expired, and the time zone its expiry is written in.
  * @param onSubmitProof Opens the proof form of the approved reservation with the given id.
  * @param onRetryProofPhoto Downloads the photo of the party's proof again, after it failed.
  * @param showOfflineBanner Shows the offline banner under the top bar, as the shell says the device
@@ -170,7 +171,12 @@ fun QuestDetailsScreen(
     ) {
       Header(state, quest)
       state.proof?.let {
-        ProofStatusCard(it, state.venueName, state.proofSender, quest.reward)
+        ProofStatusCard(
+            it,
+            state.venueName,
+            state.proofSender,
+            quest.reward?.takeIf { r -> r.isValidAt(clock.millis()) },
+        )
         SentProofCard(it.proof, state.proofPhoto, quest.title, onRetryProofPhoto)
       }
       if (quest.description.isNotBlank()) {
@@ -317,7 +323,7 @@ private fun Header(state: VenuePageUiState, quest: VenuePageQuest) {
  * its answer, with the reason of a rejection. A waiting proof another member sent names its
  * [sender], as the frame "Quest details · proof sent by a member" does, and says anyone in the
  * party can still send a new one. A proof the server hasn't confirmed yet says it is waiting to
- * send. An approved one says how to get the quest's [reward], if it has one.
+ * send. An approved one says how to get the [reward], null if the quest has none or it has expired.
  */
 @Composable
 private fun ProofStatusCard(
@@ -363,7 +369,7 @@ private fun ProofStatusCard(
                     stringResource(
                         R.string.quest_detail_proof_approved_text_reward,
                         venueName,
-                        rewardText(reward),
+                        sentence(rewardText(reward)),
                     ),
                 tile = theme.sage,
                 icon = colors.surface,
@@ -495,6 +501,12 @@ private fun ColumnScope.PhotoFailed(onRetry: () -> Unit) {
     Text(stringResource(R.string.try_again))
   }
 }
+
+/** What already ends a sentence, as in the approval's notification (`proofAnswered.ts`). */
+private val SENTENCE_ENDS = setOf('.', '!', '?')
+
+/** Ends [text] with a full stop, unless it already ends a sentence, as a venue's own text may. */
+private fun sentence(text: String) = if (text.lastOrNull() in SENTENCE_ENDS) text else "$text."
 
 /** How [ProofStatusCard] draws a status: its texts and colours; no [border] means no outline. */
 private class ProofStatusLook(

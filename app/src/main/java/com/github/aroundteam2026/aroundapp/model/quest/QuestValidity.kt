@@ -6,9 +6,11 @@ package com.github.aroundteam2026.aroundapp.model.quest
  * and its reward, if any, never expires or has a [Reward.expiresAt] after [now].
  */
 fun Quest.isValidAt(now: Long): Boolean {
-  val expiresAt = reward?.expiresAt
-  return status == QuestStatus.ACTIVE && (expiresAt == null || expiresAt > now)
+  return status == QuestStatus.ACTIVE && reward?.isValidAt(now) != false
 }
+
+/** Whether the reward can still be claimed at [now], in epoch milliseconds: it hasn't expired. */
+fun Reward.isValidAt(now: Long): Boolean = expiresAt.let { it == null || it > now }
 
 /**
  * The soonest time after [now] at which one of these quests stops being valid because its reward

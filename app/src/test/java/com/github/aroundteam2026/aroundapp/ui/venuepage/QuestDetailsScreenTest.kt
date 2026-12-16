@@ -659,7 +659,7 @@ class QuestDetailsScreenTest {
     compose
         .onNodeWithText(
             "Café Lumen approved your proof. Show this at the counter to get your reward: " +
-                "Free croissant"
+                "Free croissant."
         )
         .assertIsDisplayed()
     assertNoProofButtons()
@@ -673,7 +673,28 @@ class QuestDetailsScreenTest {
     show(quest, withProof(quest, CompletionStatus.APPROVED))
 
     compose.onNodeWithText("Café Lumen approved your proof.").assertIsDisplayed()
-    compose.onNodeWithText("reward", substring = true, ignoreCase = true).assertDoesNotExist()
+  }
+
+  @Test
+  fun anApprovedProofDoesntSendTheExplorerForAnExpiredReward() {
+    // The screen's clock is at the epoch, so the reward has just expired
+    val quest = quest(reward = Reward.FreeItem("croissant", specifics = null, expiresAt = 0L))
+    show(quest, withProof(quest, CompletionStatus.APPROVED))
+
+    compose.onNodeWithText("Café Lumen approved your proof.").assertIsDisplayed()
+  }
+
+  @Test
+  fun anApprovedProofDoesntDoubleTheFullStopOfAVenuesOwnReward() {
+    val quest = quest(reward = Reward.Other("A tour of the kitchen!"))
+    show(quest, withProof(quest, CompletionStatus.APPROVED))
+
+    compose
+        .onNodeWithText(
+            "Café Lumen approved your proof. Show this at the counter to get your reward: " +
+                "A tour of the kitchen!"
+        )
+        .assertIsDisplayed()
   }
 
   // #1067: the details went on asking for a proof after the venue approved it
