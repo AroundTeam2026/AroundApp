@@ -106,6 +106,9 @@ class CompletionViewModel(
   /** Where the venue's picture is stored, once the venue is read; null without one. */
   private val venuePictureLocation = MutableStateFlow<String?>(null)
 
+  /** The venue whose read failed, read again once back online; null when none failed. */
+  private var unreadVenue: String? = null
+
   /** The photo that was uploaded last, with the Storage location it was stored at. */
   private var uploaded: Pair<Uri, String>? = null
 
@@ -113,8 +116,11 @@ class CompletionViewModel(
     viewModelScope.launch {
       connectivityRepository.observeOffline(TAG).collect { offline ->
         _uiState.update { it.copy(offline = offline) }
-        // A picture that failed offline is tried again once back online
-        if (!offline) pictures.load(pictures.failed.value)
+        // A venue or picture that failed offline is tried again once back online
+        if (!offline) {
+          unreadVenue?.let(::readVenuePicture)
+          pictures.load(pictures.failed.value)
+        }
       }
     }
     viewModelScope.launch {
@@ -427,16 +433,18 @@ class CompletionViewModel(
 
   /**
    * Reads where the picture of the venue [id] is stored, for the header. If the venue can't be
-   * read, the header keeps its initials.
+   * read, the header keeps its initials, and the venue is read again once back online.
    */
   private fun readVenuePicture(id: String) {
     viewModelScope.launch {
       try {
         venuePictureLocation.value = venueRepository.getVenue(id)?.pictureUrl
+        unreadVenue = null
       } catch (e: CancellationException) {
         throw e
       } catch (e: Exception) {
         Log.w(TAG, "Reading the venue $id failed; its initials are shown", e)
+        unreadVenue = id
       }
     }
   }

@@ -62,9 +62,10 @@ import com.github.aroundteam2026.aroundapp.model.reservation.MAX_TEXT_ANSWER_LEN
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.ErrorLine
 import com.github.aroundteam2026.aroundapp.ui.OfflineHint
-import com.github.aroundteam2026.aroundapp.ui.ProfilePhoto
 import com.github.aroundteam2026.aroundapp.ui.SaveState
 import com.github.aroundteam2026.aroundapp.ui.navigation.OfflineBanner
+import com.github.aroundteam2026.aroundapp.ui.quest.QuestAvatar
+import com.github.aroundteam2026.aroundapp.ui.quest.VenueAvatar
 import com.github.aroundteam2026.aroundapp.ui.quest.initialsOf
 import com.github.aroundteam2026.aroundapp.ui.rememberPreciseLocationPermission
 import com.github.aroundteam2026.aroundapp.ui.review.RejectedReason
@@ -72,11 +73,11 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundButtonHeight
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundButtonLabel
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundCorners
-import com.github.aroundteam2026.aroundapp.ui.theme.AroundPillShape
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
 import com.github.aroundteam2026.aroundapp.ui.theme.DISABLED_ALPHA
+import com.github.aroundteam2026.aroundapp.ui.venuepage.venueAvatarStyle
 
 /**
  * The proof form of the reservation [viewModel] holds, at [venueName]. It asks for precise location
@@ -317,14 +318,11 @@ private fun CompletionQuestTitle(venueName: String, picture: ImageBitmap?, quest
       horizontalArrangement = Arrangement.spacedBy(AroundSpacing.Medium),
       verticalAlignment = Alignment.CenterVertically,
   ) {
-    if (picture != null) {
-      ProfilePhoto(
-          picture,
-          Modifier.size(HEADER_CONTROL_SIZE).testTag(C.Tag.VENUE_PICTURE_AVATAR),
-      )
-    } else {
-      VenueInitials(venueName)
-    }
+    QuestAvatar(
+        picture?.let(VenueAvatar::Picture) ?: VenueAvatar.Initials(initialsOf(venueName)),
+        venueAvatarStyle()
+            .copy(size = HEADER_CONTROL_SIZE, textStyle = AroundTextStyles.AvatarSmall),
+    )
     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TITLE_GAP)) {
       Text(
           venueName,
@@ -337,21 +335,6 @@ private fun CompletionQuestTitle(venueName: String, picture: ImageBitmap?, quest
           style = AroundTextStyles.OverlayTitle,
           color = MaterialTheme.colorScheme.onBackground,
       )
-    }
-  }
-}
-
-/** The initials of [venueName] in a circle, where the venue has no picture to show. */
-@Composable
-private fun VenueInitials(venueName: String) {
-  Surface(
-      modifier = Modifier.size(HEADER_CONTROL_SIZE),
-      shape = AroundPillShape,
-      color = MaterialTheme.colorScheme.tertiary,
-      contentColor = MaterialTheme.colorScheme.onTertiary,
-  ) {
-    Box(contentAlignment = Alignment.Center) {
-      Text(initialsOf(venueName), style = AroundTextStyles.AvatarSmall)
     }
   }
 }

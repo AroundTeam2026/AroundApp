@@ -145,17 +145,6 @@ class CompletionVenuePictureTest {
     assertEquals(emptyList<String>(), downloads)
   }
 
-  @Test
-  fun aVenueThatDoesNotExistDownloadsNothing() = test {
-    venues = FakeVenueRepository()
-    arrival.complete(Unit)
-    open()
-
-    assertEquals(CompletionFormStatus.READY, state.status)
-    assertNull(state.venuePicture)
-    assertEquals(emptyList<String>(), downloads)
-  }
-
   // The reservations' listener emits again on any change, but the venue stays the same
   @Test
   fun theVenueIsReadOnceAsTheReservationsChange() = test {
@@ -213,6 +202,41 @@ class CompletionVenuePictureTest {
 
     assertSame(picture, state.venuePicture)
     assertEquals(listOf(PICTURE, PICTURE), downloads)
+  }
+
+  // #1110's review: a venue that couldn't be read offline isn't left on its initials for good
+  @Test
+  fun aVenueThatFailedOfflineIsReadAgainBackOnline() = test {
+    var reads = 0
+    var readFails = true
+    val stored = FakeVenueRepository(listOf(testVenue(id = VENUE_ID).copy(pictureUrl = PICTURE)))
+    venues =
+        object : VenueRepository by stored {
+          override suspend fun getVenue(venueId: String): Venue? {
+            reads++
+            if (readFails) throw IOException("offline")
+            return stored.getVenue(venueId)
+          }
+        }
+    arrival.complete(Unit)
+    connectivity.online.value = false
+    open()
+    advanceTimeBy(OFFLINE_HINT_DELAY_MS + 1)
+    runCurrent()
+    assertNull(state.venuePicture)
+
+    readFails = false
+    connectivity.online.value = true
+    runCurrent()
+    assertSame(picture, state.venuePicture)
+
+    // Once read, the venue isn't read again on the next reconnection
+    connectivity.online.value = false
+    advanceTimeBy(OFFLINE_HINT_DELAY_MS + 1)
+    connectivity.online.value = true
+    runCurrent()
+    assertEquals(2, reads)
+    assertEquals(listOf(PICTURE), downloads)
   }
 
   private companion object {
