@@ -1,6 +1,9 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.model.sandbox
 
+import com.github.aroundteam2026.aroundapp.model.party.PartyMember
+import com.github.aroundteam2026.aroundapp.model.party.PartyMemberStatus
+import com.github.aroundteam2026.aroundapp.model.reservation.newPendingReservation
 import com.github.aroundteam2026.aroundapp.model.testQuest
 import com.github.aroundteam2026.aroundapp.model.testVenue
 import com.github.aroundteam2026.aroundapp.model.user.User
@@ -36,7 +39,11 @@ class SandboxWorldTest {
   @Test
   fun aWorldRefusesToStartWithTwoOfTheSameId() {
     val user = User("u", "Ada", role = null, createdAt = 0L)
+    val member = PartyMember("r", "u", PartyMemberStatus.JOINED, joinedAt = 0L, updatedAt = 0L)
+    val booking = newPendingReservation("quest", "venue", "Ada", slotStart = 0L)
     listOf(
+            SandboxSnapshot(members = listOf(member, member.copy(joinedAt = 1L))),
+            SandboxSnapshot(reservations = listOf(booking, booking.copy(explorerName = "Bob"))),
             SandboxSnapshot(users = listOf(user, user)),
             SandboxSnapshot(venues = listOf(testVenue(), testVenue(name = "Other"))),
             SandboxSnapshot(quests = listOf(testQuest(), testQuest(title = "Other"))),

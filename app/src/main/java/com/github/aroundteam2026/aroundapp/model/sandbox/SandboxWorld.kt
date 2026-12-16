@@ -1,7 +1,10 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.model.sandbox
 
+import com.github.aroundteam2026.aroundapp.model.party.PartyMember
+import com.github.aroundteam2026.aroundapp.model.party.partyMemberId
 import com.github.aroundteam2026.aroundapp.model.quest.Quest
+import com.github.aroundteam2026.aroundapp.model.reservation.Reservation
 import com.github.aroundteam2026.aroundapp.model.user.User
 import com.github.aroundteam2026.aroundapp.model.venue.Venue
 import java.util.concurrent.atomic.AtomicInteger
@@ -19,11 +22,16 @@ import kotlinx.coroutines.flow.update
  * @property users Every profile, with unique uids.
  * @property venues Every venue, with unique ids.
  * @property quests Every quest, drafts and archived ones included, with unique ids.
+ * @property reservations Every booking, whatever its status, with unique ids.
+ * @property members Every membership in the parties of [reservations], withdrawn ones included, at
+ *   most one per explorer and reservation.
  */
 data class SandboxSnapshot(
     val users: List<User> = emptyList(),
     val venues: List<Venue> = emptyList(),
     val quests: List<Quest> = emptyList(),
+    val reservations: List<Reservation> = emptyList(),
+    val members: List<PartyMember> = emptyList(),
 )
 
 /**
@@ -33,7 +41,7 @@ data class SandboxSnapshot(
  *
  * @param now Clock for the times the world sets, in epoch milliseconds.
  * @param initial What the world starts with, stored exactly as given.
- * @throws IllegalArgumentException If two users, venues or quests of [initial] share an id.
+ * @throws IllegalArgumentException If two things of the same kind in [initial] share an id.
  */
 class SandboxWorld(
     internal val now: () -> Long = System::currentTimeMillis,
@@ -50,6 +58,8 @@ class SandboxWorld(
     requireUnique("users", initial.users.map { it.uid })
     requireUnique("venues", initial.venues.map { it.id })
     requireUnique("quests", initial.quests.map { it.id })
+    requireUnique("reservations", initial.reservations.map { it.id })
+    requireUnique("members", initial.members.map { partyMemberId(it.reservationId, it.uid) })
   }
 
   /**
