@@ -3,7 +3,6 @@
 package com.github.aroundteam2026.aroundapp.model.reservation
 
 import android.util.Log
-import com.github.aroundteam2026.aroundapp.model.party.EVERY_PARTY_CODE_TAKEN
 import com.github.aroundteam2026.aroundapp.model.party.MAX_PARTY_CODE_ATTEMPTS
 import com.github.aroundteam2026.aroundapp.model.party.MAX_PARTY_CODE_LOOKUPS
 import com.github.aroundteam2026.aroundapp.model.party.PartyCodeNotFoundException
@@ -76,10 +75,14 @@ class ReservationRepositoryFirestore(
   private val lookupLock = Mutex()
 
   /**
-   * Writes the reservation, [creatorUid]'s membership and the party code in one batch, retried
-   * under a new id and code while the rules refuse it and the code exists on the server. Another
-   * refusal in time, e.g. if [creatorUid] isn't the signed-in user, is the Firestore exception and
-   * drops the local copy; a later one, a taken code included, is only logged.
+   * Writes the reservation, [creatorUid]'s membership and the party code in one batch, written
+   * again under a new id and code after the rules refuse it, at most [MAX_PARTY_CODE_ATTEMPTS]
+   * codes in all. The rules don't say why they refuse, and checking whether the code is taken would
+   * cost one of the creator's [MAX_PARTY_CODE_LOOKUPS] (#955), so a refusal is taken for a taken
+   * code until the last attempt. With about 887 million codes, a refusal of the last one is almost
+   * never a taken code: it is returned as the Firestore exception, e.g. if [creatorUid] isn't the
+   * signed-in user, and drops the local copy. A refusal after [confirmTimeoutMs], a taken code
+   * included, is only logged.
    */
   override suspend fun createReservation(
       reservation: Reservation,
@@ -88,11 +91,7 @@ class ReservationRepositoryFirestore(
       try {
         // One time for every attempt, so the creator stays joined at the reservation's creation
         val time = Timestamp(Date(now()))
-        val id =
-            (1..MAX_PARTY_CODE_ATTEMPTS).firstNotNullOfOrNull {
-              createUnlessTaken(reservation, creatorUid, time, newCode())
-            } ?: throw IllegalStateException(EVERY_PARTY_CODE_TAKEN)
-        Result.success(id)
+        Result.success(createDrawingCodes(reservation, creatorUid, time))
       } catch (e: CancellationException) {
         throw e
       } catch (e: Exception) {
@@ -100,34 +99,31 @@ class ReservationRepositoryFirestore(
       }
 
   /**
-   * Like [create], but returns null when the rules refused it because [code] is taken. They don't
-   * say why, so any refusal checks [code], costing one of the creator's lookups; past
-   * [MAX_PARTY_CODE_LOOKUPS] it can't, and throws the refusal, not
-   * [TooManyPartyCodeLookupsException].
+   * Like [create] with a new code from [newCode], drawing another after each refusal; throws the
+   * refusal of the last of [MAX_PARTY_CODE_ATTEMPTS] codes, and any other failure at once.
    */
-  private suspend fun createUnlessTaken(
+  private suspend fun createDrawingCodes(
       reservation: Reservation,
       creatorUid: String,
       time: Timestamp,
-      code: String,
-  ): String? =
+  ): String {
+    var attempt = 1
+    while (true) {
+      val code = newCode()
       try {
-        create(reservation, creatorUid, time, code)
+        return create(reservation, creatorUid, time, code)
       } catch (e: FirebaseFirestoreException) {
-        if (e.code != FirebaseFirestoreException.Code.PERMISSION_DENIED || !isTakenIfKnown(code)) {
+        if (
+            e.code != FirebaseFirestoreException.Code.PERMISSION_DENIED ||
+                attempt == MAX_PARTY_CODE_ATTEMPTS
+        ) {
           throw e
         }
-        Log.i(TAG, "Party code $code is taken, drawing another")
-        null
+        Log.i(TAG, "Reservation with party code $code refused, drawing another")
+        attempt++
       }
-
-  /** Whether [code] is taken, as [isTaken]; false once the creator has no lookups left. */
-  private suspend fun isTakenIfKnown(code: String): Boolean =
-      try {
-        isTaken(code)
-      } catch (_: TooManyPartyCodeLookupsException) {
-        false
-      }
+    }
+  }
 
   /**
    * Writes a new reservation's batch with [code], created at [time], and returns its id, also when
@@ -155,12 +151,6 @@ class ReservationRepositoryFirestore(
     withTimeoutOrNull(confirmTimeoutMs) { write.await() }
     return document.id
   }
-
-  /**
-   * Whether another reservation already has the party code [code], asking the server. Reading it
-   * counts as one of the signed-in user's lookups, like [findReservationIdByCode].
-   */
-  private suspend fun isTaken(code: String): Boolean = readCode(code).exists()
 
   /**
    * Reads the normalized [code]'s `party_codes` document from the server. A missing document or
