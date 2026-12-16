@@ -4,6 +4,7 @@
 package com.github.aroundteam2026.aroundapp.ui.completion
 
 import android.net.Uri
+import androidx.compose.ui.graphics.ImageBitmap
 import com.github.aroundteam2026.aroundapp.model.quest.ProofType
 import com.github.aroundteam2026.aroundapp.model.reservation.MAX_TEXT_ANSWER_LENGTH
 import com.github.aroundteam2026.aroundapp.ui.SaveState
@@ -34,6 +35,8 @@ import com.github.aroundteam2026.aroundapp.ui.SaveState
  * @property photoError Why the last taken or picked photo couldn't be used, or null.
  * @property rejectReason Why the venue rejected the party's last proof, whoever sent it, so a new
  *   one can fix it; null without a proof, or once the last one is waiting or approved.
+ * @property venuePicture The venue's picture, shown in the header; null while it downloads, if it
+ *   fails, or if the venue has none, and the header shows its initials instead.
  */
 data class CompletionUiState(
     val status: CompletionFormStatus = CompletionFormStatus.LOADING,
@@ -51,6 +54,7 @@ data class CompletionUiState(
     val preparingPhoto: Boolean = false,
     val photoError: ProofPhotoError? = null,
     val rejectReason: String? = null,
+    val venuePicture: ImageBitmap? = null,
 ) {
   /**
    * Whether the form can still be changed: the quest is ready, nothing is saving, saved or waiting

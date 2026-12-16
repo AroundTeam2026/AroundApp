@@ -42,6 +42,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -61,6 +62,7 @@ import com.github.aroundteam2026.aroundapp.model.reservation.MAX_TEXT_ANSWER_LEN
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.ErrorLine
 import com.github.aroundteam2026.aroundapp.ui.OfflineHint
+import com.github.aroundteam2026.aroundapp.ui.ProfilePhoto
 import com.github.aroundteam2026.aroundapp.ui.SaveState
 import com.github.aroundteam2026.aroundapp.ui.navigation.OfflineBanner
 import com.github.aroundteam2026.aroundapp.ui.quest.initialsOf
@@ -181,7 +183,7 @@ fun CompletionContent(
             ErrorLine(stringResource(R.string.completion_unavailable))
         CompletionFormStatus.READY -> {
           if (showOfflineHint) OfflineHint(message = R.string.offline_photo_sent_later)
-          CompletionQuestTitle(venueName, state.questTitle)
+          CompletionQuestTitle(venueName, state.venuePicture, state.questTitle)
           // Why the last proof was rejected, so the new one can fix it (#1071); a queued photo
           // already answers it
           state.rejectReason?.takeUnless { state.photoWaiting }?.let { RejectedReason(it) }
@@ -308,25 +310,20 @@ private fun CompletionHeader(onBack: () -> Unit, backEnabled: Boolean) {
   }
 }
 
-/** The venue's initials and name, above the quest's title. */
+/** The venue's [picture], or its initials without one, and its name, above the quest's title. */
 @Composable
-private fun CompletionQuestTitle(venueName: String, questTitle: String) {
+private fun CompletionQuestTitle(venueName: String, picture: ImageBitmap?, questTitle: String) {
   Row(
       horizontalArrangement = Arrangement.spacedBy(AroundSpacing.Medium),
       verticalAlignment = Alignment.CenterVertically,
   ) {
-    Surface(
-        modifier = Modifier.size(HEADER_CONTROL_SIZE),
-        shape = AroundPillShape,
-        color = MaterialTheme.colorScheme.tertiary,
-        contentColor = MaterialTheme.colorScheme.onTertiary,
-    ) {
-      Box(contentAlignment = Alignment.Center) {
-        Text(
-            initialsOf(venueName),
-            style = AroundTextStyles.AvatarSmall,
-        )
-      }
+    if (picture != null) {
+      ProfilePhoto(
+          picture,
+          Modifier.size(HEADER_CONTROL_SIZE).testTag(C.Tag.VENUE_PICTURE_AVATAR),
+      )
+    } else {
+      VenueInitials(venueName)
     }
     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TITLE_GAP)) {
       Text(
@@ -340,6 +337,21 @@ private fun CompletionQuestTitle(venueName: String, questTitle: String) {
           style = AroundTextStyles.OverlayTitle,
           color = MaterialTheme.colorScheme.onBackground,
       )
+    }
+  }
+}
+
+/** The initials of [venueName] in a circle, where the venue has no picture to show. */
+@Composable
+private fun VenueInitials(venueName: String) {
+  Surface(
+      modifier = Modifier.size(HEADER_CONTROL_SIZE),
+      shape = AroundPillShape,
+      color = MaterialTheme.colorScheme.tertiary,
+      contentColor = MaterialTheme.colorScheme.onTertiary,
+  ) {
+    Box(contentAlignment = Alignment.Center) {
+      Text(initialsOf(venueName), style = AroundTextStyles.AvatarSmall)
     }
   }
 }
