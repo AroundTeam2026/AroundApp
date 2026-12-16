@@ -5,25 +5,21 @@ import android.util.Log
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.github.aroundteam2026.aroundapp.model.AppContainer
 import com.github.aroundteam2026.aroundapp.model.auth.AuthRepository
-import com.github.aroundteam2026.aroundapp.model.auth.AuthRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.chat.ChatMessage
 import com.github.aroundteam2026.aroundapp.model.chat.DirectChat
 import com.github.aroundteam2026.aroundapp.model.chat.DirectChatRepository
-import com.github.aroundteam2026.aroundapp.model.chat.DirectChatRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.chat.isOpenAt
 import com.github.aroundteam2026.aroundapp.model.chat.isValidMessageText
 import com.github.aroundteam2026.aroundapp.model.chat.otherMemberOf
 import com.github.aroundteam2026.aroundapp.model.chat.otherMemberOfDirectChatId
 import com.github.aroundteam2026.aroundapp.model.user.User
 import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
-import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.user.UserRepository
-import com.github.aroundteam2026.aroundapp.model.user.UserRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.user.observeProfiles
 import com.github.aroundteam2026.aroundapp.ui.picture.ProfilePictures
 import com.github.aroundteam2026.aroundapp.ui.picture.decodeAvatar
@@ -210,17 +206,18 @@ class ChatViewModel(
     private const val TAG = "ChatViewModel"
 
     /** Builds the ViewModel of the chat [chatId] on the app's repositories. */
-    fun factory(chatId: String): ViewModelProvider.Factory = viewModelFactory {
-      initializer {
-        ChatViewModel(
-            chatId,
-            AuthRepositoryProvider.repository,
-            DirectChatRepositoryProvider.repository,
-            UserRepositoryProvider.repository,
-            UserPictureRepositoryProvider.repository(this[APPLICATION_KEY]!!),
-        )
-      }
-    }
+    fun factory(container: AppContainer, chatId: String): ViewModelProvider.Factory =
+        viewModelFactory {
+          initializer {
+            ChatViewModel(
+                chatId,
+                container.auth,
+                container.directChats,
+                container.users,
+                container.userPictures,
+            )
+          }
+        }
 
     /** How long the listeners outlive the screen, so a quick rotation doesn't restart them. */
     private const val STOP_TIMEOUT_MS = 5_000L

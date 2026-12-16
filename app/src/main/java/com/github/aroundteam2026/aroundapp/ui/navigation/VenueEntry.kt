@@ -22,6 +22,7 @@ import com.github.aroundteam2026.aroundapp.model.presence.PresenceRepositoryProv
 import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
 import com.github.aroundteam2026.aroundapp.model.venue.VenueRepository
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.LocalAppContainer
 import com.github.aroundteam2026.aroundapp.ui.dashboard.VenueDashboardViewModel
 import com.github.aroundteam2026.aroundapp.ui.profile.ProfileViewModel
 import com.github.aroundteam2026.aroundapp.ui.quest.create.CreateQuestViewModel
@@ -61,10 +62,14 @@ fun VenueEntry(
         viewModel(key = userId, factory = VenueEntryViewModel.factory(userId, venueRepository)),
     navController: NavHostController = rememberNavController(),
     areaStep: VenueAreaStep = defaultVenueAreaStep,
-    createQuestFactory: ViewModelProvider.Factory = CreateQuestViewModel.factory(),
-    venueQuestsFactory: ViewModelProvider.Factory = VenueQuestsViewModel.factory(),
-    dashboardFactory: ViewModelProvider.Factory = VenueDashboardViewModel.factory(),
-    venueProfileFactory: ViewModelProvider.Factory = VenueProfileViewModel.factory(),
+    createQuestFactory: ViewModelProvider.Factory =
+        CreateQuestViewModel.factory(LocalAppContainer.current),
+    venueQuestsFactory: ViewModelProvider.Factory =
+        VenueQuestsViewModel.factory(LocalAppContainer.current),
+    dashboardFactory: ViewModelProvider.Factory =
+        VenueDashboardViewModel.factory(LocalAppContainer.current),
+    venueProfileFactory: ViewModelProvider.Factory =
+        VenueProfileViewModel.factory(LocalAppContainer.current),
     signOutFactory: ViewModelProvider.Factory =
         ProfileViewModel.factory(
             authRepository,

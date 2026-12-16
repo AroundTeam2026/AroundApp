@@ -6,22 +6,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.github.aroundteam2026.aroundapp.model.AppContainer
 import com.github.aroundteam2026.aroundapp.model.address.AddressSearchRepository
-import com.github.aroundteam2026.aroundapp.model.address.AddressSearchRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.address.AddressSuggestion
 import com.github.aroundteam2026.aroundapp.model.common.GeoBounds
 import com.github.aroundteam2026.aroundapp.model.common.Location
 import com.github.aroundteam2026.aroundapp.model.common.boundsWithin
 import com.github.aroundteam2026.aroundapp.model.common.distanceTo
 import com.github.aroundteam2026.aroundapp.model.location.LocationRepository
-import com.github.aroundteam2026.aroundapp.model.location.LocationRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.venue.VenueLimits
 import com.github.aroundteam2026.aroundapp.model.venue.VenueRepository
-import com.github.aroundteam2026.aroundapp.model.venue.VenueRepositoryProvider
 import com.github.aroundteam2026.aroundapp.ui.map.DEFAULT_MAP_CENTER
 import com.github.aroundteam2026.aroundapp.ui.map.afterFraming
 import kotlinx.coroutines.CancellationException
@@ -343,17 +340,17 @@ class VenueAreaViewModel(
      * Builds the [VenueAreaViewModel] of the venue with [venueId], with the app's venue, location
      * and address repositories.
      */
-    fun factory(venueId: String): ViewModelProvider.Factory = viewModelFactory {
-      initializer {
-        val application = this[APPLICATION_KEY]!!
-        VenueAreaViewModel(
-            venueId,
-            VenueRepositoryProvider.repository,
-            LocationRepositoryProvider.repository(application),
-            AddressSearchRepositoryProvider.repository(application),
-        )
-      }
-    }
+    fun factory(container: AppContainer, venueId: String): ViewModelProvider.Factory =
+        viewModelFactory {
+          initializer {
+            VenueAreaViewModel(
+                venueId,
+                container.venues,
+                container.locations,
+                container.addressSearch,
+            )
+          }
+        }
   }
 }
 

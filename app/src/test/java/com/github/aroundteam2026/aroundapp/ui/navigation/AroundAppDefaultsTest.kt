@@ -13,7 +13,9 @@ import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.work.testing.WorkManagerTestInitHelper
+import com.github.aroundteam2026.aroundapp.model.FirebaseAppContainer
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.WithAppContainer
 import com.github.aroundteam2026.aroundapp.ui.chat.navigateToChat
 import com.github.aroundteam2026.aroundapp.ui.chat.navigateToMyChats
 import com.github.aroundteam2026.aroundapp.ui.overview.OverviewOnFakes
@@ -54,13 +56,15 @@ class AroundAppDefaultsTest {
 
   private fun launch() {
     composeTestRule.setContent {
-      navController = rememberNavController()
-      AroundApp(
-          explorerUid = "explorer",
-          onSignOut = {},
-          navController = navController,
-          overview = { onOpenQuest, onJoinParty -> OverviewOnFakes(onOpenQuest, onJoinParty) },
-      )
+      WithAppContainer(FirebaseAppContainer(ApplicationProvider.getApplicationContext())) {
+        navController = rememberNavController()
+        AroundApp(
+            explorerUid = "explorer",
+            onSignOut = {},
+            navController = navController,
+            overview = { onOpenQuest, onJoinParty -> OverviewOnFakes(onOpenQuest, onJoinParty) },
+        )
+      }
     }
     composeTestRule.waitForIdle()
   }

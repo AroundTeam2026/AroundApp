@@ -7,6 +7,7 @@ import androidx.lifecycle.viewmodel.MutableCreationExtras
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.work.testing.WorkManagerTestInitHelper
+import com.github.aroundteam2026.aroundapp.model.FirebaseAppContainer
 import com.google.firebase.FirebaseApp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -43,7 +44,7 @@ class NearbyExplorersViewModelFactoryTest {
   @Test
   fun itBuildsTheViewModel() {
     val viewModel =
-        NearbyExplorersViewModel.factory("explorer")
+        NearbyExplorersViewModel.factory(FirebaseAppContainer(app), "explorer")
             .create(
                 NearbyExplorersViewModel::class.java,
                 MutableCreationExtras().apply { set(APPLICATION_KEY, app) },

@@ -10,6 +10,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import com.github.aroundteam2026.aroundapp.ui.LocalAppContainer
 import com.github.aroundteam2026.aroundapp.ui.chat.ReservationChatRoute
 import com.github.aroundteam2026.aroundapp.ui.chat.explorerChatFactory
 import com.github.aroundteam2026.aroundapp.ui.navigation.Routes
@@ -92,11 +93,18 @@ fun VenuePage(
 ) =
     VenuePageScreen(
         viewModel(
-            factory = VenuePageViewModel.factory(venueId, explorerUid, questId, focusQuestId)
+            factory =
+                VenuePageViewModel.factory(
+                    LocalAppContainer.current,
+                    venueId,
+                    explorerUid,
+                    questId,
+                    focusQuestId,
+                )
         ),
         onBack,
         onSubmitProof,
-        chat = { ReservationChatRoute(it, explorerChatFactory(it)) },
+        chat = { ReservationChatRoute(it, explorerChatFactory(LocalAppContainer.current, it)) },
     )
 
 /**

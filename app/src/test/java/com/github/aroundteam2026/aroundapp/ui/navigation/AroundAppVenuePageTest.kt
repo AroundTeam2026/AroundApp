@@ -11,6 +11,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.WithAppContainer
 import com.github.aroundteam2026.aroundapp.ui.overview.OverviewOnFakes
 import com.github.aroundteam2026.aroundapp.ui.venuepage.navigateToVenuePage
 import com.google.firebase.FirebaseApp
@@ -50,13 +51,15 @@ class AroundAppVenuePageTest {
   fun aVenueOpensTheAppsVenuePage() {
     lateinit var navController: NavHostController
     compose.setContent {
-      navController = rememberNavController()
-      AroundApp(
-          explorerUid = "explorer",
-          navController = navController,
-          onSignOut = {},
-          overview = { onOpenQuest, onJoinParty -> OverviewOnFakes(onOpenQuest, onJoinParty) },
-      )
+      WithAppContainer() {
+        navController = rememberNavController()
+        AroundApp(
+            explorerUid = "explorer",
+            navController = navController,
+            onSignOut = {},
+            overview = { onOpenQuest, onJoinParty -> OverviewOnFakes(onOpenQuest, onJoinParty) },
+        )
+      }
     }
 
     compose.runOnUiThread { navController.navigateToVenuePage("venue-1") }

@@ -5,15 +5,13 @@ package com.github.aroundteam2026.aroundapp.ui.quest.create
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.github.aroundteam2026.aroundapp.model.AppContainer
 import com.github.aroundteam2026.aroundapp.model.address.AddressSearchRepository
-import com.github.aroundteam2026.aroundapp.model.address.AddressSearchRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.address.AddressSuggestion
 import com.github.aroundteam2026.aroundapp.model.auth.AuthRepository
-import com.github.aroundteam2026.aroundapp.model.auth.AuthRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.common.Location
 import com.github.aroundteam2026.aroundapp.model.common.boundsWithin
 import com.github.aroundteam2026.aroundapp.model.common.distanceTo
@@ -23,15 +21,12 @@ import com.github.aroundteam2026.aroundapp.model.quest.ProofType
 import com.github.aroundteam2026.aroundapp.model.quest.Quest
 import com.github.aroundteam2026.aroundapp.model.quest.QuestLimits
 import com.github.aroundteam2026.aroundapp.model.quest.QuestRepository
-import com.github.aroundteam2026.aroundapp.model.quest.QuestRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.reservation.Reservation
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationRepository
-import com.github.aroundteam2026.aroundapp.model.reservation.ReservationRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationStatus
 import com.github.aroundteam2026.aroundapp.model.reservation.isActive
 import com.github.aroundteam2026.aroundapp.model.venue.Venue
 import com.github.aroundteam2026.aroundapp.model.venue.VenueRepository
-import com.github.aroundteam2026.aroundapp.model.venue.VenueRepositoryProvider
 import com.github.aroundteam2026.aroundapp.ui.SaveState
 import com.github.aroundteam2026.aroundapp.ui.venue.AddressSearchController
 import java.time.Clock
@@ -454,17 +449,18 @@ class CreateQuestViewModel(
      * Builds the [CreateQuestViewModel] of the signed-in venue with the app's repositories, to edit
      * the quest [questId], or to create one if it is null.
      */
-    fun factory(questId: String? = null): ViewModelProvider.Factory = viewModelFactory {
-      initializer {
-        CreateQuestViewModel(
-            AuthRepositoryProvider.repository,
-            VenueRepositoryProvider.repository,
-            QuestRepositoryProvider.repository,
-            AddressSearchRepositoryProvider.repository(this[APPLICATION_KEY]!!),
-            questId = questId,
-            reservationRepository = ReservationRepositoryProvider.repository,
-        )
-      }
-    }
+    fun factory(container: AppContainer, questId: String? = null): ViewModelProvider.Factory =
+        viewModelFactory {
+          initializer {
+            CreateQuestViewModel(
+                container.auth,
+                container.venues,
+                container.quests,
+                container.addressSearch,
+                questId = questId,
+                reservationRepository = container.reservations,
+            )
+          }
+        }
   }
 }

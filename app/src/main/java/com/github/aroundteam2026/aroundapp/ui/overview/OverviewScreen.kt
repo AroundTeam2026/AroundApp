@@ -44,6 +44,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.reservation.UploadFailure
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.LocalAppContainer
 import com.github.aroundteam2026.aroundapp.ui.navigation.AroundHeader
 import com.github.aroundteam2026.aroundapp.ui.navigation.LocalShowOfflineBanner
 import com.github.aroundteam2026.aroundapp.ui.navigation.OfflineBanner
@@ -75,7 +76,7 @@ fun OverviewScreen(
     showOfflineBanner: Boolean = LocalShowOfflineBanner.current,
 ) =
     OverviewScreen(
-        viewModel(factory = OverviewViewModel.factory(explorerUid)),
+        viewModel(factory = OverviewViewModel.factory(LocalAppContainer.current, explorerUid)),
         onOpenQuest,
         onJoinParty,
         onSendNewProof,

@@ -22,6 +22,7 @@ import com.github.aroundteam2026.aroundapp.model.location.LocationRepository
 import com.github.aroundteam2026.aroundapp.model.quest.FakeQuestRepository
 import com.github.aroundteam2026.aroundapp.model.venue.FakeVenueRepository
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.WithAppContainer
 import com.github.aroundteam2026.aroundapp.ui.navigation.AroundApp
 import com.github.aroundteam2026.aroundapp.ui.navigation.Tab
 import com.google.android.gms.maps.CameraUpdateFactory
@@ -110,19 +111,26 @@ class MapScreenDeviceTest {
     // it.
     var camera: CameraPositionState? = null
     composeTestRule.setContent {
-      AroundApp(
-          explorerUid = "explorer",
-          onSignOut = {},
-          screen = { tab ->
-            if (tab == Tab.MAP) {
-              val mapCamera = rememberMapCamera()
-              SideEffect { camera = mapCamera }
-              MapScreen(viewModel, mapCamera, onFocusQuest = { _, _ -> }, onOpenQuest = { _, _ -> })
-            } else {
-              Text("")
-            }
-          },
-      )
+      WithAppContainer {
+        AroundApp(
+            explorerUid = "explorer",
+            onSignOut = {},
+            screen = { tab ->
+              if (tab == Tab.MAP) {
+                val mapCamera = rememberMapCamera()
+                SideEffect { camera = mapCamera }
+                MapScreen(
+                    viewModel,
+                    mapCamera,
+                    onFocusQuest = { _, _ -> },
+                    onOpenQuest = { _, _ -> },
+                )
+              } else {
+                Text("")
+              }
+            },
+        )
+      }
     }
     openTab(Tab.MAP)
     awaitCameraAt(here) { camera }

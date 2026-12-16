@@ -29,6 +29,7 @@ import com.github.aroundteam2026.aroundapp.model.rewardExpiringAt
 import com.github.aroundteam2026.aroundapp.model.testQuest
 import com.github.aroundteam2026.aroundapp.model.testVenue
 import com.github.aroundteam2026.aroundapp.model.venue.FakeVenueRepository
+import com.github.aroundteam2026.aroundapp.ui.WithAppContainer
 import com.github.aroundteam2026.aroundapp.ui.map.MapViewModel.Companion.NEARBY_RADIUS_METERS
 import com.github.aroundteam2026.aroundapp.ui.navigation.AroundApp
 import com.github.aroundteam2026.aroundapp.ui.navigation.Tab
@@ -63,8 +64,10 @@ class MapScreenTest {
   ): PermissionDialog {
     val dialog = PermissionDialog(answer)
     composeTestRule.setContent {
-      CompositionLocalProvider(LocalActivityResultRegistryOwner provides dialog) {
-        MapScreen(model, onFocusQuest = { _, _ -> }, onOpenQuest = { _, _ -> })
+      WithAppContainer() {
+        CompositionLocalProvider(LocalActivityResultRegistryOwner provides dialog) {
+          MapScreen(model, onFocusQuest = { _, _ -> }, onOpenQuest = { _, _ -> })
+        }
       }
     }
     composeTestRule.waitForIdle()
@@ -117,16 +120,18 @@ class MapScreenTest {
   private fun showInApp(answer: Map<String, Boolean>): PermissionDialog {
     val dialog = PermissionDialog(answer)
     composeTestRule.setContent {
-      CompositionLocalProvider(LocalActivityResultRegistryOwner provides dialog) {
-        AroundApp(
-            explorerUid = "explorer",
-            onSignOut = {},
-            screen = { tab ->
-              if (tab == Tab.MAP)
-                  MapScreen(viewModel, onFocusQuest = { _, _ -> }, onOpenQuest = { _, _ -> })
-              else Text(tab.route)
-            },
-        )
+      WithAppContainer() {
+        CompositionLocalProvider(LocalActivityResultRegistryOwner provides dialog) {
+          AroundApp(
+              explorerUid = "explorer",
+              onSignOut = {},
+              screen = { tab ->
+                if (tab == Tab.MAP)
+                    MapScreen(viewModel, onFocusQuest = { _, _ -> }, onOpenQuest = { _, _ -> })
+                else Text(tab.route)
+              },
+          )
+        }
       }
     }
     openTab(Tab.MAP)

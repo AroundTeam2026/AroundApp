@@ -34,6 +34,7 @@ import com.github.aroundteam2026.aroundapp.model.quest.FakeQuestRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.RESERVATION_ID
 import com.github.aroundteam2026.aroundapp.model.venue.FakeVenueRepository
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.WithAppContainer
 import com.github.aroundteam2026.aroundapp.ui.chat.navigateToChat
 import com.github.aroundteam2026.aroundapp.ui.completion.navigateToCompletion
 import com.github.aroundteam2026.aroundapp.ui.map.MapMode
@@ -72,7 +73,9 @@ class AroundAppTest {
             overview = { onOpenQuest, onJoinParty -> OverviewOnFakes(onOpenQuest, onJoinParty) },
         )
       }
-  ) = composeTestRule.setContent { CompositionLocalProvider(LocalOpenedRoute provides opened, app) }
+  ) = composeTestRule.setContent {
+    WithAppContainer() { CompositionLocalProvider(LocalOpenedRoute provides opened, app) }
+  }
 
   /** Shows the app with stand-ins for the tabs' screens and for a proof being written. */
   private fun launchWithProof() = launch {

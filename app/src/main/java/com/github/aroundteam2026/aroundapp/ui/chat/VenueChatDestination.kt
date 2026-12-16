@@ -10,7 +10,9 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import com.github.aroundteam2026.aroundapp.model.AppContainer
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.LocalAppContainer
 import com.github.aroundteam2026.aroundapp.ui.navigation.LocalShowOfflineBanner
 import com.github.aroundteam2026.aroundapp.ui.navigation.Routes
 import java.time.Clock
@@ -27,7 +29,7 @@ import java.time.Clock
  */
 fun NavGraphBuilder.venueChatDestination(
     navController: NavController,
-    factory: (reservationId: String) -> ViewModelProvider.Factory,
+    factory: (AppContainer, reservationId: String) -> ViewModelProvider.Factory,
 ) {
   composable(
       Routes.VENUE_CHAT,
@@ -36,7 +38,7 @@ fun NavGraphBuilder.venueChatDestination(
     // The route only matches a non-blank id, so the argument is always there
     val reservationId = requireNotNull(entry.arguments?.getString(Routes.RESERVATION_ID))
     VenueChatScreen(
-        viewModel(key = reservationId, factory = factory(reservationId)),
+        viewModel(key = reservationId, factory = factory(LocalAppContainer.current, reservationId)),
         onBack = { navController.close(entry) },
         clock = Clock.systemDefaultZone(),
         offline = LocalShowOfflineBanner.current,

@@ -19,9 +19,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import com.github.aroundteam2026.aroundapp.R
-import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepository
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationRoutes
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.LocalAppContainer
 import com.github.aroundteam2026.aroundapp.ui.chat.Chat
 import com.github.aroundteam2026.aroundapp.ui.chat.ChatViewModel
 import com.github.aroundteam2026.aroundapp.ui.chat.MyChatsScreen
@@ -120,7 +120,6 @@ private val INLINE_BANNER_TABS = setOf(Tab.QUESTS, Tab.MAP)
  * @param history Draws the quest history, given what closes it; tests pass their own so it doesn't
  *   read Firestore.
  * @param profileScreen Draws the Profile tab, given what opens the quest history.
- * @param connectivityRepository Tells the shell when the device is offline; tests pass a fake.
  */
 @Composable
 fun AroundApp(
@@ -153,13 +152,17 @@ fun AroundApp(
               onBack,
               onExploreQuests,
               onJoinParty,
-              ChatViewModel.factory(chatId),
+              ChatViewModel.factory(LocalAppContainer.current, chatId),
               Clock.systemDefaultZone(),
           )
         },
     completion: @Composable (reservationId: String, venueName: String, close: () -> Unit) -> Unit =
         { reservationId, venueName, close ->
-          Completion(venueName, close, CompletionViewModel.factory(reservationId, explorerUid))
+          Completion(
+              venueName,
+              close,
+              CompletionViewModel.factory(LocalAppContainer.current, reservationId, explorerUid),
+          )
         },
     myChats:
         @Composable
@@ -170,7 +173,7 @@ fun AroundApp(
         ) -> Unit =
         { close, onOpenChat, onFindExplorers ->
           MyChatsScreen(
-              viewModel(factory = MyChatsViewModel.factory(explorerUid)),
+              viewModel(factory = MyChatsViewModel.factory(LocalAppContainer.current, explorerUid)),
               close,
               onOpenChat,
               onFindExplorers,
@@ -178,7 +181,11 @@ fun AroundApp(
         },
     joinParty: @Composable (code: String?, close: () -> Unit, joined: () -> Unit) -> Unit =
         { code, close, joined ->
-          JoinParty(close, joined, JoinPartyViewModel.factory(explorerUid, code))
+          JoinParty(
+              close,
+              joined,
+              JoinPartyViewModel.factory(LocalAppContainer.current, explorerUid, code),
+          )
         },
     overview:
         @Composable
@@ -191,7 +198,7 @@ fun AroundApp(
         },
     history: @Composable (close: () -> Unit) -> Unit = { close ->
       HistoryScreen(
-          viewModel(factory = OverviewViewModel.factory(explorerUid)),
+          viewModel(factory = OverviewViewModel.factory(LocalAppContainer.current, explorerUid)),
           close,
           navController::openVenue,
       )
@@ -201,7 +208,6 @@ fun AroundApp(
     screen: @Composable (Tab) -> Unit = {
       TabScreen(it, navController, explorerUid, mapMode, overview, profileScreen)
     },
-    connectivityRepository: ConnectivityRepository? = null,
 ) {
   ShowOpenedRoute(
       navController,
@@ -230,7 +236,6 @@ fun AroundApp(
       navBarTag = C.Tag.NAV_BAR,
       screen = screen,
       modifier = Modifier.testTag(C.Tag.APP),
-      connectivityRepository = connectivityRepository,
       inlineBannerTabs = INLINE_BANNER_TABS,
       // The venue's page and a quest's details show the offline card where Figma places it, and
       // the proof form shows its own, saying when a photo will be sent later
@@ -331,13 +336,16 @@ private fun TabScreen(
       Tab.MAP -> {
         val nearby =
             viewModel<NearbyExplorersViewModel>(
-                factory = NearbyExplorersViewModel.factory(explorerUid)
+                factory = NearbyExplorersViewModel.factory(LocalAppContainer.current, explorerUid)
             )
         val openChats by nearby.openChatCount.collectAsStateWithLifecycle()
         MapScreen(
             onFocusQuest = navController::openVenueFromMap,
             onOpenQuest = navController::openVenue,
-            acceptViewModel = viewModel(factory = NearbyAcceptViewModel.factory(explorerUid)),
+            acceptViewModel =
+                viewModel(
+                    factory = NearbyAcceptViewModel.factory(LocalAppContainer.current, explorerUid)
+                ),
             explorers = MapExplorers(nearby, onChatStarted = navController::navigateToChat),
             chats = MapChats(openChats, navController::navigateToMyChats),
             mode = mapMode,

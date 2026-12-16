@@ -5,25 +5,20 @@ package com.github.aroundteam2026.aroundapp.ui.map
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.github.aroundteam2026.aroundapp.model.AppContainer
 import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepository
-import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.reservation.CompletionRepository
-import com.github.aroundteam2026.aroundapp.model.reservation.CompletionRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.reservation.CompletionStatus
 import com.github.aroundteam2026.aroundapp.model.reservation.RefusedWrites
-import com.github.aroundteam2026.aroundapp.model.reservation.RefusedWritesProvider
 import com.github.aroundteam2026.aroundapp.model.reservation.Reservation
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationRepository
-import com.github.aroundteam2026.aroundapp.model.reservation.ReservationRepositoryProvider
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationStatus
 import com.github.aroundteam2026.aroundapp.model.reservation.bookQuest
 import com.github.aroundteam2026.aroundapp.model.reservation.isActive
 import com.github.aroundteam2026.aroundapp.model.user.UserRepository
-import com.github.aroundteam2026.aroundapp.model.user.UserRepositoryProvider
 import com.github.aroundteam2026.aroundapp.ui.observeOffline
 import com.github.aroundteam2026.aroundapp.ui.observeOnlineNow
 import com.github.aroundteam2026.aroundapp.ui.venuepage.AcceptStatus
@@ -279,18 +274,18 @@ class NearbyAcceptViewModel(
     private const val TAG = "NearbyAccept"
 
     /** Builds the ViewModel of the explorer [explorerUid] on the app's repositories. */
-    fun factory(explorerUid: String): ViewModelProvider.Factory = viewModelFactory {
-      initializer {
-        NearbyAcceptViewModel(
-            ReservationRepositoryProvider.repository,
-            CompletionRepositoryProvider.repository,
-            UserRepositoryProvider.repository,
-            explorerUid,
-            ConnectivityRepositoryProvider.repository(this[APPLICATION_KEY]!!),
-            refusedWrites =
-                RefusedWritesProvider.refusedWrites(this[APPLICATION_KEY]!!, explorerUid),
-        )
-      }
-    }
+    fun factory(container: AppContainer, explorerUid: String): ViewModelProvider.Factory =
+        viewModelFactory {
+          initializer {
+            NearbyAcceptViewModel(
+                container.reservations,
+                container.completions,
+                container.users,
+                explorerUid,
+                container.connectivity,
+                refusedWrites = container.refusedWrites(explorerUid),
+            )
+          }
+        }
   }
 }

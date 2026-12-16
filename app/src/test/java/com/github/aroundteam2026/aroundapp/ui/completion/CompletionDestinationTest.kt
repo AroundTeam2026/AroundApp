@@ -39,6 +39,7 @@ import com.github.aroundteam2026.aroundapp.model.testQuest
 import com.github.aroundteam2026.aroundapp.model.testVenue
 import com.github.aroundteam2026.aroundapp.model.venue.FakeVenueRepository
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.WithAppContainer
 import com.github.aroundteam2026.aroundapp.ui.navigation.AroundApp
 import com.github.aroundteam2026.aroundapp.ui.navigation.Routes
 import com.github.aroundteam2026.aroundapp.ui.navigation.Tab
@@ -77,24 +78,26 @@ class CompletionDestinationTest {
   /** Opens the app; with [approvedQuestId], the venue pages offer that quest, approved. */
   private fun launch(approvedQuestId: String? = null) {
     compose.setContent {
-      navController = rememberNavController()
-      AroundApp(
-          explorerUid = EXPLORER,
-          onSignOut = {},
-          navController = navController,
-          venuePage = { venueId, questId, _, onBack, onSubmitProof ->
-            VenuePageOnFakes(venueId, onBack, onSubmitProof, approvedQuestId, questId)
-          },
-          overview = { onOpenQuest, onJoinParty -> OverviewOnFakes(onOpenQuest, onJoinParty) },
-          completion = { reservationId, venueName, close ->
-            this.close = close
-            Column(Modifier.testTag(SCREEN)) {
-              Text(reservationId, Modifier.testTag(RESERVATION))
-              Text(venueName, Modifier.testTag(VENUE))
-              Button(onClick = close, Modifier.testTag(CLOSE)) { Text("Close") }
-            }
-          },
-      )
+      WithAppContainer() {
+        navController = rememberNavController()
+        AroundApp(
+            explorerUid = EXPLORER,
+            onSignOut = {},
+            navController = navController,
+            venuePage = { venueId, questId, _, onBack, onSubmitProof ->
+              VenuePageOnFakes(venueId, onBack, onSubmitProof, approvedQuestId, questId)
+            },
+            overview = { onOpenQuest, onJoinParty -> OverviewOnFakes(onOpenQuest, onJoinParty) },
+            completion = { reservationId, venueName, close ->
+              this.close = close
+              Column(Modifier.testTag(SCREEN)) {
+                Text(reservationId, Modifier.testTag(RESERVATION))
+                Text(venueName, Modifier.testTag(VENUE))
+                Button(onClick = close, Modifier.testTag(CLOSE)) { Text("Close") }
+              }
+            },
+        )
+      }
     }
     compose.waitForIdle()
   }
@@ -280,7 +283,9 @@ class CompletionDestinationTest {
       }
     }
     compose.setContent {
-      AroundAppTheme { Completion(venue.name, close = { closes++ }, factory = factory) }
+      WithAppContainer() {
+        AroundAppTheme { Completion(venue.name, close = { closes++ }, factory = factory) }
+      }
     }
     compose.waitForIdle()
   }

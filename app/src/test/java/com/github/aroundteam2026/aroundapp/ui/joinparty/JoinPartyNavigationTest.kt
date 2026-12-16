@@ -24,6 +24,7 @@ import com.github.aroundteam2026.aroundapp.model.reservation.FakeCompletionRepos
 import com.github.aroundteam2026.aroundapp.model.reservation.FakeProofUploadQueue
 import com.github.aroundteam2026.aroundapp.model.user.FakeUserRepository
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.WithAppContainer
 import com.github.aroundteam2026.aroundapp.ui.chat.ChatBubble
 import com.github.aroundteam2026.aroundapp.ui.chat.navigateToChat
 import com.github.aroundteam2026.aroundapp.ui.navigation.AroundApp
@@ -70,39 +71,41 @@ class JoinPartyNavigationTest {
             FakeProofUploadQueue(),
         )
     composeTestRule.setContent {
-      navController = rememberNavController()
-      AroundApp(
-          explorerUid = EXPLORER,
-          onSignOut = {},
-          navController = navController,
-          overview = { onOpenQuest, onJoinParty ->
-            OverviewScreen(
-                overviewViewModel,
-                onOpenQuest,
-                onJoinParty,
-                onSendNewProof = { _, _ -> },
-            )
-          },
-          joinParty = { code, close, joined ->
-            closeScreen = close
-            JoinParty(
-                close,
-                joined,
-                viewModelFactory { initializer { fakes.viewModel(code = code) } },
-            )
-          },
-          // A chat with one message, from the friend, that gives the party's code
-          chat = { _, _, _, onJoinParty ->
-            ChatBubble(
-                text = CHAT_MESSAGE,
-                time = "",
-                mine = false,
-                pending = false,
-                avatar = {},
-                onPartyCode = onJoinParty,
-            )
-          },
-      )
+      WithAppContainer() {
+        navController = rememberNavController()
+        AroundApp(
+            explorerUid = EXPLORER,
+            onSignOut = {},
+            navController = navController,
+            overview = { onOpenQuest, onJoinParty ->
+              OverviewScreen(
+                  overviewViewModel,
+                  onOpenQuest,
+                  onJoinParty,
+                  onSendNewProof = { _, _ -> },
+              )
+            },
+            joinParty = { code, close, joined ->
+              closeScreen = close
+              JoinParty(
+                  close,
+                  joined,
+                  viewModelFactory { initializer { fakes.viewModel(code = code) } },
+              )
+            },
+            // A chat with one message, from the friend, that gives the party's code
+            chat = { _, _, _, onJoinParty ->
+              ChatBubble(
+                  text = CHAT_MESSAGE,
+                  time = "",
+                  mine = false,
+                  pending = false,
+                  avatar = {},
+                  onPartyCode = onJoinParty,
+              )
+            },
+        )
+      }
     }
   }
 

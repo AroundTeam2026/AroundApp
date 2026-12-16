@@ -1,5 +1,6 @@
 // Co-authored-by: OpenAI Codex <noreply@openai.com>
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.model.user
 
 import android.content.Context
@@ -21,7 +22,7 @@ class UserPictureRepositoryStorage(
     context: Context,
     storage: FirebaseStorage = Firebase.storage,
     ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
-    folder: String = USER_PICTURES,
+    val folder: String = USER_PICTURES,
 ) : UserPictureRepository {
   private val transfer =
       ProofPhotoRepositoryStorage(

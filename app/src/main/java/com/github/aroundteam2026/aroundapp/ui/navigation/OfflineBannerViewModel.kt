@@ -2,14 +2,13 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.navigation
 
-import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.github.aroundteam2026.aroundapp.model.AppContainer
 import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepository
-import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepositoryProvider
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -29,18 +28,12 @@ class OfflineBannerViewModel(repository: ConnectivityRepository) : ViewModel() {
 
   companion object {
     /**
-     * Builds the ViewModel on [repository], or on the app's connectivity from [context] when it's
-     * null. The context is passed in rather than read from the creation extras: the shells are
-     * composed above their NavHost, under the signed-in session's ViewModel owner, which supplies
-     * no extras (see `SessionViewModel.signedInStoreOwner`).
+     * Builds the ViewModel on the [container]'s connectivity. It reads no creation extras: the
+     * shells are composed above their NavHost, under the signed-in session's ViewModel owner, which
+     * supplies none (see `SessionViewModel.signedInStoreOwner`).
      */
-    fun factory(
-        context: Context,
-        repository: ConnectivityRepository? = null,
-    ): ViewModelProvider.Factory = viewModelFactory {
-      initializer {
-        OfflineBannerViewModel(repository ?: ConnectivityRepositoryProvider.repository(context))
-      }
+    fun factory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
+      initializer { OfflineBannerViewModel(container.connectivity) }
     }
   }
 }

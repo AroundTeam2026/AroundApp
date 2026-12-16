@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
+import com.github.aroundteam2026.aroundapp.model.AppContainer
 import com.github.aroundteam2026.aroundapp.ui.quest.create.CreateQuestViewModel
 import com.github.aroundteam2026.aroundapp.ui.quest.create.createQuestDestination
 import com.github.aroundteam2026.aroundapp.ui.quest.create.editQuestDestination
@@ -52,8 +53,10 @@ fun NavGraphBuilder.venueDestinations(
     onSignOut: () -> Unit,
     createQuestFactory: ViewModelProvider.Factory,
     tabFactories: VenueTabFactories,
-    reviewProofFactory: (String) -> ViewModelProvider.Factory = ::defaultReviewProofFactory,
-    editQuestFactory: (String) -> ViewModelProvider.Factory = CreateQuestViewModel::factory,
+    reviewProofFactory: (AppContainer, String) -> ViewModelProvider.Factory =
+        ::defaultReviewProofFactory,
+    editQuestFactory: (AppContainer, String) -> ViewModelProvider.Factory =
+        CreateQuestViewModel::factory,
     homeGate: VenueHomeGate = NO_HOME_GATE,
 ) {
   composable(Routes.VENUE_HOME) {
