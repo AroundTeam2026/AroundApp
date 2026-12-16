@@ -103,12 +103,28 @@ class DashboardReservationRowTest {
 
     // ic_close, drawn for a 36 dp button, shrank to a 3 dp cross at the row's 12 dp (#936)
     val width = iconWidth(C.Tag.DASHBOARD_ROW_DECLINE)
-    assertTrue("The cross is $width dp wide", width >= FIGMA_CROSS_WIDTH)
+    assertTrue(
+        "The cross is $width dp wide",
+        width in FIGMA_CROSS_WIDTH..FIGMA_CROSS_WIDTH + ANTIALIAS_SLACK,
+    )
+  }
+
+  @Test
+  fun theTickOnApproveIsAsWideAsInFigma() {
+    show(pending())
+
+    // ic_check, drawn for a 14 dp round check, shrank to an 8 dp tick at the row's 12 dp (#972)
+    val width = iconWidth(C.Tag.DASHBOARD_ROW_APPROVE)
+    assertTrue(
+        "The tick is $width dp wide",
+        width in FIGMA_TICK_WIDTH..FIGMA_TICK_WIDTH + ANTIALIAS_SLACK,
+    )
   }
 
   /**
    * How wide the icon at the start of the button tagged [tag] is drawn, in pixels (dp at mdpi): the
-   * first run of columns with a pixel far from the button's colour around its middle.
+   * first run of columns with a pixel far from the button's colour around its middle, past the
+   * pill's own edge.
    */
   private fun iconWidth(tag: String): Int {
     val pixels = node(tag).captureToImage().toPixelMap()
@@ -121,7 +137,9 @@ class DashboardReservationRowTest {
             pixel.alpha > OPAQUE && abs(pixel.luminance() - background) > INK_CONTRAST
           }
         }
-    return inked.drop(inked.indexOf(true)).takeWhile { it }.size
+    // The pill's antialiased edge stands out from a dark button such as Approve: skip it
+    val inside = inked.dropWhile { it }
+    return inside.drop(inside.indexOf(true)).takeWhile { it }.size
   }
 
   @Test
@@ -473,8 +491,21 @@ class DashboardReservationRowTest {
     const val GROUP_SIZE = 4
     const val SHORT_PARTY = 3
 
-    /** Figma's cross on "Decline", 9 dp wide. */
-    const val FIGMA_CROSS_WIDTH = 9
+    /**
+     * Figma's cross on "Decline", 9 dp wide plus 0.9 dp of round end on each side for its 1.8 dp
+     * stroke.
+     */
+    const val FIGMA_CROSS_WIDTH = 11
+    /**
+     * Figma's tick on "Approve", 12 dp wide plus 1 dp of round end on each side for its 2 dp
+     * stroke. Squeezed into the 12 dp icon slot, it draws 12 dp wide; ic_check drew 8 dp.
+     */
+    const val FIGMA_TICK_WIDTH = 14
+    /**
+     * The pixel an icon may gain from antialiasing. Row icons are no longer scaled down, so the
+     * width tests bound them from above too: an icon drawn too large must fail as well.
+     */
+    const val ANTIALIAS_SLACK = 1
     /** How far above and below the button's middle the icon is looked for: half its 12 dp. */
     const val ICON_BAND = 6
     const val OPAQUE = 0.9f

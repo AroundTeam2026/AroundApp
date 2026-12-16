@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -151,7 +152,7 @@ internal fun DashboardReservationRow(
         )
         RowButton(
             R.string.dashboard_approve,
-            R.drawable.ic_check,
+            R.drawable.ic_approve,
             background = colors.primary,
             content = colors.onPrimary,
             tag = C.Tag.DASHBOARD_ROW_APPROVE,
@@ -470,6 +471,9 @@ private fun MessagePartyButton(onClick: () -> Unit) {
 /**
  * One of the pending row's two buttons, sharing the row's width and height with the other.
  * Disabled, it keeps its colours, faded.
+ *
+ * @param icon drawn at its own size, centred on a 12 dp slot: draw it at Figma's size, as
+ *   `ic_decline` and `ic_approve` are.
  */
 @Composable
 private fun RowScope.RowButton(
@@ -498,7 +502,13 @@ private fun RowScope.RowButton(
             ),
         contentPadding = PaddingValues(horizontal = AroundSpacing.Small),
     ) {
-      Icon(painterResource(icon), contentDescription = null, Modifier.size(BUTTON_ICON_SIZE))
+      // Each icon keeps its own size, centred on Figma's 12 dp: Approve's tick spills 1 dp past it
+      // with its round ends, as in Figma, rather than shrinking to fit
+      Icon(
+          painterResource(icon),
+          contentDescription = null,
+          Modifier.size(BUTTON_ICON_SLOT).wrapContentSize(unbounded = true),
+      )
       AroundButtonLabel(
           stringResource(label),
           Modifier.padding(start = BUTTON_ICON_GAP),
@@ -532,7 +542,7 @@ private val PILL_ICON_SIZE = 10.dp
 /** The height of Decline and Approve, as in Figma, unless a label wraps. */
 internal val ROW_BUTTON_HEIGHT = 44.dp
 
-private val BUTTON_ICON_SIZE = 12.dp
+private val BUTTON_ICON_SLOT = 12.dp
 private val BUTTON_ICON_GAP = 6.dp
 
 /** The height of "Message the party", unless its label wraps. */
