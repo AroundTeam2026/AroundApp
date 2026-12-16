@@ -250,15 +250,3 @@ private val DOT = 8.dp
 private fun OnboardingScreenPreview() {
   AroundAppTheme { OnboardingScreen(Role.EXPLORER, onDone = {}) }
 }
-
-@Preview(name = "Venue light", widthDp = 413, heightDp = 917)
-@Preview(
-    name = "Venue dark",
-    widthDp = 413,
-    heightDp = 917,
-    uiMode = Configuration.UI_MODE_NIGHT_YES,
-)
-@Composable
-private fun VenueOnboardingScreenPreview() {
-  AroundAppTheme { OnboardingScreen(Role.VENUE, onDone = {}) }
-}

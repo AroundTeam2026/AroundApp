@@ -38,6 +38,7 @@ import com.github.aroundteam2026.aroundapp.ui.venue.VenueProfileViewModel
  * @param venueRepository where the venue is read and saved.
  * @param onSignOut signs the venue out when its venue can't be read.
  * @param venuePictures stores the venue's picture.
+ * @param homeGate wraps the venue's home once it is set up, e.g. in its first-run pages.
  * @param viewModel chooses where the venue starts.
  * @param navController the venue's NavHost controller; tests pass their own to read it.
  * @param areaStep draws the area step; [defaultVenueAreaStep] unless replaced, e.g. by tests.
@@ -47,7 +48,6 @@ import com.github.aroundteam2026.aroundapp.ui.venue.VenueProfileViewModel
  * @param venueProfileFactory builds the Profile tab's ViewModel; tests pass one on fakes.
  * @param signOutFactory builds the ViewModel that signs the venue out, from the home or setup;
  *   tests pass one on fakes.
- * @param homeGate wraps the venue's home once it is set up, e.g. in its first-run pages.
  */
 @Composable
 fun VenueEntry(
@@ -56,6 +56,7 @@ fun VenueEntry(
     venueRepository: VenueRepository,
     onSignOut: () -> Unit,
     venuePictures: UserPictureRepository,
+    homeGate: VenueHomeGate,
     viewModel: VenueEntryViewModel =
         viewModel(key = userId, factory = VenueEntryViewModel.factory(userId, venueRepository)),
     navController: NavHostController = rememberNavController(),
@@ -72,7 +73,6 @@ fun VenueEntry(
             NotificationRegistrationProvider.registration,
             PresenceRepositoryProvider.repository,
         ),
-    homeGate: VenueHomeGate = NO_HOME_GATE,
 ) {
   when (val state = viewModel.uiState.collectAsStateWithLifecycle().value) {
     VenueEntryUiState.Loading ->
