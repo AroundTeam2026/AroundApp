@@ -16,7 +16,7 @@ interface ReservationRepository {
   /**
    * Stores a new pending reservation with a unique party code, and makes [creatorUid] the first
    * [PartyMemberStatus.JOINED] member of its party, in one atomic write. Tries at most
-   * [MAX_PARTY_CODE_ATTEMPTS] codes, then fails with an [IllegalStateException].
+   * [MAX_PARTY_CODE_ATTEMPTS] codes, then fails with the refusal of the last.
    *
    * Waits a bounded time: a refusal in that time, e.g. for an inactive quest, is a failure; without
    * an answer, e.g. offline, the write stays queued and this returns success, so a later refusal is

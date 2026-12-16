@@ -3,7 +3,6 @@
 package com.github.aroundteam2026.aroundapp.model.reservation
 
 import android.util.Log
-import com.github.aroundteam2026.aroundapp.model.party.EVERY_PARTY_CODE_TAKEN
 import com.github.aroundteam2026.aroundapp.model.party.MAX_PARTY_CODE_ATTEMPTS
 import com.github.aroundteam2026.aroundapp.model.party.MAX_PARTY_CODE_LOOKUPS
 import com.github.aroundteam2026.aroundapp.model.party.PartyCodeNotFoundException
@@ -76,10 +75,16 @@ class ReservationRepositoryFirestore(
   private val lookupLock = Mutex()
 
   /**
-   * Writes the reservation, [creatorUid]'s membership and the party code in one batch, retried
-   * under a new id and code while the rules refuse it and the code exists on the server. Another
-   * refusal in time, e.g. if [creatorUid] isn't the signed-in user, is the Firestore exception and
-   * drops the local copy; a later one, a taken code included, is only logged.
+   * Writes the reservation, [creatorUid]'s membership and the party code in one batch, written
+   * again under a new id and code after the rules refuse it, at most [MAX_PARTY_CODE_ATTEMPTS]
+   * codes in all. The rules don't say why they refuse, and checking whether the code is taken would
+   * cost one of the creator's [MAX_PARTY_CODE_LOOKUPS] (#955), so a refusal is taken for a taken
+   * code until the last attempt. With about 887 million codes, a refusal of the last one is almost
+   * never a taken code: it is returned as the Firestore exception, e.g. if [creatorUid] isn't the
+   * signed-in user, and drops the local copy. A refusal after [confirmTimeoutMs], a taken code
+   * included, is only logged. When a retry gets no answer in that time, it returns the first
+   * refusal: the retry was almost surely refused for the same reason. If the first code was taken
+   * after all, the retry's queued write still creates the reservation once sent.
    */
   override suspend fun createReservation(
       reservation: Reservation,
@@ -88,11 +93,7 @@ class ReservationRepositoryFirestore(
       try {
         // One time for every attempt, so the creator stays joined at the reservation's creation
         val time = Timestamp(Date(now()))
-        val id =
-            (1..MAX_PARTY_CODE_ATTEMPTS).firstNotNullOfOrNull {
-              createUnlessTaken(reservation, creatorUid, time, newCode())
-            } ?: throw IllegalStateException(EVERY_PARTY_CODE_TAKEN)
-        Result.success(id)
+        Result.success(createDrawingCodes(reservation, creatorUid, time))
       } catch (e: CancellationException) {
         throw e
       } catch (e: Exception) {
@@ -100,45 +101,57 @@ class ReservationRepositoryFirestore(
       }
 
   /**
-   * Like [create], but returns null when the rules refused it because [code] is taken. They don't
-   * say why, so any refusal checks [code], costing one of the creator's lookups; past
-   * [MAX_PARTY_CODE_LOOKUPS] it can't, and throws the refusal, not
-   * [TooManyPartyCodeLookupsException].
+   * Like [create] with a new code from [newCode], drawing another after each refusal; throws the
+   * refusal of the last of [MAX_PARTY_CODE_ATTEMPTS] codes, and any other failure at once. A retry
+   * the server doesn't answer in time throws the first refusal instead of returning its id.
    */
-  private suspend fun createUnlessTaken(
+  private suspend fun createDrawingCodes(
       reservation: Reservation,
       creatorUid: String,
       time: Timestamp,
-      code: String,
-  ): String? =
-      try {
-        create(reservation, creatorUid, time, code)
-      } catch (e: FirebaseFirestoreException) {
-        if (e.code != FirebaseFirestoreException.Code.PERMISSION_DENIED || !isTakenIfKnown(code)) {
-          throw e
-        }
-        Log.i(TAG, "Party code $code is taken, drawing another")
-        null
+  ): String {
+    var attempt = 1
+    var refusal: FirebaseFirestoreException? = null
+    while (true) {
+      val code = newCode()
+      val created =
+          try {
+            create(reservation, creatorUid, time, code)
+          } catch (e: FirebaseFirestoreException) {
+            if (
+                e.code != FirebaseFirestoreException.Code.PERMISSION_DENIED ||
+                    attempt == MAX_PARTY_CODE_ATTEMPTS
+            ) {
+              throw e
+            }
+            Log.i(TAG, "Reservation with party code $code refused, drawing another")
+            refusal = e
+            attempt++
+            continue
+          }
+      if (!created.confirmed) {
+        refusal?.let { throw it }
       }
-
-  /** Whether [code] is taken, as [isTaken]; false once the creator has no lookups left. */
-  private suspend fun isTakenIfKnown(code: String): Boolean =
-      try {
-        isTaken(code)
-      } catch (_: TooManyPartyCodeLookupsException) {
-        false
-      }
+      return created.id
+    }
+  }
 
   /**
-   * Writes a new reservation's batch with [code], created at [time], and returns its id, also when
-   * the server hasn't answered within [confirmTimeoutMs]; throws a refusal in that time.
+   * A reservation [create] wrote under [id]: [confirmed] if the server accepted it in time, false
+   * if it hasn't answered yet.
+   */
+  private data class Created(val id: String, val confirmed: Boolean)
+
+  /**
+   * Writes a new reservation's batch with [code], created at [time], and returns it, also when the
+   * server hasn't answered within [confirmTimeoutMs]; throws a refusal in that time.
    */
   private suspend fun create(
       reservation: Reservation,
       creatorUid: String,
       time: Timestamp,
       code: String,
-  ): String {
+  ): Created {
     val document = reservations.document()
     val write =
         db.batch()
@@ -151,16 +164,14 @@ class ReservationRepositoryFirestore(
             .set(partyCodes.document(code), mapOf(CODE_RESERVATION_ID to document.id))
             .commit()
     write.addOnFailureListener { Log.w(TAG, "Write of reservation ${document.id} failed", it) }
-    // Null when the server hasn't answered in time; a refusal throws
-    withTimeoutOrNull(confirmTimeoutMs) { write.await() }
-    return document.id
+    // A refusal throws; null when the server hasn't answered in time
+    val answered =
+        withTimeoutOrNull(confirmTimeoutMs) {
+          write.await()
+          true
+        } ?: false
+    return Created(document.id, answered)
   }
-
-  /**
-   * Whether another reservation already has the party code [code], asking the server. Reading it
-   * counts as one of the signed-in user's lookups, like [findReservationIdByCode].
-   */
-  private suspend fun isTaken(code: String): Boolean = readCode(code).exists()
 
   /**
    * Reads the normalized [code]'s `party_codes` document from the server. A missing document or
