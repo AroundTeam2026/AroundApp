@@ -19,6 +19,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.common.Location
+import com.github.aroundteam2026.aroundapp.model.party.MAX_PARTY_SIZE
 import com.github.aroundteam2026.aroundapp.model.quest.DiscountUnit
 import com.github.aroundteam2026.aroundapp.model.quest.Reward
 import com.github.aroundteam2026.aroundapp.model.testQuest
@@ -171,6 +172,15 @@ class QuestCardTest {
     val text = context.getString(R.string.map_card_party_size, 6)
     assertTrue("$text doesn't give the size", text.contains("6"))
     node(C.Tag.QUEST_CHIP_PARTY).assertTextEquals(text)
+  }
+
+  // #1101: no bigger party can join, so "at least 10" reads as "Groups of 10"
+  @Test
+  fun aQuestOfAtLeastTheMaximumShowsItsExactSize() {
+    show(pin(minPartySize = MAX_PARTY_SIZE))
+
+    node(C.Tag.QUEST_CHIP_PARTY)
+        .assertTextEquals(context.getString(R.string.map_card_exact_party_size, MAX_PARTY_SIZE))
   }
 
   @Test

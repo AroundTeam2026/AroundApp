@@ -4,6 +4,7 @@ package com.github.aroundteam2026.aroundapp.ui.map
 import com.github.aroundteam2026.aroundapp.model.common.EARTH_RADIUS_METERS
 import com.github.aroundteam2026.aroundapp.model.common.Location
 import com.github.aroundteam2026.aroundapp.model.common.distanceTo
+import com.github.aroundteam2026.aroundapp.model.party.MAX_PARTY_SIZE
 import com.github.aroundteam2026.aroundapp.model.quest.Quest
 import com.github.aroundteam2026.aroundapp.model.quest.QuestStatus
 import com.github.aroundteam2026.aroundapp.model.quest.Reward
@@ -91,6 +92,17 @@ class NearbyQuestsTest {
     assertEquals(3, row.minPartySize)
     assertTrue(row.exactPartySize)
     assertEquals(300.0, row.distanceMeters!!, 0.01)
+  }
+
+  // #1101: no bigger party can join, so the row shows "Groups of 10", not "10+"
+  @Test
+  fun aRowOfAQuestOfAtLeastTheMaximumIsExact() {
+    val quest = testQuest(id = "fox", venueId = "lumen", minPartySize = MAX_PARTY_SIZE)
+
+    val row =
+        nearby(listOf(quest), listOf(testVenue(id = "lumen", location = north(300.0)))).single()
+
+    assertTrue(row.exactPartySize)
   }
 
   @Test

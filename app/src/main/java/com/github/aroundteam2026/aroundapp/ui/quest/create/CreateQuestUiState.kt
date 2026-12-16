@@ -3,6 +3,8 @@
 package com.github.aroundteam2026.aroundapp.ui.quest.create
 
 import com.github.aroundteam2026.aroundapp.model.common.Location
+import com.github.aroundteam2026.aroundapp.model.party.MAX_PARTY_SIZE
+import com.github.aroundteam2026.aroundapp.model.party.isExactPartySize
 import com.github.aroundteam2026.aroundapp.model.quest.ProofType
 import com.github.aroundteam2026.aroundapp.model.quest.Quest
 import com.github.aroundteam2026.aroundapp.model.quest.QuestLimits
@@ -154,6 +156,17 @@ data class CreateQuestUiState(
     val hasActiveReservations: Boolean = false,
 ) {
   /**
+   * Whether the party must have exactly [minPartySize] people: as the venue chose, and always at
+   * [MAX_PARTY_SIZE], where no bigger party can join (#1101).
+   */
+  val partySizeExact: Boolean
+    get() = isExactPartySize(minPartySize, exactPartySize)
+
+  /** Whether "At least" can be chosen: not at [MAX_PARTY_SIZE], where it would mean "Exactly". */
+  val canChooseAtLeast: Boolean
+    get() = minPartySize < MAX_PARTY_SIZE
+
+  /**
    * This form filled in with [quest], its fields untouched, so it opens without errors. The quest
    * stays where it is: at the venue if it has no location of its own. The reward expiry is read in
    * [zone], and is flagged if it is before [today].
@@ -265,7 +278,7 @@ data class CreateQuestUiState(
           requirements = requirements.trim(),
           proofType = proofType,
           minPartySize = minPartySize,
-          exactPartySize = exactPartySize,
+          exactPartySize = partySizeExact,
           // A pin never moved from the venue saves no location, so the quest follows the venue
           location = questLocation?.takeIf { it != venue.location },
           reward = reward.toReward(zone),

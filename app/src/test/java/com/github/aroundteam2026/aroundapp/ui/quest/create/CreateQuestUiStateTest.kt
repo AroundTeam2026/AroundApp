@@ -3,10 +3,12 @@ package com.github.aroundteam2026.aroundapp.ui.quest.create
 
 import com.github.aroundteam2026.aroundapp.model.TEST_LOCATION
 import com.github.aroundteam2026.aroundapp.model.common.Location
+import com.github.aroundteam2026.aroundapp.model.party.MAX_PARTY_SIZE
 import com.github.aroundteam2026.aroundapp.model.quest.ProofType
 import com.github.aroundteam2026.aroundapp.model.quest.QuestLimits
 import com.github.aroundteam2026.aroundapp.model.quest.Reward
 import com.github.aroundteam2026.aroundapp.model.testQuest
+import com.github.aroundteam2026.aroundapp.model.testVenue
 import com.github.aroundteam2026.aroundapp.ui.SaveState
 import com.github.aroundteam2026.aroundapp.ui.quest.create.QuestFormFixtures.VALID_DESCRIPTION
 import com.github.aroundteam2026.aroundapp.ui.quest.create.QuestFormFixtures.VALID_REQUIREMENTS
@@ -47,6 +49,26 @@ class CreateQuestUiStateTest {
     assertEquals(RewardType.OTHER, form.reward.type)
     assertNull(form.titleError)
     assertTrue(form.canSubmit)
+  }
+
+  // #1101: at the maximum, "At least" would mean the same as "Exactly"
+  @Test
+  fun atTheMaximumThePartySizeIsExactAndAtLeastCantBeChosen() {
+    val atMax = CreateQuestUiState(minPartySize = MAX_PARTY_SIZE, exactPartySize = false)
+    assertTrue(atMax.partySizeExact)
+    assertFalse(atMax.canChooseAtLeast)
+
+    // One below, the venue's own choice holds again
+    val below = atMax.copy(minPartySize = MAX_PARTY_SIZE - 1)
+    assertFalse(below.partySizeExact)
+    assertTrue(below.canChooseAtLeast)
+  }
+
+  @Test
+  fun aQuestSavedAtTheMaximumIsSavedAsExact() {
+    val atMax = CreateQuestUiState(minPartySize = MAX_PARTY_SIZE, exactPartySize = false)
+
+    assertTrue(atMax.toQuest(testVenue(id = "venue"), ZoneOffset.UTC).exactPartySize)
   }
 
   @Test

@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import com.github.aroundteam2026.aroundapp.R
+import com.github.aroundteam2026.aroundapp.model.party.hasExactPartySize
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.map.QuestMarkerHitTest
 import com.github.aroundteam2026.aroundapp.ui.map.VenuePin
@@ -81,7 +82,7 @@ private fun CardText(pin: VenuePin, style: MarkerStyle) {
       quest.minPartySize,
       pin.distanceMeters,
       style.chipStyle,
-      exactPartySize = quest.exactPartySize,
+      exactPartySize = quest.hasExactPartySize,
   )
   if (pin.otherQuestCount > 0) {
     QuestLine(

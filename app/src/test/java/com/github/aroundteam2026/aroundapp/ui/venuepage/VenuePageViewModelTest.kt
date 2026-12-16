@@ -5,6 +5,7 @@ package com.github.aroundteam2026.aroundapp.ui.venuepage
 import com.github.aroundteam2026.aroundapp.model.common.Location
 import com.github.aroundteam2026.aroundapp.model.connectivity.FakeConnectivityRepository
 import com.github.aroundteam2026.aroundapp.model.party.FakePartyRepository
+import com.github.aroundteam2026.aroundapp.model.party.MAX_PARTY_SIZE
 import com.github.aroundteam2026.aroundapp.model.quest.Quest
 import com.github.aroundteam2026.aroundapp.model.quest.ScriptedQuestRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.FakeCompletionRepository
@@ -390,6 +391,22 @@ class VenuePageViewModelTest {
     val byId = state.quests.associateBy { it.questId }
     assertEquals(null, byId.getValue("a").location)
     assertEquals(away, byId.getValue("b").location)
+  }
+
+  // #1101: the details then say "Exactly 10" and not "Bigger groups welcome"
+  @Test
+  fun aQuestOfAtLeastTheMaximumIsShownAsExact() = test {
+    quests.value =
+        listOf(
+            testQuest(id = "a", venueId = VENUE_ID, minPartySize = MAX_PARTY_SIZE - 1),
+            testQuest(id = "b", venueId = VENUE_ID, minPartySize = MAX_PARTY_SIZE),
+        )
+    viewModel
+    runCurrent()
+
+    val byId = state.quests.associateBy { it.questId }
+    assertFalse(byId.getValue("a").exactPartySize)
+    assertTrue(byId.getValue("b").exactPartySize)
   }
 
   @Test

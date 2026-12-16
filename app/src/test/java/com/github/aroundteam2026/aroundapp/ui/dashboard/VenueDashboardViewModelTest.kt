@@ -5,6 +5,7 @@ import com.github.aroundteam2026.aroundapp.model.auth.FakeAuthRepository
 import com.github.aroundteam2026.aroundapp.model.chat.RESERVATION_CHAT_DURATION
 import com.github.aroundteam2026.aroundapp.model.connectivity.FakeConnectivityRepository
 import com.github.aroundteam2026.aroundapp.model.party.FakePartyRepository
+import com.github.aroundteam2026.aroundapp.model.party.MAX_PARTY_SIZE
 import com.github.aroundteam2026.aroundapp.model.party.PartyRepository
 import com.github.aroundteam2026.aroundapp.model.quest.FakeQuestRepository
 import com.github.aroundteam2026.aroundapp.model.quest.ProofType
@@ -1079,6 +1080,15 @@ class VenueDashboardViewModelTest {
 
     assertEquals(listOf(4, 3, null), state.needsAnswer.map { it.groupSize })
     assertEquals(listOf(false, true, false), state.needsAnswer.map { it.exactGroupSize })
+  }
+
+  // #1101: "at least 10" is "exactly 10", as no bigger party can join
+  @Test
+  fun aQuestOfAtLeastTheMaximumGivesItsRowsAnExactGroupSize() = test {
+    reserve(questId = sizedQuest(MAX_PARTY_SIZE), partySize = 3)
+    watch()
+
+    assertTrue(state.needsAnswer.single().exactGroupSize)
   }
 
   @Test

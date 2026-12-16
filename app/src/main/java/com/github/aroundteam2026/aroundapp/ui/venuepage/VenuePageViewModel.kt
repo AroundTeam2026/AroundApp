@@ -14,6 +14,7 @@ import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityReposi
 import com.github.aroundteam2026.aroundapp.model.party.PartyMember
 import com.github.aroundteam2026.aroundapp.model.party.PartyRepository
 import com.github.aroundteam2026.aroundapp.model.party.createdParty
+import com.github.aroundteam2026.aroundapp.model.party.hasExactPartySize
 import com.github.aroundteam2026.aroundapp.model.party.isJoined
 import com.github.aroundteam2026.aroundapp.model.party.leavesPartiesOf
 import com.github.aroundteam2026.aroundapp.model.party.observeParties
@@ -791,7 +792,7 @@ private fun Quest.toVenuePageQuest() =
         proofType = proofType,
         minPartySize = minPartySize,
         reward = reward,
-        exactPartySize = exactPartySize,
+        exactPartySize = hasExactPartySize,
         radiusMeters = radiusMeters,
         location = location,
         partyCapacity = partyCapacity,

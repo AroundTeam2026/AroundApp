@@ -16,6 +16,7 @@ import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityReposi
 import com.github.aroundteam2026.aroundapp.model.party.PartyMember
 import com.github.aroundteam2026.aroundapp.model.party.PartyRepository
 import com.github.aroundteam2026.aroundapp.model.party.creatorFirst
+import com.github.aroundteam2026.aroundapp.model.party.hasExactPartySize
 import com.github.aroundteam2026.aroundapp.model.party.meetsPartySize
 import com.github.aroundteam2026.aroundapp.model.party.observeJoinedMembers
 import com.github.aroundteam2026.aroundapp.model.quest.Quest
@@ -409,7 +410,7 @@ private fun Reservation.toDashboardReservation(
           approveBlockOf(quest, members.size).takeIf { status == ReservationStatus.PENDING },
       members = members,
       groupSize = quest?.minPartySize?.takeIf { it > 1 },
-      exactGroupSize = quest?.exactPartySize == true,
+      exactGroupSize = quest?.hasExactPartySize == true,
       shortOfSize =
           shortOfSizeOf(quest, members.size).takeIf { status == ReservationStatus.APPROVED },
       chatClosesAt = approvedChatClosesAt,

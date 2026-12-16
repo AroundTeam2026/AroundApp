@@ -3,6 +3,7 @@ package com.github.aroundteam2026.aroundapp.ui.map
 
 import com.github.aroundteam2026.aroundapp.model.common.Location
 import com.github.aroundteam2026.aroundapp.model.common.distanceTo
+import com.github.aroundteam2026.aroundapp.model.party.hasExactPartySize
 import com.github.aroundteam2026.aroundapp.model.quest.Quest
 import com.github.aroundteam2026.aroundapp.model.quest.Reward
 import com.github.aroundteam2026.aroundapp.model.quest.isValidAt
@@ -79,7 +80,7 @@ fun nearbyQuests(
                   title = quest.title,
                   reward = quest.reward,
                   minPartySize = quest.minPartySize,
-                  exactPartySize = quest.exactPartySize,
+                  exactPartySize = quest.hasExactPartySize,
                   distanceMeters = distance,
               )
             }
