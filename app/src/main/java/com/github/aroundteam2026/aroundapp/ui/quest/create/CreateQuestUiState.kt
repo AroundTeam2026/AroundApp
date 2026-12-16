@@ -278,7 +278,8 @@ data class CreateQuestUiState(
           requirements = requirements.trim(),
           proofType = proofType,
           minPartySize = minPartySize,
-          exactPartySize = partySizeExact,
+          // The venue's own choice, so editing it below the maximum later finds it as picked
+          exactPartySize = exactPartySize,
           // A pin never moved from the venue saves no location, so the quest follows the venue
           location = questLocation?.takeIf { it != venue.location },
           reward = reward.toReward(zone),

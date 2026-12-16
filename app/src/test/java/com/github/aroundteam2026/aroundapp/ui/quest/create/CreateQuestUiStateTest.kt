@@ -4,6 +4,7 @@ package com.github.aroundteam2026.aroundapp.ui.quest.create
 import com.github.aroundteam2026.aroundapp.model.TEST_LOCATION
 import com.github.aroundteam2026.aroundapp.model.common.Location
 import com.github.aroundteam2026.aroundapp.model.party.MAX_PARTY_SIZE
+import com.github.aroundteam2026.aroundapp.model.party.hasExactPartySize
 import com.github.aroundteam2026.aroundapp.model.quest.ProofType
 import com.github.aroundteam2026.aroundapp.model.quest.QuestLimits
 import com.github.aroundteam2026.aroundapp.model.quest.Reward
@@ -65,10 +66,14 @@ class CreateQuestUiStateTest {
   }
 
   @Test
-  fun aQuestSavedAtTheMaximumIsSavedAsExact() {
+  fun aQuestSavedAtTheMaximumKeepsTheVenuesChoice() {
     val atMax = CreateQuestUiState(minPartySize = MAX_PARTY_SIZE, exactPartySize = false)
 
-    assertTrue(atMax.toQuest(testVenue(id = "venue"), ZoneOffset.UTC).exactPartySize)
+    val quest = atMax.toQuest(testVenue(id = "venue"), ZoneOffset.UTC)
+
+    // Stepping back below the maximum later finds "At least", as the venue picked
+    assertFalse(quest.exactPartySize)
+    assertTrue(quest.hasExactPartySize)
   }
 
   @Test
