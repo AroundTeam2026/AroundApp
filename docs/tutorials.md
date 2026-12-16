@@ -119,7 +119,7 @@ viewModel(factory = VenuePageViewModel.factory(LocalAppContainer.current, venueI
   parameters (`defaultReviewProofFactory`, `CreateQuestViewModel::factory`),
   which are gone: `VenueEntryNavigation` passes the factories. None of these
   goes on the check's list: `MainActivity` builds the `FirebaseAppContainer`
-  once per process and provides `LocalAppContainer`, and the others read that.
+  once per activity and provides `LocalAppContainer`, and the others read that.
   T1 moved all these sites, which is more work than the factories alone (PO
   answer 4). The container also holds what they read that has no provider:
   the notification members (`notificationTokens`, `notificationRegistration`,
@@ -135,7 +135,7 @@ viewModel(factory = VenuePageViewModel.factory(LocalAppContainer.current, venueI
   application `Context` once, and the interface exposes `locations`,
   `proofUploadQueue`, `userPictures` and `venuePictures` with no arguments. The
   per-uid stores stay functions of the uid, `refusedWrites(uid)` and
-  `refusedQuestWrites(uid)`, because the container is built once per process,
+  `refusedQuestWrites(uid)`, because the container is built once per activity,
   not per signed-in user: the sign-in and registration screens run before any
   uid exists and read it too. Signing out forgets them through the container
   too: `forgetRefusedWrites(uid)` and `forgetRefusedQuestWrites(uid)`.

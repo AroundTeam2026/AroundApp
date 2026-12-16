@@ -315,7 +315,8 @@ tasks.named("check") { dependsOn(checkNoFakesInMain) }
 
 // The screens get their repositories from the AppContainer (#790), so a tutorial or a test can run
 // them on fakes. Only the container, the background classes that run without one, and the
-// providers themselves may name a provider in code; comments and imports don't count.
+// registrar's provider, which builds on three others, may name another provider in code; comments
+// and imports don't count.
 val checkProvidersOnlyInContainer =
     tasks.register("checkProvidersOnlyInContainer") {
       group = "verification"
@@ -328,23 +329,34 @@ val checkProvidersOnlyInContainer =
             exclude("test*/**", "androidTest*/**")
           }
       val allowed =
-          setOf("FirebaseAppContainer.kt", "ProofUploadWorker.kt", "AroundMessagingService.kt")
+          setOf(
+              "FirebaseAppContainer.kt",
+              "ProofUploadWorker.kt",
+              "AroundMessagingService.kt",
+              "NotificationTokenRegistrarProvider.kt",
+          )
       val root = projectDir
       inputs.files(sources)
       doLast {
-        val (providers, others) = sources.files.partition { it.name.endsWith("Provider.kt") }
-        // Only the app's own providers: Android's FileProvider and Firebase's GoogleAuthProvider
-        // are fine
+        // Only the app's own providers, in model/: Android's FileProvider and Firebase's
+        // GoogleAuthProvider are fine
+        val providers =
+            sources.files.filter {
+              it.name.endsWith("Provider.kt") && "/model/" in it.invariantSeparatorsPath
+            }
         val named = Regex("\\b(${providers.joinToString("|") { it.nameWithoutExtension }})\\b")
         val found =
-            others
+            sources.files
                 .filter { it.name !in allowed }
                 .flatMap { file ->
                   file.readLines().mapIndexedNotNull { index, line ->
                     val code = line.substringBefore("//").trim()
                     val isComment = code.startsWith("*") || code.startsWith("/*")
                     val isImport = code.startsWith("import ")
-                    if (!isComment && !isImport && named.containsMatchIn(code)) {
+                    // A provider may name itself
+                    val namesAnother =
+                        named.findAll(code).any { it.value != file.nameWithoutExtension }
+                    if (!isComment && !isImport && namesAnother) {
                       "${file.relativeTo(root).invariantSeparatorsPath}:${index + 1}"
                     } else null
                   }

@@ -41,6 +41,7 @@ class TestAppContainerTest {
 
     assertNotSame(explorers, container.refusedWrites("explorer"))
     assertNotSame(venues, container.refusedQuestWrites("venue"))
-    assertEquals(listOf("explorer", "venue"), container.forgotten)
+    assertEquals(listOf("explorer"), container.forgottenExplorers)
+    assertEquals(listOf("venue"), container.forgottenVenues)
   }
 }

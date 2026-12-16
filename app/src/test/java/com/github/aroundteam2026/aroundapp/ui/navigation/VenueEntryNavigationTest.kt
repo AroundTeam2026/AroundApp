@@ -30,7 +30,6 @@ import com.github.aroundteam2026.aroundapp.model.auth.FakeAuthRepository
 import com.github.aroundteam2026.aroundapp.model.notification.NotificationRoutes
 import com.github.aroundteam2026.aroundapp.model.quest.FakeQuestRepository
 import com.github.aroundteam2026.aroundapp.model.testVenue
-import com.github.aroundteam2026.aroundapp.model.user.FakeUserPictureRepository
 import com.github.aroundteam2026.aroundapp.model.venue.FakeVenueRepository
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.WithAppContainer
@@ -81,13 +80,10 @@ class VenueEntryNavigationTest {
         }
     )
     val content: @androidx.compose.runtime.Composable () -> Unit = {
-      WithAppContainer {
+      WithAppContainer(TestAppContainer(auth = auth, venues = venues)) {
         CompositionLocalProvider(LocalOpenedRoute provides opened) {
           AroundAppTheme {
             VenueEntryNavigation(
-                auth,
-                venues,
-                FakeUserPictureRepository(),
                 locationScreen = { uid, onSaved, onBack ->
                   Column {
                     Button(onClick = onSaved, modifier = Modifier.testTag("location")) { Text(uid) }
@@ -320,14 +316,11 @@ class VenueEntryNavigationTest {
   @Test
   fun realVenueHomeSignOutDisposesTheVenueGraph() {
     compose.setContent {
-      WithAppContainer(TestAppContainer(auth = auth)) {
+      WithAppContainer(TestAppContainer(auth = auth, venues = venues)) {
         AroundAppTheme {
           SessionNavigation(
               mainScreen = {
                 VenueEntryNavigation(
-                    auth,
-                    venues,
-                    FakeUserPictureRepository(),
                     createQuestFactory = createQuestFactoryOnFakes(),
                     venueQuestsFactory = venueQuestsFactoryOnFakes(),
                     dashboardFactory = venueDashboardFactoryOnFakes(),
@@ -366,12 +359,9 @@ class VenueEntryNavigationTest {
     val quests = FakeQuestRepository()
     val form = CreateQuestViewModel(auth, repository, quests, FakeAddressSearchRepository())
     compose.setContent {
-      WithAppContainer() {
+      WithAppContainer(TestAppContainer(auth = auth, venues = repository)) {
         AroundAppTheme {
           VenueEntryNavigation(
-              auth,
-              repository,
-              FakeUserPictureRepository(),
               locationScreen = { uid, onSaved, _ ->
                 Button(onClick = onSaved, modifier = Modifier.testTag("location")) { Text(uid) }
               },

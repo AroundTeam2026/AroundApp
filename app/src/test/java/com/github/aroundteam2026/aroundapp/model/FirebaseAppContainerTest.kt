@@ -74,7 +74,13 @@ class FirebaseAppContainerTest {
     assertTrue(container.notificationPrompts is NotificationPromptStoreSharedPrefs)
     assertTrue(container.onboarding is OnboardingStoreSharedPrefs)
     assertTrue(container.pendingRoles is PendingRoleStoreSharedPrefs)
-    assertSame(container.onboarding, container.onboarding)
+    listOf<() -> Any>(
+            { container.notificationShade },
+            { container.notificationPrompts },
+            { container.onboarding },
+            { container.pendingRoles },
+        )
+        .forEach { member -> assertSame(member(), member()) }
   }
 
   @Test

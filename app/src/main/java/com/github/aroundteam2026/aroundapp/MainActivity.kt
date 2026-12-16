@@ -88,10 +88,7 @@ class MainActivity : ComponentActivity() {
                 NotificationPermissionGate(Role.VENUE) {
                   VenueEntry(
                       uid,
-                      container.auth,
-                      container.venues,
                       onSignOut = { venueSignOut(container, uid, profile::signOut) },
-                      venuePictures = container.venuePictures,
                       // Once the venue is set up, its first-run pages come before its home
                       homeGate = { home -> OnboardingGate(uid, Role.VENUE, introPages, home) },
                   )

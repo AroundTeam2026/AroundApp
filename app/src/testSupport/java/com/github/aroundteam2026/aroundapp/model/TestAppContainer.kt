@@ -10,8 +10,8 @@ import com.github.aroundteam2026.aroundapp.model.connectivity.FakeConnectivityRe
 import com.github.aroundteam2026.aroundapp.model.location.FakeLocationRepository
 import com.github.aroundteam2026.aroundapp.model.notification.FakeNotificationPromptStore
 import com.github.aroundteam2026.aroundapp.model.notification.FakeNotificationRegistration
-import com.github.aroundteam2026.aroundapp.model.notification.FakeNotificationShade
 import com.github.aroundteam2026.aroundapp.model.notification.FakeNotificationTokenRepository
+import com.github.aroundteam2026.aroundapp.model.notification.NotificationShade
 import com.github.aroundteam2026.aroundapp.model.onboarding.FakeOnboardingStore
 import com.github.aroundteam2026.aroundapp.model.party.FakePartyRepository
 import com.github.aroundteam2026.aroundapp.model.presence.FakePresenceRepository
@@ -57,7 +57,7 @@ class TestAppContainer(
         FakeNotificationTokenRepository(),
     override val notificationRegistration: FakeNotificationRegistration =
         FakeNotificationRegistration(),
-    override val notificationShade: FakeNotificationShade = FakeNotificationShade(),
+    override val notificationShade: NotificationShade = NotificationShade { _, _ -> },
     override val notificationPrompts: FakeNotificationPromptStore = FakeNotificationPromptStore(),
     override val onboarding: FakeOnboardingStore = FakeOnboardingStore(),
     override val pendingRoles: FakePendingRoleStore = FakePendingRoleStore(),
@@ -71,24 +71,22 @@ class TestAppContainer(
   override fun refusedQuestWrites(venueUid: String) =
       venuesRefusedWrites.getOrPut(venueUid) { RefusedQuestWrites(FakeRefusedQuestWritesStore()) }
 
-  /** The uids whose refused writes were forgotten, explorers' and venues' alike, in order. */
-  val forgotten = mutableListOf<String>()
+  /** The explorers whose refused writes were forgotten, in order. */
+  val forgottenExplorers = mutableListOf<String>()
+
+  /** The venues whose refused quest writes were forgotten, in order. */
+  val forgottenVenues = mutableListOf<String>()
 
   override fun forgetRefusedWrites(explorerUid: String) {
     explorersRefusedWrites.remove(explorerUid)
-    forgotten += explorerUid
+    forgottenExplorers += explorerUid
   }
 
   override fun forgetRefusedQuestWrites(venueUid: String) {
     venuesRefusedWrites.remove(venueUid)
-    forgotten += venueUid
+    forgottenVenues += venueUid
   }
 
-  /** How many times [startNotificationRegistration] was called. */
-  var notificationRegistrationStarts = 0
-    private set
-
-  override fun startNotificationRegistration() {
-    notificationRegistrationStarts++
-  }
+  // No test counts the registrations yet
+  override fun startNotificationRegistration() = Unit
 }

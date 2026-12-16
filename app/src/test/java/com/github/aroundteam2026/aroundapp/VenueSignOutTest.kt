@@ -18,7 +18,8 @@ class VenueSignOutTest {
 
     venueSignOut(container, VENUE_ID) { signedOut = true }
 
-    assertEquals(listOf(VENUE_ID), container.forgotten)
+    assertEquals(listOf(VENUE_ID), container.forgottenVenues)
+    assertTrue(container.forgottenExplorers.isEmpty())
     assertTrue(signedOut)
   }
 }
