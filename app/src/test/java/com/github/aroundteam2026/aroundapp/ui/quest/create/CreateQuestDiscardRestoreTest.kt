@@ -37,7 +37,7 @@ class CreateQuestDiscardRestoreTest {
       )
 
   @Test
-  fun aRestoredQuestionOverAnEmptyFormIsNotShown() {
+  fun aRestoredQuestionOverAnEmptyFormIsDropped() {
     var viewModel by mutableStateOf(newViewModel())
     val restoration = StateRestorationTester(compose)
     restoration.setContent { AroundAppTheme { CreateQuestScreen(viewModel, {}, {}) } }
@@ -49,6 +49,10 @@ class CreateQuestDiscardRestoreTest {
     viewModel = newViewModel()
     restoration.emulateSavedInstanceStateRestore()
 
+    compose.onNodeWithTag(C.Tag.CREATE_QUEST_DISCARD_CONFIRM).assertDoesNotExist()
+
+    // Nor does it come back with the next change, unasked
+    viewModel.updateTitle(VALID_TITLE)
     compose.onNodeWithTag(C.Tag.CREATE_QUEST_DISCARD_CONFIRM).assertDoesNotExist()
   }
 }

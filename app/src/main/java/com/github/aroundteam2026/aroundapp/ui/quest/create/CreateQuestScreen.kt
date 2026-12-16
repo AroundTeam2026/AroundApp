@@ -111,7 +111,9 @@ fun CreateQuestScreen(
   val close = { if (state.hasChanges) askingToDiscard = true else onClose() }
   // Leaving would cancel the save the venue is waiting on, though its write may still happen
   BackHandler(enabled = saving || state.hasChanges) { if (!saving) askingToDiscard = true }
-  // A question restored after the app was closed can outlive the changes it was about
+  // A question restored after the app was closed can outlive the changes it was about: drop it,
+  // so the next change doesn't bring it back unasked
+  LaunchedEffect(state.hasChanges) { if (!state.hasChanges) askingToDiscard = false }
   if (askingToDiscard && state.hasChanges) {
     DiscardDialog(onDiscard = onClose) { askingToDiscard = false }
   }
