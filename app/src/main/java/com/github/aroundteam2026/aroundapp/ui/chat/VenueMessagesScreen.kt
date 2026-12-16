@@ -19,6 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.LoadFailed
 import com.github.aroundteam2026.aroundapp.ui.navigation.LocalShowOfflineBanner
 import com.github.aroundteam2026.aroundapp.ui.navigation.OfflineBanner
 import com.github.aroundteam2026.aroundapp.ui.overview.OneLine
@@ -93,11 +94,12 @@ internal fun VenueMessagesContent(
         state.status == ChatStatus.LOADING ->
             CircularProgressIndicator(Modifier.testTag(C.Tag.VENUE_MESSAGES_LOADING))
         state.status == ChatStatus.FAILED ->
-            ChatLoadFailed(
+            LoadFailed(
                 stringResource(R.string.my_chats_load_failed),
-                C.Tag.VENUE_MESSAGES_FAILED,
-                C.Tag.VENUE_MESSAGES_RETRY,
                 onRetry,
+                Modifier.padding(horizontal = AroundSpacing.ScreenHorizontal)
+                    .testTag(C.Tag.VENUE_MESSAGES_FAILED),
+                retryModifier = Modifier.testTag(C.Tag.VENUE_MESSAGES_RETRY),
             )
         state.rows.isEmpty() ->
             ChatEmptyState(

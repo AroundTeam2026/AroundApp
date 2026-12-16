@@ -2,10 +2,7 @@
 package com.github.aroundteam2026.aroundapp.ui
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -63,21 +60,4 @@ fun CenteredMessage(text: String, modifier: Modifier = Modifier) {
       style = AroundTextStyles.Description,
       textAlign = TextAlign.Center,
   )
-}
-
-/**
- * Fills the space it is given, inside the screen's side margins, and centres [content] in it, as a
- * screen does with its loading, failed and empty states.
- *
- * @param modifier Applies to the box.
- * @param content What to centre.
- */
-@Composable
-fun CenteredInScreen(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-  Box(
-      modifier.fillMaxSize().padding(horizontal = AroundSpacing.ScreenHorizontal),
-      contentAlignment = Alignment.Center,
-  ) {
-    content()
-  }
 }

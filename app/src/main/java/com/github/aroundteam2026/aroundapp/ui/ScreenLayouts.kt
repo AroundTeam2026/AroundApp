@@ -2,6 +2,7 @@
 package com.github.aroundteam2026.aroundapp.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -102,5 +103,22 @@ fun FullHeightScrollColumn(
     ) {
       content(contentHeight)
     }
+  }
+}
+
+/**
+ * Fills the space it is given, inside the screen's side margins, and centres [content] in it, as a
+ * screen does with its loading, failed and empty states.
+ *
+ * @param modifier Applies to the box.
+ * @param content What to centre.
+ */
+@Composable
+fun CenteredInScreen(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+  Box(
+      modifier.fillMaxSize().padding(horizontal = AroundSpacing.ScreenHorizontal),
+      contentAlignment = Alignment.Center,
+  ) {
+    content()
   }
 }

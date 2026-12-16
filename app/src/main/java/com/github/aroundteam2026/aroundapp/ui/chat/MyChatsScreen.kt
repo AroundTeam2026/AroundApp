@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -23,8 +24,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.chat.CHAT_DURATION
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.LoadFailed
 import com.github.aroundteam2026.aroundapp.ui.overview.OneLine
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundPillShape
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
 import kotlin.time.Duration.Companion.milliseconds
@@ -67,11 +70,12 @@ internal fun MyChatsContent(
         state.status == MyChatsStatus.LOADING ->
             CircularProgressIndicator(Modifier.testTag(C.Tag.MY_CHATS_LOADING))
         state.status == MyChatsStatus.FAILED ->
-            ChatLoadFailed(
+            LoadFailed(
                 stringResource(R.string.my_chats_load_failed),
-                C.Tag.MY_CHATS_FAILED,
-                C.Tag.MY_CHATS_RETRY,
                 onRetry,
+                Modifier.padding(horizontal = AroundSpacing.ScreenHorizontal)
+                    .testTag(C.Tag.MY_CHATS_FAILED),
+                retryModifier = Modifier.testTag(C.Tag.MY_CHATS_RETRY),
             )
         state.rows.isEmpty() -> Empty(onFindExplorers)
         else -> Chats(state, loaded, onOpenChat)
