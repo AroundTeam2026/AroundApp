@@ -12,4 +12,11 @@
     <string name="onboarding_together_body">Accept a quest and share its party code with friends, or meet explorers nearby and chat with them.</string>
     <string name="onboarding_reward_title">Prove it and get your reward</string>
     <string name="onboarding_reward_body">Send a photo or an answer at the venue. Once the venue approves it, the reward is yours.</string>
+    <!-- The pages a venue sees once, after its setup (#1094) -->
+    <string name="onboarding_venue_post_title">Post quests</string>
+    <string name="onboarding_venue_post_body">Say what a party does at your place and what it gets. Explorers nearby find your quest on their map.</string>
+    <string name="onboarding_venue_book_title">Welcome the parties</string>
+    <string name="onboarding_venue_book_body">Parties book your quest. Approve them so they come, or decline when you\'re full.</string>
+    <string name="onboarding_venue_review_title">Check their proof</string>
+    <string name="onboarding_venue_review_body">At your place, they send a photo or an answer. Approve it and they get the reward.</string>
 </resources>

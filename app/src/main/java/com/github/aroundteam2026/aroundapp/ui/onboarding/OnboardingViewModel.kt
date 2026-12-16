@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-/** Where the first-run pages stand for the signed-in explorer. */
+/** Where the first-run pages stand for the signed-in explorer or venue. */
 enum class OnboardingStatus {
   /** Whether they were seen is being read; nothing is shown yet. */
   CHECKING,
@@ -24,9 +24,10 @@ enum class OnboardingStatus {
 }
 
 /**
- * Decides whether the explorer [uid] sees the first-run pages, and remembers once they have.
+ * Decides whether the explorer or venue [uid] sees the first-run pages, and remembers once they
+ * have.
  *
- * Kept per uid by [store], so each explorer on the phone sees them once.
+ * Kept per uid by [store], so each account on the phone sees them once.
  */
 class OnboardingViewModel(private val store: OnboardingStore, private val uid: String) :
     ViewModel() {
@@ -55,7 +56,7 @@ class OnboardingViewModel(private val store: OnboardingStore, private val uid: S
   }
 
   companion object {
-    /** Builds the ViewModel for the explorer [uid] on [store], for `viewModel(factory = ...)`. */
+    /** Builds the ViewModel for the account [uid] on [store], for `viewModel(factory = ...)`. */
     fun factory(store: OnboardingStore, uid: String): ViewModelProvider.Factory = viewModelFactory {
       initializer { OnboardingViewModel(store, uid) }
     }
