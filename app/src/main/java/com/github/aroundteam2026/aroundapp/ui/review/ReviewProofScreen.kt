@@ -351,7 +351,8 @@ private fun Quest(title: String?, requirements: String?) {
 /**
  * The photo sent by [explorer] once downloaded, whole, so nothing near its edges is cut off, with
  * "Tap to zoom": tapping it opens it full screen, in [ProofPhotoViewer]. Until then a spinner; if
- * it can't be downloaded or read, a placeholder with a way to try again.
+ * it can't be downloaded or read, a placeholder with a way to try again; offline, a placeholder
+ * that says it loads once back online.
  */
 @Composable
 private fun PhotoProof(
@@ -401,8 +402,13 @@ private fun PhotoProof(
         }
       }
       ProofPhoto.Loading -> CircularProgressIndicator(color = MaterialTheme.colorScheme.onPrimary)
-      ProofPhoto.Failed -> PhotoPlaceholder(onRetry)
-      null -> PhotoPlaceholder(onRetry = null)
+      ProofPhoto.Failed -> PhotoPlaceholder(onRetry, note = null)
+      ProofPhoto.Offline ->
+          PhotoPlaceholder(
+              onRetry = null,
+              note = stringResource(R.string.offline_photo_loads_later),
+          )
+      null -> PhotoPlaceholder(onRetry = null, note = null)
     }
   }
 }
@@ -445,9 +451,12 @@ private fun viewerSubtitle(state: ReviewProofUiState, clock: Clock): String {
   else stringResource(R.string.proof_viewer_quest_and_sent, quest, ago)
 }
 
-/** A camera and "Photo proof" where the photo can't be shown; [onRetry], if any, tries again. */
+/**
+ * A camera and "Photo proof" where the photo can't be shown, then [note], if any, saying why;
+ * [onRetry], if any, tries again.
+ */
 @Composable
-private fun PhotoPlaceholder(onRetry: (() -> Unit)?) {
+private fun PhotoPlaceholder(onRetry: (() -> Unit)?, note: String?) {
   val color = MaterialTheme.colorScheme.onPrimary
   Column(
       horizontalAlignment = Alignment.CenterHorizontally,
@@ -464,6 +473,15 @@ private fun PhotoPlaceholder(onRetry: (() -> Unit)?) {
         color = color,
         style = AroundTextStyles.Subtitle,
     )
+    if (note != null) {
+      Text(
+          note,
+          Modifier.padding(horizontal = AroundSpacing.Large),
+          color = color,
+          textAlign = TextAlign.Center,
+          style = AroundTextStyles.Caption,
+      )
+    }
     if (onRetry != null) {
       TextButton(
           onClick = onRetry,

@@ -245,6 +245,17 @@ class ReviewProofScreenTest {
     assertEquals(1, retries)
   }
 
+  // The ViewModel downloads it by itself once back online, so there is nothing to retry
+  @Test
+  fun aPhotoNotDownloadedOfflineSaysItLoadsOnceBackOnline() {
+    show(PHOTO.copy(photo = ProofPhoto.Offline, offline = true))
+
+    compose.onNodeWithText(string(R.string.review_proof_photo)).assertIsDisplayed()
+    compose.onNodeWithText(string(R.string.offline_photo_loads_later)).assertIsDisplayed()
+    node(C.Tag.REVIEW_PROOF_PHOTO_RETRY).assertDoesNotExist()
+    node(C.Tag.REVIEW_PROOF_PHOTO_IMAGE).assertDoesNotExist()
+  }
+
   // An approval is final, so the venue must have seen the photo it approves
   @Test
   fun aPhotoNotShownYetCanOnlyBeRejected() {

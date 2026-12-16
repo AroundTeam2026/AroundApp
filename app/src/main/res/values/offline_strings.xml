@@ -13,6 +13,8 @@
     <string name="waiting_to_send">Waiting to send</string>
     <string name="waiting_to_send_note">Saved on this device. We\'ll send it when you\'re back online.</string>
     <string name="offline_photo_sent_later">Your photo will be sent once you\'re back online.</string>
+    <!-- Where a proof's photo would be, on Review proof, while offline -->
+    <string name="offline_photo_loads_later">The photo will load once you\'re back online.</string>
     <string name="offline_profile_needs_connection">Saving your profile needs a connection.</string>
     <!-- Caption of the app-wide offline banner, OfflineBanner -->
     <string name="offline_banner_caption">Showing what\'s saved on this phone.</string>

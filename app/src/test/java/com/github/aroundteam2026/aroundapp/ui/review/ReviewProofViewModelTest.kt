@@ -94,7 +94,19 @@ class ReviewProofViewModelTest {
   private var readReservations: ReservationRepository = reservations
   private var readParty: PartyRepository = party
   private var readQuests: QuestRepository = quests
-  private var downloaded: ProofPhotoRepository = photos
+  private var downloaded: ProofPhotoRepository = countingDownloads(photos)
+
+  /** How many photo downloads the ViewModel started through [countingDownloads]. */
+  private var downloads = 0
+
+  /** [repository], counting its downloads in [downloads]. */
+  private fun countingDownloads(repository: ProofPhotoRepository): ProofPhotoRepository =
+      object : ProofPhotoRepository by repository {
+        override suspend fun download(location: String): Result<ByteArray> {
+          downloads++
+          return repository.download(location)
+        }
+      }
 
   /** What the fake photo decodes to; the real decoder is tested with the screen, on images. */
   private val image by lazy { ImageBitmap(1, 1) }
@@ -152,6 +164,12 @@ class ReviewProofViewModelTest {
         completions.submit(reservationId, VENUE_ID, EXPLORER_UID, proof).getOrThrow().let {
           completionId(reservationId)
         }
+  }
+
+  /** Uploads a photo for a new reservation and sends it as the proof the ViewModel reviews. */
+  private suspend fun sendPhotoProof() {
+    val reservationId = reserve()
+    sendProof(reservationId, Proof.Photo(photos.upload(reservationId, PHOTO).getOrThrow()))
   }
 
   /** The completion the ViewModel reviews, as stored. */
@@ -235,14 +253,6 @@ class ReviewProofViewModelTest {
     val reservationId = reserve()
     val location = photos.upload(reservationId, PHOTO).getOrThrow()
     sendProof(reservationId, Proof.Photo(location))
-    var downloads = 0
-    downloaded =
-        object : ProofPhotoRepository by photos {
-          override suspend fun download(location: String): Result<ByteArray> {
-            downloads++
-            return photos.download(location)
-          }
-        }
     var listens = 0
     reviewed =
         object : CompletionRepository by completions {
@@ -292,6 +302,85 @@ class ReviewProofViewModelTest {
     advanceUntilIdle()
 
     assertTrue(state.canApprove)
+  }
+
+  // Opened offline, the photo isn't downloaded, rather than spinning until the download times out
+  @Test
+  fun aPhotoOpenedOfflineIsDownloadedOnceBackOnline() = test {
+    sendPhotoProof()
+    connectivity.online.value = false
+    watch()
+
+    assertEquals(ProofPhoto.Offline, state.photo)
+    assertEquals(0, downloads)
+    assertFalse(state.canApprove)
+
+    connectivity.online.value = true
+
+    assertTrue(state.photo is ProofPhoto.Loaded)
+    assertEquals(1, downloads)
+    assertTrue(state.canApprove)
+  }
+
+  @Test
+  fun aDisconnectWhileDownloadingWaitsForTheConnectionToDownloadAgain() = test {
+    sendPhotoProof()
+    val gate = CompletableDeferred<Unit>()
+    downloaded =
+        countingDownloads(
+            object : ProofPhotoRepository by photos {
+              override suspend fun download(location: String): Result<ByteArray> {
+                gate.await()
+                return photos.download(location)
+              }
+            }
+        )
+    watch()
+    assertEquals(ProofPhoto.Loading, state.photo)
+
+    connectivity.online.value = false
+
+    assertEquals(ProofPhoto.Offline, state.photo)
+
+    connectivity.online.value = true
+    gate.complete(Unit)
+    advanceUntilIdle()
+
+    assertTrue(state.photo is ProofPhoto.Loaded)
+    assertEquals(2, downloads)
+  }
+
+  @Test
+  fun aShownPhotoStaysWhenTheDeviceGoesOffline() = test {
+    sendPhotoProof()
+    watch()
+    val photo = state.photo
+    assertTrue(photo is ProofPhoto.Loaded)
+
+    connectivity.online.value = false
+    advanceTimeBy(OFFLINE_HINT_DELAY_MS + 1)
+
+    assertTrue(state.offline)
+    assertSame(photo, state.photo)
+    assertEquals(1, downloads)
+  }
+
+  // Waiting for the connection replaces the retry: back online, it downloads by itself
+  @Test
+  fun aFailedPhotoIsDownloadedAgainOnceBackOnline() = test {
+    sendPhotoProof()
+    photos.forcedFailure = IOException("timed out")
+    watch()
+    assertEquals(ProofPhoto.Failed, state.photo)
+
+    connectivity.online.value = false
+    assertEquals(ProofPhoto.Offline, state.photo)
+
+    photos.forcedFailure = null
+    connectivity.online.value = true
+
+    assertTrue(state.photo is ProofPhoto.Loaded)
+    assertEquals(2, downloads)
   }
 
   @Test
