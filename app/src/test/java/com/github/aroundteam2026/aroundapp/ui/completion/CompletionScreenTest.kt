@@ -8,6 +8,7 @@ import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -244,6 +245,16 @@ class CompletionScreenTest {
   fun venueInitialsUseTheSharedFirstAndLastWordRules() {
     show(venueName = "  Café   du   Lac  ")
     compose.onNodeWithText("CL").assertIsDisplayed()
+  }
+
+  @Test
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  fun aVenueWithAPictureShowsItInPlaceOfItsInitials() {
+    state = state.copy(venuePicture = ImageBitmap(1, 1))
+    show(venueName = "Café du Lac")
+
+    compose.onNodeWithTag(C.Tag.VENUE_PICTURE_AVATAR, useUnmergedTree = true).assertIsDisplayed()
+    compose.onNodeWithText("CL").assertDoesNotExist()
   }
 
   @Test

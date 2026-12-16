@@ -42,6 +42,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -63,6 +64,8 @@ import com.github.aroundteam2026.aroundapp.ui.ErrorLine
 import com.github.aroundteam2026.aroundapp.ui.OfflineHint
 import com.github.aroundteam2026.aroundapp.ui.SaveState
 import com.github.aroundteam2026.aroundapp.ui.navigation.OfflineBanner
+import com.github.aroundteam2026.aroundapp.ui.quest.QuestAvatar
+import com.github.aroundteam2026.aroundapp.ui.quest.VenueAvatar
 import com.github.aroundteam2026.aroundapp.ui.quest.initialsOf
 import com.github.aroundteam2026.aroundapp.ui.rememberPreciseLocationPermission
 import com.github.aroundteam2026.aroundapp.ui.review.RejectedReason
@@ -70,11 +73,11 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundButtonHeight
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundButtonLabel
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundCorners
-import com.github.aroundteam2026.aroundapp.ui.theme.AroundPillShape
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
 import com.github.aroundteam2026.aroundapp.ui.theme.DISABLED_ALPHA
+import com.github.aroundteam2026.aroundapp.ui.venuepage.venueAvatarStyle
 
 /**
  * The proof form of the reservation [viewModel] holds, at [venueName]. It asks for precise location
@@ -181,7 +184,7 @@ fun CompletionContent(
             ErrorLine(stringResource(R.string.completion_unavailable))
         CompletionFormStatus.READY -> {
           if (showOfflineHint) OfflineHint(message = R.string.offline_photo_sent_later)
-          CompletionQuestTitle(venueName, state.questTitle)
+          CompletionQuestTitle(venueName, state.venuePicture, state.questTitle)
           // Why the last proof was rejected, so the new one can fix it (#1071); a queued photo
           // already answers it
           state.rejectReason?.takeUnless { state.photoWaiting }?.let { RejectedReason(it) }
@@ -308,26 +311,18 @@ private fun CompletionHeader(onBack: () -> Unit, backEnabled: Boolean) {
   }
 }
 
-/** The venue's initials and name, above the quest's title. */
+/** The venue's [picture], or its initials without one, and its name, above the quest's title. */
 @Composable
-private fun CompletionQuestTitle(venueName: String, questTitle: String) {
+private fun CompletionQuestTitle(venueName: String, picture: ImageBitmap?, questTitle: String) {
   Row(
       horizontalArrangement = Arrangement.spacedBy(AroundSpacing.Medium),
       verticalAlignment = Alignment.CenterVertically,
   ) {
-    Surface(
-        modifier = Modifier.size(HEADER_CONTROL_SIZE),
-        shape = AroundPillShape,
-        color = MaterialTheme.colorScheme.tertiary,
-        contentColor = MaterialTheme.colorScheme.onTertiary,
-    ) {
-      Box(contentAlignment = Alignment.Center) {
-        Text(
-            initialsOf(venueName),
-            style = AroundTextStyles.AvatarSmall,
-        )
-      }
-    }
+    QuestAvatar(
+        picture?.let(VenueAvatar::Picture) ?: VenueAvatar.Initials(initialsOf(venueName)),
+        venueAvatarStyle()
+            .copy(size = HEADER_CONTROL_SIZE, textStyle = AroundTextStyles.AvatarSmall),
+    )
     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TITLE_GAP)) {
       Text(
           venueName,

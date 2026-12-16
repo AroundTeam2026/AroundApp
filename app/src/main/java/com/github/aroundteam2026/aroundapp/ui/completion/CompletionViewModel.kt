@@ -5,6 +5,7 @@ package com.github.aroundteam2026.aroundapp.ui.completion
 
 import android.net.Uri
 import android.util.Log
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.core.net.toFile
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -33,9 +34,12 @@ import com.github.aroundteam2026.aroundapp.model.reservation.Reservation
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationStatus
 import com.github.aroundteam2026.aroundapp.model.reservation.completionId
+import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
 import com.github.aroundteam2026.aroundapp.model.venue.VenueRepository
 import com.github.aroundteam2026.aroundapp.ui.SaveState
 import com.github.aroundteam2026.aroundapp.ui.observeOffline
+import com.github.aroundteam2026.aroundapp.ui.picture.ProfilePictures
+import com.github.aroundteam2026.aroundapp.ui.picture.decodeAvatar
 import java.io.File
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Job
@@ -78,6 +82,8 @@ class CompletionViewModel(
     private val discardPhoto: suspend (Uri) -> Boolean,
     private val discardStalePhotos: suspend (keep: Set<File>) -> Int,
     private val shrinkPhoto: suspend (Uri) -> Uri,
+    pictureRepository: UserPictureRepository? = null,
+    decodePicture: suspend (ByteArray) -> ImageBitmap? = { decodeAvatar(it) },
 ) : ViewModel() {
   private val _uiState = MutableStateFlow(CompletionUiState())
   /** What the completion screen shows now; the screen observes it. */
@@ -94,6 +100,15 @@ class CompletionViewModel(
   /** The party's completion as the listener last showed it. */
   private var seen: Completion? = null
 
+  /** The venue's picture, downloaded once and tried again once back online after a failure. */
+  private val pictures = ProfilePictures(viewModelScope, pictureRepository, decodePicture)
+
+  /** Where the venue's picture is stored, once the venue is read; null without one. */
+  private val venuePictureLocation = MutableStateFlow<String?>(null)
+
+  /** The venue whose read failed, read again once back online; null when none failed. */
+  private var unreadVenue: String? = null
+
   /** The photo that was uploaded last, with the Storage location it was stored at. */
   private var uploaded: Pair<Uri, String>? = null
 
@@ -101,6 +116,16 @@ class CompletionViewModel(
     viewModelScope.launch {
       connectivityRepository.observeOffline(TAG).collect { offline ->
         _uiState.update { it.copy(offline = offline) }
+        // A venue or picture that failed offline is tried again once back online
+        if (!offline) {
+          unreadVenue?.let(::readVenuePicture)
+          pictures.load(pictures.failed.value)
+        }
+      }
+    }
+    viewModelScope.launch {
+      pictures.pictureAt(venuePictureLocation).collect { picture ->
+        _uiState.update { it.copy(venuePicture = picture) }
       }
     }
     viewModelScope.launch {
@@ -384,7 +409,9 @@ class CompletionViewModel(
             _uiState.update { state -> state.copy(status = CompletionFormStatus.FAILED) }
           }
           .collect { booked ->
-            venueId = booked?.first?.venueId
+            val bookedVenue = booked?.first?.venueId
+            if (bookedVenue != null && bookedVenue != venueId) readVenuePicture(bookedVenue)
+            venueId = bookedVenue
             questRadiusMeters = booked?.second?.radiusMeters
             questLocation = booked?.second?.location
             _uiState.update { state ->
@@ -401,6 +428,24 @@ class CompletionViewModel(
               }
             }
           }
+    }
+  }
+
+  /**
+   * Reads where the picture of the venue [id] is stored, for the header. If the venue can't be
+   * read, the header keeps its initials, and the venue is read again once back online.
+   */
+  private fun readVenuePicture(id: String) {
+    viewModelScope.launch {
+      try {
+        venuePictureLocation.value = venueRepository.getVenue(id)?.pictureUrl
+        unreadVenue = null
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Exception) {
+        Log.w(TAG, "Reading the venue $id failed; its initials are shown", e)
+        unreadVenue = id
+      }
     }
   }
 
@@ -492,6 +537,7 @@ class CompletionViewModel(
             photos::discard,
             photos::discardStale,
             photos::shrink,
+            container.userPictures,
         )
       }
     }
