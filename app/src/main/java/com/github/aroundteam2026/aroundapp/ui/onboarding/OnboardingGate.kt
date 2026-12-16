@@ -57,7 +57,7 @@ import kotlinx.coroutines.launch
  * The first time [uid] reaches home on this phone, shows three pages about what Around does for
  * their [role], then [home]. Shows [home] straight away once they were seen.
  *
- * An explorer's sit before the notification explanation and a venue's after its setup, so the pages
+ * An explorer's pages sit before the notification explanation, a venue's after its setup, so they
  * never show with either. Home isn't composed until the pages are done, so its own permission
  * requests don't open over them.
  *
