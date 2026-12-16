@@ -221,6 +221,39 @@ class ReservationRepositoryFirestoreTest {
   }
 
   /**
+   * Bug: a write that fails for another reason than a refusal, here a document over Firestore's
+   * size limit, is taken for a taken code and written again with a new one.
+   */
+  @Test
+  fun createReservation_failedForAnotherReasonThanARefusal_drawsOnlyOneCode() =
+      withTimeoutBlocking {
+        var draws = 0
+        val repository =
+            ReservationRepositoryFirestore(
+                explorerDb,
+                newCode = {
+                  draws++
+                  newPartyCode()
+                },
+            ) {
+              FIXED_NOW
+            }
+        val tooLarge = reservation().copy(explorerName = "x".repeat(MAX_DOCUMENT_BYTES + 1))
+
+        val error = repository.createReservation(tooLarge, explorerUid).exceptionOrNull()
+
+        assertTrue(
+            "Expected a Firestore exception but got $error",
+            error is FirebaseFirestoreException,
+        )
+        assertNotEquals(
+            FirebaseFirestoreException.Code.PERMISSION_DENIED,
+            (error as FirebaseFirestoreException).code,
+        )
+        assertEquals(1, draws)
+      }
+
+  /**
    * Bug: the reservation an explorer makes by accepting a quest ([newPendingReservation], what the
    * venue page creates) does not pass the deployed rules, so accepting fails on the server after
    * the call has returned: a solo party of the signed-in explorer, pending, for an active quest.
@@ -1251,6 +1284,9 @@ class ReservationRepositoryFirestoreTest {
 
     /** The time the test clock returns, in epoch ms; the non-zero ms catch precision loss. */
     const val FIXED_NOW = 1_700_000_000_123L
+
+    /** The most bytes a Firestore document may take: 1 MiB. */
+    const val MAX_DOCUMENT_BYTES = 1_048_576
 
     /** Each user's party code lookups, which the rules limit (#542). */
     const val PARTY_CODE_LOOKUPS = "party_code_lookups"
