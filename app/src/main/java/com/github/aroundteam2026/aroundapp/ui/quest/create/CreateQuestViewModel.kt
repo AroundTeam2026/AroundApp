@@ -32,8 +32,11 @@ import com.github.aroundteam2026.aroundapp.ui.venue.AddressSearchController
 import java.time.Clock
 import java.time.LocalDate
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -67,10 +70,18 @@ class CreateQuestViewModel(
               editing = questId != null,
               partySizeLocked = questId != null,
               proofTypeLocked = questId != null,
+              waitingForQuest = questId != null,
           )
       )
   /** The form as the venue has filled it in so far. */
   val uiState: StateFlow<CreateQuestUiState> = _uiState.asStateFlow()
+
+  private val _invalidField = MutableSharedFlow<QuestFormField>(extraBufferCapacity = 1)
+  /**
+   * The first invalid field each time [submit] is tapped on an incomplete form, for the screen to
+   * bring into view and focus. Not replayed, so the form doesn't jump when the screen comes back.
+   */
+  val invalidField: SharedFlow<QuestFormField> = _invalidField.asSharedFlow()
 
   /** Whether the venue has chosen a radius, which the venue's own radius must not overwrite. */
   private var radiusChosen = false
@@ -252,16 +263,21 @@ class CreateQuestViewModel(
 
   /**
    * Saves the form as a new active quest of the venue, or over the quest being edited, if it
-   * [CreateQuestUiState.canSave]. A reward expiry that has passed since it was picked shows its
-   * error instead. The form keeps its values whether the save succeeds or fails.
+   * [CreateQuestUiState.canSave]. If a field is invalid, including a reward expiry that has passed
+   * since it was picked, it saves nothing: it marks every field as edited, so each blank one shows
+   * its error, and sends the first invalid one to [invalidField]. Does nothing unless
+   * [CreateQuestUiState.saveEnabled]. The form keeps its values whether the save succeeds or fails.
    */
   fun submit() {
-    val form = _uiState.value
     val venue = venue
     val edited = editedQuest
-    if (!form.canSave || venue == null) return
-    if (form.reward.type != null && isPast(form.reward.expiryDate)) {
-      updateReward { it.copy(expiryInPast = true) }
+    if (!_uiState.value.saveEnabled || venue == null) return
+    if (isPast(_uiState.value.reward.expiryDate)) updateReward { it.copy(expiryInPast = true) }
+    val form = _uiState.value
+    val invalid = form.firstInvalidField
+    if (invalid != null) {
+      _uiState.update { it.withAllFieldsTouched() }
+      _invalidField.tryEmit(invalid)
       return
     }
     // Built outside the try, so a quest that can't be built is a bug, not a failed save

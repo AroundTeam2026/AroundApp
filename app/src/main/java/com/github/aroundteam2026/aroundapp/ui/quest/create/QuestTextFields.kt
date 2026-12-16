@@ -32,13 +32,17 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 import com.github.aroundteam2026.aroundapp.ui.theme.aroundFieldColors
 
-/** The title, description and requirements of the quest, each with its counter and error. */
+/**
+ * The title, description and requirements of the quest, each with its counter and error, and each a
+ * [focus] target.
+ */
 @Composable
 fun QuestTextFields(
     state: CreateQuestUiState,
     onTitleChange: (String) -> Unit,
     onDescriptionChange: (String) -> Unit,
     onRequirementsChange: (String) -> Unit,
+    focus: QuestFormFocus,
 ) {
   Column {
     QuestTextField(
@@ -51,6 +55,7 @@ fun QuestTextFields(
         tag = C.Tag.CREATE_QUEST_TITLE,
         errorTag = C.Tag.CREATE_QUEST_TITLE_ERROR,
         counterTag = C.Tag.CREATE_QUEST_TITLE_COUNTER,
+        modifier = Modifier.questField(focus, QuestFormField.TITLE),
     )
     Spacer(Modifier.height(AroundSpacing.Large))
     QuestTextField(
@@ -63,6 +68,7 @@ fun QuestTextFields(
         tag = C.Tag.CREATE_QUEST_DESCRIPTION,
         errorTag = C.Tag.CREATE_QUEST_DESCRIPTION_ERROR,
         counterTag = C.Tag.CREATE_QUEST_DESCRIPTION_COUNTER,
+        modifier = Modifier.questField(focus, QuestFormField.DESCRIPTION),
     )
     Spacer(Modifier.height(AroundSpacing.Large))
     QuestTextField(
@@ -75,13 +81,14 @@ fun QuestTextFields(
         tag = C.Tag.CREATE_QUEST_REQUIREMENTS,
         errorTag = C.Tag.CREATE_QUEST_REQUIREMENTS_ERROR,
         counterTag = C.Tag.CREATE_QUEST_REQUIREMENTS_COUNTER,
+        modifier = Modifier.questField(focus, QuestFormField.REQUIREMENTS),
     )
   }
 }
 
 /**
  * A labelled quest text field, with a counter of its trimmed length out of [maxLength] under it, as
- * the trimmed text is what gets validated, and [error] below.
+ * the trimmed text is what gets validated, and [error] below. [modifier] applies to all of it.
  */
 @Composable
 internal fun QuestTextField(
@@ -94,8 +101,9 @@ internal fun QuestTextField(
     tag: String,
     errorTag: String,
     counterTag: String,
+    modifier: Modifier,
 ) {
-  Column(verticalArrangement = Arrangement.spacedBy(AroundSpacing.Small)) {
+  Column(modifier, verticalArrangement = Arrangement.spacedBy(AroundSpacing.Small)) {
     FieldLabel(label)
     QuestInputField(
         label = label,
@@ -175,6 +183,7 @@ private fun QuestTextFieldsPreview() {
           onTitleChange = {},
           onDescriptionChange = {},
           onRequirementsChange = {},
+          focus = QuestFormFocus(),
       )
     }
   }

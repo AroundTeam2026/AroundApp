@@ -1,11 +1,16 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.quest.create
 
+import com.github.aroundteam2026.aroundapp.model.TEST_LOCATION
 import com.github.aroundteam2026.aroundapp.model.common.Location
 import com.github.aroundteam2026.aroundapp.model.quest.ProofType
 import com.github.aroundteam2026.aroundapp.model.quest.QuestLimits
 import com.github.aroundteam2026.aroundapp.model.quest.Reward
 import com.github.aroundteam2026.aroundapp.model.testQuest
+import com.github.aroundteam2026.aroundapp.ui.SaveState
+import com.github.aroundteam2026.aroundapp.ui.quest.create.QuestFormFixtures.VALID_DESCRIPTION
+import com.github.aroundteam2026.aroundapp.ui.quest.create.QuestFormFixtures.VALID_REQUIREMENTS
+import com.github.aroundteam2026.aroundapp.ui.quest.create.QuestFormFixtures.VALID_TITLE
 import java.time.LocalDate
 import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
@@ -82,5 +87,62 @@ class CreateQuestUiStateTest {
         QuestLimits.MIN_RADIUS_METERS,
         CreateQuestUiState().filledWith(tooClose, ZoneOffset.UTC, today).radiusMeters,
     )
+  }
+
+  @Test
+  fun theFirstInvalidFieldFollowsTheFormOrder() {
+    val empty = CreateQuestUiState()
+    val titled = empty.copy(title = VALID_TITLE)
+    val described = titled.copy(description = VALID_DESCRIPTION)
+    val complete = described.copy(requirements = VALID_REQUIREMENTS)
+
+    assertEquals(QuestFormField.TITLE, empty.firstInvalidField)
+    assertEquals(QuestFormField.DESCRIPTION, titled.firstInvalidField)
+    assertEquals(QuestFormField.REQUIREMENTS, described.firstInvalidField)
+    assertNull(complete.firstInvalidField)
+    assertTrue(complete.canSubmit)
+    val longTitle = complete.copy(title = "x".repeat(QuestLimits.TITLE_MAX_LENGTH + 1))
+    assertEquals(QuestFormField.TITLE, longTitle.firstInvalidField)
+    val blankReward = complete.copy(reward = RewardFormState(type = RewardType.OTHER))
+    assertEquals(QuestFormField.REWARD_DESCRIPTION, blankReward.firstInvalidField)
+    assertFalse(blankReward.canSubmit)
+  }
+
+  @Test
+  fun touchingEveryFieldShowsEachBlankError() {
+    val touched =
+        CreateQuestUiState(reward = RewardFormState(type = RewardType.OTHER)).withAllFieldsTouched()
+
+    assertEquals(QuestTextError.BLANK, touched.titleError)
+    assertEquals(QuestTextError.BLANK, touched.descriptionError)
+    assertEquals(QuestTextError.BLANK, touched.requirementsError)
+    assertEquals(QuestTextError.BLANK, touched.reward.descriptionError)
+  }
+
+  @Test
+  fun saveIsEnabledOnAnIncompleteFormButNeverSavesIt() {
+    val placed = CreateQuestUiState(venueLocation = TEST_LOCATION)
+
+    assertTrue(placed.saveEnabled)
+    assertFalse(placed.canSave)
+    assertTrue(placed.copy(saveState = SaveState.Failed).saveEnabled)
+  }
+
+  @Test
+  fun saveIsDisabledUntilTheVenueAndTheQuestAreReadAndWhileSaving() {
+    val placed = CreateQuestUiState(venueLocation = TEST_LOCATION)
+
+    assertFalse(CreateQuestUiState().saveEnabled)
+    assertFalse(placed.copy(waitingForQuest = true).saveEnabled)
+    assertFalse(placed.copy(saveState = SaveState.Saving).saveEnabled)
+    assertFalse(placed.copy(saveState = SaveState.Saved("quest-1")).saveEnabled)
+  }
+
+  @Test
+  fun filledWithAQuestIsNoLongerWaitingForIt() {
+    val form =
+        CreateQuestUiState(waitingForQuest = true)
+            .filledWith(testQuest(), ZoneOffset.UTC, LocalDate.of(2026, 11, 9))
+    assertFalse(form.waitingForQuest)
   }
 }

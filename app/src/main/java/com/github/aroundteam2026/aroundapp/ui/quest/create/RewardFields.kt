@@ -89,10 +89,10 @@ class QuestRewardActions(
 
 /**
  * The optional reward explorers get: no reward, or one option per [RewardType] with the picked
- * type's fields in a card.
+ * type's fields in a card, each a [focus] target.
  */
 @Composable
-fun RewardFields(reward: RewardFormState, actions: QuestRewardActions) {
+fun RewardFields(reward: RewardFormState, actions: QuestRewardActions, focus: QuestFormFocus) {
   Column {
     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
     Spacer(Modifier.height(AroundSpacing.SectionGap))
@@ -103,7 +103,7 @@ fun RewardFields(reward: RewardFormState, actions: QuestRewardActions) {
     RewardTypeOptions(reward.type, actions.onTypeSelect)
     reward.type?.let {
       Spacer(Modifier.height(AroundSpacing.Medium))
-      RewardDetails(reward, it, actions)
+      RewardDetails(reward, it, actions, focus)
     }
   }
 }
@@ -203,6 +203,7 @@ private fun RewardDetails(
     reward: RewardFormState,
     type: RewardType,
     actions: QuestRewardActions,
+    focus: QuestFormFocus,
 ) {
   Surface(
       shape = MaterialTheme.shapes.small,
@@ -215,8 +216,8 @@ private fun RewardDetails(
     ) {
       when (type) {
         RewardType.DISCOUNT -> {
-          DiscountAmount(reward, actions)
-          RewardSpecifics(reward, actions.onSpecificsChange)
+          DiscountAmount(reward, actions, Modifier.questField(focus, QuestFormField.REWARD_AMOUNT))
+          RewardSpecifics(reward, actions.onSpecificsChange, focus)
         }
         RewardType.FREE_ITEM -> {
           // Small, as inside the field, so the preview reads as part of the item field
@@ -231,10 +232,11 @@ private fun RewardDetails(
                 tag = C.Tag.CREATE_QUEST_REWARD_ITEM,
                 errorTag = C.Tag.CREATE_QUEST_REWARD_ITEM_ERROR,
                 counterTag = C.Tag.CREATE_QUEST_REWARD_ITEM_COUNTER,
+                modifier = Modifier.questField(focus, QuestFormField.REWARD_ITEM),
             )
             FreeItemPreview(reward.itemName)
           }
-          RewardSpecifics(reward, actions.onSpecificsChange)
+          RewardSpecifics(reward, actions.onSpecificsChange, focus)
         }
         RewardType.OTHER ->
             QuestTextField(
@@ -247,19 +249,29 @@ private fun RewardDetails(
                 tag = C.Tag.CREATE_QUEST_REWARD_DESCRIPTION,
                 errorTag = C.Tag.CREATE_QUEST_REWARD_DESCRIPTION_ERROR,
                 counterTag = C.Tag.CREATE_QUEST_REWARD_DESCRIPTION_COUNTER,
+                modifier = Modifier.questField(focus, QuestFormField.REWARD_DESCRIPTION),
             )
       }
-      RewardExpiry(reward.expiryDate, reward.expiryInPast, actions.onExpiryDateChange)
+      RewardExpiry(
+          reward.expiryDate,
+          reward.expiryInPast,
+          actions.onExpiryDateChange,
+          Modifier.questField(focus, QuestFormField.REWARD_EXPIRY),
+      )
     }
   }
 }
 
 /** The discount amount beside its unit, with the amount's error below. */
 @Composable
-private fun DiscountAmount(reward: RewardFormState, actions: QuestRewardActions) {
+private fun DiscountAmount(
+    reward: RewardFormState,
+    actions: QuestRewardActions,
+    modifier: Modifier,
+) {
   val label = stringResource(R.string.create_quest_reward_amount)
   val error = reward.discountAmountError
-  Column(verticalArrangement = Arrangement.spacedBy(AroundSpacing.Small)) {
+  Column(modifier, verticalArrangement = Arrangement.spacedBy(AroundSpacing.Small)) {
     FieldLabel(label)
     Row(
         horizontalArrangement = Arrangement.spacedBy(AroundSpacing.CompactGap),
@@ -362,10 +374,15 @@ private fun DiscountUnitToggle(selected: DiscountUnit, onSelect: (DiscountUnit) 
  * a button to clear it once set, and an error if the day has passed.
  */
 @Composable
-private fun RewardExpiry(date: LocalDate?, inPast: Boolean, onChange: (LocalDate?) -> Unit) {
+private fun RewardExpiry(
+    date: LocalDate?,
+    inPast: Boolean,
+    onChange: (LocalDate?) -> Unit,
+    modifier: Modifier,
+) {
   var picking by rememberSaveable { mutableStateOf(false) }
   val muted = MaterialTheme.colorScheme.onSurfaceVariant
-  Column(verticalArrangement = Arrangement.spacedBy(AroundSpacing.Small)) {
+  Column(modifier, verticalArrangement = Arrangement.spacedBy(AroundSpacing.Small)) {
     OptionalLabel(stringResource(R.string.create_quest_reward_expires))
     Surface(
         onClick = { picking = true },
@@ -487,7 +504,11 @@ private fun Long.toUtcDate(): LocalDate =
 
 /** The optional details of the reward. */
 @Composable
-private fun RewardSpecifics(reward: RewardFormState, onChange: (String) -> Unit) {
+private fun RewardSpecifics(
+    reward: RewardFormState,
+    onChange: (String) -> Unit,
+    focus: QuestFormFocus,
+) {
   QuestTextField(
       label = stringResource(R.string.create_quest_reward_specifics),
       value = reward.specifics,
@@ -498,6 +519,7 @@ private fun RewardSpecifics(reward: RewardFormState, onChange: (String) -> Unit)
       tag = C.Tag.CREATE_QUEST_REWARD_SPECIFICS,
       errorTag = C.Tag.CREATE_QUEST_REWARD_SPECIFICS_ERROR,
       counterTag = C.Tag.CREATE_QUEST_REWARD_SPECIFICS_COUNTER,
+      modifier = Modifier.questField(focus, QuestFormField.REWARD_SPECIFICS),
   )
 }
 

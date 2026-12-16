@@ -47,7 +47,7 @@ private val AMOUNT_FORMAT = Regex("[0-9]+([.,][0-9]*)?|[.,][0-9]+")
  *
  * The values of each type are kept apart, so switching back to a type restores what was typed and
  * nothing carries over to another. As in the text fields, [QuestTextError.BLANK] shows only once
- * its field was edited.
+ * its field was edited, or once the venue tried to save.
  *
  * @property type The kind of reward, or null for none.
  * @property discountAmount The discount as typed, for [RewardType.DISCOUNT]; a comma counts as a
@@ -145,19 +145,40 @@ data class RewardFormState(
    * valid.
    */
   val isValid: Boolean
-    get() = fieldsValid && (type == null || !expiryInPast)
+    get() = firstInvalidField == null
 
-  private val fieldsValid: Boolean
+  /**
+   * The first field of [type] that is invalid, touched or not, then the expiry if it has passed, or
+   * null if all are valid; always null for no reward.
+   */
+  val firstInvalidField: QuestFormField?
     get() =
-        when (type) {
-          null -> true
-          RewardType.DISCOUNT -> amountError == null && specificsError == null
-          RewardType.FREE_ITEM ->
-              validateQuestText(itemName, QuestLimits.REWARD_ITEM_MAX_LENGTH) == null &&
-                  specificsError == null
-          RewardType.OTHER ->
-              validateQuestText(description, QuestLimits.REWARD_DESCRIPTION_MAX_LENGTH) == null
+        when {
+          type == null -> null
+          type == RewardType.DISCOUNT && amountError != null -> QuestFormField.REWARD_AMOUNT
+          type == RewardType.FREE_ITEM &&
+              validateQuestText(itemName, QuestLimits.REWARD_ITEM_MAX_LENGTH) != null ->
+              QuestFormField.REWARD_ITEM
+          type == RewardType.OTHER &&
+              validateQuestText(description, QuestLimits.REWARD_DESCRIPTION_MAX_LENGTH) != null ->
+              QuestFormField.REWARD_DESCRIPTION
+          specificsError != null -> QuestFormField.REWARD_SPECIFICS
+          expiryInPast -> QuestFormField.REWARD_EXPIRY
+          else -> null
         }
+
+  /**
+   * This form with the required field of [type] marked as edited, so a blank one shows its error;
+   * unchanged for no reward. The other types' fields stay as they were, so picking one later
+   * doesn't show an error before the venue types anything.
+   */
+  fun withAllFieldsTouched(): RewardFormState =
+      when (type) {
+        null -> this
+        RewardType.DISCOUNT -> copy(discountAmountTouched = true)
+        RewardType.FREE_ITEM -> copy(itemNameTouched = true)
+        RewardType.OTHER -> copy(descriptionTouched = true)
+      }
 
   /**
    * The reward to save, trimmed, or null for no reward. Only call it when [isValid]: a discount

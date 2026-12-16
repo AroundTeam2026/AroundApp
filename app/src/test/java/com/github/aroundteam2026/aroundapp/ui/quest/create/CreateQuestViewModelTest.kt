@@ -24,6 +24,9 @@ import com.github.aroundteam2026.aroundapp.model.venue.FlakyVenueRepository
 import com.github.aroundteam2026.aroundapp.model.venue.Venue
 import com.github.aroundteam2026.aroundapp.model.venue.VenueRepository
 import com.github.aroundteam2026.aroundapp.ui.SaveState
+import com.github.aroundteam2026.aroundapp.ui.quest.create.QuestFormFixtures.VALID_DESCRIPTION
+import com.github.aroundteam2026.aroundapp.ui.quest.create.QuestFormFixtures.VALID_REQUIREMENTS
+import com.github.aroundteam2026.aroundapp.ui.quest.create.QuestFormFixtures.VALID_TITLE
 import com.github.aroundteam2026.aroundapp.ui.venue.AddressSearchController
 import com.github.aroundteam2026.aroundapp.ui.venue.AddressSearchStatus
 import com.github.aroundteam2026.aroundapp.ui.venue.AddressSearchUiState
@@ -36,7 +39,11 @@ import java.time.ZoneOffset
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -103,12 +110,6 @@ class CreateQuestViewModelTest {
   /** Runs the venue load started when the form opened. */
   private fun loadVenue() = dispatcher.scheduler.runCurrent()
 
-  private fun fillValid() {
-    viewModel.updateTitle("Find the hidden fox")
-    viewModel.updateDescription("A tiny ceramic fox hides somewhere in the café.")
-    viewModel.updateRequirements("Order any drink.")
-  }
-
   /** One field of the form: how to edit it, read its error, and its limit. */
   private class Field(
       val name: String,
@@ -158,7 +159,7 @@ class CreateQuestViewModelTest {
 
   @Test
   fun validFormCanBeSubmitted() {
-    fillValid()
+    viewModel.fillValid()
     fields.forEach { assertNull(it.name, it.error(state)) }
     assertTrue(state.canSubmit)
   }
@@ -166,7 +167,7 @@ class CreateQuestViewModelTest {
   @Test
   fun emptyOrWhitespaceFieldIsBlankOnceEdited() {
     fields.forEach { field ->
-      fillValid()
+      viewModel.fillValid()
       listOf("", " \t\n ").forEach { value ->
         field.update(viewModel, value)
         assertEquals(field.name, QuestTextError.BLANK, field.error(state))
@@ -186,7 +187,7 @@ class CreateQuestViewModelTest {
   @Test
   fun fieldAtItsLimitIsValid() {
     fields.forEach { field ->
-      fillValid()
+      viewModel.fillValid()
       field.update(viewModel, "a".repeat(field.maxLength))
       assertNull(field.name, field.error(state))
       assertTrue(field.name, state.canSubmit)
@@ -196,7 +197,7 @@ class CreateQuestViewModelTest {
   @Test
   fun fieldOverItsLimitIsTooLong() {
     fields.forEach { field ->
-      fillValid()
+      viewModel.fillValid()
       field.update(viewModel, "a".repeat(field.maxLength + 1))
       assertEquals(field.name, QuestTextError.TOO_LONG, field.error(state))
       assertFalse(field.name, state.canSubmit)
@@ -206,7 +207,7 @@ class CreateQuestViewModelTest {
   @Test
   fun surroundingWhitespaceDoesNotCountTowardsTheLimit() {
     fields.forEach { field ->
-      fillValid()
+      viewModel.fillValid()
       field.update(viewModel, "  " + "a".repeat(field.maxLength) + " \n")
       assertNull(field.name, field.error(state))
       assertTrue(field.name, state.canSubmit)
@@ -303,7 +304,7 @@ class CreateQuestViewModelTest {
   fun aVenueThatCannotBeReadBlocksSavingUntilARetryLoadsIt() {
     viewModel = newViewModel(FlakyVenueRepository(failures = 1, venue(OFFLINE_VENUE_RADIUS)))
     loadVenue()
-    fillValid()
+    viewModel.fillValid()
     viewModel.selectRadiusPreset(RadiusPreset.INSIDE.meters)
     assertTrue(state.venueLoadFailed)
     assertFalse(state.canSave)
@@ -429,7 +430,7 @@ class CreateQuestViewModelTest {
     viewModel.incrementPartySize()
     viewModel.updateExactPartySize(true)
     assertFalse(state.canSubmit)
-    fillValid()
+    viewModel.fillValid()
     assertTrue(state.canSubmit)
   }
 
@@ -480,7 +481,7 @@ class CreateQuestViewModelTest {
 
   @Test
   fun anIncompleteRewardBlocksSubmitUntilItIsFilledIn() {
-    fillValid()
+    viewModel.fillValid()
     viewModel.selectRewardType(RewardType.OTHER)
     assertFalse(state.canSubmit)
     viewModel.updateRewardDescription("A tour")
@@ -492,9 +493,9 @@ class CreateQuestViewModelTest {
       runTest(dispatcher) {
         val today = LocalDate.of(2026, 10, 12)
         newLoadedViewModel(clock = Clock.fixed(today.atStartOfDay(ZONE).toInstant(), ZONE))
-        viewModel.updateTitle(" Find the fox ")
-        viewModel.updateDescription(" A fox hides here. ")
-        viewModel.updateRequirements(" Order a drink. ")
+        viewModel.updateTitle(" $VALID_TITLE ")
+        viewModel.updateDescription(" $VALID_DESCRIPTION ")
+        viewModel.updateRequirements(" $VALID_REQUIREMENTS ")
         viewModel.updateProofType(ProofType.TEXT)
         viewModel.selectRadiusPreset(100)
         viewModel.incrementPartySize()
@@ -513,9 +514,9 @@ class CreateQuestViewModelTest {
                 id = "quest-1",
                 venueId = VENUE_ID,
                 radiusMeters = 100,
-                title = "Find the fox",
-                description = "A fox hides here.",
-                requirements = "Order a drink.",
+                title = VALID_TITLE,
+                description = VALID_DESCRIPTION,
+                requirements = VALID_REQUIREMENTS,
                 proofType = ProofType.TEXT,
                 minPartySize = 2,
                 exactPartySize = true,
@@ -532,7 +533,7 @@ class CreateQuestViewModelTest {
   fun aQuestPlacedElsewhereIsSavedThereAndOneAtTheVenueWithoutALocation() =
       runTest(dispatcher) {
         newLoadedViewModel()
-        fillValid()
+        viewModel.fillValid()
         viewModel.placeElsewhere()
         viewModel.pickAddress(MONTBENON)
         viewModel.submit()
@@ -540,7 +541,7 @@ class CreateQuestViewModelTest {
         assertEquals(MONTBENON.location, quests.getQuest("quest-1")?.location)
 
         newLoadedViewModel()
-        fillValid()
+        viewModel.fillValid()
         viewModel.placeElsewhere()
         viewModel.moveQuest(MONTBENON.location)
         viewModel.placeAtVenue()
@@ -554,7 +555,7 @@ class CreateQuestViewModelTest {
   fun aSavedQuestIsNotSavedAgain() =
       runTest(dispatcher) {
         newLoadedViewModel()
-        fillValid()
+        viewModel.fillValid()
         viewModel.submit()
         runCurrent()
         viewModel.submit()
@@ -576,7 +577,7 @@ class CreateQuestViewModelTest {
               }
             }
         newLoadedViewModel(slow)
-        fillValid()
+        viewModel.fillValid()
 
         viewModel.submit()
         runCurrent()
@@ -594,7 +595,7 @@ class CreateQuestViewModelTest {
   fun clearingTheSaveErrorForgetsOnlyAFailedSave() =
       runTest(dispatcher) {
         newLoadedViewModel()
-        fillValid()
+        viewModel.fillValid()
         quests.forcedFailure = IOException("offline")
         viewModel.submit()
         runCurrent()
@@ -617,7 +618,7 @@ class CreateQuestViewModelTest {
               override suspend fun createQuest(quest: Quest): Result<String> = answer.await()
             }
         )
-        fillValid()
+        viewModel.fillValid()
         viewModel.submit()
         runCurrent()
         val saving = state
@@ -637,7 +638,7 @@ class CreateQuestViewModelTest {
   fun aFailedSaveKeepsTheFormAndCanBeRetried() =
       runTest(dispatcher) {
         newLoadedViewModel()
-        fillValid()
+        viewModel.fillValid()
         viewModel.incrementPartySize()
         viewModel.selectRewardType(RewardType.OTHER)
         viewModel.updateRewardDescription("A tour")
@@ -664,7 +665,7 @@ class CreateQuestViewModelTest {
                   throw IOException("offline")
             }
         newLoadedViewModel(throwing)
-        fillValid()
+        viewModel.fillValid()
         viewModel.submit()
         runCurrent()
         assertEquals(SaveState.Failed, state.saveState)
@@ -674,7 +675,7 @@ class CreateQuestViewModelTest {
   fun nothingIsSavedBeforeTheVenueLoads() =
       runTest(dispatcher) {
         viewModel = newViewModelWithVenueRadius(50)
-        fillValid()
+        viewModel.fillValid()
         assertFalse(state.canSave)
         viewModel.submit()
         assertNothingSaved()
@@ -686,20 +687,65 @@ class CreateQuestViewModelTest {
         viewModel =
             newViewModel(FakeVenueRepository(listOf(testVenue(id = VENUE_ID, location = null))))
         loadVenue()
-        fillValid()
+        viewModel.fillValid()
         assertFalse(state.canSave)
         viewModel.submit()
         assertNothingSaved()
       }
 
   @Test
-  fun nothingIsSavedWhileTheFormIsInvalid() =
+  fun anIncompleteFormShowsEveryMissingFieldAndLeadsToTheFirstWithoutSaving() =
       runTest(dispatcher) {
         newLoadedViewModel()
+        val invalid = collectInvalidFields()
         assertFalse(state.canSave)
+        assertTrue(state.saveEnabled)
+        assertNull(state.titleError)
+
         viewModel.submit()
+
+        assertEquals(QuestTextError.BLANK, state.titleError)
+        assertEquals(QuestTextError.BLANK, state.descriptionError)
+        assertEquals(QuestTextError.BLANK, state.requirementsError)
+        assertEquals(listOf(QuestFormField.TITLE), invalid)
         assertNothingSaved()
       }
+
+  @Test
+  fun eachTapLeadsToTheFirstFieldStillInvalid() =
+      runTest(dispatcher) {
+        newLoadedViewModel()
+        val invalid = collectInvalidFields()
+        viewModel.submit()
+        viewModel.updateTitle(VALID_TITLE)
+        viewModel.updateDescription(VALID_DESCRIPTION)
+        viewModel.submit()
+
+        assertEquals(listOf(QuestFormField.TITLE, QuestFormField.REQUIREMENTS), invalid)
+        assertNothingSaved()
+      }
+
+  @Test
+  fun aCompleteFormLeadsToNoField() =
+      runTest(dispatcher) {
+        newLoadedViewModel()
+        val invalid = collectInvalidFields()
+        viewModel.fillValid()
+        viewModel.submit()
+        runCurrent()
+
+        assertEquals(SaveState.Saved("quest-1"), state.saveState)
+        assertEquals(emptyList<QuestFormField>(), invalid)
+      }
+
+  /** What [CreateQuestViewModel.invalidField] sends from now on, as it is sent. */
+  private fun TestScope.collectInvalidFields(): List<QuestFormField> {
+    val fields = mutableListOf<QuestFormField>()
+    backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+      viewModel.invalidField.toList(fields)
+    }
+    return fields
+  }
 
   /** Runs what the last submit started, and checks that it saved nothing. */
   private suspend fun assertNothingSaved() {
@@ -714,7 +760,7 @@ class CreateQuestViewModelTest {
         val today = LocalDate.of(2026, 10, 12)
         val clock = MovableClock(today.atTime(23, 59).atZone(ZONE).toInstant())
         newLoadedViewModel(clock = clock)
-        fillValid()
+        viewModel.fillValid()
         viewModel.selectRewardType(RewardType.OTHER)
         viewModel.updateExpiryDate(today)
         viewModel.selectRewardType(null)
@@ -733,16 +779,18 @@ class CreateQuestViewModelTest {
         val today = LocalDate.of(2026, 10, 12)
         val clock = MovableClock(today.atTime(23, 59).atZone(ZONE).toInstant())
         newLoadedViewModel(clock = clock)
-        fillValid()
+        viewModel.fillValid()
         viewModel.selectRewardType(RewardType.OTHER)
         viewModel.updateRewardDescription("A tour")
         viewModel.updateExpiryDate(today)
+        val invalid = collectInvalidFields()
 
         clock.instant = clock.instant.plusSeconds(120)
         viewModel.submit()
         runCurrent()
 
         assertTrue(state.reward.expiryInPast)
+        assertEquals(listOf(QuestFormField.REWARD_EXPIRY), invalid)
         assertEquals(SaveState.Idle, state.saveState)
         assertNull(quests.getQuest("quest-1"))
       }
@@ -869,7 +917,7 @@ class CreateQuestViewModelTest {
   fun aPinNeverMovedFromTheVenueSavesNoLocation() =
       runTest(dispatcher) {
         newLoadedViewModel()
-        fillValid()
+        viewModel.fillValid()
         viewModel.placeElsewhere()
         viewModel.submit()
         runCurrent()
@@ -897,7 +945,7 @@ class CreateQuestViewModelTest {
             }
         val addresses = FakeAddressSearchRepository { AddressSearchResult.Found(listOf(MONTBENON)) }
         newLoadedViewModel(slow, addresses = addresses)
-        fillValid()
+        viewModel.fillValid()
         viewModel.placeElsewhere()
         viewModel.updateAddressQuery("Esp")
 
@@ -920,7 +968,7 @@ class CreateQuestViewModelTest {
               override suspend fun createQuest(quest: Quest): Result<String> = answer.await()
             }
         newLoadedViewModel(slow)
-        fillValid()
+        viewModel.fillValid()
         viewModel.placeElsewhere()
         viewModel.submit()
         runCurrent()

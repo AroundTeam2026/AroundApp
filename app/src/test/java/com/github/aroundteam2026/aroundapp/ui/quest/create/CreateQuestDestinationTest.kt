@@ -24,6 +24,7 @@ import com.github.aroundteam2026.aroundapp.model.testVenue
 import com.github.aroundteam2026.aroundapp.model.venue.FakeVenueRepository
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.navigation.pressBack
+import com.github.aroundteam2026.aroundapp.ui.quest.create.QuestFormFixtures.VALID_TITLE
 import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
@@ -73,11 +74,7 @@ class CreateQuestDestinationTest {
 
   /** Fills the form so it can be saved. */
   private fun fillValid() {
-    compose.runOnIdle {
-      viewModel.updateTitle("Find the fox")
-      viewModel.updateDescription("A fox hides here.")
-      viewModel.updateRequirements("Order a drink.")
-    }
+    compose.runOnIdle { viewModel.fillValid() }
   }
 
   // Filled first, so a close that also saved would store the quest
@@ -94,7 +91,7 @@ class CreateQuestDestinationTest {
     fillValid()
     compose.onNodeWithTag(C.Tag.CREATE_QUEST_SUBMIT).performClick()
     compose.onNodeWithTag(START).assertIsDisplayed()
-    assertEquals("Find the fox", runBlocking { quests.getQuest("quest-1") }?.title)
+    assertEquals(VALID_TITLE, runBlocking { quests.getQuest("quest-1") }?.title)
   }
 
   @Test

@@ -34,6 +34,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -218,12 +219,17 @@ class EditQuestViewModelTest {
     open(scripted)
     assertTrue(state.questLoadFailed)
     assertFalse(state.questUnavailable)
+    // The venue is read, but the empty fields aren't missing: Save waits for the quest
+    assertFalse(state.saveEnabled)
+    viewModel.submit()
+    assertNull(state.titleError)
 
     scripted.quest = { quest }
     viewModel.retryQuest()
     dispatcher.scheduler.advanceUntilIdle()
     assertFalse(state.questLoadFailed)
     assertEquals("Find the hidden fox", state.title)
+    assertTrue(state.saveEnabled)
   }
 
   // Its update would be rejected by the rules yet look saved

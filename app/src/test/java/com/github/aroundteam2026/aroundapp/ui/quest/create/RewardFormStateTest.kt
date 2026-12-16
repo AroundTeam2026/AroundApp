@@ -235,6 +235,64 @@ class RewardFormStateTest {
     assertFalse(form.isValid)
   }
 
+  @Test
+  fun theFirstInvalidFieldIsThePickedTypesOwn() {
+    assertEquals(
+        QuestFormField.REWARD_AMOUNT,
+        discount.copy(discountAmount = "").firstInvalidField,
+    )
+    assertEquals(QuestFormField.REWARD_ITEM, freeItem.copy(itemName = " ").firstInvalidField)
+    assertEquals(
+        QuestFormField.REWARD_DESCRIPTION,
+        other.copy(description = "").firstInvalidField,
+    )
+    assertNull(discount.firstInvalidField)
+    assertNull(freeItem.firstInvalidField)
+    assertNull(other.firstInvalidField)
+  }
+
+  @Test
+  fun specificsThenAPastExpiryComeAfterThePickedTypesField() {
+    val longSpecifics = "x".repeat(QuestLimits.REWARD_SPECIFICS_MAX_LENGTH + 1)
+    assertEquals(
+        QuestFormField.REWARD_SPECIFICS,
+        discount.copy(discountSpecifics = longSpecifics, expiryInPast = true).firstInvalidField,
+    )
+    assertEquals(
+        QuestFormField.REWARD_SPECIFICS,
+        freeItem.copy(itemSpecifics = longSpecifics).firstInvalidField,
+    )
+    assertEquals(QuestFormField.REWARD_EXPIRY, other.copy(expiryInPast = true).firstInvalidField)
+    assertFalse(other.copy(expiryInPast = true).isValid)
+  }
+
+  @Test
+  fun noRewardHasNoInvalidFieldEvenWithAPastExpiryLeft() {
+    assertNull(RewardFormState(expiryInPast = true).firstInvalidField)
+  }
+
+  @Test
+  fun touchingEveryFieldShowsTheBlankErrorOfThePickedTypeOnly() {
+    val discount = RewardFormState(type = RewardType.DISCOUNT).withAllFieldsTouched()
+    val freeItem = RewardFormState(type = RewardType.FREE_ITEM).withAllFieldsTouched()
+    val other = RewardFormState(type = RewardType.OTHER).withAllFieldsTouched()
+
+    assertEquals(DiscountAmountError.BLANK, discount.discountAmountError)
+    assertEquals(QuestTextError.BLANK, freeItem.itemNameError)
+    assertEquals(QuestTextError.BLANK, other.descriptionError)
+    // Picking another type afterwards shows no error until the venue types in it
+    assertNull(discount.copy(type = RewardType.FREE_ITEM).itemNameError)
+    assertNull(freeItem.copy(type = RewardType.OTHER).descriptionError)
+    assertNull(other.copy(type = RewardType.DISCOUNT).discountAmountError)
+  }
+
+  @Test
+  fun touchingEveryFieldWithNoRewardChangesNothing() {
+    val none = RewardFormState()
+
+    assertEquals(none, none.withAllFieldsTouched())
+  }
+
   private companion object {
     val TODAY: LocalDate = LocalDate.of(2026, 11, 9)
     const val NAME_WITH_FREE = "Free muffin"
