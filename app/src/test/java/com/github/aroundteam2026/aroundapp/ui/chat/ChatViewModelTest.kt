@@ -195,6 +195,18 @@ class ChatViewModelTest {
   }
 
   @Test
+  fun aChatThatNoLongerExists_stillShowsTheOtherExplorersNameAndPicture() = test {
+    val location = pictures.upload(CAROL, Uri.parse("content://carol")).getOrThrow()
+    users.createUser(User(CAROL, "Carol D.", Role.EXPLORER, 0L, location)).getOrThrow()
+    val deleted = viewModel(id = "alice_carol")
+    watch(deleted)
+
+    assertEquals("Carol D.", deleted.uiState.value.otherName)
+    assertSame(decoded, deleted.uiState.value.otherPicture)
+    assertTrue(deleted.uiState.value.closed)
+  }
+
+  @Test
   fun send_sendsTheTrimmedTextAndClearsTheInput() = test {
     watch()
     viewModel.setInput("  Coffee?  ")
