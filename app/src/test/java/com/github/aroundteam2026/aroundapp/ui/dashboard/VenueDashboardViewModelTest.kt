@@ -292,7 +292,7 @@ class VenueDashboardViewModelTest {
   }
 
   @Test
-  fun aProofWhosePartyIsntReadYetHasNoPartyAndNoPicture() {
+  fun aProofWithoutAPartyEntryHasNoPartyAndNoPicture() {
     val proof =
         Completion("c", "r", VENUE_ID, "explorer", TEXT_PROOF, CompletionStatus.PENDING, null, NOW)
 

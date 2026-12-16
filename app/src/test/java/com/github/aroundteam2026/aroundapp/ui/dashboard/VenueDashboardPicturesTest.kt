@@ -226,6 +226,8 @@ class VenueDashboardPicturesTest {
 
     completions.submit(id, VENUE_ID, "friend", Proof.Text("The owl")).getOrThrow()
 
+    // The friend's picture is there, and the row still doesn't use it
+    assertEquals(listOf(PICTURE), pictures.downloaded)
     assertNull(viewModel.uiState.value.proofsToReview.single().picture)
   }
 
