@@ -181,16 +181,18 @@ class VisibilityViewModel(
             Log.w(TAG, "Changing the explorer's visibility failed", e)
             failure
           }
-      failed = again.takeIf { error != null }
+      // action returns null when it worked, so error can be null: Sonar's S6619 misses it
+      failed = again.takeIf { error != null } // NOSONAR
       sending.value = Sending(error = error)
     }
   }
 
-  // NOSONAR below: Sonar's S1874 takes Flow.catch for deprecated code, but it isn't deprecated
+  // NOSONAR below: observeOwn emits null while the explorer is hidden, which Sonar's S6619 misses,
+  // and its S1874 takes Flow.catch for deprecated code, but it isn't deprecated
   private fun ownVisibility(): Flow<Own> = loads.flatMapLatest {
     presence
         .observeOwn(uid)
-        .map<ExplorerPresence?, Own> { Own.Read(it?.availableUntil) }
+        .map<ExplorerPresence?, Own> { Own.Read(it?.availableUntil) } // NOSONAR
         .onStart { emit(Own.Loading) }
         .catch { // NOSONAR
           Log.w(TAG, "Reading the explorer's visibility failed", it)
