@@ -15,7 +15,7 @@ import androidx.core.content.ContextCompat
 import com.github.aroundteam2026.aroundapp.R
 
 /** Shows [AroundNotification]s: the text, under Around's globe in purple. */
-class NotificationPoster(private val context: Context) {
+class NotificationPoster(private val context: Context) : NotificationShade {
   private val manager = NotificationManagerCompat.from(context)
 
   /**
@@ -53,11 +53,7 @@ class NotificationPoster(private val context: Context) {
     manager.notify(notification.subjectId, channel.ordinal, shown)
   }
 
-  /**
-   * Removes the shown notification about [subjectId] on [channel], if any, so the next one alerts
-   * again, even on a channel that [NotificationChannelKind.alertsOnce].
-   */
-  fun dismiss(subjectId: String, channel: NotificationChannelKind) {
+  override fun dismiss(subjectId: String, channel: NotificationChannelKind) {
     manager.cancel(subjectId, channel.ordinal)
   }
 
