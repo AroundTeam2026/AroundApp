@@ -194,6 +194,15 @@ class ReservationChatContentTest {
     compose.onNodeWithTag(C.Tag.CHAT_INPUT).assertDoesNotExist()
   }
 
+  // #1036: refused by the server after it waited to send
+  @Test
+  fun aMessageThatWasNotSent_saysSo() {
+    show(loaded(myMessage.copy(notSent = true), closed = true))
+
+    compose.onNodeWithText("Can we bring a 4th friend?").assertIsDisplayed()
+    compose.onNodeWithText(context.getString(R.string.chat_not_sent)).assertIsDisplayed()
+  }
+
   // #1069: the line kept saying people can chat here, above "This chat has closed"
   @Test
   fun theLineAboveTheMessages_saysTheExplorersClosedChatIsReadOnly() =

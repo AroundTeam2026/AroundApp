@@ -14,6 +14,7 @@ import com.github.aroundteam2026.aroundapp.testing.writeBypassingRules
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.snapshots
 import java.util.Date
@@ -21,7 +22,10 @@ import java.util.UUID
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -97,10 +101,7 @@ class ReservationChatRepositoryFirestoreTest {
 
   @Test
   fun send_offline_isQueuedAndPendingUntilTheServerHasIt() = withTimeoutBlocking {
-    // The open chat screen listens to the reservation, so it stays in the offline cache
-    val reservation = memberDb.collection(RESERVATIONS).document(reservationId)
-    val listener = launch { reservation.snapshots().collect {} }
-    reservation.snapshots().first { it.exists() && !it.metadata.isFromCache }
+    val listener = cacheTheReservation()
     val pending =
         async(start = CoroutineStart.UNDISPATCHED) {
           memberChats.observeMessages(reservationId).first {
@@ -115,6 +116,40 @@ class ReservationChatRepositoryFirestoreTest {
       memberDb.enableNetwork().await()
     }
     memberChats.observeMessages(reservationId).first { it.singleOrNull()?.pendingWrite == false }
+    listener.cancel()
+  }
+
+  // #1036: a queued message the rules refuse on reconnecting, as its chat closed meanwhile, must
+  // reach the caller, which was told it would be sent
+  @Test
+  fun send_offline_untilTheChatCloses_reportsTheRefusal() = withTimeoutBlocking {
+    val listener = cacheTheReservation()
+    val pending =
+        async(start = CoroutineStart.UNDISPATCHED) {
+          memberChats.observeMessages(reservationId).first {
+            it.singleOrNull()?.pendingWrite == true
+          }
+        }
+    val refusal = CompletableDeferred<Throwable>()
+    memberDb.disableNetwork().await()
+    try {
+      val sent =
+          memberChats.send(reservationId, MEMBER_TEXT, onRefusedLater = { refusal.complete(it) })
+      assertEquals(WriteConfirmation.QUEUED, sent)
+      pending.await()
+      // The chat closes on the server while the member is offline
+      writeBypassingRules(
+          "$RESERVATIONS/$reservationId",
+          mapOf(APPROVED_AT to ago(RESERVATION_CHAT_DURATION + 1.minutes)),
+      )
+    } finally {
+      memberDb.enableNetwork().await()
+    }
+
+    assertEquals(
+        FirebaseFirestoreException.Code.PERMISSION_DENIED,
+        (refusal.await() as? FirebaseFirestoreException)?.code,
+    )
     listener.cancel()
   }
 
@@ -162,6 +197,18 @@ class ReservationChatRepositoryFirestoreTest {
             venueChats.observeOpenChatsOf(venue).first().map { it.reservationId },
         )
       }
+
+  /**
+   * Keeps the member listening to the reservation, as the open chat screen does, so [send] still
+   * reads it from the offline cache, and waits until the server's copy is there. Cancel the job
+   * returned at the end of the test.
+   */
+  private suspend fun CoroutineScope.cacheTheReservation(): Job {
+    val reservation = memberDb.collection(RESERVATIONS).document(reservationId)
+    val listener = launch { reservation.snapshots().collect {} }
+    reservation.snapshots().first { it.exists() && !it.metadata.isFromCache }
+    return listener
+  }
 
   /**
    * Writes an approved reservation of [venue], or one with [status] and [approvedAt] if given, and

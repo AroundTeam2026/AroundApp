@@ -71,6 +71,36 @@ class FakeReservationChatRepositoryTest {
         assertEquals(TEXT, openChats().single().lastMessageText)
       }
 
+  // #1036: as the rules do, once the chat has closed
+  @Test
+  fun send_offline_untilTheChatCloses_isRefusedOnReconnectAndRemoved() =
+      runBlocking<Unit> {
+        repository.send(RESERVATION_ID, REPLY)
+        repository.offline = true
+        val refusals = mutableListOf<Throwable>()
+        repository.send(RESERVATION_ID, TEXT, onRefusedLater = { refusals += it })
+        clock = CLOSES_AT
+
+        repository.offline = false
+
+        assertTrue(refusals.single() is IllegalStateException)
+        // A message the server already had stays
+        assertEquals(listOf(REPLY), messages().map { it.text })
+      }
+
+  @Test
+  fun send_offline_confirmedOnReconnect_isNeverRefused() =
+      runBlocking<Unit> {
+        repository.offline = true
+        var refused = false
+        repository.send(RESERVATION_ID, TEXT, onRefusedLater = { refused = true })
+
+        repository.offline = false
+
+        assertFalse(refused)
+        assertEquals(listOf(TEXT), messages().map { it.text })
+      }
+
   @Test
   fun send_aBlankText_isRefused() {
     assertRefused<IllegalArgumentException>(text = " ")
