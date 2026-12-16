@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -235,7 +236,8 @@ private fun UseMyLocationButton(onClick: () -> Unit, modifier: Modifier = Modifi
 
 /**
  * The back arrow and the title, then the visit radius with its value, above a slider bounded by
- * [VenueLimits], and "Save location" with the error of a failed save.
+ * [VenueLimits], and "Save location" with the error of a failed save. The panel's background
+ * reaches the bottom of the screen, its content stays above the navigation bar (#1086).
  */
 @Composable
 private fun AreaPanel(
@@ -245,8 +247,12 @@ private fun AreaPanel(
     onBack: () -> Unit,
 ) {
   val radiusMeters = state.radiusMeters
-  Surface(shape = AroundCorners.TopSheet, shadowElevation = 8.dp) {
-    Column(Modifier.fillMaxWidth().padding(24.dp)) {
+  Surface(
+      Modifier.testTag(C.Tag.VENUE_AREA_PANEL),
+      shape = AroundCorners.TopSheet,
+      shadowElevation = 8.dp,
+  ) {
+    Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(24.dp)) {
       Row(verticalAlignment = Alignment.CenterVertically) {
         IconButton(
             onClick = onBack,
