@@ -63,8 +63,6 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
 import com.github.aroundteam2026.aroundapp.ui.venuepage.venueAvatarStyle
 import com.github.aroundteam2026.aroundapp.ui.venuepage.venueQuestChipStyle
 import java.time.Clock
-import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Date
 import java.util.Locale
@@ -72,15 +70,16 @@ import java.util.TimeZone
 
 /**
  * One accepted quest in the overview, as the Figma card `Overview/Quest card` (after the active
- * quest card of F3): where the reservation stands and its slot, or on a completed card the day it
- * was completed in place of the slot, then the venue's avatar, the quest's title, the venue's name
- * and address, the party size and the reward chip. Tapping it opens the venue's page. With
+ * quest card of F3): where the reservation stands, with the day it was completed on a completed
+ * card, then the venue's avatar, the quest's title, the venue's name and address, the party size
+ * and the reward chip. It shows no slot: accepting a quest doesn't pick a visit time, so a
+ * reservation's slot only dates the request (#1105). Tapping it opens the venue's page. With
  * [onCancel], it ends with a button to cancel the reservation, or to leave the party on an
  * [OverviewRow.leave] row, and with [onSendNewProof], with one to send a new proof.
  *
  * @param row The accepted quest to draw.
  * @param onClick Opens the venue's page, or null for a card that can't be tapped.
- * @param clock Tells which day is today, and the time zone the slot is written in.
+ * @param clock The time zone the day a quest was completed is written in.
  * @param cancelStatus How cancelling this reservation stands, which the cancel button shows.
  * @param onCancel Cancels the reservation, or null to draw no cancel button.
  * @param offline Whether the device is offline: the cancel button is then disabled, under a hint
@@ -128,16 +127,7 @@ fun OverviewQuestRow(
           .testTag("${C.Tag.OVERVIEW_ROW}_${row.reservationId}"),
       verticalArrangement = Arrangement.spacedBy(AroundSpacing.Medium),
   ) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(AroundSpacing.Small),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-      val completedOn = completedOn(row, clock)
-      Status(row.status, row.proofSender, Modifier.weight(1f), completedOn)
-      // Once done, the day it was completed matters more than the slot, and next to the slot it
-      // was cut off on a narrow phone (#852)
-      if (completedOn == null) Slot(row.slotStart, clock)
-    }
+    Status(row.status, row.proofSender, Modifier.fillMaxWidth(), completedOn(row, clock))
     Row(
         horizontalArrangement = Arrangement.spacedBy(AroundSpacing.Medium),
         verticalAlignment = Alignment.CenterVertically,
@@ -363,42 +353,8 @@ private fun Check() {
 }
 
 /**
- * The slot in a pill on the background colour: the day, "Today" or a date such as "Fri, Jan 15",
- * always followed by the time, e.g. "Today · 15:30" or "Fri, Jan 15 · 8:00 AM".
- */
-@Composable
-private fun Slot(slotStart: Long, clock: Clock) {
-  val colors = MaterialTheme.colorScheme
-  val formats = rememberSlotFormats(clock.zone)
-  val day =
-      if (Instant.ofEpochMilli(slotStart).atZone(clock.zone).toLocalDate() == LocalDate.now(clock))
-          stringResource(R.string.overview_slot_today)
-      else formats.day.format(Date(slotStart))
-  val time = formats.time.format(Date(slotStart))
-  Row(
-      Modifier.background(colors.background, AroundPillShape)
-          .padding(horizontal = AroundSpacing.CompactGap, vertical = SLOT_VERTICAL_PADDING),
-      horizontalArrangement = Arrangement.spacedBy(STATUS_GAP),
-      verticalAlignment = Alignment.CenterVertically,
-  ) {
-    Icon(
-        painterResource(R.drawable.ic_clock),
-        contentDescription = null,
-        Modifier.size(SLOT_ICON_SIZE),
-        tint = colors.onSurface,
-    )
-    OneLine(
-        stringResource(R.string.overview_slot, day, time),
-        C.Tag.OVERVIEW_ROW_SLOT,
-        AroundTextStyles.Badge,
-        colors.onSurface,
-    )
-  }
-}
-
-/**
  * The day [row] was completed, e.g. "Jan 15, 2027", in [clock]'s zone; null unless known. The
- * format is kept while the locale and zone hold, as [rememberSlotFormats] does for slots.
+ * format is kept while the locale and zone hold, as [rememberSlotFormats] does for the chat.
  */
 @Composable
 private fun completedOn(row: OverviewRow, clock: Clock): String? {
@@ -484,8 +440,6 @@ private val REWARD_TOP = 3.dp
 private val STATUS_GAP = 6.dp
 private val DOT_SIZE = 8.dp
 private val CHECK_SIZE = 12.dp
-private val SLOT_VERTICAL_PADDING = 6.dp
-private val SLOT_ICON_SIZE = 14.dp
 private val DETAIL_ICON_SIZE = 13.dp
 private val PROOF_BUTTON_MIN_HEIGHT = 52.dp
 private val PROOF_BUTTON_BORDER = 1.dp

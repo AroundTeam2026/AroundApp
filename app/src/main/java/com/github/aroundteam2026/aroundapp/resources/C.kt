@@ -369,7 +369,6 @@ object C {
     const val OVERVIEW_ROW = "overview_row"
     const val OVERVIEW_ROW_TITLE = "overview_row_title"
     const val OVERVIEW_ROW_VENUE = "overview_row_venue"
-    const val OVERVIEW_ROW_SLOT = "overview_row_slot"
     const val OVERVIEW_ROW_PARTY = "overview_row_party"
     const val OVERVIEW_ROW_STATUS = "overview_row_status"
     const val OVERVIEW_JOIN_PARTY = "overview_join_party"
