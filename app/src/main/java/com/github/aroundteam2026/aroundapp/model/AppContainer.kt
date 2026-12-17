@@ -30,7 +30,8 @@ import com.github.aroundteam2026.aroundapp.model.venue.VenueRepository
 /**
  * Every repository and store the screens use, in one place. A ViewModel's factory takes it instead
  * of reading the `*Provider` objects, so what a screen runs on is decided by the container it is
- * given: [FirebaseAppContainer] in the app, `TestAppContainer` in tests.
+ * given: [FirebaseAppContainer] in the app, `SandboxAppContainer` in a tutorial, `TestAppContainer`
+ * in tests.
  *
  * It lives as long as the app's process, and is not tied to a signed-in user: the screens that come
  * before sign-in use it too. What is kept per user is asked for by uid.
