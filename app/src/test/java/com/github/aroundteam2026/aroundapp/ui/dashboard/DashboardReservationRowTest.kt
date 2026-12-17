@@ -3,6 +3,7 @@ package com.github.aroundteam2026.aroundapp.ui.dashboard
 
 import android.content.Context
 import android.text.format.DateUtils
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
@@ -14,9 +15,11 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.github.aroundteam2026.aroundapp.R
@@ -213,15 +216,150 @@ class DashboardReservationRowTest {
   }
 
   @Test
-  fun theButtonsCallBack() {
+  fun declineAsksFirstWithTheExplorersName() {
+    show(pending())
+
+    node(C.Tag.DASHBOARD_ROW_DECLINE).performClick()
+
+    compose.onNodeWithText(string(R.string.dashboard_decline_title)).assertIsDisplayed()
+    compose.onNodeWithText(string(R.string.dashboard_decline_text, "Yusuf S.")).assertIsDisplayed()
+    assertEquals(0, declines)
+  }
+
+  @Test
+  fun confirmingDeclines() {
+    show(pending())
+
+    node(C.Tag.DASHBOARD_ROW_DECLINE).performClick()
+    node(C.Tag.DASHBOARD_ROW_DECLINE_CONFIRM).performClick()
+
+    assertEquals(1, declines)
+    assertEquals(0, approvals)
+    node(C.Tag.DASHBOARD_ROW_DECLINE_CONFIRM).assertDoesNotExist()
+  }
+
+  @Test
+  fun keepingItDoesNotDecline() {
+    show(pending())
+
+    node(C.Tag.DASHBOARD_ROW_DECLINE).performClick()
+    node(C.Tag.DASHBOARD_ROW_DECLINE_KEEP).performClick()
+
+    assertEquals(0, declines)
+    node(C.Tag.DASHBOARD_ROW_DECLINE_KEEP).assertDoesNotExist()
+  }
+
+  @Test
+  fun approveAsksFirstWithTheExplorersName() {
     show(pending())
 
     node(C.Tag.DASHBOARD_ROW_APPROVE).performClick()
-    node(C.Tag.DASHBOARD_ROW_DECLINE).performClick()
-    node(C.Tag.DASHBOARD_ROW_DECLINE).performClick()
+
+    compose.onNodeWithText(string(R.string.dashboard_approve_title)).assertIsDisplayed()
+    compose.onNodeWithText(string(R.string.dashboard_approve_text, "Yusuf S.")).assertIsDisplayed()
+    assertEquals(0, approvals)
+  }
+
+  @Test
+  fun confirmingApproves() {
+    show(pending())
+
+    node(C.Tag.DASHBOARD_ROW_APPROVE).performClick()
+    node(C.Tag.DASHBOARD_ROW_APPROVE_CONFIRM).performClick()
 
     assertEquals(1, approvals)
-    assertEquals(2, declines)
+    assertEquals(0, declines)
+    node(C.Tag.DASHBOARD_ROW_APPROVE_CONFIRM).assertDoesNotExist()
+  }
+
+  @Test
+  fun notYetDoesNotApprove() {
+    show(pending())
+
+    node(C.Tag.DASHBOARD_ROW_APPROVE).performClick()
+    node(C.Tag.DASHBOARD_ROW_APPROVE_KEEP).performClick()
+
+    assertEquals(0, approvals)
+    node(C.Tag.DASHBOARD_ROW_APPROVE_KEEP).assertDoesNotExist()
+  }
+
+  @Test
+  fun anOpenDialogStaysOpenAcrossARecreation() {
+    val restoration = StateRestorationTester(compose)
+    restoration.setContent {
+      AroundAppTheme {
+        DashboardReservationRow(pending(), onDecline = { declines++ }, onApprove = {})
+      }
+    }
+    node(C.Tag.DASHBOARD_ROW_DECLINE).performClick()
+
+    restoration.emulateSavedInstanceStateRestore()
+
+    compose.onNodeWithText(string(R.string.dashboard_decline_title)).assertIsDisplayed()
+    node(C.Tag.DASHBOARD_ROW_DECLINE_CONFIRM).performClick()
+    assertEquals(1, declines)
+  }
+
+  @Test
+  fun goingOfflineClosesAnOpenDialogForGood() {
+    val offline = mutableStateOf(false)
+    compose.setContent {
+      AroundAppTheme {
+        DashboardReservationRow(
+            pending(),
+            onDecline = { declines++ },
+            onApprove = {},
+            offline = offline.value,
+        )
+      }
+    }
+    node(C.Tag.DASHBOARD_ROW_DECLINE).performClick()
+
+    offline.value = true
+    compose.waitForIdle()
+    node(C.Tag.DASHBOARD_ROW_DECLINE_CONFIRM).assertDoesNotExist()
+
+    // Back online, it doesn't come back on its own
+    offline.value = false
+    compose.waitForIdle()
+
+    node(C.Tag.DASHBOARD_ROW_DECLINE_CONFIRM).assertDoesNotExist()
+    assertEquals(0, declines)
+  }
+
+  @Test
+  fun aBlockedApproveClosesItsDialogButNotDeclines() {
+    val reservation = mutableStateOf(pending())
+    compose.setContent {
+      AroundAppTheme {
+        DashboardReservationRow(reservation.value, onDecline = {}, onApprove = { approvals++ })
+      }
+    }
+    node(C.Tag.DASHBOARD_ROW_APPROVE).performClick()
+
+    reservation.value = pending().copy(approveBlock = ApproveBlock.TooFew(1))
+    compose.waitForIdle()
+
+    node(C.Tag.DASHBOARD_ROW_APPROVE_CONFIRM).assertDoesNotExist()
+    assertEquals(0, approvals)
+    node(C.Tag.DASHBOARD_ROW_DECLINE).performClick()
+    node(C.Tag.DASHBOARD_ROW_DECLINE_CONFIRM).assertIsDisplayed()
+  }
+
+  @Test
+  fun anExplorerWhoseProfileCantBeReadIsThisExplorer() {
+    show(pending().copy(explorerName = null))
+
+    node(C.Tag.DASHBOARD_ROW_APPROVE).performClick()
+
+    compose
+        .onNodeWithText(
+            string(
+                R.string.dashboard_approve_text,
+                string(R.string.dashboard_answer_unknown_explorer),
+            )
+        )
+        .assertIsDisplayed()
   }
 
   @Test
@@ -243,6 +381,7 @@ class DashboardReservationRowTest {
     )
     node(C.Tag.DASHBOARD_ROW_APPROVE).performClick()
     node(C.Tag.DASHBOARD_ROW_DECLINE).performClick()
+    node(C.Tag.DASHBOARD_ROW_DECLINE_CONFIRM).performClick()
 
     assertEquals(0, approvals)
     assertEquals(1, declines)

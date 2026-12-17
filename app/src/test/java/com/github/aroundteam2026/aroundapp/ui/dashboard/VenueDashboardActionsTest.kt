@@ -101,6 +101,11 @@ class VenueDashboardActionsTest {
     return id
   }
 
+  /** Confirms the answer the dialog asks about, through its button tagged [tag]. */
+  private fun confirm(tag: String) {
+    compose.onNodeWithTag(tag).performClick()
+  }
+
   /** The node tagged [tag] inside the row of the reservation [id]. */
   private fun inRow(id: String, tag: String): SemanticsNodeInteraction =
       compose.onNode(
@@ -126,6 +131,7 @@ class VenueDashboardActionsTest {
     val id = showWithOnePending()
 
     inRow(id, C.Tag.DASHBOARD_ROW_APPROVE).performClick()
+    confirm(C.Tag.DASHBOARD_ROW_APPROVE_CONFIRM)
     compose.waitForIdle()
 
     assertEquals(ReservationStatus.APPROVED, status(id))
@@ -141,6 +147,7 @@ class VenueDashboardActionsTest {
     val id = showWithOnePending()
 
     inRow(id, C.Tag.DASHBOARD_ROW_DECLINE).performClick()
+    confirm(C.Tag.DASHBOARD_ROW_DECLINE_CONFIRM)
     compose.waitForIdle()
 
     assertEquals(ReservationStatus.REJECTED, status(id))
@@ -154,6 +161,7 @@ class VenueDashboardActionsTest {
     reservations.forcedFailure = IOException("offline")
 
     inRow(id, C.Tag.DASHBOARD_ROW_APPROVE).performClick()
+    confirm(C.Tag.DASHBOARD_ROW_APPROVE_CONFIRM)
 
     compose.onNodeWithText(string(R.string.dashboard_update_failed)).assertIsDisplayed()
     // Cleared once shown, so a recreated screen doesn't show it again
@@ -163,6 +171,7 @@ class VenueDashboardActionsTest {
 
     reservations.forcedFailure = null
     inRow(id, C.Tag.DASHBOARD_ROW_APPROVE).performClick()
+    confirm(C.Tag.DASHBOARD_ROW_APPROVE_CONFIRM)
     compose.waitForIdle()
 
     assertEquals(ReservationStatus.APPROVED, status(id))
@@ -185,6 +194,7 @@ class VenueDashboardActionsTest {
     compose.onNodeWithText(string(R.string.dashboard_update_failed)).assertDoesNotExist()
 
     inRow(id, C.Tag.DASHBOARD_ROW_DECLINE).performClick()
+    confirm(C.Tag.DASHBOARD_ROW_DECLINE_CONFIRM)
     compose.waitForIdle()
 
     assertEquals(ReservationStatus.REJECTED, status(id))
@@ -209,6 +219,7 @@ class VenueDashboardActionsTest {
     compose.onNodeWithTag(C.Tag.OFFLINE_HINT).assertDoesNotExist()
     inRow(id, C.Tag.DASHBOARD_ROW_DECLINE).assertIsEnabled()
     inRow(id, C.Tag.DASHBOARD_ROW_APPROVE).assertIsEnabled().performClick()
+    confirm(C.Tag.DASHBOARD_ROW_APPROVE_CONFIRM)
     compose.waitForIdle()
 
     assertEquals(ReservationStatus.APPROVED, status(id))
@@ -225,6 +236,7 @@ class VenueDashboardActionsTest {
 
     inRow(id, C.Tag.DASHBOARD_ROW_APPROVE_BLOCKED).assertDoesNotExist()
     inRow(id, C.Tag.DASHBOARD_ROW_APPROVE).assertIsEnabled().performClick()
+    confirm(C.Tag.DASHBOARD_ROW_APPROVE_CONFIRM)
     compose.waitForIdle()
 
     assertEquals(ReservationStatus.APPROVED, status(id))

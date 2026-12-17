@@ -30,7 +30,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -48,6 +53,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.ConfirmDialog
+import com.github.aroundteam2026.aroundapp.ui.ConfirmDialogTexts
 import com.github.aroundteam2026.aroundapp.ui.ProfilePhoto
 import com.github.aroundteam2026.aroundapp.ui.profileAvatarOutline
 import com.github.aroundteam2026.aroundapp.ui.quest.initialsOf
@@ -75,9 +82,11 @@ import kotlinx.coroutines.delay
  * [DashboardReservation.chatOpen], ends with "Message the party", as the S9 frame "Dashboard · chat
  * icon and Message the party". Reservations have no visit time yet, so no slot is shown.
  *
+ * Neither answer can be undone, so Decline and Approve each ask first (#1093).
+ *
  * @param reservation The reservation to draw.
- * @param onDecline Declines it; only a pending reservation offers it.
- * @param onApprove Approves it; only a pending reservation offers it.
+ * @param onDecline Declines it, once the venue confirms; only a pending reservation offers it.
+ * @param onApprove Approves it, once the venue confirms; only a pending reservation offers it.
  * @param onMessageParty Opens its chat; only an approved reservation whose chat is open offers it,
  *   and it works offline too.
  * @param saving Whether its answer is being saved: both buttons are disabled meanwhile, so the
@@ -100,6 +109,13 @@ internal fun DashboardReservationRow(
 ) {
   val colors = MaterialTheme.colorScheme
   val now = rememberNow(reservation.requestedAt, clock)
+  var asking by rememberSaveable { mutableStateOf<Answer?>(null) }
+  val canDecline = !saving && !offline
+  val canApprove = canDecline && reservation.approveBlock == null
+  val allowed = { answer: Answer -> if (answer == Answer.APPROVE) canApprove else canDecline }
+  // Offline, saving or blocked, confirming does nothing: the dialog closes, and stays closed once
+  // answering is possible again, rather than coming back on its own
+  LaunchedEffect(canDecline, canApprove) { if (asking?.let(allowed) == false) asking = null }
   Column(
       modifier
           .fillMaxWidth()
@@ -148,8 +164,8 @@ internal fun DashboardReservationRow(
             background = colors.background,
             content = colors.onSurface,
             tag = C.Tag.DASHBOARD_ROW_DECLINE,
-            enabled = !saving && !offline,
-            onClick = onDecline,
+            enabled = canDecline,
+            onClick = { asking = Answer.DECLINE },
         )
         RowButton(
             R.string.dashboard_approve,
@@ -157,8 +173,8 @@ internal fun DashboardReservationRow(
             background = colors.primary,
             content = colors.onPrimary,
             tag = C.Tag.DASHBOARD_ROW_APPROVE,
-            enabled = !saving && !offline && reservation.approveBlock == null,
-            onClick = onApprove,
+            enabled = canApprove,
+            onClick = { asking = Answer.APPROVE },
         )
       }
       reservation.approveBlock?.let {
@@ -169,8 +185,71 @@ internal fun DashboardReservationRow(
             style = AroundTextStyles.Caption,
         )
       }
+      // Hidden at once, before the effect above forgets it
+      asking?.takeIf(allowed)?.let { answer ->
+        AnswerDialog(answer, reservation.explorerName, onClose = { asking = null }) {
+          if (answer == Answer.DECLINE) onDecline() else onApprove()
+        }
+      }
     }
   }
+}
+
+/** An answer to a pending reservation, and the words of the dialog asking before it. */
+private enum class Answer(
+    @StringRes val title: Int,
+    @StringRes val text: Int,
+    @StringRes val confirm: Int,
+    @StringRes val keep: Int,
+    val confirmTag: String,
+    val keepTag: String,
+    val destructive: Boolean,
+) {
+  DECLINE(
+      R.string.dashboard_decline_title,
+      R.string.dashboard_decline_text,
+      R.string.dashboard_decline,
+      R.string.dashboard_decline_keep,
+      C.Tag.DASHBOARD_ROW_DECLINE_CONFIRM,
+      C.Tag.DASHBOARD_ROW_DECLINE_KEEP,
+      destructive = true,
+  ),
+  APPROVE(
+      R.string.dashboard_approve_title,
+      R.string.dashboard_approve_text,
+      R.string.dashboard_approve,
+      R.string.dashboard_approve_keep,
+      C.Tag.DASHBOARD_ROW_APPROVE_CONFIRM,
+      C.Tag.DASHBOARD_ROW_APPROVE_KEEP,
+      destructive = false,
+  ),
+}
+
+/**
+ * Asks before giving [answer] to the party of [explorerName], or of "this explorer" when their
+ * profile can't be read: [onConfirm] once confirmed; both buttons [onClose].
+ */
+@Composable
+private fun AnswerDialog(
+    answer: Answer,
+    explorerName: String?,
+    onClose: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+  val name = explorerName ?: stringResource(R.string.dashboard_answer_unknown_explorer)
+  ConfirmDialog(
+      ConfirmDialogTexts(
+          title = stringResource(answer.title),
+          text = stringResource(answer.text, name),
+          confirm = stringResource(answer.confirm),
+          keep = stringResource(answer.keep),
+      ),
+      onConfirm = onConfirm,
+      onDismiss = onClose,
+      confirmTag = answer.confirmTag,
+      keepTag = answer.keepTag,
+      destructive = answer.destructive,
+  )
 }
 
 /** Why Approve is disabled, e.g. "Needs 2 more explorers before you can approve". */

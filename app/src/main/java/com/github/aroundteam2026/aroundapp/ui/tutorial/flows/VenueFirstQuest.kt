@@ -11,6 +11,7 @@ import com.github.aroundteam2026.aroundapp.model.user.Role
 import com.github.aroundteam2026.aroundapp.model.user.User
 import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialTarget.APPROVE_BOOKING
 import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialTarget.APPROVE_PROOF
+import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialTarget.CONFIRM_APPROVE_BOOKING
 import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialTarget.DASHBOARD_TAB
 import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialTarget.NEW_QUEST
 import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialTarget.OPEN_PROOF
@@ -39,7 +40,7 @@ internal const val PRACTICE_PARTY_ANSWER = "Done, and we loved it!"
  * owner's.
  */
 val VenueFirstQuest =
-    tutorial(id = "venue-first-quest", version = 1, role = Role.VENUE) {
+    tutorial(id = "venue-first-quest", version = 2, role = Role.VENUE) {
       title(R.string.tutorial_venue_first_quest)
       scenario { origin, player, string ->
         val leader =
@@ -84,6 +85,12 @@ val VenueFirstQuest =
             world.reservations.any { it.status == ReservationStatus.APPROVED }
       }
       step(R.string.tutorial_venue_approve, APPROVE_BOOKING, perform = tap(APPROVE_BOOKING)) {
+        CONFIRM_APPROVE_BOOKING in visible ||
+            world.reservations.any { it.status == ReservationStatus.APPROVED }
+      }
+      // Approve asks first (#1093). No highlight: the dialog is a window of its own, above the
+      // overlay, so a spotlight would sit behind its scrim, measured in the dialog's window.
+      step(R.string.tutorial_venue_confirm_approve, perform = tap(CONFIRM_APPROVE_BOOKING)) {
         world.reservations.any { it.status == ReservationStatus.APPROVED }
       }
       step(R.string.tutorial_venue_wait_for_proof) { world.completions.isNotEmpty() }

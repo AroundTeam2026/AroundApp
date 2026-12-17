@@ -343,6 +343,11 @@ object C {
     const val DASHBOARD_ROW_DECLINE = "dashboard_row_decline"
     const val DASHBOARD_ROW_APPROVE = "dashboard_row_approve"
     const val DASHBOARD_ROW_APPROVE_BLOCKED = "dashboard_row_approve_blocked"
+    /** The buttons of the dialogs asking before a reservation is declined or approved (#1093). */
+    const val DASHBOARD_ROW_DECLINE_CONFIRM = "dashboard_row_decline_confirm"
+    const val DASHBOARD_ROW_DECLINE_KEEP = "dashboard_row_decline_keep"
+    const val DASHBOARD_ROW_APPROVE_CONFIRM = "dashboard_row_approve_confirm"
+    const val DASHBOARD_ROW_APPROVE_KEEP = "dashboard_row_approve_keep"
     /** Under an approved row whose party is now below its quest's size. */
     const val DASHBOARD_ROW_PARTY_SHORT = "dashboard_row_party_short"
     /** "Message the party", under an approved row whose chat is open. */
