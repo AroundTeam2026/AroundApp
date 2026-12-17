@@ -1,15 +1,21 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.tutorial
 
+import com.github.aroundteam2026.aroundapp.model.party.isJoined
+import com.github.aroundteam2026.aroundapp.model.quest.ProofType
 import com.github.aroundteam2026.aroundapp.model.quest.QuestStatus
+import com.github.aroundteam2026.aroundapp.model.reservation.CompletionStatus
+import com.github.aroundteam2026.aroundapp.model.reservation.Proof
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationStatus
 import com.github.aroundteam2026.aroundapp.model.reservation.isActive
 import com.github.aroundteam2026.aroundapp.model.reservation.newPendingReservation
 import com.github.aroundteam2026.aroundapp.model.sandbox.SandboxSnapshot
 import com.github.aroundteam2026.aroundapp.model.sandbox.SandboxWorld
 import com.github.aroundteam2026.aroundapp.model.sandbox.approveBooking
+import com.github.aroundteam2026.aroundapp.model.sandbox.approveProof
 import com.github.aroundteam2026.aroundapp.model.sandbox.book
 import com.github.aroundteam2026.aroundapp.model.sandbox.joinParty
+import com.github.aroundteam2026.aroundapp.model.sandbox.submitProof
 import kotlin.time.Duration
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
@@ -26,7 +32,7 @@ fun interface TutorialActor {
   suspend fun play(world: SandboxWorld)
 }
 
-/** The actors a flow writes inside `actors { }`. Those for proofs come with the flows, in #1095. */
+/** The actors a flow writes inside `actors { }`. */
 @TutorialDsl
 class ActorsBuilder internal constructor() {
   internal val actors = mutableListOf<TutorialActor>()
@@ -69,6 +75,57 @@ class ActorsBuilder internal constructor() {
             },
             act = { questId -> bookWithParty(questId, members) },
         )
+  }
+
+  /** The venue approves each pending proof [after] it is sent. */
+  fun venueApprovesProofs(after: Duration) {
+    actors +=
+        eachOnce(
+            after,
+            pick = { world ->
+              world.completions.filter { it.status == CompletionStatus.PENDING }.map { it.id }
+            },
+            act = { id -> approveProof(id) },
+        )
+  }
+
+  /**
+   * The party of each approved booking of a text quest sends [answer] as its proof, [after] the
+   * venue approves the booking or rejects the last proof. Its first member sends it.
+   */
+  // ponytail: text quests only, as a scripted party has no photo to send. The venue's flow asks for
+  // a text quest; a photo would need a stock picture in the sandbox's photos.
+  fun partySendsProof(after: Duration, answer: String) {
+    actors +=
+        eachOnce(
+            after,
+            pick = { world ->
+              world.reservations
+                  .filter { booking ->
+                    booking.status == ReservationStatus.APPROVED &&
+                        world.quests.any {
+                          it.id == booking.questId && it.proofType == ProofType.TEXT
+                        } &&
+                        world.completions.none {
+                          it.reservationId == booking.id && it.status != CompletionStatus.REJECTED
+                        }
+                  }
+                  .map { it.id }
+            },
+            act = { id -> sendTextProof(id, answer) },
+        )
+  }
+}
+
+/** The first member of the party of [reservationId] sends [answer] as its proof. */
+private fun SandboxWorld.sendTextProof(reservationId: String, answer: String): Result<Unit> {
+  val world = state.value
+  val booking = world.reservations.find { it.id == reservationId }
+  val sender = world.members.find { it.reservationId == reservationId && it.isJoined }
+  return if (booking == null || sender == null) {
+    Result.failure(NoSuchElementException("No party for $reservationId"))
+  } else {
+    submitProof(reservationId, booking.venueId, sender.uid, Proof.Text(answer))
   }
 }
 

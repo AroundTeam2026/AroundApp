@@ -24,6 +24,7 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundButtonLabel
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
 import com.github.aroundteam2026.aroundapp.ui.theme.DISABLED_ALPHA
+import com.github.aroundteam2026.aroundapp.ui.tutorial.testTagAndTarget
 
 /**
  * The outlined half of a pair of buttons, as Figma's `Button/Secondary`: a purple ring and label,
@@ -72,7 +73,10 @@ internal fun RowScope.PrimaryButton(
       onClick = onClick,
       enabled = enabled,
       modifier =
-          Modifier.weight(1f).fillMaxHeight().heightIn(min = AroundButtonHeight).testTag(tag),
+          Modifier.weight(1f)
+              .fillMaxHeight()
+              .heightIn(min = AroundButtonHeight)
+              .testTagAndTarget(tag),
       shape = MaterialTheme.shapes.medium,
       colors =
           ButtonDefaults.buttonColors(

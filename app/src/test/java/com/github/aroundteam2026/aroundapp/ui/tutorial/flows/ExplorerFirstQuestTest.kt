@@ -6,9 +6,11 @@ import com.github.aroundteam2026.aroundapp.model.common.Location
 import com.github.aroundteam2026.aroundapp.model.common.distanceTo
 import com.github.aroundteam2026.aroundapp.model.quest.ProofType
 import com.github.aroundteam2026.aroundapp.model.quest.QuestStatus
+import com.github.aroundteam2026.aroundapp.model.reservation.Proof
 import com.github.aroundteam2026.aroundapp.model.reservation.newPendingReservation
 import com.github.aroundteam2026.aroundapp.model.sandbox.SandboxWorld
 import com.github.aroundteam2026.aroundapp.model.sandbox.book
+import com.github.aroundteam2026.aroundapp.model.sandbox.submitProof
 import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialEnd
 import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialRunner
 import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialTarget
@@ -65,21 +67,27 @@ class ExplorerFirstQuestTest {
   }
 
   @Test
-  fun itEndsOnceThePracticeVenueApprovesTheBooking() =
+  fun thePracticeVenueApprovesTheBookingThenTheProof_andItEnds() =
       runTest(dispatcher) {
         val runner = TutorialRunner(ExplorerFirstQuest, world, onScreen)
 
         onScreen.value = setOf(NEARBY_QUEST_CARD)
         onScreen.value = setOf(ACCEPT_QUEST)
-        world
-            .book(
-                newPendingReservation(PRACTICE_QUEST_ID, PRACTICE_CAFE_ID, "Ada", slotStart = 0L),
-                creatorUid = "ada",
-            )
-            .getOrThrow()
+        val booking =
+            world
+                .book(
+                    newPendingReservation(PRACTICE_QUEST_ID, PRACTICE_CAFE_ID, "Ada", 0L),
+                    creatorUid = "ada",
+                )
+                .getOrThrow()
         assertEquals(3, runner.uiState.value.stepIndex)
-        assertFalse(runner.uiState.value.isComplete)
+        advanceTimeBy(1.5.seconds)
+        runCurrent()
+        assertEquals(4, runner.uiState.value.stepIndex)
 
+        world.submitProof(booking, PRACTICE_CAFE_ID, "ada", Proof.Text("A latte")).getOrThrow()
+        assertEquals(5, runner.uiState.value.stepIndex)
+        assertFalse(runner.uiState.value.isComplete)
         advanceTimeBy(1.5.seconds)
         runCurrent()
 

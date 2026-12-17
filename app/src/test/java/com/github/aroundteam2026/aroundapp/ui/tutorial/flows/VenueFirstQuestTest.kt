@@ -3,16 +3,20 @@ package com.github.aroundteam2026.aroundapp.ui.tutorial.flows
 
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.common.Location
+import com.github.aroundteam2026.aroundapp.model.quest.ProofType
+import com.github.aroundteam2026.aroundapp.model.reservation.Proof
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationStatus
 import com.github.aroundteam2026.aroundapp.model.sandbox.SandboxQuestRepository
 import com.github.aroundteam2026.aroundapp.model.sandbox.SandboxWorld
 import com.github.aroundteam2026.aroundapp.model.sandbox.approveBooking
+import com.github.aroundteam2026.aroundapp.model.sandbox.approveProof
 import com.github.aroundteam2026.aroundapp.model.testQuest
 import com.github.aroundteam2026.aroundapp.model.user.Role
 import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialEnd
 import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialRunner
 import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialTarget
 import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialTarget.APPROVE_BOOKING
+import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialTarget.APPROVE_PROOF
 import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialTarget.NEW_QUEST
 import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialTarget.QUEST_TITLE
 import kotlin.time.Duration.Companion.seconds
@@ -27,6 +31,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -64,13 +69,13 @@ class VenueFirstQuestTest {
   }
 
   @Test
-  fun aPartyBooksThePublishedQuest_andItEndsOnceTheVenueApproves() =
+  fun aPartyBooksThePublishedQuestThenSendsItsProof_andItEndsOnceTheVenueApprovesIt() =
       runTest(dispatcher) {
         val runner = TutorialRunner(VenueFirstQuest, world, onScreen)
         onScreen.value = setOf(NEW_QUEST)
         onScreen.value = setOf(QUEST_TITLE)
 
-        SandboxQuestRepository(world).createQuest(testQuest(venueId = "owner")).getOrThrow()
+        SandboxQuestRepository(world).createQuest(textQuest()).getOrThrow()
         assertEquals(3, runner.uiState.value.stepIndex)
         advanceTimeBy(1.5.seconds)
         runCurrent()
@@ -81,6 +86,18 @@ class VenueFirstQuestTest {
 
         onScreen.value = setOf(APPROVE_BOOKING)
         world.approveBooking(booking.id).getOrThrow()
+        assertEquals(6, runner.uiState.value.stepIndex)
+        advanceTimeBy(1.5.seconds)
+        runCurrent()
+
+        val proof = world.state.value.completions.single()
+        assertEquals(PRACTICE_LEADER_UID, proof.explorerUid)
+        assertEquals(Proof.Text(PRACTICE_PARTY_ANSWER), proof.proof)
+        assertEquals(7, runner.uiState.value.stepIndex)
+        onScreen.value = setOf(APPROVE_PROOF)
+        assertEquals(8, runner.uiState.value.stepIndex)
+        assertFalse(runner.uiState.value.isComplete)
+        world.approveProof(proof.id).getOrThrow()
 
         assertTrue(runner.uiState.value.isComplete)
         runner.finish()
@@ -92,9 +109,23 @@ class VenueFirstQuestTest {
       runTest(dispatcher) {
         val runner = TutorialRunner(VenueFirstQuest, world, onScreen)
 
-        SandboxQuestRepository(world).createQuest(testQuest(venueId = "owner")).getOrThrow()
+        SandboxQuestRepository(world).createQuest(textQuest()).getOrThrow()
 
         assertEquals(3, runner.uiState.value.stepIndex)
         runner.leave()
       }
+
+  @Test
+  fun aPhotoQuestDoesntFinishWritingTheQuest() =
+      runTest(dispatcher) {
+        val runner = TutorialRunner(VenueFirstQuest, world, onScreen)
+
+        SandboxQuestRepository(world).createQuest(testQuest(venueId = "owner")).getOrThrow()
+
+        assertEquals(2, runner.uiState.value.stepIndex)
+        runner.leave()
+      }
+
+  /** A quest of the player's café that asks for a text answer. */
+  private fun textQuest() = testQuest(venueId = "owner", proofType = ProofType.TEXT)
 }

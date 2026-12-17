@@ -42,6 +42,8 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundPillShape
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
+import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialTarget
+import com.github.aroundteam2026.aroundapp.ui.tutorial.tutorialTarget
 import java.time.Clock
 
 /**
@@ -79,7 +81,8 @@ internal fun DashboardProofRow(
               onClick = onOpen,
           )
           .padding(horizontal = AroundSpacing.Large, vertical = AroundSpacing.InsetPadding)
-          .testTag("${C.Tag.DASHBOARD_PROOF_ROW}_${proof.completionId}"),
+          .testTag("${C.Tag.DASHBOARD_PROOF_ROW}_${proof.completionId}")
+          .tutorialTarget(TutorialTarget.OPEN_PROOF),
       verticalArrangement = Arrangement.spacedBy(AroundSpacing.Medium),
   ) {
     ProofSummary(proof, now)

@@ -35,6 +35,12 @@ enum class TutorialTarget(val tag: String) {
   PUBLISH_QUEST(C.Tag.CREATE_QUEST_SUBMIT),
   DASHBOARD_TAB(C.Tag.VENUE_DASHBOARD_TAB),
   APPROVE_BOOKING(C.Tag.DASHBOARD_ROW_APPROVE),
+  SUBMIT_PROOF(C.Tag.SUBMIT_PROOF_BUTTON),
+  PROOF_ANSWER(C.Tag.COMPLETION_ANSWER),
+  SEND_PROOF(C.Tag.COMPLETION_SUBMIT),
+  /** A proof on the venue's dashboard, whose row's tag is this one followed by the proof's id. */
+  OPEN_PROOF(C.Tag.DASHBOARD_PROOF_ROW),
+  APPROVE_PROOF(C.Tag.REVIEW_PROOF_APPROVE),
 }
 
 /**

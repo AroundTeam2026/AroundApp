@@ -77,6 +77,7 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
 import com.github.aroundteam2026.aroundapp.ui.theme.DISABLED_ALPHA
+import com.github.aroundteam2026.aroundapp.ui.tutorial.testTagAndTarget
 import com.github.aroundteam2026.aroundapp.ui.venuepage.venueAvatarStyle
 
 /**
@@ -260,7 +261,7 @@ private fun CompletionSubmitButton(state: CompletionUiState, onSubmit: () -> Uni
       modifier =
           Modifier.fillMaxWidth()
               .heightIn(min = AroundButtonHeight)
-              .testTag(C.Tag.COMPLETION_SUBMIT),
+              .testTagAndTarget(C.Tag.COMPLETION_SUBMIT),
   ) {
     if (state.saveState == SaveState.Saving) {
       CircularProgressIndicator(
@@ -388,7 +389,7 @@ private fun CompletionAnswerField(state: CompletionUiState, onAnswerChange: (Str
       modifier =
           Modifier.fillMaxWidth()
               .heightIn(min = ANSWER_MIN_HEIGHT)
-              .testTag(C.Tag.COMPLETION_ANSWER)
+              .testTagAndTarget(C.Tag.COMPLETION_ANSWER)
               .semantics { contentDescription = answerLabel },
       shape = MaterialTheme.shapes.small,
       textStyle = AroundTextStyles.TextArea,

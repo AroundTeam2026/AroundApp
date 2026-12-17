@@ -16,6 +16,8 @@
     <string name="tutorial_explorer_open_quest">Open the practice quest in the list of quests nearby.</string>
     <string name="tutorial_explorer_accept">Accept it to book your spot.</string>
     <string name="tutorial_explorer_wait_for_venue">Booked. The venue looks at your booking…</string>
+    <string name="tutorial_explorer_send_proof">Approved! At the café, you\'d do the quest now. Tap Submit proof, type the special, and send it.</string>
+    <string name="tutorial_explorer_reward">Sent. Once the venue approves your proof, your reward is yours: show it at the counter.</string>
     <!-- VenueFirstQuest: the venue's first practice quest, at its own Practice Café (#1095) -->
     <string name="tutorial_venue_first_quest">Post your first quest</string>
     <string name="tutorial_party_leader">Sam</string>
@@ -25,4 +27,7 @@
     <string name="tutorial_venue_wait_for_booking">Published. Explorers nearby can see it now…</string>
     <string name="tutorial_venue_open_dashboard">Sam\'s party booked your quest. Open your dashboard.</string>
     <string name="tutorial_venue_approve">Approve the booking so they can come. When you\'re full, declining frees your quest for others.</string>
+    <string name="tutorial_venue_wait_for_proof">Approved. Sam\'s party is doing your quest, and sends its proof…</string>
+    <string name="tutorial_venue_open_proof">Their proof is in. Open it.</string>
+    <string name="tutorial_venue_approve_proof">Approve it if it meets your quest, and they get the reward. If not, reject it with a reason, and they can try again.</string>
 </resources>

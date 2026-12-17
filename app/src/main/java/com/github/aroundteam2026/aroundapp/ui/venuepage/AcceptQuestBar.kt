@@ -204,7 +204,7 @@ private fun SubmitProofButton(onSubmitProof: () -> Unit) {
       modifier =
           Modifier.fillMaxWidth()
               .heightIn(min = ACCEPT_BAR_BUTTON_HEIGHT)
-              .testTag(C.Tag.SUBMIT_PROOF_BUTTON),
+              .testTagAndTarget(C.Tag.SUBMIT_PROOF_BUTTON),
   ) {
     AroundButtonLabel(stringResource(R.string.submit_proof))
   }

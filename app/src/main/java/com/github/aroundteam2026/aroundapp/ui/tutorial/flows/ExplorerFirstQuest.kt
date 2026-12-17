@@ -8,6 +8,7 @@ import com.github.aroundteam2026.aroundapp.model.quest.Quest
 import com.github.aroundteam2026.aroundapp.model.quest.QuestLimits
 import com.github.aroundteam2026.aroundapp.model.quest.QuestStatus
 import com.github.aroundteam2026.aroundapp.model.quest.Reward
+import com.github.aroundteam2026.aroundapp.model.reservation.CompletionStatus
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationStatus
 import com.github.aroundteam2026.aroundapp.model.sandbox.SandboxSnapshot
 import com.github.aroundteam2026.aroundapp.model.user.Role
@@ -15,8 +16,12 @@ import com.github.aroundteam2026.aroundapp.model.venue.Venue
 import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialTarget.ACCEPT_QUEST
 import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialTarget.MAP_TAB
 import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialTarget.NEARBY_QUEST_CARD
+import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialTarget.PROOF_ANSWER
+import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialTarget.SEND_PROOF
+import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialTarget.SUBMIT_PROOF
 import com.github.aroundteam2026.aroundapp.ui.tutorial.tap
 import com.github.aroundteam2026.aroundapp.ui.tutorial.tutorial
+import com.github.aroundteam2026.aroundapp.ui.tutorial.type
 import kotlin.time.Duration.Companion.seconds
 
 /** The practice venue's id in the explorer's world. */
@@ -32,15 +37,18 @@ private const val CAFE_NORTH_METERS = 80.0
 private const val METERS_PER_DEGREE_OF_LATITUDE = 111_320.0
 
 /**
- * The explorer's first quest (#793): open the map, open the practice quest, accept it, and the
- * practice venue approves the booking.
+ * The explorer's first quest (#793): open the map, open the practice quest, accept it, send a text
+ * proof once the practice venue approves the booking, and get the reward once it approves the
+ * proof.
  */
-// ponytail: the proof and reward steps come with the sandbox's proofs (#1118)
 val ExplorerFirstQuest =
     tutorial(id = "explorer-first-quest", version = 1, role = Role.EXPLORER) {
       title(R.string.tutorial_explorer_first_quest)
       scenario { origin, _, string -> practiceQuestNearby(origin, string) }
-      actors { venueApprovesBookings(after = 1.5.seconds) }
+      actors {
+        venueApprovesBookings(after = 1.5.seconds)
+        venueApprovesProofs(after = 1.5.seconds)
+      }
       step(R.string.tutorial_explorer_open_map, MAP_TAB, perform = tap(MAP_TAB)) {
         NEARBY_QUEST_CARD in visible || ACCEPT_QUEST in visible || world.reservations.isNotEmpty()
       }
@@ -57,6 +65,17 @@ val ExplorerFirstQuest =
       }
       step(R.string.tutorial_explorer_wait_for_venue) {
         world.reservations.any { it.status == ReservationStatus.APPROVED }
+      }
+      step(
+          R.string.tutorial_explorer_send_proof,
+          SUBMIT_PROOF,
+          perform =
+              listOf(tap(SUBMIT_PROOF), type(PROOF_ANSWER, "A pumpkin latte"), tap(SEND_PROOF)),
+      ) {
+        world.completions.isNotEmpty()
+      }
+      step(R.string.tutorial_explorer_reward) {
+        world.completions.any { it.status == CompletionStatus.APPROVED }
       }
     }
 
