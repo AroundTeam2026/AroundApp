@@ -37,7 +37,6 @@ import com.github.aroundteam2026.aroundapp.model.user.Role
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.LoadFailed
 import com.github.aroundteam2026.aroundapp.ui.navigation.LocalShowOfflineBanner
-import com.github.aroundteam2026.aroundapp.ui.overview.rememberSlotFormats
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundCorners
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles

@@ -21,7 +21,6 @@ import com.github.aroundteam2026.aroundapp.model.chat.ChatFixtures.NOW
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.chat.VenueChatsOnFakes.Companion.LENA_MESSAGE
 import com.github.aroundteam2026.aroundapp.ui.chat.VenueChatsOnFakes.Companion.QUEST_TITLE
-import com.github.aroundteam2026.aroundapp.ui.overview.SlotFormats
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import java.time.Clock
 import java.time.Instant

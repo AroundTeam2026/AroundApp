@@ -50,8 +50,6 @@ import com.github.aroundteam2026.aroundapp.ui.ROUND_BACK_BUTTON_SIZE
 import com.github.aroundteam2026.aroundapp.ui.RoundBackButton
 import com.github.aroundteam2026.aroundapp.ui.navigation.LocalShowOfflineBanner
 import com.github.aroundteam2026.aroundapp.ui.navigation.OfflineBanner
-import com.github.aroundteam2026.aroundapp.ui.overview.SlotFormats
-import com.github.aroundteam2026.aroundapp.ui.overview.rememberSlotFormats
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundPillShape
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
@@ -387,7 +385,7 @@ internal fun DayChip(day: LocalDate, sentAt: Long, clock: Clock, formats: SlotFo
       dayLabel(
           day,
           LocalDate.now(clock),
-          stringResource(R.string.overview_slot_today),
+          stringResource(R.string.chat_today),
           formats.day.format(Date(sentAt)),
       )
   Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {

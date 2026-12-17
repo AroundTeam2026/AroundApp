@@ -4,9 +4,6 @@
 package com.github.aroundteam2026.aroundapp.ui.overview
 
 import android.content.res.Configuration
-import android.icu.text.DateFormat as IcuDateFormat
-import android.icu.util.TimeZone as IcuTimeZone
-import android.text.format.DateFormat
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -31,7 +28,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -45,6 +41,7 @@ import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.quest.QuestLimits
 import com.github.aroundteam2026.aroundapp.model.quest.Reward
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.chat.slotFormat
 import com.github.aroundteam2026.aroundapp.ui.proof.ProofSender
 import com.github.aroundteam2026.aroundapp.ui.quest.CancelReservationAction
 import com.github.aroundteam2026.aroundapp.ui.quest.CancelStatus
@@ -63,10 +60,7 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
 import com.github.aroundteam2026.aroundapp.ui.venuepage.venueAvatarStyle
 import com.github.aroundteam2026.aroundapp.ui.venuepage.venueQuestChipStyle
 import java.time.Clock
-import java.time.ZoneId
 import java.util.Date
-import java.util.Locale
-import java.util.TimeZone
 
 /**
  * One accepted quest in the overview, as the Figma card `Overview/Quest card` (after the active
@@ -354,7 +348,8 @@ private fun Check() {
 
 /**
  * The day [row] was completed, e.g. "Jan 15, 2027", in [clock]'s zone; null unless known. The
- * format is kept while the locale and zone hold, as [rememberSlotFormats] does for the chat.
+ * format is kept while the locale and zone hold, as
+ * [com.github.aroundteam2026.aroundapp.ui.chat.rememberSlotFormats] does for the chat.
  */
 @Composable
 private fun completedOn(row: OverviewRow, clock: Clock): String? {
@@ -362,36 +357,6 @@ private fun completedOn(row: OverviewRow, clock: Clock): String? {
   val format = remember(locale, clock.zone) { slotFormat(COMPLETED_SKELETON, locale, clock.zone) }
   return row.completedAt?.let { format.format(Date(it)) }
 }
-
-/** The [SlotFormats] for the phone's locale and clock setting, in [zone], kept while they hold. */
-@Composable
-internal fun rememberSlotFormats(zone: ZoneId): SlotFormats {
-  val locale = currentLocale()
-  val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
-  return remember(locale, is24Hour, zone) { SlotFormats(locale, is24Hour, zone) }
-}
-
-/**
- * The day and time formats of a slot, for the phone's [locale] and clock setting, in [zone]. Only
- * the chat uses them, for its days and message times.
- */
-internal class SlotFormats(locale: Locale, is24Hour: Boolean, zone: ZoneId) {
-  /** A day, e.g. "Fri, Jan 15". */
-  val day: IcuDateFormat = slotFormat(DAY_SKELETON, locale, zone)
-  /** A time, on the phone's 12 or 24 hour clock. */
-  val time: IcuDateFormat = slotFormat(if (is24Hour) HOURS_24 else HOURS_12, locale, zone)
-}
-
-/**
- * The format Android picks for [skeleton] in [locale], writing times in [zone]. It uses Android's
- * ICU formatter, which reads every pattern letter Android returns; java.time does not, e.g. the day
- * period of Traditional Chinese on the 12-hour clock on some Android versions.
- */
-internal fun slotFormat(skeleton: String, locale: Locale, zone: ZoneId): IcuDateFormat =
-    IcuDateFormat.getInstanceForSkeleton(skeleton, locale).also {
-      // Through java.util first, so that java.time's "Z" becomes ICU's "UTC"
-      it.timeZone = IcuTimeZone.getTimeZone(TimeZone.getTimeZone(zone).id)
-    }
 
 /** A muted line of [text] after a small [icon], cut off with an ellipsis. */
 @Composable
@@ -425,13 +390,8 @@ internal fun OneLine(
   )
 }
 
-/** The weekday, day and month, in the order of the device's language. */
-private const val DAY_SKELETON = "EEEdMMM"
 /** The day a quest was completed, with its year, as the history goes back further. */
 internal const val COMPLETED_SKELETON = "yMMMd"
-/** Hours and minutes on the 24-hour clock, or the 12-hour one with AM/PM, as the phone is set. */
-private const val HOURS_24 = "Hm"
-private const val HOURS_12 = "hm"
 private const val TITLE_MAX_LINES = 2
 private val CARD_ELEVATION = 10.dp
 private val AVATAR_SIZE = 52.dp

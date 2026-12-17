@@ -30,6 +30,7 @@ import com.github.aroundteam2026.aroundapp.model.user.FakeUserRepository
 import com.github.aroundteam2026.aroundapp.model.venue.FakeVenueRepository
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.WithAppContainer
+import com.github.aroundteam2026.aroundapp.ui.chat.slotFormat
 import com.github.aroundteam2026.aroundapp.ui.navigation.AroundApp
 import com.github.aroundteam2026.aroundapp.ui.navigation.LocalOpenedRoute
 import com.github.aroundteam2026.aroundapp.ui.navigation.OpenedRoute

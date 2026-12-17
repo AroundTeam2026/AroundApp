@@ -23,8 +23,6 @@ import com.github.aroundteam2026.aroundapp.ui.LoadFailed
 import com.github.aroundteam2026.aroundapp.ui.navigation.LocalShowOfflineBanner
 import com.github.aroundteam2026.aroundapp.ui.navigation.OfflineBanner
 import com.github.aroundteam2026.aroundapp.ui.overview.OneLine
-import com.github.aroundteam2026.aroundapp.ui.overview.SlotFormats
-import com.github.aroundteam2026.aroundapp.ui.overview.rememberSlotFormats
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 import java.time.Instant
