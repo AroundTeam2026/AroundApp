@@ -4,7 +4,6 @@ package com.github.aroundteam2026.aroundapp.ui.auth
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -22,15 +20,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.AroundWordmark
 import com.github.aroundteam2026.aroundapp.ui.FullHeightScrollColumn
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundButton
@@ -68,12 +65,7 @@ internal fun WelcomeContent(onCreateAccount: () -> Unit, onSignIn: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(AroundSpacing.Large),
     ) {
-      Image(
-          painterResource(R.drawable.around_wordmark),
-          contentDescription = stringResource(R.string.app_name),
-          colorFilter = ColorFilter.tint(AroundTheme.colors.accentText),
-          modifier = Modifier.width(WordmarkWidth),
-      )
+      AroundWordmark(width = WordmarkWidth)
       Text(
           stringResource(R.string.auth_tagline),
           style = AroundTextStyles.Tagline,

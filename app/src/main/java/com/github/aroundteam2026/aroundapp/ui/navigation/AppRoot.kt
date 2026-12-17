@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.AroundWordmark
 import com.github.aroundteam2026.aroundapp.ui.LoadingScreen
 
 /** Root destinations selected by the caller; session and role decisions live outside [AppRoot]. */
