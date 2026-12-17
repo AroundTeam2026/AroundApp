@@ -38,6 +38,7 @@ import com.github.aroundteam2026.aroundapp.ui.map.marker.MarkerDefaults
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.maps.android.compose.CameraPositionState
 import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.math.hypot
 import kotlin.math.log2
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -203,6 +204,54 @@ class QuestMarkersDeviceTest {
     tapCard(bar)
     composeTestRule.waitUntil(MAP_TIMEOUT_MILLIS) { opened.isNotEmpty() }
     assertEquals(listOf(bar.venueId to bar.id), opened)
+  }
+
+  // #1107: pins that overlap show as one marker, which zooms in until they stand apart
+  @Test
+  fun tappingAGroupZoomsInUntilItsPinsSeparate() {
+    awaitPins(cafe.venueId, bar.venueId)
+    val dimensions = MarkerDefaults.dimensions
+    val density = composeTestRule.activity.resources.displayMetrics.density
+    val pinWidth = dimensions.pinDiameter.value * density
+    val middle =
+        Location(
+            (cafe.location().lat + bar.location().lat) / 2,
+            (cafe.location().lng + bar.location().lng) / 2,
+        )
+    // Zoomed out until the café and the bar, 3 km apart, stand half a pin from each other
+    val grouped = composeTestRule.runOnUiThread {
+      val zoom = camera.position.zoom + log2(pinWidth / 2 / pinsApart())
+      camera.move(CameraUpdateFactory.newLatLngZoom(middle.toLatLng(), zoom))
+      zoom
+    }
+    awaitPins(cafe.venueId, bar.venueId)
+    composeTestRule.waitUntil(MAP_TIMEOUT_MILLIS) {
+      composeTestRule.runOnUiThread { !camera.isMoving }
+    }
+
+    // The group's pin stands between them; a tap zooms one step in, so they are a pin apart. Taps
+    // stop once the zoom starts: a touch stops the camera, which on a slow emulator would keep
+    // restarting the zoom until the test times out
+    val group = pointAbove(middle, (dimensions.pointerHeight + dimensions.pinDiameter / 2).value)
+    composeTestRule.tapMapUntil(C.Tag.MAP, { group }) {
+      composeTestRule.runOnUiThread { camera.isMoving || camera.position.zoom > grouped + 1 }
+    }
+    composeTestRule.waitUntil(MAP_TIMEOUT_MILLIS) {
+      composeTestRule.runOnUiThread { camera.position.zoom > grouped + 1 && !camera.isMoving }
+    }
+
+    assertTrue(composeTestRule.runOnUiThread { pinsApart() } >= pinWidth)
+    assertEquals(null, state.selectedPinKey)
+    // Apart, each pin opens its own card again
+    openCard(bar)
+  }
+
+  /** How far apart the café's and the bar's pins stand on screen, in pixels. */
+  private fun pinsApart(): Float {
+    val projection = checkNotNull(camera.projection)
+    val cafePoint = projection.toScreenLocation(cafe.location().toLatLng())
+    val barPoint = projection.toScreenLocation(bar.location().toLatLng())
+    return hypot((barPoint.x - cafePoint.x).toFloat(), (barPoint.y - cafePoint.y).toFloat())
   }
 
   @Test

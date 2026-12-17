@@ -130,6 +130,7 @@ object C {
     const val VENUE_ADDRESS_STATUS = "venue_address_status"
 
     const val QUEST_PIN = "quest_pin"
+    const val QUEST_GROUP_PIN = "quest_group_pin"
     const val QUEST_FLAG_AVATAR = "quest_flag_avatar"
     const val QUEST_CARD = "quest_card"
     const val QUEST_CARD_BODY = "quest_card_body"
