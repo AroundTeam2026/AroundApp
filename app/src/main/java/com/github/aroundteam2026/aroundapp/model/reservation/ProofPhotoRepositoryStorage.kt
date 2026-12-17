@@ -4,14 +4,12 @@ package com.github.aroundteam2026.aroundapp.model.reservation
 
 import android.content.Context
 import android.net.Uri
+import com.github.aroundteam2026.aroundapp.model.photo.readPhoto
 import com.google.firebase.Firebase
 import com.google.firebase.storage.FirebaseStorage
 import com.google.firebase.storage.StorageException
 import com.google.firebase.storage.StorageMetadata
 import com.google.firebase.storage.storage
-import java.io.ByteArrayOutputStream
-import java.io.FileNotFoundException
-import java.io.InputStream
 import java.util.UUID
 import java.util.concurrent.TimeoutException
 import kotlin.coroutines.cancellation.CancellationException
@@ -53,7 +51,8 @@ class ProofPhotoRepositoryStorage(
         require(reservationId.isNotBlank() && '/' !in reservationId) {
           "Invalid id \"$reservationId\" for a $kind"
         }
-        val bytes = read(photo)
+        val bytes =
+            withContext(ioDispatcher) { contentResolver.readPhoto(photo, PROOF_PHOTO_LIMIT_BYTES) }
         require(bytes.size < PROOF_PHOTO_LIMIT_BYTES) {
           "A $kind must be under $PROOF_PHOTO_LIMIT_BYTES bytes"
         }
@@ -100,30 +99,6 @@ class ProofPhotoRepositoryStorage(
       } catch (e: Exception) {
         Result.failure(e)
       }
-
-  /**
-   * The bytes of [photo], or a [FileNotFoundException] if the app may no longer read it. Stops at
-   * [PROOF_PHOTO_LIMIT_BYTES], so a too-large photo is refused without being loaded whole.
-   */
-  private suspend fun read(photo: Uri): ByteArray =
-      withContext(ioDispatcher) {
-        val stream =
-            contentResolver.openInputStream(photo)
-                ?: throw FileNotFoundException("Can't open $photo")
-        stream.use { it.readUntil(PROOF_PHOTO_LIMIT_BYTES) }
-      }
-
-  /** Reads this stream until it ends or at least [limit] bytes were read, whichever comes first. */
-  private fun InputStream.readUntil(limit: Int): ByteArray {
-    val bytes = ByteArrayOutputStream()
-    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-    while (bytes.size() < limit) {
-      val read = read(buffer)
-      if (read < 0) break
-      bytes.write(buffer, 0, read)
-    }
-    return bytes.toByteArray()
-  }
 
   private companion object {
     /** Folder of every proof photo, as `storage.rules` require. */

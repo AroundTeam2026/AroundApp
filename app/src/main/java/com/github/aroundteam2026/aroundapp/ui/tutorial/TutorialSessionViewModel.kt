@@ -11,13 +11,14 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.github.aroundteam2026.aroundapp.model.AppContainer
-import com.github.aroundteam2026.aroundapp.model.common.Location
 import com.github.aroundteam2026.aroundapp.model.location.LocationRepository
 import com.github.aroundteam2026.aroundapp.model.onboarding.OnboardingStore
+import com.github.aroundteam2026.aroundapp.model.photo.readPhoto
+import com.github.aroundteam2026.aroundapp.model.reservation.PROOF_PHOTO_LIMIT_BYTES
+import com.github.aroundteam2026.aroundapp.model.sandbox.FixedLocationRepository
 import com.github.aroundteam2026.aroundapp.model.sandbox.SandboxAppContainer
 import com.github.aroundteam2026.aroundapp.model.sandbox.SandboxWorld
 import com.github.aroundteam2026.aroundapp.ui.map.DEFAULT_MAP_CENTER
-import java.io.FileNotFoundException
 import java.io.IOException
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
@@ -100,7 +101,7 @@ class TutorialSessionViewModel(
               world = world,
               uid = uid,
               // The very position the world was built around, whatever the phone says later
-              realLocations = FixedLocation(origin),
+              realLocations = FixedLocationRepository(origin),
               defaultLocation = origin,
               readPhoto = readPhoto,
           )
@@ -161,25 +162,15 @@ class TutorialSessionViewModel(
               uid,
               container.onboarding,
               container.locations,
-              readPhoto = { photo -> app.readPhoto(photo) },
+              readPhoto = { photo ->
+                withContext(Dispatchers.IO) {
+                  app.contentResolver.readPhoto(photo, PROOF_PHOTO_LIMIT_BYTES)
+                }
+              },
               string = app::getString,
           )
         }
       }
     }
   }
-}
-
-/** The bytes of [photo], or a [FileNotFoundException] if the app can't open it. */
-internal suspend fun Context.readPhoto(photo: Uri): ByteArray =
-    withContext(Dispatchers.IO) {
-      contentResolver.openInputStream(photo)?.use { it.readBytes() }
-          ?: throw FileNotFoundException("Can't open $photo")
-    }
-
-/** A phone that stays at [position]. */
-private class FixedLocation(private val position: Location) : LocationRepository {
-  override suspend fun currentLocation() = position
-
-  override suspend fun currentPreciseLocation() = position
 }

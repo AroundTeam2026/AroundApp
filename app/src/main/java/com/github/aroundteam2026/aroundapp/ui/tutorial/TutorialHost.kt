@@ -67,8 +67,11 @@ fun TutorialHost(
               tutorials.leave()
             },
             onFinish = {
-              onEnd()
-              tutorials.finish()
+              // The real app only comes back once the session really ends
+              if (now.session.runner.uiState.value.isComplete) {
+                onEnd()
+                tutorials.finish()
+              }
             },
             home,
         )

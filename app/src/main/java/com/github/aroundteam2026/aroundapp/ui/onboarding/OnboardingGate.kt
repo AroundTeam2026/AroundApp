@@ -66,7 +66,8 @@ import kotlinx.coroutines.launch
  * requests don't open over them.
  *
  * A tutorial can start from the pages. Leaving or finishing it counts as having seen them, so it
- * goes on to [home], and neither is offered again.
+ * goes on to [home], and neither is offered again. A tutorial plays on the real home's screens, so
+ * its map does ask for the location, which the user then learns to allow.
  *
  * @param model decides whether to show them, on [LocalAppContainer]'s store of who has seen them;
  *   tests pass one built on a fake store.

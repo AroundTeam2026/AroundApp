@@ -80,8 +80,7 @@ class MainActivity : ComponentActivity() {
                 }
               },
               venueScreen = { uid ->
-                // Above the venue's NavHost, so a second home, opened by a notification, shares
-                // them
+                // Above the venue's NavHost, so a home opened by a notification shares them
                 val introPages: OnboardingViewModel =
                     viewModel(
                         key = "onboarding-$uid",

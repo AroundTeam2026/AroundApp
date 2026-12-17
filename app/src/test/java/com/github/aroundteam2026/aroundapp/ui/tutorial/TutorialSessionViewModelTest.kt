@@ -5,6 +5,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.test.core.app.ApplicationProvider
 import com.github.aroundteam2026.aroundapp.model.TestAppContainer
 import com.github.aroundteam2026.aroundapp.model.common.Location
@@ -205,6 +206,15 @@ class TutorialSessionViewModelTest {
         val photo = Uri.parse("content://photos/1")
         shadowOf(context.contentResolver)
             .registerInputStream(photo, ByteArrayInputStream(byteArrayOf(1, 2)))
-        assertArrayEquals(byteArrayOf(1, 2), context.readPhoto(photo))
+        val tutorials =
+            TutorialSessionViewModel.factory(TestAppContainer(), "ada", context)
+                .create(TutorialSessionViewModel::class.java, CreationExtras.Empty)
+        tutorials.start(flow())
+        advanceUntilIdle()
+        val photos = tutorials.session().container.proofPhotos
+
+        val sent = photos.upload("booking", photo).getOrThrow()
+
+        assertArrayEquals(byteArrayOf(1, 2), photos.download(sent).getOrThrow())
       }
 }
