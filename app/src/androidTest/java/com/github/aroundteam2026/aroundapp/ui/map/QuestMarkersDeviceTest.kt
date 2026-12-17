@@ -225,10 +225,18 @@ class QuestMarkersDeviceTest {
       zoom
     }
     awaitPins(cafe.venueId, bar.venueId)
+    composeTestRule.waitUntil(MAP_TIMEOUT_MILLIS) {
+      composeTestRule.runOnUiThread { !camera.isMoving }
+    }
 
-    // The group's pin stands between them; a tap zooms one step in, so they are a pin apart
+    // The group's pin stands between them; a tap zooms one step in, so they are a pin apart. Taps
+    // stop once the zoom starts: a touch stops the camera, which on a slow emulator would keep
+    // restarting the zoom until the test times out
     val group = pointAbove(middle, (dimensions.pointerHeight + dimensions.pinDiameter / 2).value)
     composeTestRule.tapMapUntil(C.Tag.MAP, { group }) {
+      composeTestRule.runOnUiThread { camera.isMoving || camera.position.zoom > grouped + 1 }
+    }
+    composeTestRule.waitUntil(MAP_TIMEOUT_MILLIS) {
       composeTestRule.runOnUiThread { camera.position.zoom > grouped + 1 && !camera.isMoving }
     }
 
