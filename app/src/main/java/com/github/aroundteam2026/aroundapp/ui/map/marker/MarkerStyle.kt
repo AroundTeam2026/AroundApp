@@ -113,6 +113,7 @@ data class MarkerColors(
  * @property chip The text of the chips.
  * @property moreQuests How many more quests the venue has.
  * @property initials The venue's initials in its avatar.
+ * @property groupCount How many venues a group's pin holds.
  */
 @Immutable
 data class MarkerTypography(
@@ -121,6 +122,7 @@ data class MarkerTypography(
     val chip: TextStyle,
     val moreQuests: TextStyle,
     val initials: TextStyle,
+    val groupCount: TextStyle,
 )
 
 /**
@@ -193,14 +195,18 @@ object MarkerDefaults {
   }
 
   /** The default text styles: the shared ones, with the markers' own line heights. */
-  fun typography(): MarkerTypography =
-      MarkerTypography(
-          questTitle = AroundTextStyles.RowTitle.copy(lineHeight = 20.sp),
-          venueName = AroundTextStyles.Caption.copy(lineHeight = 17.sp),
-          chip = AroundTextStyles.Badge.copy(lineHeight = 16.sp),
-          moreQuests = AroundTextStyles.Small.copy(lineHeight = 16.sp),
-          initials = AroundTextStyles.AvatarLarge.copy(fontSize = 16.sp, lineHeight = 16.sp),
-      )
+  fun typography(): MarkerTypography {
+    // The initials and a group's count fill the same circle, in the same type
+    val inCircle = AroundTextStyles.AvatarLarge.copy(fontSize = 16.sp, lineHeight = 16.sp)
+    return MarkerTypography(
+        questTitle = AroundTextStyles.RowTitle.copy(lineHeight = 20.sp),
+        venueName = AroundTextStyles.Caption.copy(lineHeight = 17.sp),
+        chip = AroundTextStyles.Badge.copy(lineHeight = 16.sp),
+        moreQuests = AroundTextStyles.Small.copy(lineHeight = 16.sp),
+        initials = inCircle,
+        groupCount = inCircle,
+    )
+  }
 
   /** The default style, in the theme's [colors]; pass any other part to replace it. */
   @Composable

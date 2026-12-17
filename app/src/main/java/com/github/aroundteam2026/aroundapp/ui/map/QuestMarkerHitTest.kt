@@ -85,23 +85,24 @@ internal class QuestMarkerHitTest(
 
   /**
    * Returns the visible marker at [tap], or null for bare map: the open card, drawn over the map by
-   * [QuestCardOverlay], once its size is recorded, then the pins. Uses [sdkMarker] for non-touch
-   * activation or while the map is not ready for a hit test.
+   * [QuestCardOverlay], once its size is recorded, then the markers of [groups], each a single
+   * pin's or a group's. Uses [sdkMarker] for non-touch activation or while the map is not ready for
+   * a hit test.
    */
   fun find(
       tap: Offset?,
-      pins: List<VenuePin>,
+      groups: List<PinGroup>,
       selectedKey: String?,
-      sdkMarker: VenuePin? = null,
-      project: ((VenuePin) -> Point)?,
-  ): VenuePin? {
+      sdkMarker: PinGroup? = null,
+      project: ((PinGroup) -> Point)?,
+  ): PinGroup? {
     if (tap == null || project == null) return sdkMarker
-    val open = pins.firstOrNull { it.key == selectedKey }
+    val open = groups.firstOrNull { it.isOpen(selectedKey) }
     if (open != null) {
-      val area = card?.takeIf { it.first == open.key }?.second
+      val area = card?.takeIf { it.first == selectedKey }?.second
       if (area?.contains(tap, project(open)) == true) return open
     }
-    return pins.firstOrNull { it.key != selectedKey && pin.contains(tap, project(it)) }
+    return groups.firstOrNull { it != open && pin.contains(tap, project(it)) }
   }
 }
 

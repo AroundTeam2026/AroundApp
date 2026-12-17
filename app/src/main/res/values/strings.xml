@@ -28,6 +28,11 @@
 
     <!-- What screen readers say for a venue's pin on the map: the venue, then its featured quest -->
     <string name="map_pin_description">%1$s: %2$s</string>
+    <!-- What screen readers say for the marker of venues whose pins overlap on the map; a tap zooms in -->
+    <plurals name="map_group_description">
+        <item quantity="one">%1$d place, zoom in to see it</item>
+        <item quantity="other">%1$d places, zoom in to see them</item>
+    </plurals>
 
     <!-- The card a venue's pin opens into on the map -->
     <string name="map_card_party_size">Groups of %1$d+</string>

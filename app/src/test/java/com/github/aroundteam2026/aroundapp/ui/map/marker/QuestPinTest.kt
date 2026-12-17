@@ -18,6 +18,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.aroundteam2026.aroundapp.resources.C
@@ -122,6 +123,43 @@ class QuestPinTest {
     assertEquals(Color.Green, tint)
   }
 
+  // #1107: the marker of overlapping pins is a pin of the same size, so it is hit the same way
+  @Test
+  fun aGroupsPinIsAsBigAsAVenuesAndShowsItsCountInTheCircle() {
+    composeTestRule.setContent { QuestGroupPin(GROUP_SIZE) }
+
+    val dimensions = MarkerDefaults.dimensions
+    val pin =
+        node(C.Tag.QUEST_GROUP_PIN)
+            .assertWidthIsEqualTo(dimensions.pinDiameter)
+            .assertHeightIsEqualTo(dimensions.pinDiameter + dimensions.pointerHeight)
+            .getBoundsInRoot()
+    val count = composeTestRule.onNodeWithText(GROUP_SIZE.toString()).getBoundsInRoot()
+    assertDpEquals("x", pin.left + dimensions.pinDiameter / 2, (count.left + count.right) / 2)
+    assertDpEquals("y", pin.top + dimensions.pinDiameter / 2, (count.top + count.bottom) / 2)
+  }
+
+  @Test
+  fun aGroupsPinHasTheRingAndCircleOfAVenuesWithItsCountInTheAccent() {
+    composeTestRule.setContent {
+      val colors =
+          MarkerDefaults.colors()
+              .copy(pinRing = Color.Red, pinSurface = Color.Blue, accent = Color.Green)
+      QuestGroupPin(GROUP_SIZE, style = MarkerDefaults.style(colors = colors))
+    }
+
+    val dimensions = MarkerDefaults.dimensions
+    val height = dimensions.pinDiameter + dimensions.pointerHeight
+    val image = node(C.Tag.QUEST_GROUP_PIN).captureToImage()
+    fun at(dpFromTop: Float) = image.colorAt(0.5f, dpFromTop / height.value)
+
+    assertEquals("ring", Color.Red, at(dimensions.pinRingWidth.value / 2))
+    assertEquals("inside the ring", Color.Blue, at(dimensions.pinRingWidth.value + 2))
+    assertEquals("pointer", Color.Red, at(height.value - 2))
+    val count = composeTestRule.onNodeWithText(GROUP_SIZE.toString()).textLayout()
+    assertEquals("count", Color.Green, count.layoutInput.style.color)
+  }
+
   @Test
   fun theShapeIsACircleWithATriangleBelowPointingDown() {
     // Drawn in one colour, so the pixels show the outline: a circle on top, a tip at the bottom
@@ -169,6 +207,9 @@ class QuestPinTest {
     assertNotEquals("top-left corner", Color.Red, image.colorAt(0.03f, 0.03f))
   }
 }
+
+/** How many venues the group's pin in these tests holds. */
+private const val GROUP_SIZE = 15
 
 /** An avatar that reports the tint it is drawn in. */
 private class RecordingAvatar(private val onTint: (Color) -> Unit) : VenueAvatar {

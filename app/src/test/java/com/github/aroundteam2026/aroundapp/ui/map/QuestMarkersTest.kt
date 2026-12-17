@@ -67,6 +67,27 @@ class QuestMarkersTest {
     return hits
   }
 
+  /** Each of [pins] alone, as the map draws pins that overlap none. */
+  private fun singles(vararg pins: VenuePin): List<PinGroup> = pins.map { PinGroup(listOf(it)) }
+
+  /** [QuestMarkerHitTest.find] on [pins], each alone: the pin it finds, if any. */
+  private fun QuestMarkerHitTest.findPin(
+      tap: Offset?,
+      pins: List<VenuePin>,
+      selectedKey: String?,
+      sdkMarker: VenuePin? = null,
+      project: ((VenuePin) -> Point)?,
+  ): VenuePin? =
+      find(
+              tap,
+              singles(*pins.toTypedArray()),
+              selectedKey,
+              sdkMarker?.let { PinGroup(listOf(it)) },
+              project?.let { onePin -> { group: PinGroup -> onePin(group.pins.single()) } },
+          )
+          ?.pins
+          ?.single()
+
   private fun project(candidate: VenuePin): Point =
       if (candidate == pin) Point(0, 0) else Point(NEIGHBOUR_ANCHOR_X, NEIGHBOUR_ANCHOR_Y)
 
@@ -76,10 +97,10 @@ class QuestMarkersTest {
     val pins = listOf(pin, neighbour)
 
     // The neighbour's flag lies in the first bitmap's clear corner beside its pointer.
-    assertEquals(neighbour, hits.find(NEIGHBOUR_FLAG, pins, null, project = ::project))
+    assertEquals(neighbour, hits.findPin(NEIGHBOUR_FLAG, pins, null, project = ::project))
     // Here both pin bodies overlap, so the top pin owns the visible pixel.
-    assertEquals(pin, hits.find(OVERLAPPING_FLAG_BODIES, pins, null, project = ::project))
-    assertNull(hits.find(CLEAR_CORNER, pins, null, project = ::project))
+    assertEquals(pin, hits.findPin(OVERLAPPING_FLAG_BODIES, pins, null, project = ::project))
+    assertNull(hits.findPin(CLEAR_CORNER, pins, null, project = ::project))
   }
 
   @Test
@@ -88,8 +109,8 @@ class QuestMarkersTest {
     val pins = listOf(pin, neighbour)
     hits.recordCardSize(pin.key, OPEN_CARD_SIZE)
 
-    assertEquals(pin, hits.find(FLAG_UNDER_CARD_BODY, pins, pin.key, project = ::project))
-    assertEquals(neighbour, hits.find(NEIGHBOUR_FLAG, pins, pin.key, project = ::project))
+    assertEquals(pin, hits.findPin(FLAG_UNDER_CARD_BODY, pins, pin.key, project = ::project))
+    assertEquals(neighbour, hits.findPin(NEIGHBOUR_FLAG, pins, pin.key, project = ::project))
   }
 
   @Test
@@ -97,8 +118,8 @@ class QuestMarkersTest {
     val hits = hitTest()
     val pins = listOf(pin, neighbour)
 
-    assertEquals(neighbour, hits.find(null, pins, null, neighbour, ::project))
-    assertNull(hits.find(null, pins, pin.key, project = ::project))
+    assertEquals(neighbour, hits.findPin(null, pins, null, neighbour, ::project))
+    assertNull(hits.findPin(null, pins, pin.key, project = ::project))
   }
 
   @Test
@@ -106,7 +127,7 @@ class QuestMarkersTest {
     val hits = hitTest()
     val pins = listOf(pin, neighbour)
 
-    assertEquals(pin, hits.find(NEIGHBOUR_FLAG, pins, null, pin, project = null))
+    assertEquals(pin, hits.findPin(NEIGHBOUR_FLAG, pins, null, pin, project = null))
   }
 
   @Test
@@ -115,14 +136,14 @@ class QuestMarkersTest {
     val pins = listOf(pin, neighbour)
 
     // Until the card is measured, a tap on it reaches the pin under it
-    assertEquals(neighbour, hits.find(FLAG_UNDER_CARD_BODY, pins, pin.key, project = ::project))
+    assertEquals(neighbour, hits.findPin(FLAG_UNDER_CARD_BODY, pins, pin.key, project = ::project))
     hits.recordCardSize(pin.key, OPEN_CARD_SIZE)
-    assertEquals(pin, hits.find(FLAG_UNDER_CARD_BODY, pins, pin.key, project = ::project))
+    assertEquals(pin, hits.findPin(FLAG_UNDER_CARD_BODY, pins, pin.key, project = ::project))
   }
 
   @Test
   fun withNoPinOpenEveryPinIsDrawnInListOrderFromTopToBottom() {
-    val markers = markersFor(listOf(pin, neighbour), selectedPinKey = null)
+    val markers = markersFor(singles(pin, neighbour), selectedPinKey = null)
 
     assertEquals(listOf(false, false), markers.map { it.open })
     assertTrue(markers[0].zIndex > markers[1].zIndex)
@@ -131,12 +152,12 @@ class QuestMarkersTest {
   // Bug #971: the open card is drawn over the map, so the map draws no marker for its pin
   @Test
   fun onlyThePinKeyedSelectedIsOpen() {
-    val pins = listOf(pin, neighbour)
+    val pins = singles(pin, neighbour)
 
     val (closed, open) = markersFor(pins, selectedPinKey = neighbour.key)
-    assertEquals(pin, closed.pin)
+    assertEquals(listOf(pin), closed.group.pins)
     assertFalse(closed.open)
-    assertEquals(neighbour, open.pin)
+    assertEquals(listOf(neighbour), open.group.pins)
     assertTrue(open.open)
     // A selection that matches no pin opens none
     assertEquals(markersFor(pins, selectedPinKey = null), markersFor(pins, selectedPinKey = "gone"))
@@ -150,8 +171,8 @@ class QuestMarkersTest {
     val picture = VenueAvatar.Picture(ImageBitmap(1, 1))
     val pictured = pin.copy(icon = picture, avatar = picture)
 
-    val before = markersFor(listOf(pin), selectedPinKey = null).single()
-    val after = markersFor(listOf(pictured), selectedPinKey = null).single()
+    val before = markersFor(singles(pin), selectedPinKey = null).single()
+    val after = markersFor(singles(pictured), selectedPinKey = null).single()
     assertNotEquals(before.key, after.key)
   }
 
@@ -188,7 +209,75 @@ class QuestMarkersTest {
     )
   }
 
+  // #1107: a group is one marker, drawn and hit like a pin, standing between its pins
+  @Test
+  fun aTapOnAGroupFindsTheGroupNotThePinsItHides() {
+    val hits = hitTest()
+    val group = PinGroup(listOf(pin, neighbour), zoomToSeparate = 18f)
+    val project = { candidate: PinGroup ->
+      if (candidate == group) Point(0, 0) else Point(NEIGHBOUR_ANCHOR_X, NEIGHBOUR_ANCHOR_Y)
+    }
+
+    assertEquals(group, hits.find(OVERLAPPING_FLAG_BODIES, listOf(group), null, project = project))
+    assertNull(hits.find(CLEAR_CORNER, listOf(group), null, project = project))
+    // Without a touch, the SDK's pick stands, as for a pin
+    assertEquals(group, hits.find(null, listOf(group), null, group, project))
+  }
+
+  @Test
+  fun aGroupIsNeverOpenAndGetsAMarkerOfItsOwn() {
+    val group = PinGroup(listOf(pin, neighbour))
+
+    val marker = markersFor(listOf(group), selectedPinKey = pin.key).single()
+    assertFalse(marker.open)
+    val alone = markersFor(singles(pin, neighbour), selectedPinKey = null).map { it.key }
+    assertFalse(marker.key in alone)
+    // A pin joining the group makes it a new marker, with the new count
+    val third = pin.copy(key = "deli", venueId = "deli")
+    assertNotEquals(
+        marker.key,
+        markersFor(listOf(PinGroup(listOf(pin, neighbour, third))), null).single().key,
+    )
+  }
+
+  @Test
+  fun aGroupStandsBetweenItsPins() {
+    val far = neighbour.copy(location = Location(46.5240, 6.6350))
+
+    val middle = PinGroup(listOf(pin, far)).location
+    assertEquals(46.5230, middle.lat, DEGREES_TOLERANCE)
+    assertEquals(6.6340, middle.lng, DEGREES_TOLERANCE)
+    assertEquals(pin.location, PinGroup(listOf(pin)).location)
+  }
+
+  @Test
+  fun aGroupTellsScreenReadersHowManyPlacesItHolds() {
+    var description = ""
+    composeTestRule.setContent { description = PinGroup(listOf(pin, neighbour)).description() }
+    composeTestRule.waitForIdle()
+
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    assertEquals(
+        context.resources.getQuantityString(R.plurals.map_group_description, 2, 2),
+        description,
+    )
+  }
+
+  @Test
+  fun aSinglePinsMarkerTellsScreenReadersItsVenueAndQuest() {
+    var description = ""
+    composeTestRule.setContent { description = PinGroup(listOf(pin)).description() }
+    composeTestRule.waitForIdle()
+
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    assertEquals(
+        context.getString(R.string.map_pin_description, "Café Lumen", "Find the hidden fox"),
+        description,
+    )
+  }
+
   private companion object {
+    const val DEGREES_TOLERANCE = 1e-9
     // Offsets in pixels at density 1, relative to the café pointer at the origin.
     const val NEIGHBOUR_ANCHOR_X = 18
     const val NEIGHBOUR_ANCHOR_Y = 25

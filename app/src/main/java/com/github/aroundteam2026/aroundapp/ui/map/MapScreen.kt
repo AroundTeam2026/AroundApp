@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -45,20 +46,23 @@ import com.github.aroundteam2026.aroundapp.ui.map.marker.MarkerDefaults
 import com.github.aroundteam2026.aroundapp.ui.navigation.LocalShowOfflineBanner
 import com.github.aroundteam2026.aroundapp.ui.navigation.OfflineBanner
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
+import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.maps.android.compose.CameraPositionState
 import com.google.maps.android.compose.ComposeMapColorScheme
 import com.google.maps.android.compose.GoogleMap
 import com.google.maps.android.compose.MapProperties
 import com.google.maps.android.compose.MapUiSettings
+import kotlinx.coroutines.launch
 
 /**
  * The explorer's map, framing [MapViewModel.NEARBY_RADIUS_METERS] around them, without Google's
  * place icons (see [mapStyle]).
  *
  * Each venue on screen with valid quests has a pin that opens into a card, which opens the venue's
- * page; a tap on the map closes it. The "Nearby quests" pill opens the nearby quests over the map,
- * closed by Back or by opening a card; pulled up, they stop under the banners. Banners offer to
- * turn the location on or, when the venues failed to load, to try again.
+ * page; a tap on the map closes it. Pins that overlap at the camera's zoom show as one marker with
+ * their count, which zooms in until they separate when tapped. The "Nearby quests" pill opens the
+ * nearby quests over the map, closed by Back or by opening a card; pulled up, they stop under the
+ * banners. Banners offer to turn the location on or, when the venues failed to load, to try again.
  *
  * @param cameraPositionState Where the camera is; tests pass their own to read it.
  * @param onFocusQuest Opens the page of the venue with this id, scrolled to the quest with this id
@@ -175,13 +179,34 @@ fun MapScreen(
     }
   }
 
-  fun onMapTap(sdkMarker: VenuePin? = null) {
+  // Pins regroup once the camera settles, at its new zoom. The open pin is never grouped
+  val zoom by rememberSettledZoom(cameraPositionState)
+  val overlapDp = markerStyle.dimensions.pinDiameter.value
+  val pinGroups =
+      remember(state.pins, state.selectedPinKey, zoom, overlapDp) {
+        groupPins(state.pins, zoom, state.selectedPinKey, overlapDp)
+      }
+  val scope = rememberCoroutineScope()
+
+  fun zoomInto(group: PinGroup) {
+    scope.launch {
+      cameraPositionState.animate(
+          CameraUpdateFactory.newLatLngZoom(group.location.toLatLng(), group.zoomToSeparate)
+      )
+    }
+  }
+
+  fun onMapTap(sdkMarker: PinGroup? = null) {
     val projection = cameraPositionState.projection
     val project = projection?.let { map ->
-      { pin: VenuePin -> map.toScreenLocation(pin.location.toLatLng()) }
+      { group: PinGroup -> map.toScreenLocation(group.location.toLatLng()) }
     }
-    val hit = markerHits.find(mapTaps.take(), state.pins, state.selectedPinKey, sdkMarker, project)
-    if (hit == null) viewModel.onMapClick() else openMarker(hit)
+    val hit = markerHits.find(mapTaps.take(), pinGroups, state.selectedPinKey, sdkMarker, project)
+    when {
+      hit == null -> viewModel.onMapClick()
+      hit.isGroup -> zoomInto(hit)
+      else -> openMarker(hit.pins.single())
+    }
   }
 
   fun onAnyMapTap() = if (explorersMode) onExplorersMapTap() else onMapTap()
@@ -223,7 +248,7 @@ fun MapScreen(
         )
       } else {
         QuestMarkers(
-            pins = state.pins,
+            groups = pinGroups,
             selectedPinKey = state.selectedPinKey,
             style = markerStyle,
             onMarkerClick = ::onMapTap,
