@@ -1,6 +1,7 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.tutorial
 
+import android.view.View
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -22,14 +24,19 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
+import com.github.aroundteam2026.aroundapp.ui.theme.LANDSCAPE_PHONE
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /** Tests the tutorial's banner and highlight over a screen. */
 @RunWith(RobolectricTestRunner::class)
@@ -85,6 +92,63 @@ class TutorialOverlayTest {
     compose
         .onNodeWithTag(C.Tag.TUTORIAL_BANNER)
         .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+  }
+
+  @Test
+  fun inLandscapeTheBannerStaysClearOfTheBarsOnItsSides() {
+    lateinit var view: View
+    compose.setContent {
+      view = LocalView.current
+      AroundAppTheme {
+        TutorialOverlay(2, 6, INSTRUCTION, finished = false, target = null, {}, {}) {}
+      }
+    }
+    compose.waitForIdle()
+    val instruction = compose.onNodeWithText(INSTRUCTION, useUnmergedTree = true)
+    val leave = compose.onNodeWithTag(C.Tag.TUTORIAL_LEAVE)
+    val (start, end) =
+        instruction.getUnclippedBoundsInRoot().left to leave.getUnclippedBoundsInRoot().right
+
+    val bars =
+        WindowInsetsCompat.Builder()
+            .setInsets(WindowInsetsCompat.Type.displayCutout(), Insets.of(CUTOUT, 0, 0, 0))
+            .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, NAV_BAR, 0))
+            .build()
+    compose.runOnUiThread { ViewCompat.dispatchApplyWindowInsets(view, bars) }
+    compose.waitForIdle()
+
+    with(compose.density) {
+      assertDp(start + CUTOUT.toDp(), instruction.getUnclippedBoundsInRoot().left)
+      assertDp(end - NAV_BAR.toDp(), leave.getUnclippedBoundsInRoot().right)
+    }
+  }
+
+  @Test
+  @Config(qualifiers = LANDSCAPE_PHONE)
+  fun inLandscapeLeaveSitsBesideTheTextInALowBanner() {
+    showBanner()
+
+    assertLowBannerWith(C.Tag.TUTORIAL_LEAVE)
+  }
+
+  @Test
+  @Config(qualifiers = LANDSCAPE_PHONE)
+  fun inLandscapeFinishSitsBesideTheTextInALowBanner() {
+    var finished = false
+    showBanner(finished = true, onFinish = { finished = true })
+
+    assertLowBannerWith(C.Tag.TUTORIAL_FINISH)
+    compose.onNodeWithTag(C.Tag.TUTORIAL_FINISH).performClick()
+    assertTrue(finished)
+  }
+
+  /** Checks that [button] is after the instruction, and that the banner is low. */
+  private fun assertLowBannerWith(button: String) {
+    val text = compose.onNodeWithText(INSTRUCTION, useUnmergedTree = true)
+    val bounds = compose.onNodeWithTag(button).assertIsDisplayed().getUnclippedBoundsInRoot()
+    assertTrue(text.getUnclippedBoundsInRoot().right <= bounds.left)
+    val banner = compose.onNodeWithTag(C.Tag.TUTORIAL_BANNER).getUnclippedBoundsInRoot()
+    assertTrue("The banner is ${banner.bottom} tall", banner.bottom <= LOW_BANNER_HEIGHT)
   }
 
   @Test
@@ -145,5 +209,12 @@ class TutorialOverlayTest {
   private companion object {
     const val INSTRUCTION = "Accept it to book your spot."
     const val TARGET = "target"
+
+    /** Upright, the banner is at least 100 dp tall, and 166 dp with "Finish". */
+    val LOW_BANNER_HEIGHT = 80.dp
+
+    /** How wide the camera's cutout and the navigation bar are, on either side, in pixels. */
+    const val CUTOUT = 30
+    const val NAV_BAR = 48
   }
 }

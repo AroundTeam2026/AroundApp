@@ -4,9 +4,12 @@
 package com.github.aroundteam2026.aroundapp.ui.overview
 
 import android.app.Application
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -20,6 +23,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.TEST_EXPLORER_NAME
@@ -40,6 +45,7 @@ import com.github.aroundteam2026.aroundapp.model.venue.FakeVenueRepository
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.overview.testOverviewRow as row
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
+import com.github.aroundteam2026.aroundapp.ui.theme.LANDSCAPE_PHONE
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
@@ -142,6 +148,23 @@ class OverviewScreenTest {
     compose.onNodeWithTag(C.Tag.OVERVIEW_LOADING).assertIsDisplayed()
     listOf(C.Tag.OVERVIEW_LIST, C.Tag.OVERVIEW_EMPTY, C.Tag.OVERVIEW_FAILED).forEach {
       compose.onNodeWithTag(it).assertDoesNotExist()
+    }
+  }
+
+  @Test
+  @Config(qualifiers = "en-$LANDSCAPE_PHONE")
+  fun inLandscapeUnderATutorialsBannerTheEmptyStatesTextIsShown() {
+    compose.setContent {
+      AroundAppTheme {
+        // What a tutorial's banner and the bars leave the tab
+        Box(Modifier.height(240.dp)) {
+          OverviewContent(loaded(), { _, _ -> }, {}, {}, {}, { _, _ -> }, clock = CLOCK)
+        }
+      }
+    }
+
+    for (text in listOf(R.string.overview_empty_title, R.string.overview_empty_body)) {
+      compose.onNodeWithText(app.getString(text)).performScrollTo().assertIsDisplayed()
     }
   }
 
@@ -335,8 +358,11 @@ class OverviewScreenTest {
 
   @Test
   fun cancellingOnTheScreenCancelsTheReservationAndItsCardLeaves() {
-    val party = FakePartyRepository()
-    val reservations = FakeReservationRepository(party = party)
+    // One time for both: who joined as the reservation was created is its creator, who can cancel
+    // it
+    val now = { SLOT }
+    val party = FakePartyRepository(now = now)
+    val reservations = FakeReservationRepository(now = now, party = party)
     runBlocking {
       reservations.createReservation(
           newPendingReservation("fox", VENUE_ID, TEST_EXPLORER_NAME, SLOT),

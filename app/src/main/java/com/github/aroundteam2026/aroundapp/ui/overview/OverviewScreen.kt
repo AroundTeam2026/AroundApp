@@ -46,6 +46,7 @@ import com.github.aroundteam2026.aroundapp.model.reservation.UploadFailure
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.CenteredInScreen
 import com.github.aroundteam2026.aroundapp.ui.CenteredMessage
+import com.github.aroundteam2026.aroundapp.ui.FullHeightScrollColumn
 import com.github.aroundteam2026.aroundapp.ui.LoadFailed
 import com.github.aroundteam2026.aroundapp.ui.LocalAppContainer
 import com.github.aroundteam2026.aroundapp.ui.navigation.AroundHeader
@@ -202,8 +203,15 @@ internal fun OverviewBody(
             )
           }
       OverviewStatus.LOADED ->
-          if (rows.isEmpty()) CenteredInScreen { Empty(emptyTitle, emptyBody) }
-          else Rows(state, rows, onOpenQuest, onCancel, onSendNewProof, onRetryProof, clock)
+          if (rows.isEmpty()) {
+            FullHeightScrollColumn(
+                Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = AroundSpacing.ScreenHorizontal),
+                verticalArrangement = Arrangement.Center,
+            ) { maxHeight ->
+              Empty(emptyTitle, emptyBody, illustrated = maxHeight >= ILLUSTRATED_MIN_HEIGHT)
+            }
+          } else Rows(state, rows, onOpenQuest, onCancel, onSendNewProof, onRetryProof, clock)
     }
 
 /** "My quests", and how many are still to do once there are some, with the Join a party button. */
@@ -328,26 +336,29 @@ private fun Rows(
 }
 
 /**
- * The quest flag on the tertiary colour, then [title] and why the list is empty, as in the Figma.
+ * The quest flag on the tertiary colour, if there is room for it ([illustrated]), then [title] and
+ * why the list is empty, as in the Figma.
  */
 @Composable
-private fun Empty(@StringRes title: Int, @StringRes body: Int) {
+private fun Empty(@StringRes title: Int, @StringRes body: Int, illustrated: Boolean) {
   val colors = MaterialTheme.colorScheme
   Column(
       Modifier.testTag(C.Tag.OVERVIEW_EMPTY),
       horizontalAlignment = Alignment.CenterHorizontally,
       verticalArrangement = Arrangement.spacedBy(AroundSpacing.Medium),
   ) {
-    Box(
-        Modifier.size(ILLUSTRATION_SIZE).background(colors.tertiary, AroundPillShape),
-        contentAlignment = Alignment.Center,
-    ) {
-      Icon(
-          painterResource(R.drawable.ic_quests),
-          contentDescription = null,
-          Modifier.size(ILLUSTRATION_ICON_SIZE),
-          tint = colors.onTertiary,
-      )
+    if (illustrated) {
+      Box(
+          Modifier.size(ILLUSTRATION_SIZE).background(colors.tertiary, AroundPillShape),
+          contentAlignment = Alignment.Center,
+      ) {
+        Icon(
+            painterResource(R.drawable.ic_quests),
+            contentDescription = null,
+            Modifier.size(ILLUSTRATION_ICON_SIZE),
+            tint = colors.onTertiary,
+        )
+      }
     }
     Text(
         stringResource(title),
@@ -360,6 +371,8 @@ private fun Empty(@StringRes title: Int, @StringRes body: Int) {
   }
 }
 
+/** The least room for the empty state's flag: below it, as in landscape, it would hide the text. */
+private val ILLUSTRATED_MIN_HEIGHT = 250.dp
 private val ILLUSTRATION_SIZE = 136.dp
 private val ILLUSTRATION_ICON_SIZE = 48.dp
 private val JOIN_ICON_SIZE = 18.dp

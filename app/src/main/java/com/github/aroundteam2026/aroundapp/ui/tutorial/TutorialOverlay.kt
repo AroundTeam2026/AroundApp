@@ -5,16 +5,21 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.material3.MaterialTheme
@@ -51,6 +56,15 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
 
 /** The banner's top row, as tall as a touch target, with "Leave" or without. */
 private val HeaderHeight = 48.dp
+
+/**
+ * Below this height, as on a phone in landscape (about 410 dp), the banner puts its button beside
+ * its text, to leave the screen under it enough room.
+ */
+private val ShortHeight = 450.dp
+
+/** How wide "Finish" is beside the text. */
+private val ShortFinishWidth = 160.dp
 
 /** The gap between a target and its highlight, on each side. */
 private val HighlightGap = 6.dp
@@ -90,75 +104,117 @@ fun TutorialOverlay(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-  Column(modifier) {
-    TutorialBanner(step, steps, instruction, finished, onLeave, onFinish)
-    // Where the screen starts in the window, to draw the highlight in its coordinates
-    var origin by remember { mutableStateOf(Offset.Zero) }
-    Box(
-        Modifier.weight(1f)
-            .fillMaxWidth()
-            // The banner is under the status bar, so the screen doesn't leave room for it again
-            .consumeWindowInsets(WindowInsets.statusBars)
-            .onGloballyPositioned { origin = it.positionInWindow() }
-    ) {
-      content()
-      if (target != null) TutorialHighlight(target.translate(-origin))
+  BoxWithConstraints(modifier) {
+    val short = maxHeight < ShortHeight
+    Column {
+      TutorialBanner(step, steps, instruction, finished, short, onLeave, onFinish)
+      // Where the screen starts in the window, to draw the highlight in its coordinates
+      var origin by remember { mutableStateOf(Offset.Zero) }
+      Box(
+          Modifier.weight(1f)
+              .fillMaxWidth()
+              // The banner is under the status bar, so the screen doesn't leave room for it again
+              .consumeWindowInsets(WindowInsets.statusBars)
+              .onGloballyPositioned { origin = it.positionInWindow() }
+      ) {
+        content()
+        if (target != null) TutorialHighlight(target.translate(-origin))
+      }
     }
   }
 }
 
-/** Says it's practice, which step it is and what to do, with "Leave", or "Finish" at the end. */
+/**
+ * Says it's practice, which step it is and what to do, with "Leave", or "Finish" at the end. On a
+ * [short] screen, the button is beside the text.
+ */
 @Composable
 private fun TutorialBanner(
     step: Int,
     steps: Int,
     instruction: String,
     finished: Boolean,
+    short: Boolean,
     onLeave: () -> Unit,
     onFinish: () -> Unit,
 ) {
-  Column(
+  val banner =
       Modifier.fillMaxWidth()
           .background(AroundTheme.colors.lavender)
           .windowInsetsPadding(WindowInsets.statusBars)
+          // In landscape, the navigation bar or the camera can be on either side
+          .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
           .padding(
               start = AroundSpacing.ExtraLarge,
               end = AroundSpacing.ExtraLarge,
-              top = AroundSpacing.Small,
-              bottom = AroundSpacing.Large,
+              top = if (short) AroundSpacing.ExtraSmall else AroundSpacing.Small,
+              bottom = if (short) AroundSpacing.Small else AroundSpacing.Large,
           )
           .testTag(C.Tag.TUTORIAL_BANNER)
           // Read out as one, each time the step changes; the buttons stay apart
-          .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
-      verticalArrangement =
-          Arrangement.spacedBy(if (finished) AroundSpacing.Small else AroundSpacing.ExtraSmall),
-  ) {
-    Row(Modifier.heightIn(min = HeaderHeight), verticalAlignment = Alignment.CenterVertically) {
-      Text(
-          stringResource(R.string.tutorial_step, step, steps),
-          Modifier.weight(1f),
-          style = AroundTextStyles.Small,
-          color = AroundTheme.colors.accentText,
-      )
-      if (!finished) {
-        AroundTextButton(onClick = onLeave, modifier = Modifier.testTag(C.Tag.TUTORIAL_LEAVE)) {
-          Text(stringResource(R.string.tutorial_leave), style = AroundTextStyles.Button)
-        }
+          .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
+  if (short) {
+    Row(
+        banner,
+        horizontalArrangement = Arrangement.spacedBy(AroundSpacing.Large),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Column(Modifier.weight(1f)) {
+        StepText(step, steps)
+        InstructionText(instruction)
       }
+      if (finished) FinishButton(onFinish, Modifier.width(ShortFinishWidth))
+      else LeaveButton(onLeave)
     }
-    Text(
-        instruction,
-        style = AroundTextStyles.BodyLarge,
-        color = MaterialTheme.colorScheme.onBackground,
-    )
-    if (finished) {
-      AroundButton(
-          stringResource(R.string.tutorial_finish),
-          onClick = onFinish,
-          modifier = Modifier.testTag(C.Tag.TUTORIAL_FINISH),
-      )
+  } else {
+    Column(
+        banner,
+        verticalArrangement =
+            Arrangement.spacedBy(if (finished) AroundSpacing.Small else AroundSpacing.ExtraSmall),
+    ) {
+      Row(Modifier.heightIn(min = HeaderHeight), verticalAlignment = Alignment.CenterVertically) {
+        StepText(step, steps, Modifier.weight(1f))
+        if (!finished) LeaveButton(onLeave)
+      }
+      InstructionText(instruction)
+      if (finished) FinishButton(onFinish)
     }
   }
+}
+
+@Composable
+private fun StepText(step: Int, steps: Int, modifier: Modifier = Modifier) {
+  Text(
+      stringResource(R.string.tutorial_step, step, steps),
+      modifier,
+      style = AroundTextStyles.Small,
+      color = AroundTheme.colors.accentText,
+  )
+}
+
+@Composable
+private fun InstructionText(instruction: String) {
+  Text(
+      instruction,
+      style = AroundTextStyles.BodyLarge,
+      color = MaterialTheme.colorScheme.onBackground,
+  )
+}
+
+@Composable
+private fun LeaveButton(onLeave: () -> Unit) {
+  AroundTextButton(onClick = onLeave, modifier = Modifier.testTag(C.Tag.TUTORIAL_LEAVE)) {
+    Text(stringResource(R.string.tutorial_leave), style = AroundTextStyles.Button)
+  }
+}
+
+@Composable
+private fun FinishButton(onFinish: () -> Unit, modifier: Modifier = Modifier) {
+  AroundButton(
+      stringResource(R.string.tutorial_finish),
+      onClick = onFinish,
+      modifier = modifier.testTag(C.Tag.TUTORIAL_FINISH),
+  )
 }
 
 /**
