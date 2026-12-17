@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -51,6 +52,9 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextButton
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
+import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialCatalog
+import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialHost
+import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialSessionViewModel
 import kotlinx.coroutines.launch
 
 /**
@@ -61,8 +65,15 @@ import kotlinx.coroutines.launch
  * never show with either. Home isn't composed until the pages are done, so its own permission
  * requests don't open over them.
  *
+ * A tutorial can start from the pages. Leaving or finishing it counts as having seen them, so it
+ * goes on to [home], and neither is offered again.
+ *
  * @param model decides whether to show them, on [LocalAppContainer]'s store of who has seen them;
  *   tests pass one built on a fake store.
+ * @param tutorials plays the tutorial started from the pages, and keeps it through rotation.
+ * @param catalog the tutorials to offer: the first one of [role], if it has any.
+ * @param pages draws the pages, given what ends them and what starts the tutorial, or null if
+ *   [role] has none.
  */
 @Composable
 fun OnboardingGate(
@@ -73,13 +84,32 @@ fun OnboardingGate(
             key = "onboarding-$uid",
             factory = OnboardingViewModel.factory(LocalAppContainer.current, uid),
         ),
+    tutorials: TutorialSessionViewModel =
+        viewModel(
+            key = "tutorial-$uid",
+            factory =
+                TutorialSessionViewModel.factory(
+                    LocalAppContainer.current,
+                    uid,
+                    LocalContext.current,
+                ),
+        ),
+    catalog: TutorialCatalog = TutorialCatalog.App,
+    // #1095 adds "Try a practice quest" to the last page, which starts the tutorial
+    pages: @Composable (onDone: () -> Unit, onPractice: (() -> Unit)?) -> Unit = { onDone, _ ->
+      OnboardingScreen(role, onDone)
+    },
     home: @Composable () -> Unit,
 ) {
   val state by model.state.collectAsStateWithLifecycle()
   when (state) {
     // Whether they were seen is read in a moment; nothing until then, so home can't start early
     OnboardingStatus.CHECKING -> Unit
-    OnboardingStatus.SHOWING -> OnboardingScreen(role, onDone = model::finish)
+    OnboardingStatus.SHOWING ->
+        TutorialHost(tutorials, onEnd = model::finish) {
+          val first = catalog.forRole(role).firstOrNull()
+          pages(model::finish, first?.let { { tutorials.start(it) } })
+        }
     OnboardingStatus.DONE -> home()
   }
 }

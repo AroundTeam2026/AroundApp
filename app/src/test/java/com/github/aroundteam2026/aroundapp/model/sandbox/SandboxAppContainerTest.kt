@@ -104,6 +104,8 @@ class SandboxAppContainerTest {
   fun theFirstRunPagesCountAsSeen() = runTest {
     assertTrue(container.onboarding.wasSeen("ada"))
     container.onboarding.markSeen("ada")
+    container.onboarding.markDone("ada", "flow", version = 1)
+    assertNull(container.onboarding.doneVersion("ada", "flow"))
   }
 
   @Test
