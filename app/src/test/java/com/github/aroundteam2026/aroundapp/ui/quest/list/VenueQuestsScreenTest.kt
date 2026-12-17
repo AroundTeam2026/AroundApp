@@ -3,9 +3,12 @@
 package com.github.aroundteam2026.aroundapp.ui.quest.list
 
 import android.content.Context
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -15,6 +18,9 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.auth.FakeAuthRepository
@@ -28,6 +34,7 @@ import com.github.aroundteam2026.aroundapp.model.quest.fakeRefusedQuestWrites
 import com.github.aroundteam2026.aroundapp.model.testQuest
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
+import com.github.aroundteam2026.aroundapp.ui.theme.LANDSCAPE_PHONE
 import com.github.aroundteam2026.aroundapp.ui.theme.LARGE_FONT
 import com.github.aroundteam2026.aroundapp.ui.theme.NARROW_PHONE
 import com.github.aroundteam2026.aroundapp.ui.theme.assertButtonFitsAndCentresItsLabel
@@ -195,6 +202,31 @@ class VenueQuestsScreenTest {
   }
 
   @Test
+  @Config(qualifiers = LANDSCAPE_PHONE)
+  fun inLandscapeUnderATutorialsBannerTheFirstQuestCanStillBeCreated() {
+    showNoQuestsIn(LANDSCAPE_TAB_HEIGHT)
+
+    compose.onNodeWithTag(C.Tag.VENUE_QUESTS_CREATE_FIRST).performScrollTo().assertIsDisplayed()
+    compose.onNodeWithTag(C.Tag.VENUE_QUESTS_CREATE_FIRST).performClick()
+    assertEquals(1, formsOpened)
+  }
+
+  /** Shows the tab without quests, [height] tall, as it is between the app's bars. */
+  private fun showNoQuestsIn(height: Dp) {
+    compose.setContent {
+      AroundAppTheme {
+        Box(Modifier.height(height)) {
+          VenueQuestsContent(
+              VenueQuestsUiState.Loaded(emptyList()),
+              onCreateQuest = { formsOpened++ },
+              onRetry = {},
+          )
+        }
+      }
+    }
+  }
+
+  @Test
   @Config(qualifiers = NARROW_PHONE, fontScale = LARGE_FONT)
   @GraphicsMode(GraphicsMode.Mode.NATIVE)
   fun onANarrowPhoneWithALargeFontTheCreateFirstButtonFitsAndCentresItsWrappedLabel() {
@@ -288,6 +320,9 @@ class VenueQuestsScreenTest {
 
   private companion object {
     const val VENUE_ID = "venue-1"
+
+    /** What a tutorial's banner and the bars leave the tab on a phone in landscape. */
+    val LANDSCAPE_TAB_HEIGHT = 190.dp
 
     /** Longer than a snackbar stays, so one that is shown has gone by then. */
     const val SNACKBAR_LONG_ENOUGH_MS = 10_000L

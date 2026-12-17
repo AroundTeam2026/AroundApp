@@ -58,6 +58,7 @@ import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.CenteredMessage
 import com.github.aroundteam2026.aroundapp.ui.ConfirmDialog
 import com.github.aroundteam2026.aroundapp.ui.ConfirmDialogTexts
+import com.github.aroundteam2026.aroundapp.ui.FullHeightScrollColumn
 import com.github.aroundteam2026.aroundapp.ui.LoadFailed
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundButtonLabel
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundPillShape
@@ -167,8 +168,14 @@ private fun QuestsTab(
             )
           }
       is VenueQuestsUiState.Loaded ->
-          if (empty) Centered { NoQuests(onCreateQuest) }
-          else QuestList(state.quests, onEditQuest, onSetArchived)
+          if (empty) {
+            FullHeightScrollColumn(
+                Modifier.fillMaxWidth().weight(1f),
+                verticalArrangement = Arrangement.Center,
+            ) { maxHeight ->
+              NoQuests(onCreateQuest, illustrated = maxHeight >= ILLUSTRATED_MIN_HEIGHT)
+            }
+          } else QuestList(state.quests, onEditQuest, onSetArchived)
     }
   }
 }
@@ -342,17 +349,22 @@ private fun statusLabel(status: QuestStatus): Int =
       QuestStatus.ARCHIVED -> R.string.venue_quests_status_archived
     }
 
-/** The venue has no quests yet: an illustration, why to create one, and a button to. */
+/**
+ * The venue has no quests yet: why to create one, and a button to, under an illustration if there
+ * is room for it ([illustrated]).
+ */
 @Composable
-private fun NoQuests(onCreateQuest: () -> Unit) {
+private fun NoQuests(onCreateQuest: () -> Unit, illustrated: Boolean) {
   Column(
       Modifier.width(EMPTY_STATE_WIDTH).testTag(C.Tag.VENUE_QUESTS_EMPTY),
       horizontalAlignment = Alignment.CenterHorizontally,
       verticalArrangement = Arrangement.spacedBy(AroundSpacing.Medium),
   ) {
-    // Decorative: the title below says it all
-    Image(painterResource(R.drawable.ill_no_quests), contentDescription = null)
-    Spacer(Modifier.height(AroundSpacing.ExtraSmall))
+    if (illustrated) {
+      // Decorative: the title below says it all
+      Image(painterResource(R.drawable.ill_no_quests), contentDescription = null)
+      Spacer(Modifier.height(AroundSpacing.ExtraSmall))
+    }
     Text(
         stringResource(R.string.venue_quests_empty_title),
         style = AroundTextStyles.SheetTitle,
@@ -388,3 +400,8 @@ private val SENDING_ICON_SIZE = 12.dp
 internal val CREATE_FIRST_BUTTON_HEIGHT = 52.dp
 /** The width of the empty state's text and button in Figma. */
 private val EMPTY_STATE_WIDTH = 260.dp
+/**
+ * The least room for the empty state's illustration: below it, as on a phone in landscape, it would
+ * push the button off the screen.
+ */
+private val ILLUSTRATED_MIN_HEIGHT = 330.dp
