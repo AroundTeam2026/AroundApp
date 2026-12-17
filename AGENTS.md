@@ -46,13 +46,14 @@ A Kotlin/Android Exploration/Social app (`com.github.aroundteam2026.aroundapp`),
 
 ## Deploying to Firebase
 
-The CI deploys nothing. Production (`around-67942`) only gets new rules and functions when a team member deploys them by hand, with the commands in the README's "Cloud Functions" and "Security rules" sections.
+The CI deploys nothing. Production (`around-67942`) only gets new rules, indexes and functions when a team member deploys them by hand, with the commands in the README's "Cloud Functions" and "Security rules" sections.
 
 - Deploy only when the developer asks you to, after the PR is merged, from an up-to-date `main` (a clean checkout, never a feature branch).
 - Before deploying rules, compare the rules live in the Firebase console with the history of `firestore.rules` and `storage.rules` on `main`, so nothing deployed early from a branch is lost, and say what the deploy adds.
 - If a rules change refuses data that the released APK still writes, release an APK with the change first and deploy the rules after. Otherwise that write fails on every phone running the old release.
 - Deploying needs the Owner or Editor role on the project, as the README's "Who" says, except for a scheduled function such as `notifyChatClosing`. Its deploy also sets who may invoke it, which needs permission to change IAM policies: Owner has it, Editor doesn't, so with Editor that function's deploy fails while the others succeed.
-- TTL policies and indexes are managed in the console (TTL policies: see the README's "Firebase configuration"). The repository doesn't track indexes, and `firebase.json` has no `indexes` entry, so don't deploy indexes from here.
+- Composite indexes are in `firestore.indexes.json`, which `firebase.json` names. The emulator doesn't check them, so a query that passes every test can still fail in production. Deploy a changed index with the README's "Indexes" command, under the rules above.
+- TTL policies are managed in the console (see the README's "Firebase configuration"), and the repository doesn't track them. Firestore stores them as field overrides, and `firestore.indexes.json` lists none, so an index deploy can offer to delete them, with any index made in the console. Before deploying indexes, compare the file with `firebase firestore:indexes --project around-67942`, answer no to any prompt to delete, and never pass `--force`, which deletes without asking.
 
 ## How to work
 

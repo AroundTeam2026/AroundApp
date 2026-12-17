@@ -224,6 +224,17 @@ firebase deploy --only firestore:rules,storage --project around-67942
 - **When:** right after a PR that changes `firestore.rules` or `storage.rules` is merged, from an up-to-date `main`. Announce it in the team channel, then check the Rules tabs of Firestore and Storage in the Firebase console.
 - **Before a release:** check that the rules on `main` are deployed. A release built from `main` writes what those rules allow, and older rules can refuse it: v0.1.6 stores `approvedAt` when a venue approves a reservation, which the rules before #866 refuse, so venues couldn't approve.
 
+#### Indexes
+
+`firestore.indexes.json` holds the composite indexes, such as the one the venue's list of chats needs on `venueId` and `closesAt`. The emulator doesn't check indexes, so production only gets a new one when someone deploys it, with the same who and when as the rules:
+
+```sh
+firebase firestore:indexes --project around-67942
+firebase deploy --only firestore:indexes --project around-67942
+```
+
+The first command lists what production has: compare it with the file first. The TTL policies are field overrides that the file doesn't list (see [Firebase configuration](#firebase-configuration)), so the deploy can offer to delete them, with any index made in the console. Answer no, and never pass `--force`, which deletes them without asking.
+
 ### Useful commands
 
 ```sh
