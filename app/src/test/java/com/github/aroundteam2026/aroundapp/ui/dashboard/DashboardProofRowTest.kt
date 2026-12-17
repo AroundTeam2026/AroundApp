@@ -3,6 +3,7 @@ package com.github.aroundteam2026.aroundapp.ui.dashboard
 
 import android.content.Context
 import android.text.format.DateUtils
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -30,8 +31,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w413dp-h917dp-mdpi")
 class DashboardProofRowTest {
   @get:Rule val compose = createComposeRule()
@@ -74,6 +77,23 @@ class DashboardProofRowTest {
         node(C.Tag.DASHBOARD_PROOF_SENT).text(),
     )
     node(C.Tag.DASHBOARD_PROOF_ICON).assertIsDisplayed()
+  }
+
+  // #1104: proof rows always showed the explorer's initials
+  @Test
+  fun aProofWithItsExplorersPictureShowsIt() {
+    show(proof().copy(picture = ImageBitmap(2, 2)))
+
+    node(C.Tag.DASHBOARD_PROOF_PICTURE).assertIsDisplayed()
+    node(C.Tag.DASHBOARD_PROOF_INITIALS).assertDoesNotExist()
+  }
+
+  @Test
+  fun aProofWithoutAPictureShowsTheInitials() {
+    show(proof())
+
+    node(C.Tag.DASHBOARD_PROOF_INITIALS).assertIsDisplayed()
+    node(C.Tag.DASHBOARD_PROOF_PICTURE).assertDoesNotExist()
   }
 
   @Test

@@ -11,6 +11,7 @@ import com.github.aroundteam2026.aroundapp.model.quest.ProofType
 import com.github.aroundteam2026.aroundapp.model.quest.QuestStatus
 import com.github.aroundteam2026.aroundapp.model.reservation.Completion
 import com.github.aroundteam2026.aroundapp.model.reservation.CompletionRepository
+import com.github.aroundteam2026.aroundapp.model.reservation.CompletionStatus
 import com.github.aroundteam2026.aroundapp.model.reservation.FakeCompletionRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.FakeReservationRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.Proof
@@ -288,6 +289,18 @@ class VenueDashboardViewModelTest {
     val dashboard = dashboardOf(reservations, emptyMap(), emptyList(), null, emptyList())
 
     assertEquals(listOf("after", "untimed", "before"), ids(dashboard.upcoming))
+  }
+
+  @Test
+  fun aProofWithoutAPartyEntryHasNoPartyAndNoPicture() {
+    val proof =
+        Completion("c", "r", VENUE_ID, "explorer", TEXT_PROOF, CompletionStatus.PENDING, null, NOW)
+
+    val dashboard = dashboardOf(emptyList(), emptyMap(), emptyList(), null, listOf(proof))
+
+    val row = dashboard.proofsToReview.single()
+    assertEquals(0, row.partySize)
+    assertNull(row.picture)
   }
 
   @Test

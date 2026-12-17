@@ -15,6 +15,7 @@ import com.github.aroundteam2026.aroundapp.model.chat.isChatOpenAt
 import com.github.aroundteam2026.aroundapp.model.connectivity.ConnectivityRepository
 import com.github.aroundteam2026.aroundapp.model.party.PartyMember
 import com.github.aroundteam2026.aroundapp.model.party.PartyRepository
+import com.github.aroundteam2026.aroundapp.model.party.createdParty
 import com.github.aroundteam2026.aroundapp.model.party.creatorFirst
 import com.github.aroundteam2026.aroundapp.model.party.meetsPartySize
 import com.github.aroundteam2026.aroundapp.model.party.observeJoinedMembers
@@ -62,11 +63,12 @@ import kotlinx.coroutines.flow.update
  * its pending and approved reservations with their quest titles and parties, and how many of its
  * quests are active.
  *
- * Each party lists its joined members with their profiles' names and pictures. A picture is
- * downloaded once, the first time a member has it, and decoded with [decode]; until then, or if
- * that fails, the member shows initials. A failed download is tried again on the next change to the
- * members' profiles, or on [retry]. The header's picture of the venue works the same way, tried
- * again when the venue changes.
+ * Each party lists its joined members with their profiles' names and pictures, and each proof shows
+ * the picture of its reservation's creator, whom it names. A picture is downloaded once, the first
+ * time a member has it, and decoded with [decode]; until then, or if that fails, the member shows
+ * initials. A failed download is tried again on the next change to the members' profiles, or on
+ * [retry]. The header's picture of the venue works the same way, tried again when the venue
+ * changes.
  *
  * It keeps up with changes while the dashboard is watched; if listening fails, it shows
  * [VenueDashboardStatus.FAILED] until [retry]. [approve] and [decline] answer a pending reservation
@@ -317,11 +319,12 @@ internal fun dashboardOf(
           .filter { it.status == status }
           .sortedWith(compareBy<Completion> { it.submittedAt }.thenBy { it.id })
           .map {
-            it.toDashboardProof(
-                reservationsById[it.reservationId],
-                questsById,
-                parties[it.reservationId]?.size ?: 0,
-            )
+            val reservation = reservationsById[it.reservationId]
+            val party = parties[it.reservationId].orEmpty()
+            // The row names the reservation's creator, so it shows their picture too
+            val creator = reservation?.let { r -> party.firstOrNull { m -> m.createdParty(r) } }
+            it.toDashboardProof(reservation, questsById, party.size)
+                .copy(picture = profiles[creator?.uid]?.pictureUrl?.let(pictures::get))
           }
   fun withStatus(status: ReservationStatus, order: Comparator<Reservation>) =
       reservations

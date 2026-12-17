@@ -9,6 +9,7 @@ import com.github.aroundteam2026.aroundapp.model.party.FakePartyRepository
 import com.github.aroundteam2026.aroundapp.model.quest.FakeQuestRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.FakeCompletionRepository
 import com.github.aroundteam2026.aroundapp.model.reservation.FakeReservationRepository
+import com.github.aroundteam2026.aroundapp.model.reservation.Proof
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationFixtures.VENUE_ID
 import com.github.aroundteam2026.aroundapp.model.reservation.newPendingReservation
 import com.github.aroundteam2026.aroundapp.model.testQuest
@@ -51,6 +52,7 @@ class VenueDashboardPicturesTest {
   private val party = FakePartyRepository { 0L }
   private val reservations = FakeReservationRepository({ 0L }, party, quests)
   private val users = FakeUserRepository()
+  private val completions = FakeCompletionRepository()
   private val pictures = CountingPictures()
   private val decoded = ImageBitmap(2, 2)
 
@@ -66,7 +68,7 @@ class VenueDashboardPicturesTest {
             listOf(testVenue(id = VENUE_ID, name = "Café Lumen").copy(pictureUrl = venuePicture))
         ),
         party,
-        FakeCompletionRepository(),
+        completions,
         users,
         pictures,
         FakeConnectivityRepository(),
@@ -180,6 +182,53 @@ class VenueDashboardPicturesTest {
     viewModel.retry()
 
     assertEquals(VenueAvatar.Picture(decoded), viewModel.uiState.value.avatar)
+  }
+
+  /** The picture of the proof's row, once [reserveWithPicture]'s explorer sent one. */
+  private suspend fun proofPicture(id: String): ImageBitmap? {
+    completions.submit(id, VENUE_ID, "explorer", Proof.Text("The owl")).getOrThrow()
+    return viewModel.uiState.value.proofsToReview.single().picture
+  }
+
+  // #1104: proof rows always showed the explorer's initials
+  @Test
+  fun aProofShowsItsExplorersPictureOnceDownloaded() = test {
+    val id = reserveWithPicture(PICTURE)
+    watch()
+
+    assertSame(decoded, proofPicture(id))
+    assertEquals(listOf(PICTURE), pictures.downloaded)
+  }
+
+  @Test
+  fun aProofOfAnExplorerWithoutAPictureShowsTheInitials() = test {
+    val id = reserveWithPicture(null)
+    watch()
+
+    assertNull(proofPicture(id))
+  }
+
+  @Test
+  fun aProofWhosePictureFailsToDownloadShowsTheInitials() = test {
+    pictures.failure = IOException("offline")
+    val id = reserveWithPicture(PICTURE)
+    watch()
+
+    assertNull(proofPicture(id))
+  }
+
+  @Test
+  fun aProofShowsTheCreatorsPictureNotAFriendsWhoSentIt() = test {
+    val id = reserveWithPicture(null)
+    users.createUser(User("friend", "Bo", Role.EXPLORER, 0L, PICTURE)).getOrThrow()
+    party.join(id, "friend").getOrThrow()
+    watch()
+
+    completions.submit(id, VENUE_ID, "friend", Proof.Text("The owl")).getOrThrow()
+
+    // The friend's picture is there, and the row still doesn't use it
+    assertEquals(listOf(PICTURE), pictures.downloaded)
+    assertNull(viewModel.uiState.value.proofsToReview.single().picture)
   }
 
   /** Stores another reservation by the same explorer, so the same picture shows again. */
