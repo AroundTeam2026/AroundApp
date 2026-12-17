@@ -1,15 +1,97 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.tutorial
 
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
+import androidx.compose.ui.node.GlobalPositionAwareModifierNode
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.currentValueOf
+import androidx.compose.ui.node.requireLayoutCoordinates
+import androidx.compose.ui.platform.InspectorInfo
+import com.github.aroundteam2026.aroundapp.resources.C
+
 /**
- * An element of a real screen that a tutorial step can point at, and whose being on screen a step's
- * condition can read ([TutorialState.visible]). See docs/tutorials.md.
+ * An element of a real screen that a tutorial step can point at or wait for.
  *
- * Only the names the engine needs so far: #1132 gives each its element's test tag and
- * `Modifier.tutorialTarget(...)`, and #1095 adds the ones its flows point at.
+ * @property tag the element's test tag, which tests use to find it.
  */
-enum class TutorialTarget {
-  MAP_TAB,
-  NEARBY_QUEST_CARD,
-  ACCEPT_QUEST,
+enum class TutorialTarget(val tag: String) {
+  MAP_TAB(C.Tag.MAP_TAB),
+  NEARBY_QUEST_CARD(C.Tag.NEARBY_CARD),
+  ACCEPT_QUEST(C.Tag.ACCEPT_QUEST_BUTTON),
+}
+
+/**
+ * Where each [TutorialTarget] on screen is, as `Modifier.tutorialTarget` reports it. A tutorial
+ * provides one through [LocalTutorialTargets]; its steps wait on [visible], and its overlay
+ * highlights [boundsOf] a step's target.
+ */
+@Stable
+class TutorialTargets {
+  private val bounds = mutableStateMapOf<TutorialTarget, Rect>()
+
+  /** The targets on screen right now. */
+  val visible: Set<TutorialTarget>
+    get() = bounds.keys.toSet()
+
+  /** Where [target] is in the window, or null when it isn't on screen. */
+  fun boundsOf(target: TutorialTarget): Rect? = bounds[target]
+
+  // ponytail: one element per target; if two are on screen at once, the last one placed wins
+  internal fun place(target: TutorialTarget, window: Rect) {
+    if (window.isEmpty) bounds.remove(target) else bounds[target] = window
+  }
+
+  internal fun remove(target: TutorialTarget) {
+    bounds.remove(target)
+  }
+}
+
+/** The targets of the tutorial running, or null outside a tutorial. */
+val LocalTutorialTargets = staticCompositionLocalOf<TutorialTargets?> { null }
+
+/**
+ * Marks this element as [target]: in a tutorial, it reports where the element is while it's on
+ * screen, and that it's gone once it leaves. Outside a tutorial, it does nothing.
+ */
+fun Modifier.tutorialTarget(target: TutorialTarget): Modifier = this then TargetElement(target)
+
+private data class TargetElement(val target: TutorialTarget) : ModifierNodeElement<TargetNode>() {
+  override fun create() = TargetNode(target)
+
+  override fun update(node: TargetNode) = node.retarget(target)
+
+  override fun InspectorInfo.inspectableProperties() {
+    name = "tutorialTarget"
+    value = target
+  }
+}
+
+private class TargetNode(private var target: TutorialTarget) :
+    Modifier.Node(), GlobalPositionAwareModifierNode, CompositionLocalConsumerModifierNode {
+  /** The tutorial's targets this element last reported to, to take it out when it leaves. */
+  private var targets: TutorialTargets? = null
+
+  /** Reports the element as [new] from now on, at once: it may not move, so no layout follows. */
+  fun retarget(new: TutorialTarget) {
+    targets?.remove(target)
+    target = new
+    if (targets != null) onGloballyPositioned(requireLayoutCoordinates())
+  }
+
+  override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
+    targets = currentValueOf(LocalTutorialTargets)
+    // Clipped to the window, so an element scrolled out of it is empty, which isn't on screen
+    targets?.place(target, coordinates.boundsInWindow())
+  }
+
+  override fun onDetach() {
+    targets?.remove(target)
+  }
 }

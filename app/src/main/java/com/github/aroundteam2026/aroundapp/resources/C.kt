@@ -521,5 +521,11 @@ object C {
     const val RESERVATION_CHAT_APPROVED = "reservation_chat_approved"
     const val QUEST_DETAIL_TAB_DETAILS = "quest_detail_tab_details"
     const val QUEST_DETAIL_TAB_MESSAGES = "quest_detail_tab_messages"
+
+    // Tutorial overlay
+    const val TUTORIAL_BANNER = "tutorial_banner"
+    const val TUTORIAL_LEAVE = "tutorial_leave"
+    const val TUTORIAL_FINISH = "tutorial_finish"
+    const val TUTORIAL_HIGHLIGHT = "tutorial_highlight"
   }
 }
