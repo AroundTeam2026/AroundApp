@@ -85,7 +85,7 @@ Five parts, each with one job:
 | Part | Package | Job |
 | --- | --- | --- |
 | **App container** | `model/AppContainer.kt` | Every repository and store the screens use, behind one interface. `FirebaseAppContainer` in the app, `SandboxAppContainer` in a tutorial, `TestAppContainer` in tests. |
-| **Sandbox** | `model/sandbox/` | One in-memory `SandboxWorld` holding venues, quests, reservations, parties and completions, and a `Sandbox*Repository` per interface reading and writing it. Writes are confirmed at once; ids and times come from the world's clock. |
+| **Sandbox** | `model/sandbox/` | One in-memory `SandboxWorld` holding venues, quests, reservations, parties and completions, and a `Sandbox*Repository` per interface reading and writing it. Writes are confirmed at once; ids are counted and times come from the world's clock. |
 | **Flow definitions** | `ui/tutorial/flows/` | One file per flow: its scenario (the data it starts with), its steps, and its actors (the scripted venue or party). Pure data, no Compose. |
 | **Engine** | `ui/tutorial/` | `TutorialRunner` moves through the steps and runs the actors; `TutorialHost` shows the real home over the sandbox; `TutorialOverlay` draws the banner and highlights the target. |
 | **Targets** | `ui/tutorial/TutorialTarget.kt` | The UI elements a step can point at, set on real screens with `Modifier.tutorialTarget(...)`, a no-op outside a tutorial. |
