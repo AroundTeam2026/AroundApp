@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -172,6 +173,8 @@ private fun TutorialHighlight(target: Rect) {
   val shape = MaterialTheme.shapes.large
   Box(
       Modifier.offset { ring.topLeft.round() }
+          // Not capped by the screen's width, so the ring goes all around a full-width target
+          .wrapContentSize(Alignment.TopStart, unbounded = true)
           .size(size)
           .testTag(C.Tag.TUTORIAL_HIGHLIGHT)
           .border(HighlightWidth, AroundTheme.colors.accentText, shape)

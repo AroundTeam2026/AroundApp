@@ -3,6 +3,8 @@ package com.github.aroundteam2026.aroundapp.ui.tutorial
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
@@ -87,8 +89,27 @@ class TutorialOverlayTest {
 
   @Test
   fun theHighlightSurroundsTheTargetWithoutBlockingItsTaps() {
-    val targets = TutorialTargets()
     var taps = 0
+    showHighlightAround(
+        Modifier.padding(start = 20.dp, top = 100.dp).size(200.dp, 54.dp).clickable { taps++ }
+    )
+
+    assertRingAroundTarget()
+    compose.onNodeWithTag(TARGET).performClick()
+
+    compose.runOnIdle { assertEquals(1, taps) }
+  }
+
+  @Test
+  fun theHighlightGoesAllAroundATargetAsWideAsTheScreen() {
+    showHighlightAround(Modifier.fillMaxWidth().height(54.dp))
+
+    assertRingAroundTarget()
+  }
+
+  /** Shows a step whose target is a box with [modifier], highlighted. */
+  private fun showHighlightAround(modifier: Modifier) {
+    val targets = TutorialTargets()
     compose.setContent {
       AroundAppTheme {
         CompositionLocalProvider(LocalTutorialTargets provides targets) {
@@ -102,29 +123,21 @@ class TutorialOverlayTest {
               onLeave = {},
               onFinish = {},
           ) {
-            Box(Modifier.padding(start = 20.dp, top = 100.dp)) {
-              Box(
-                  Modifier.size(200.dp, 54.dp)
-                      .testTag(TARGET)
-                      .tutorialTarget(TutorialTarget.ACCEPT_QUEST)
-                      .clickable { taps++ }
-              )
-            }
+            Box(modifier.testTag(TARGET).tutorialTarget(TutorialTarget.ACCEPT_QUEST))
           }
         }
       }
     }
+  }
 
+  /** Checks that the highlight is 6 dp around the target on every side. */
+  private fun assertRingAroundTarget() {
     val target = compose.onNodeWithTag(TARGET).getUnclippedBoundsInRoot()
     val ring = compose.onNodeWithTag(C.Tag.TUTORIAL_HIGHLIGHT).getUnclippedBoundsInRoot()
     assertDp(target.left - 6.dp, ring.left)
     assertDp(target.top - 6.dp, ring.top)
     assertDp(target.right + 6.dp, ring.right)
     assertDp(target.bottom + 6.dp, ring.bottom)
-
-    compose.onNodeWithTag(TARGET).performClick()
-
-    compose.runOnIdle { assertEquals(1, taps) }
   }
 
   private fun assertDp(expected: Dp, actual: Dp) = assertEquals(expected.value, actual.value, 0.5f)
