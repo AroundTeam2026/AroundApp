@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
@@ -51,6 +52,7 @@ import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.WithAppContainer
 import com.github.aroundteam2026.aroundapp.ui.completion.FakeActivityResults
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundColors
 import com.github.aroundteam2026.aroundapp.ui.theme.DarkColorScheme
 import com.github.aroundteam2026.aroundapp.ui.theme.LANDSCAPE_PHONE
 import com.github.aroundteam2026.aroundapp.ui.theme.LARGE_FONT
@@ -317,6 +319,39 @@ class ProfileSetupScreenTest {
     val centre = image.toPixelMap()[image.width / 2, image.height / 2].toArgb()
     return android.graphics.Color.red(centre) > 200 && android.graphics.Color.green(centre) < 60
   }
+
+  /** A profile that is never read, so the setup stays on its spinner. */
+  private fun showLoading() {
+    showSetup(
+        object : UserRepository by users {
+          override fun observeUser(uid: String): Flow<User?> = flow { awaitCancellation() }
+        }
+    )
+  }
+
+  /** Bare, the spinner's screen showed the window's white between "Create account" and the form. */
+  @Test
+  fun theSpinnerScreenIsCreamInLightMode() {
+    showLoading()
+
+    assertEquals(
+        AroundColors.Cream.toArgb(),
+        compose.onNodeWithTag(C.Tag.PROFILE_SETUP_LOADING).captureToImage().cornerColor(),
+    )
+  }
+
+  @Test
+  @Config(qualifiers = "night")
+  fun theSpinnerScreenIsInkInDarkMode() {
+    showLoading()
+
+    assertEquals(
+        AroundColors.Ink.toArgb(),
+        compose.onNodeWithTag(C.Tag.PROFILE_SETUP_LOADING).captureToImage().cornerColor(),
+    )
+  }
+
+  private fun ImageBitmap.cornerColor() = toPixelMap()[0, 0].toArgb()
 
   @Test
   fun spinnerShowsUntilTheProfileArrives() {

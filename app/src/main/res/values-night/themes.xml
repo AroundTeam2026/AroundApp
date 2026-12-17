@@ -1,3 +1,4 @@
+<!-- Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com> -->
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Base application theme. -->
     <style name="Theme.AroundApp" parent="Theme.MaterialComponents.DayNight.DarkActionBar">
@@ -11,6 +12,8 @@
         <item name="colorOnSecondary">@color/black</item>
         <!-- Status bar color. -->
         <item name="android:statusBarColor">?attr/colorPrimaryVariant</item>
+        <!-- The app's background, as the window shows through until Compose draws (#1043) -->
+        <item name="android:windowBackground">@color/brand_ink</item>
         <!-- Customize your theme here. -->
     </style>
 </resources>

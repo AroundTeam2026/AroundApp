@@ -1,9 +1,12 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.navigation
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,7 +71,9 @@ fun VenueEntry(
   when (val state = viewModel.uiState.collectAsStateWithLifecycle().value) {
     VenueEntryUiState.Loading ->
         Box(
-            Modifier.fillMaxSize().testTag(C.Tag.VENUE_ENTRY_LOADING),
+            Modifier.fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .testTag(C.Tag.VENUE_ENTRY_LOADING),
             contentAlignment = Alignment.Center,
         ) {
           CircularProgressIndicator()

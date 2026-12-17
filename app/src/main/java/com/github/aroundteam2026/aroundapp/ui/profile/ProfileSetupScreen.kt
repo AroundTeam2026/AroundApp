@@ -1,5 +1,6 @@
 // Co-authored-by: OpenAI Codex <noreply@openai.com>
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.profile
 
 import android.net.Uri
@@ -97,7 +98,9 @@ fun ExplorerProfileSetupGate(
   when (destination) {
     ProfileSetupDestination.LOADING ->
         Box(
-            Modifier.fillMaxSize().testTag(C.Tag.PROFILE_SETUP_LOADING),
+            Modifier.fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .testTag(C.Tag.PROFILE_SETUP_LOADING),
             contentAlignment = Alignment.Center,
         ) {
           CircularProgressIndicator()
