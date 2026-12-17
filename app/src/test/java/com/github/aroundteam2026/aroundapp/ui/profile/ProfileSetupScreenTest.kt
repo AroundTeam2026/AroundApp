@@ -1,3 +1,4 @@
+// Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 // Co-authored-by: OpenAI Codex <noreply@openai.com>
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.profile
@@ -49,8 +50,10 @@ import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
 import com.github.aroundteam2026.aroundapp.model.user.UserRepository
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.WithAppContainer
+import com.github.aroundteam2026.aroundapp.ui.assertCornerIs
 import com.github.aroundteam2026.aroundapp.ui.completion.FakeActivityResults
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundColors
 import com.github.aroundteam2026.aroundapp.ui.theme.DarkColorScheme
 import com.github.aroundteam2026.aroundapp.ui.theme.LANDSCAPE_PHONE
 import com.github.aroundteam2026.aroundapp.ui.theme.LARGE_FONT
@@ -318,13 +321,35 @@ class ProfileSetupScreenTest {
     return android.graphics.Color.red(centre) > 200 && android.graphics.Color.green(centre) < 60
   }
 
-  @Test
-  fun spinnerShowsUntilTheProfileArrives() {
-    val pending =
+  /** A profile that is never read, so the setup stays on its spinner. */
+  private fun showLoading() {
+    showSetup(
         object : UserRepository by users {
           override fun observeUser(uid: String): Flow<User?> = flow { awaitCancellation() }
         }
-    showSetup(pending)
+    )
+  }
+
+  /** Bare, the spinner's screen showed the window's white between "Create account" and the form. */
+  @Test
+  fun theSpinnerScreenIsCreamInLightMode() {
+    showLoading()
+
+    compose.assertCornerIs(C.Tag.PROFILE_SETUP_LOADING, AroundColors.Cream)
+  }
+
+  @Test
+  @Config(qualifiers = "night")
+  fun theSpinnerScreenIsInkInDarkMode() {
+    showLoading()
+
+    compose.assertCornerIs(C.Tag.PROFILE_SETUP_LOADING, AroundColors.Ink)
+  }
+
+  @Test
+  fun spinnerShowsUntilTheProfileArrives() {
+    showLoading()
+
     compose.onNodeWithTag(C.Tag.PROFILE_SETUP_LOADING).assertIsDisplayed()
     compose.onNodeWithTag(C.Tag.PROFILE_SETUP_SCREEN).assertDoesNotExist()
   }
