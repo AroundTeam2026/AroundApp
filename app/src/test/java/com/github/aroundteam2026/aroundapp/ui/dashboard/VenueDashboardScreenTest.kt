@@ -292,7 +292,9 @@ class VenueDashboardScreenTest {
     show(loaded(needsAnswer = listOf(pending("a"), pending("b"))))
 
     inRow("b", C.Tag.DASHBOARD_ROW_APPROVE).performClick()
+    compose.onNodeWithTag(C.Tag.DASHBOARD_ROW_APPROVE_CONFIRM).performClick()
     inRow("a", C.Tag.DASHBOARD_ROW_DECLINE).performClick()
+    compose.onNodeWithTag(C.Tag.DASHBOARD_ROW_DECLINE_CONFIRM).performClick()
 
     assertEquals(listOf("b"), approved)
     assertEquals(listOf("a"), declined)

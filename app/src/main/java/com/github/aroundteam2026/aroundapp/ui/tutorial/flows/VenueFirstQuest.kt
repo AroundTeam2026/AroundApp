@@ -11,6 +11,7 @@ import com.github.aroundteam2026.aroundapp.model.user.Role
 import com.github.aroundteam2026.aroundapp.model.user.User
 import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialTarget.APPROVE_BOOKING
 import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialTarget.APPROVE_PROOF
+import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialTarget.CONFIRM_APPROVE_BOOKING
 import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialTarget.DASHBOARD_TAB
 import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialTarget.NEW_QUEST
 import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialTarget.OPEN_PROOF
@@ -83,7 +84,12 @@ val VenueFirstQuest =
         APPROVE_BOOKING in visible ||
             world.reservations.any { it.status == ReservationStatus.APPROVED }
       }
-      step(R.string.tutorial_venue_approve, APPROVE_BOOKING, perform = tap(APPROVE_BOOKING)) {
+      step(
+          R.string.tutorial_venue_approve,
+          APPROVE_BOOKING,
+          // Approve asks first, so the step ends once the venue confirms
+          perform = listOf(tap(APPROVE_BOOKING), tap(CONFIRM_APPROVE_BOOKING)),
+      ) {
         world.reservations.any { it.status == ReservationStatus.APPROVED }
       }
       step(R.string.tutorial_venue_wait_for_proof) { world.completions.isNotEmpty() }

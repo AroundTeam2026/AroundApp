@@ -17,6 +17,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.github.aroundteam2026.aroundapp.R
@@ -213,15 +214,87 @@ class DashboardReservationRowTest {
   }
 
   @Test
-  fun theButtonsCallBack() {
+  fun declineAsksFirstWithTheExplorersName() {
+    show(pending())
+
+    node(C.Tag.DASHBOARD_ROW_DECLINE).performClick()
+
+    compose.onNodeWithText(string(R.string.dashboard_decline_title)).assertIsDisplayed()
+    compose.onNodeWithText(string(R.string.dashboard_decline_text, "Yusuf S.")).assertIsDisplayed()
+    assertEquals(0, declines)
+  }
+
+  @Test
+  fun confirmingDeclines() {
+    show(pending())
+
+    node(C.Tag.DASHBOARD_ROW_DECLINE).performClick()
+    node(C.Tag.DASHBOARD_ROW_DECLINE_CONFIRM).performClick()
+
+    assertEquals(1, declines)
+    assertEquals(0, approvals)
+    node(C.Tag.DASHBOARD_ROW_DECLINE_CONFIRM).assertDoesNotExist()
+  }
+
+  @Test
+  fun keepingItDoesNotDecline() {
+    show(pending())
+
+    node(C.Tag.DASHBOARD_ROW_DECLINE).performClick()
+    node(C.Tag.DASHBOARD_ROW_DECLINE_KEEP).performClick()
+
+    assertEquals(0, declines)
+    node(C.Tag.DASHBOARD_ROW_DECLINE_KEEP).assertDoesNotExist()
+  }
+
+  @Test
+  fun approveAsksFirstWithTheExplorersName() {
     show(pending())
 
     node(C.Tag.DASHBOARD_ROW_APPROVE).performClick()
-    node(C.Tag.DASHBOARD_ROW_DECLINE).performClick()
-    node(C.Tag.DASHBOARD_ROW_DECLINE).performClick()
+
+    compose.onNodeWithText(string(R.string.dashboard_approve_title)).assertIsDisplayed()
+    compose.onNodeWithText(string(R.string.dashboard_approve_text, "Yusuf S.")).assertIsDisplayed()
+    assertEquals(0, approvals)
+  }
+
+  @Test
+  fun confirmingApproves() {
+    show(pending())
+
+    node(C.Tag.DASHBOARD_ROW_APPROVE).performClick()
+    node(C.Tag.DASHBOARD_ROW_APPROVE_CONFIRM).performClick()
 
     assertEquals(1, approvals)
-    assertEquals(2, declines)
+    assertEquals(0, declines)
+    node(C.Tag.DASHBOARD_ROW_APPROVE_CONFIRM).assertDoesNotExist()
+  }
+
+  @Test
+  fun notYetDoesNotApprove() {
+    show(pending())
+
+    node(C.Tag.DASHBOARD_ROW_APPROVE).performClick()
+    node(C.Tag.DASHBOARD_ROW_APPROVE_KEEP).performClick()
+
+    assertEquals(0, approvals)
+    node(C.Tag.DASHBOARD_ROW_APPROVE_KEEP).assertDoesNotExist()
+  }
+
+  @Test
+  fun anExplorerWhoseProfileCantBeReadIsThisExplorer() {
+    show(pending().copy(explorerName = null))
+
+    node(C.Tag.DASHBOARD_ROW_APPROVE).performClick()
+
+    compose
+        .onNodeWithText(
+            string(
+                R.string.dashboard_approve_text,
+                string(R.string.dashboard_answer_unknown_explorer),
+            )
+        )
+        .assertIsDisplayed()
   }
 
   @Test
@@ -243,6 +316,7 @@ class DashboardReservationRowTest {
     )
     node(C.Tag.DASHBOARD_ROW_APPROVE).performClick()
     node(C.Tag.DASHBOARD_ROW_DECLINE).performClick()
+    node(C.Tag.DASHBOARD_ROW_DECLINE_CONFIRM).performClick()
 
     assertEquals(0, approvals)
     assertEquals(1, declines)

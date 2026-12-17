@@ -55,6 +55,16 @@
     <string name="dashboard_decline">Decline</string>
     <string name="dashboard_approve">Approve</string>
     <string name="dashboard_approved">Approved</string>
+    <!-- Asked before declining a pending reservation, with the explorer who reserved (#1093) -->
+    <string name="dashboard_decline_title">Decline this reservation?</string>
+    <string name="dashboard_decline_text">The party of %1$s won\'t be able to visit for this quest.</string>
+    <string name="dashboard_decline_keep">Keep it</string>
+    <!-- Asked before approving a pending reservation, with the explorer who reserved (#1093) -->
+    <string name="dashboard_approve_title">Approve this reservation?</string>
+    <string name="dashboard_approve_text">The party of %1$s can visit and chat with you.</string>
+    <string name="dashboard_approve_keep">Not yet</string>
+    <!-- Stands for the explorer in these questions when their profile can't be read -->
+    <string name="dashboard_answer_unknown_explorer">this explorer</string>
     <!-- Under an approved reservation whose chat is open: opens it, even before anyone wrote (#874) -->
     <string name="dashboard_message_party">Message the party</string>
     <!-- Under a pending row's buttons when Approve is disabled: the party is below its quest's size -->

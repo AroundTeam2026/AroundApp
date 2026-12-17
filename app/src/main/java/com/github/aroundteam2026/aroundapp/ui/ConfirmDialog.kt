@@ -9,6 +9,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextButton
+import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
 
 /**
  * The words of a [ConfirmDialog].
@@ -28,9 +29,9 @@ data class ConfirmDialogTexts(
 
 /**
  * Asks before an action that can't be undone, such as archiving a quest or discarding a form:
- * [texts]' question, with its confirm button in the error colour and its keep button. Every way out
- * closes it through [onDismiss]: either button, Back, or a tap outside. Confirming then calls
- * [onConfirm].
+ * [texts]' question, with its confirm button, in the error colour if [destructive], and its keep
+ * button. Every way out closes it through [onDismiss]: either button, Back, or a tap outside.
+ * Confirming then calls [onConfirm].
  *
  * @param texts What the dialog says.
  * @param onConfirm Called once the user confirms, after [onDismiss].
@@ -38,6 +39,8 @@ data class ConfirmDialogTexts(
  * @param confirmTag The confirm button's test tag.
  * @param keepTag The keep button's test tag.
  * @param modifier Applies to the dialog.
+ * @param destructive Whether confirming loses something, as declining a reservation does: its
+ *   button is then in the error colour. Approving one isn't, so its button keeps the accent colour.
  */
 @Composable
 fun ConfirmDialog(
@@ -47,6 +50,7 @@ fun ConfirmDialog(
     confirmTag: String,
     keepTag: String,
     modifier: Modifier = Modifier,
+    destructive: Boolean = true,
 ) {
   AlertDialog(
       onDismissRequest = onDismiss,
@@ -56,7 +60,8 @@ fun ConfirmDialog(
               onDismiss()
               onConfirm()
             },
-            contentColor = MaterialTheme.colorScheme.error,
+            contentColor =
+                if (destructive) MaterialTheme.colorScheme.error else AroundTheme.colors.accentText,
             modifier = Modifier.testTag(confirmTag),
         ) {
           Text(texts.confirm)
