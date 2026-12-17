@@ -204,7 +204,7 @@ private fun questSummary(state: CreateQuestUiState): String {
       }
   val size = state.minPartySize
   val party =
-      if (state.exactPartySize) {
+      if (state.partySizeExact) {
         pluralStringResource(R.plurals.create_quest_summary_party_exactly, size, size)
       } else {
         stringResource(R.string.create_quest_summary_party_at_least, size)

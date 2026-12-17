@@ -16,7 +16,9 @@ import com.github.aroundteam2026.aroundapp.model.common.Location
  * @property requirements What explorers must do to complete it.
  * @property proofType The kind of proof explorers submit.
  * @property minPartySize Smallest party allowed; defaults to a solo visit.
- * @property exactPartySize Whether the party must have exactly [minPartySize] people, not more.
+ * @property exactPartySize Whether the venue chose that the party must have exactly [minPartySize]
+ *   people, not more. At the maximum size no bigger party can join either, so screens read
+ *   [com.github.aroundteam2026.aroundapp.model.party.hasExactPartySize] rather than this.
  * @property location Where explorers go, or null for the venue's location, even after it moves.
  * @property reward What explorers get on completion, or null if nothing.
  * @property status Lifecycle state; explorers only see [QuestStatus.ACTIVE] quests.

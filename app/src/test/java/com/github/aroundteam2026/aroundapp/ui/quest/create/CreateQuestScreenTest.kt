@@ -245,6 +245,19 @@ class CreateQuestScreenTest {
     compose.onNodeWithTag(C.Tag.CREATE_QUEST_PARTY_AT_LEAST).assertIsNotSelected()
   }
 
+  // #1101: at 10, "Exactly 10" is picked and "At least 10" can't be chosen; at 9 it can again
+  @Test
+  fun atTheMaximumOnlyExactlyCanBeChosen() {
+    repeat(MAX_PARTY_SIZE - QuestLimits.MIN_PARTY_SIZE) { viewModel.incrementPartySize() }
+    val atLeast = compose.onNodeWithTag(C.Tag.CREATE_QUEST_PARTY_AT_LEAST).performScrollTo()
+
+    atLeast.assertIsNotEnabled().assertIsNotSelected()
+    compose.onNodeWithTag(C.Tag.CREATE_QUEST_PARTY_EXACTLY).assertIsSelected()
+
+    compose.onNodeWithTag(C.Tag.CREATE_QUEST_PARTY_DECREMENT).performClick()
+    atLeast.assertIsEnabled().assertIsSelected()
+  }
+
   @Test
   fun rewardFieldsShowOnlyForThePickedType() {
     compose.onNodeWithTag(C.Tag.CREATE_QUEST_REWARD_NONE).performScrollTo().assertIsSelected()

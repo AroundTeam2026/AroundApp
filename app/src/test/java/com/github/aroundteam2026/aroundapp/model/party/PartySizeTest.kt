@@ -42,6 +42,26 @@ class PartySizeTest {
     assertFalse(exact.meetsPartySize(MIN_SIZE + 1))
   }
 
+  // #1101: no party bigger than the maximum can join, so at the maximum "at least" means "exactly"
+  @Test
+  fun isExactPartySize_belowTheMaximum_followsTheChoice() {
+    assertFalse(isExactPartySize(MAX_PARTY_SIZE - 1, exact = false))
+    assertTrue(isExactPartySize(MAX_PARTY_SIZE - 1, exact = true))
+  }
+
+  @Test
+  fun isExactPartySize_atTheMaximum_isAlwaysExact() {
+    assertTrue(isExactPartySize(MAX_PARTY_SIZE, exact = false))
+    assertTrue(isExactPartySize(MAX_PARTY_SIZE, exact = true))
+  }
+
+  @Test
+  fun hasExactPartySize_ofAQuestOfAtLeastTheMaximum_isTrue() {
+    assertFalse(atLeast.hasExactPartySize)
+    assertTrue(exact.hasExactPartySize)
+    assertTrue(atLeast.copy(minPartySize = MAX_PARTY_SIZE).hasExactPartySize)
+  }
+
   private companion object {
     const val MIN_SIZE = 3
   }

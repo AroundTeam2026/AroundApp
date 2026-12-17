@@ -397,15 +397,15 @@ private fun PartyCard(state: CreateQuestUiState, actions: QuestCompletionActions
         PartyRule(
             title = stringResource(R.string.create_quest_party_at_least, size),
             hint = stringResource(R.string.create_quest_party_at_least_hint),
-            selected = !state.exactPartySize,
+            selected = !state.partySizeExact,
             onClick = { actions.onExactPartySizeChange(false) },
             tag = C.Tag.CREATE_QUEST_PARTY_AT_LEAST,
-            enabled = enabled,
+            enabled = enabled && state.canChooseAtLeast,
         )
         PartyRule(
             title = stringResource(R.string.create_quest_party_exactly, size),
             hint = pluralStringResource(R.plurals.create_quest_party_exactly_hint, size, size),
-            selected = state.exactPartySize,
+            selected = state.partySizeExact,
             onClick = { actions.onExactPartySizeChange(true) },
             tag = C.Tag.CREATE_QUEST_PARTY_EXACTLY,
             enabled = enabled,
