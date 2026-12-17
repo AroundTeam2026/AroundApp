@@ -68,8 +68,8 @@ fun SandboxWorld.declineBooking(reservationId: String): Result<Unit> =
  * asks: in a tutorial, the user only has the buttons of their own role.
  *
  * @return Success, or a failure: [NoSuchElementException] if there is no such booking, or its quest
- *   is missing when approving, or [IllegalStateException] if [canTransition] forbids the change or
- *   the party doesn't have the size its quest asks for.
+ *   is missing when approving, or [IllegalStateException] if [canTransition] forbids the change,
+ *   the party doesn't have the size its quest asks for, or it cancels after sending a proof.
  */
 internal fun SandboxWorld.changeBooking(
     reservationId: String,
@@ -79,6 +79,7 @@ internal fun SandboxWorld.changeBooking(
   return write { world ->
     val current = world.reservation(reservationId)
     check(canTransition(current.status, status)) { "${current.status} cannot become $status" }
+    if (status == ReservationStatus.CANCELLED) world.requireNoProof(reservationId)
     val approves = status == ReservationStatus.APPROVED
     if (approves) {
       val joined = world.joinedCount(reservationId)
@@ -125,7 +126,7 @@ fun SandboxWorld.joinParty(reservationId: String, uid: String): Result<Unit> {
  *
  * @return Success, or a failure: [NoSuchElementException] if there is no such booking or
  *   membership, or [IllegalStateException] if [uid] already left or made the booking, which they
- *   cancel instead, or it is over.
+ *   cancel instead, the booking is over, or its party sent a proof.
  */
 fun SandboxWorld.leaveParty(reservationId: String, uid: String): Result<Unit> {
   val time = now()
@@ -143,6 +144,7 @@ fun SandboxWorld.leaveParty(reservationId: String, uid: String): Result<Unit> {
     check(reservation.status.isActive) {
       "Nobody can leave the ${reservation.status} reservation $reservationId"
     }
+    world.requireNoProof(reservationId)
     val left = member.copy(status = PartyMemberStatus.WITHDRAWN, updatedAt = time)
     world.copy(members = world.members.replace({ it == member }) { left })
   }
@@ -164,8 +166,14 @@ internal fun SandboxSnapshot.joinedCount(reservationId: String): Int = members.c
 }
 
 /** The quest [id], or a [NoSuchElementException] if there is none. */
-private fun SandboxSnapshot.requireQuest(id: String): Quest =
+internal fun SandboxSnapshot.requireQuest(id: String): Quest =
     quests.find { it.id == id } ?: throw NoSuchElementException("No quest with id $id")
+
+/** Refuses a party that sent a proof, pending or answered, to cancel or lose a member. */
+private fun SandboxSnapshot.requireNoProof(reservationId: String) =
+    check(completions.none { it.reservationId == reservationId }) {
+      "The party of $reservationId already sent its proof"
+    }
 
 private fun joinedMember(reservationId: String, uid: String, time: Long) =
     PartyMember(reservationId, uid, PartyMemberStatus.JOINED, joinedAt = time, updatedAt = time)

@@ -132,15 +132,42 @@ class TutorialActorsTest {
   }
 
   @Test
-  fun aPartyLeavesDraftsAndBookedQuestsAlone() = runTest {
+  fun aPartyBooksOnlyActiveQuestsWithNoBooking() = runTest {
     val world =
-        worldOf(testQuest(id = "draft", status = QuestStatus.DRAFT), testQuest(id = "booked"))
+        worldOf(
+            testQuest(id = "draft", status = QuestStatus.DRAFT),
+            testQuest(id = "booked"),
+            testQuest(id = "free"),
+        )
     world.book(adasBooking(questId = "booked"), creatorUid = "ada").getOrThrow()
     play(world) { partyBooks(after = DELAY, members = listOf("bea")) }
 
     waitTheDelay()
 
-    assertEquals(listOf("booked"), world.reservations().map { it.questId })
+    assertEquals(listOf("booked", "free"), world.reservations().map { it.questId })
+  }
+
+  @Test
+  fun aPartyWhoseCreatorTheWorldDoesntKnowBooksWithNoName() = runTest {
+    val world = worldOf(testQuest())
+    play(world) { partyBooks(after = DELAY, members = listOf("stranger")) }
+
+    waitTheDelay()
+
+    assertEquals("", world.reservations().single().explorerName)
+  }
+
+  @Test
+  fun aPartyCantBookAQuestThatIsMissingOrNotActive() = runTest {
+    val world = worldOf(testQuest(id = "draft", status = QuestStatus.DRAFT))
+
+    assertTrue(
+        world.bookWithParty("missing", listOf("bea")).exceptionOrNull() is NoSuchElementException
+    )
+    assertTrue(
+        world.bookWithParty("draft", listOf("bea")).exceptionOrNull() is IllegalStateException
+    )
+    assertTrue(world.reservations().isEmpty())
   }
 
   @Test

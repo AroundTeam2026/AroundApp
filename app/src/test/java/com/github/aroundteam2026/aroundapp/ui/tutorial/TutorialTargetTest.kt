@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.InspectableValue
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertWidthIsEqualTo
@@ -91,12 +92,22 @@ class TutorialTargetTest {
 
   @Test
   fun outsideATutorialTheModifierDoesNothing() {
-    compose.setContent {
-      Box(Modifier.size(40.dp).testTag(TAG).tutorialTarget(TutorialTarget.MAP_TAB))
-    }
+    var target by mutableStateOf(TutorialTarget.MAP_TAB)
+    compose.setContent { Box(Modifier.size(40.dp).testTag(TAG).tutorialTarget(target)) }
+    compose.onNodeWithTag(TAG).assertWidthIsEqualTo(40.dp).assertHeightIsEqualTo(40.dp)
+
+    target = TutorialTarget.ACCEPT_QUEST
 
     compose.onNodeWithTag(TAG).assertWidthIsEqualTo(40.dp).assertHeightIsEqualTo(40.dp)
     compose.runOnIdle { assertEquals(emptySet<TutorialTarget>(), targets.visible) }
+  }
+
+  @Test
+  fun theModifierShowsItsTargetInTheInspector() {
+    val element = Modifier.tutorialTarget(TutorialTarget.MAP_TAB) as InspectableValue
+
+    assertEquals("tutorialTarget", element.nameFallback)
+    assertEquals(TutorialTarget.MAP_TAB, element.valueOverride)
   }
 
   private companion object {

@@ -43,7 +43,7 @@ class TutorialTest {
           ) {
             world.reservations.isNotEmpty()
           }
-          step(android.R.string.cancel) { false }
+          step(android.R.string.cancel, perform = tap(MAP_TAB)) { false }
         }
 
     assertEquals("explorer-first-quest", flow.id)
@@ -60,7 +60,7 @@ class TutorialTest {
         listOf(
             listOf(TutorialAction.Tap(MAP_TAB)),
             listOf(TutorialAction.Tap(ACCEPT_QUEST), TutorialAction.Type(ACCEPT_QUEST, "Hi")),
-            emptyList(),
+            listOf(TutorialAction.Tap(MAP_TAB)),
         ),
         flow.steps.map { it.perform },
     )
