@@ -8,7 +8,9 @@ import com.github.aroundteam2026.aroundapp.model.reservation.ReservationStatus
 import com.github.aroundteam2026.aroundapp.model.sandbox.SandboxSnapshot
 import com.github.aroundteam2026.aroundapp.model.sandbox.SandboxWorld
 import com.github.aroundteam2026.aroundapp.model.sandbox.adasBooking
+import com.github.aroundteam2026.aroundapp.model.sandbox.approveBooking
 import com.github.aroundteam2026.aroundapp.model.sandbox.book
+import com.github.aroundteam2026.aroundapp.model.sandbox.declineBooking
 import com.github.aroundteam2026.aroundapp.model.sandbox.joinParty
 import com.github.aroundteam2026.aroundapp.model.testQuest
 import com.github.aroundteam2026.aroundapp.model.user.Role
@@ -97,6 +99,36 @@ class TutorialActorsTest {
     assertEquals(ReservationStatus.PENDING, booking.status)
     assertEquals("BEA", booking.explorerName)
     assertEquals(listOf("bea", "cy"), world.membersOf(booking.id))
+  }
+
+  @Test
+  fun aPartyFillsInFriendsWhenTheQuestAsksForMorePeople() = runTest {
+    val world = worldOf(testQuest(minPartySize = 5))
+    play(world) { partyBooks(after = DELAY, members = party.map { it.uid }) }
+
+    waitTheDelay()
+
+    val booking = world.reservations().single().id
+    assertEquals(
+        listOf("bea", "cy", "dee", "bea-friend-3", "bea-friend-4"),
+        world.membersOf(booking),
+    )
+    assertTrue(world.approveBooking(booking).isSuccess)
+  }
+
+  @Test
+  fun aPartyBooksAgainAfterTheVenueDeclines() = runTest {
+    val world = worldOf(testQuest())
+    play(world) { partyBooks(after = DELAY, members = listOf("bea")) }
+    waitTheDelay()
+
+    world.declineBooking(world.reservations().single().id).getOrThrow()
+    waitTheDelay()
+
+    assertEquals(
+        listOf(ReservationStatus.REJECTED, ReservationStatus.PENDING),
+        world.reservations().map { it.status },
+    )
   }
 
   @Test

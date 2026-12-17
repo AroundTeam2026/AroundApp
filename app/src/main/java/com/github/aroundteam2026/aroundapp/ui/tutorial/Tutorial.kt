@@ -41,7 +41,12 @@ fun type(target: TutorialTarget, text: String): TutorialAction = TutorialAction.
  * @property instruction What the banner tells the user to do.
  * @property target What the overlay highlights, or null for nothing.
  * @property perform What a user does to finish it, in order; empty when the other side does it.
- * @property isDone Whether it is done in a state. Once it holds, the step stays done.
+ * @property isDone Whether it is done in a state. Once it holds, the step stays done. It is read
+ *   only once the user reaches the step, so a step the user can skip must also hold after it, as
+ *   "open the quest" once the user accepts from the quest's card instead:
+ *   ```
+ *   ACCEPT_QUEST in visible || world.reservations.isNotEmpty()
+ *   ```
  */
 class TutorialStep(
     @StringRes val instruction: Int,
