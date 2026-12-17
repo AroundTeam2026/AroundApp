@@ -54,9 +54,10 @@ class TutorialStep(
 fun interface TutorialScenario {
   /**
    * The world around [origin], the user's position or the map's default, naming what it holds with
-   * [string], which reads a string resource.
+   * [string], which reads a string resource. [player] is the signed-in user's uid, which is also
+   * the id of their venue, as the app creates it.
    */
-  fun build(origin: Location, string: (Int) -> String): SandboxSnapshot
+  fun build(origin: Location, player: String, string: (Int) -> String): SandboxSnapshot
 }
 
 /**
@@ -96,7 +97,7 @@ fun tutorial(id: String, version: Int, role: Role, build: TutorialBuilder.() -> 
 @TutorialDsl
 class TutorialBuilder internal constructor() {
   @StringRes private var title: Int? = null
-  private var scenario = TutorialScenario { _, _ -> SandboxSnapshot() }
+  private var scenario = TutorialScenario { _, _, _ -> SandboxSnapshot() }
   private val actors = mutableListOf<TutorialActor>()
   private val steps = mutableListOf<TutorialStep>()
 

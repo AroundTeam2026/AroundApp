@@ -69,20 +69,23 @@ class TutorialTest {
 
   @Test
   fun aFlowStartsFromAnEmptyWorldUnlessItHasAScenario() {
-    assertEquals(SandboxSnapshot(), flow().scenario.build(origin) { "" })
+    assertEquals(SandboxSnapshot(), flow().scenario.build(origin, "ada") { "" })
 
     val withScenario =
         tutorial("venue-first-quest", version = 1, role = Role.VENUE) {
           title(android.R.string.ok)
-          scenario { origin, string ->
-            SandboxSnapshot(users = listOf(User("${origin.lat}", string(7), Role.EXPLORER, 0L)))
+          scenario { origin, player, string ->
+            SandboxSnapshot(
+                users = listOf(User(player, string(7), Role.VENUE, origin.lat.toLong()))
+            )
           }
           step(android.R.string.yes) { true }
         }
 
-    val user = withScenario.scenario.build(origin) { "text $it" }.users.single()
-    assertEquals("46.52", user.uid)
+    val user = withScenario.scenario.build(origin, "ada") { "text $it" }.users.single()
+    assertEquals("ada", user.uid)
     assertEquals("text 7", user.displayName)
+    assertEquals(46L, user.createdAt)
   }
 
   @Test
