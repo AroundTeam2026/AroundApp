@@ -3,11 +3,12 @@
 
 # Tutorials: practice flows on the real app
 
-**Status: proposed design (#803), not built yet.** It is the alternative to the
-prototype on branch `feature/bota-practice-quest`, whose practice screens draw
-the real screens' content composables with scripted state, and which was never
-merged. This design runs the **real screens and their real ViewModels**
-instead, against an in-memory backend.
+**Status: built (#803, G5.2 to G5.6, #790 to #794).** This page describes the
+code as it is. It replaced the prototype on branch
+`feature/bota-practice-quest`, whose practice screens drew the real screens'
+content composables with scripted state, and which was never merged. This
+design runs the **real screens and their real ViewModels** instead, against an
+in-memory backend.
 
 ## Goals
 
@@ -193,33 +194,31 @@ time.
 ## A flow, as a developer writes it
 
 ```kotlin
-// ui/tutorial/flows/ExplorerFirstQuest.kt
+// ui/tutorial/flows/ExplorerFirstQuest.kt, shortened
 val ExplorerFirstQuest =
     tutorial(id = "explorer-first-quest", version = 1, role = Role.EXPLORER) {
       title(R.string.tutorial_explorer_first_quest)
-      scenario { origin ->
-        val cafe = venue(R.string.tutorial_cafe_name, at = origin.moved(northMeters = 80.0))
-        quest(cafe, R.string.tutorial_quest_title, R.string.tutorial_quest_requirements,
-            proof = ProofType.TEXT, reward = R.string.tutorial_reward)
-      }
+      scenario { origin, player, string -> practiceQuestNearby(origin, player, string) }
       actors {
         venueApprovesBookings(after = 1.5.seconds)
         venueApprovesProofs(after = 1.5.seconds)
       }
       step(R.string.tutorial_explorer_open_map, MAP_TAB, perform = tap(MAP_TAB)) {
-        NEARBY_QUEST_CARD in visible
+        NEARBY_QUESTS in visible || nearbyListed()
       }
-      step(R.string.tutorial_explorer_open_quest, NEARBY_QUEST_CARD, perform = tap(NEARBY_QUEST_CARD)) {
-        ACCEPT_QUEST in visible
-      }
+      // … list the quests nearby, open the practice quest …
       step(R.string.tutorial_explorer_accept, ACCEPT_QUEST, perform = tap(ACCEPT_QUEST)) {
         world.reservations.isNotEmpty()
       }
       step(R.string.tutorial_explorer_wait_for_venue) {
         world.reservations.any { it.status == ReservationStatus.APPROVED }
       }
-      step(R.string.tutorial_explorer_send_proof, SUBMIT_PROOF,
-          perform = listOf(tap(SUBMIT_PROOF), type(PROOF_ANSWER, "A pumpkin latte"), tap(SEND_PROOF))) {
+      step(
+          R.string.tutorial_explorer_send_proof,
+          SUBMIT_PROOF,
+          perform =
+              listOf(tap(SUBMIT_PROOF), type(PROOF_ANSWER, "A pumpkin latte"), tap(SEND_PROOF)),
+      ) {
         world.completions.isNotEmpty()
       }
       step(R.string.tutorial_explorer_reward) {
@@ -228,10 +227,14 @@ val ExplorerFirstQuest =
     }
 ```
 
-Each step has: the instruction shown in the banner, an optional target to
-highlight, `perform` (what a user does to finish it, used by the contract test
-and readable as documentation), and its condition. The flow is registered in
-`TutorialCatalog`, which lists the flows per role.
+The scenario builds the world around `origin` (the phone's position, or the
+map's default), with `player` the user's uid and `string` reading the names of
+what it holds. Each step has: the instruction shown in the banner, an optional
+target to highlight, `perform` (what a user does to finish it, played by the
+flow tests and readable as documentation), and its condition. A step the user
+can skip, as opening the quest when they accept from its card, must also hold
+after it (see `TutorialStep`). The flow is registered in `TutorialCatalog`,
+which lists the flows per role. `VenueFirstQuest` is the venue's.
 
 ## Safety invariants
 
@@ -240,9 +243,9 @@ Each one is checked by the build, not by review:
 | Invariant | Check |
 | --- | --- |
 | Screens never reach Firebase, FCM or WorkManager on their own | `checkProvidersOnlyInContainer` in `check`: no provider is read outside the container, so a screen in a tutorial has no way to a real repository. This is what covers reads |
-| A tutorial never writes to Firestore or Storage, and never enqueues work | `TutorialIsolationDeviceTest` plays every flow against the emulators and asserts no document in Firestore, no object in the Storage emulator and no work in WorkManager's queue |
-| Every flow can be finished | `TutorialFlowsDeviceTest` plays every flow in `TutorialCatalog` by its `perform` actions, step by step (on a device, since the explorer's flow uses the real map) |
-| Every target a flow uses exists on its screen | same test: it asserts the target is shown before performing |
+| A tutorial never writes to Firestore or Storage, and never enqueues work | `TutorialIsolationDeviceTest` plays every flow over the real `FirebaseAppContainer`, on the Auth and Firestore emulators, signed in as a user of the flow's role so the rules would let a stray write through, and asserts no Firestore document changed and no WorkManager work was queued. Proof photos reach Storage only through that work |
+| Every flow can be finished | `TutorialFlowsDeviceTest` plays every flow in `TutorialCatalog` by its `perform` actions, step by step (on a device, since the explorer's flow uses the real map). `PlayFlowsTest` plays them on Robolectric, in `./gradlew check` |
+| Every target a flow uses exists on its screen | same tests: each step's target must be in the overlay's registry before its actions |
 | Sandbox repositories behave like the Firestore ones for what screens rely on (live updates, statuses, ids) | `Sandbox*RepositoryTest` unit tests |
 | No fakes ship | `checkNoFakesInMain` (sandbox classes are named `Sandbox*`, are production code, and have no test switches) |
 
@@ -262,21 +265,20 @@ Things the real screens do through Android itself, not repositories:
 - **Notification tray:** `ReviewProofDestination` dismisses a notification by
   completion id. It moves behind a `NotificationShade` in the container, a
   no-op in the sandbox.
-- **Location:** `SandboxLocationRepository` returns the real position when
-  allowed, else the map's default, and keeps the first one for the whole
-  tutorial: the scenario places the practice venue next to it. Offline, map
-  tiles don't load, but pins and the list still work.
+- **Location:** `TutorialSessionViewModel` waits up to 5 s for the phone's
+  position, else uses the map's default, builds the world around it, and gives
+  the sandbox a `FixedLocationRepository` at that position for the whole
+  tutorial, so the practice venue stays next to the user. Offline, map tiles
+  don't load, but pins and the list still work.
 
 ## Progress and entry points
 
 - `OnboardingStore`, which remembers who saw the intro pages, also keeps, per
   uid, the flows done and their version.
-- **First run:** the role's intro pages, then its first flow. Only explorers
-  have intro pages on `main` (`OnboardingGate`, #743 and #783). The venue's
-  pages exist only on the prototype branch (`homeGate` on `VenueEntry`), and
-  the "Try a practice quest" button on the last page of both roles' pages is
-  not built either. #803's first criterion needs both, so they are part of T4
-  below (PO answer 5).
+- **First run:** the role's intro pages (`OnboardingGate`; the venue's come
+  through `homeGate` on `VenueEntry`), whose last page offers "Try a practice
+  quest", which starts the role's first flow in `TutorialCatalog`, above "Get
+  started".
 - **Later** (PO answers 2 and 3, not in the first release): a "Tutorials" row
   on Profile to replay any flow, and offering a flow again when its version
   goes up. The store keeps each flow's version, so neither needs a migration.
@@ -303,12 +305,15 @@ The banner has "Leave" at every step (#803). Decided (PO answer 6):
 2. Put its texts in `res/values/tutorial_strings.xml`, under a comment naming
    the flow.
 3. If a step points at something new, add it to `TutorialTarget` (with the
-   element's test tag) and put `Modifier.tutorialTarget(...)` on it.
+   element's test tag) and put `Modifier.tutorialTarget(...)` on it, or
+   `Modifier.testTagAndTarget(tag)` on a shared component that takes its tag.
 4. If the flow needs data the sandbox doesn't hold yet, extend `SandboxWorld`
    and the `Sandbox*Repository` concerned, with unit tests.
 5. Changing what a flow asks of the user? Bump its `version`.
-6. Run `./gradlew check`, then `connectedDebugAndroidTest`: the flow tests play
-   it from start to end.
+6. Run `./gradlew check`, where `PlayFlowsTest` plays it, then
+   `connectedDebugAndroidTest` with the Firebase emulators, where
+   `TutorialFlowsDeviceTest` and `TutorialIsolationDeviceTest` play it from
+   start to end on a device. They pick it up from `TutorialCatalog`.
 
 The `tutorial-flows` skill (`.github/skills/tutorial-flows/SKILL.md`) is the
 same list as a checklist for agents.
