@@ -263,8 +263,9 @@ Things the real screens do through Android itself, not repositories:
   completion id. It moves behind a `NotificationShade` in the container, a
   no-op in the sandbox.
 - **Location:** `SandboxLocationRepository` returns the real position when
-  allowed, else the map's default; the scenario places the practice venue next
-  to it. Offline, map tiles don't load, but pins and the list still work.
+  allowed, else the map's default, and keeps the first one for the whole
+  tutorial: the scenario places the practice venue next to it. Offline, map
+  tiles don't load, but pins and the list still work.
 
 ## Progress and entry points
 
