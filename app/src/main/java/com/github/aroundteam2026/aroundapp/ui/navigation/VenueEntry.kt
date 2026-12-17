@@ -2,13 +2,7 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.navigation
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -19,6 +13,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.LoadingScreen
 import com.github.aroundteam2026.aroundapp.ui.LocalAppContainer
 import com.github.aroundteam2026.aroundapp.ui.dashboard.VenueDashboardViewModel
 import com.github.aroundteam2026.aroundapp.ui.profile.ProfileViewModel
@@ -69,15 +64,7 @@ fun VenueEntry(
         ProfileViewModel.factory(LocalAppContainer.current, cancelsProofUploads = false),
 ) {
   when (val state = viewModel.uiState.collectAsStateWithLifecycle().value) {
-    VenueEntryUiState.Loading ->
-        Box(
-            Modifier.fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
-                .testTag(C.Tag.VENUE_ENTRY_LOADING),
-            contentAlignment = Alignment.Center,
-        ) {
-          CircularProgressIndicator()
-        }
+    VenueEntryUiState.Loading -> LoadingScreen(Modifier.testTag(C.Tag.VENUE_ENTRY_LOADING))
     VenueEntryUiState.Failed ->
         RetryOrSignOut(
             stringResource(R.string.venue_entry_failed),

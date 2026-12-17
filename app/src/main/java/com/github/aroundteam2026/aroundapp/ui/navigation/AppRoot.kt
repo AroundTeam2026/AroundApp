@@ -3,16 +3,11 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.navigation
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.LoadingScreen
 
 /** Root destinations selected by the caller; session and role decisions live outside [AppRoot]. */
 enum class AppDestination {
@@ -45,8 +40,7 @@ enum class AppDestination {
  * @param explorerHome content for the explorer's home, including tab navigation.
  * @param venueEntry content for entering the venue flow.
  * @param profileError content for a failed profile read; the caller supplies retry and sign-out.
- * @param loading content while the caller resolves the destination; defaults to a centered spinner
- *   on the theme's background, as the window's would flash white.
+ * @param loading content while the caller resolves the destination; defaults to a [LoadingScreen].
  */
 @Composable
 fun AppRoot(
@@ -56,16 +50,7 @@ fun AppRoot(
     explorerHome: @Composable () -> Unit,
     venueEntry: @Composable () -> Unit,
     profileError: @Composable () -> Unit,
-    loading: @Composable () -> Unit = {
-      Box(
-          Modifier.fillMaxSize()
-              .background(MaterialTheme.colorScheme.background)
-              .testTag(C.Tag.APP_LOADING),
-          contentAlignment = Alignment.Center,
-      ) {
-        CircularProgressIndicator()
-      }
-    },
+    loading: @Composable () -> Unit = { LoadingScreen(Modifier.testTag(C.Tag.APP_LOADING)) },
 ) {
   when (destination) {
     AppDestination.LOADING -> loading()

@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -60,6 +59,7 @@ import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.photo.PhotoFiles
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.FullScreenColumn
+import com.github.aroundteam2026.aroundapp.ui.LoadingScreen
 import com.github.aroundteam2026.aroundapp.ui.LocalAppContainer
 import com.github.aroundteam2026.aroundapp.ui.OfflineHint
 import com.github.aroundteam2026.aroundapp.ui.ProfilePhoto
@@ -96,15 +96,7 @@ fun ExplorerProfileSetupGate(
       )
   val destination by model.destination.collectAsStateWithLifecycle()
   when (destination) {
-    ProfileSetupDestination.LOADING ->
-        Box(
-            Modifier.fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
-                .testTag(C.Tag.PROFILE_SETUP_LOADING),
-            contentAlignment = Alignment.Center,
-        ) {
-          CircularProgressIndicator()
-        }
+    ProfileSetupDestination.LOADING -> LoadingScreen(Modifier.testTag(C.Tag.PROFILE_SETUP_LOADING))
     ProfileSetupDestination.SETUP -> ProfileForm(model, onBack = onSignOut)
     ProfileSetupDestination.HOME -> home(model)
     // The same message, retry and sign-out as a failed role read: a missing profile can't be fixed

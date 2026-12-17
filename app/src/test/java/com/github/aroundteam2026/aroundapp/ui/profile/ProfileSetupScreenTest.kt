@@ -1,3 +1,4 @@
+// Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 // Co-authored-by: OpenAI Codex <noreply@openai.com>
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.profile
@@ -12,7 +13,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
@@ -50,6 +50,7 @@ import com.github.aroundteam2026.aroundapp.model.user.UserPictureRepository
 import com.github.aroundteam2026.aroundapp.model.user.UserRepository
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.WithAppContainer
+import com.github.aroundteam2026.aroundapp.ui.assertCornerIs
 import com.github.aroundteam2026.aroundapp.ui.completion.FakeActivityResults
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundColors
@@ -334,10 +335,7 @@ class ProfileSetupScreenTest {
   fun theSpinnerScreenIsCreamInLightMode() {
     showLoading()
 
-    assertEquals(
-        AroundColors.Cream.toArgb(),
-        compose.onNodeWithTag(C.Tag.PROFILE_SETUP_LOADING).captureToImage().cornerColor(),
-    )
+    compose.assertCornerIs(C.Tag.PROFILE_SETUP_LOADING, AroundColors.Cream)
   }
 
   @Test
@@ -345,21 +343,13 @@ class ProfileSetupScreenTest {
   fun theSpinnerScreenIsInkInDarkMode() {
     showLoading()
 
-    assertEquals(
-        AroundColors.Ink.toArgb(),
-        compose.onNodeWithTag(C.Tag.PROFILE_SETUP_LOADING).captureToImage().cornerColor(),
-    )
+    compose.assertCornerIs(C.Tag.PROFILE_SETUP_LOADING, AroundColors.Ink)
   }
-
-  private fun ImageBitmap.cornerColor() = toPixelMap()[0, 0].toArgb()
 
   @Test
   fun spinnerShowsUntilTheProfileArrives() {
-    val pending =
-        object : UserRepository by users {
-          override fun observeUser(uid: String): Flow<User?> = flow { awaitCancellation() }
-        }
-    showSetup(pending)
+    showLoading()
+
     compose.onNodeWithTag(C.Tag.PROFILE_SETUP_LOADING).assertIsDisplayed()
     compose.onNodeWithTag(C.Tag.PROFILE_SETUP_SCREEN).assertDoesNotExist()
   }

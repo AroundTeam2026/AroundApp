@@ -11,7 +11,7 @@
     <color name="white">#FFFFFFFF</color>
     <!-- The brand purple, AroundColors.Purple, for what Compose doesn't draw: the notifications' icon -->
     <color name="brand_purple">#FF4D0092</color>
-    <!-- AroundColors.Secondary and AroundColors.Cream, for the map's pin, the same in light and dark -->
+    <!-- AroundColors.Secondary and AroundColors.Cream, for what Compose doesn't draw: the map's pin (the same in light and dark) and, for Cream, the window until Compose draws in light mode -->
     <color name="brand_teal">#FF62BAAD</color>
     <color name="brand_cream">#FFFDFFE8</color>
     <!-- AroundColors.Ink, the background in dark mode, for the window until Compose draws -->
