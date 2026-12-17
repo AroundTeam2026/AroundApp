@@ -16,6 +16,19 @@ The app uses Firebase for its cloud-based functionality. Firebase Authentication
 
 The app supports multiple users through authenticated accounts, with each user signing up and logging in to their own account either through Google Sign-In or by creating an account directly in the app. Two account types are available: Explorers, who manage their profile, reserve quests, create or join parties with a code, and submit photo proofs, and Venues, which are business accounts used to create quests and accept or reject the proofs submitted for them. Each account has access only to the functionality and data associated with its role, and users can update their account information and manage their activity within the app.
 
+## First run and practice quests
+
+The first time someone reaches home on a phone, three intro pages say what Around does for their role: for an explorer, finding quests, going with others and getting the reward; for a venue, posting quests, welcoming parties and checking their proof. The last page offers "Try a practice quest", the first practice quest of that role:
+
+- **Explorer:** open the map, list the nearby quests, accept the "Practice Café" quest, then send its proof once the venue approves the booking.
+- **Venue:** write and publish a quest with a text answer, approve the booking of a practice party, then open and approve its proof.
+
+A practice quest plays on the app's real screens, with a step banner at the top, but against an in-memory sandbox: it reads and writes nothing on Firebase, and no real explorer or venue sees it. Leaving or finishing it counts as having seen the intro pages, so neither is offered again on that phone. [`docs/tutorials.md`](docs/tutorials.md) explains how the flows are built and how to add one.
+
+## The map
+
+The explorer's map shows each venue as a pin with its featured quest. Pins that overlap at the current zoom show as one marker with their count, and tapping it zooms in until they separate. The round locate button moves the map back to the explorer's position. The "Nearby quests" pill opens the list of quests around the explorer, which filters them by distance (500 m, 1 km or 3 km) and by reward (discount, free item or other); while a filter hides some pins, the pill says so.
+
 ## Sensor use
 
 The app uses GPS to show nearby quests and their distance on the map, and to check that the user is within the quest's radius when submitting a proof; a proof sent from too far away is refused. The camera takes the photo proof of a quest (a photo from the gallery also works); the profile photo is picked from the gallery.
@@ -209,7 +222,7 @@ firebase deploy --only firestore:rules,storage --project around-67942
 
 - **Who:** a team member with the Owner or Editor role on the `around-67942` Firebase project.
 - **When:** right after a PR that changes `firestore.rules` or `storage.rules` is merged, from an up-to-date `main`. Announce it in the team channel, then check the Rules tabs of Firestore and Storage in the Firebase console.
-- **Before a release:** check that the rules on `main` are deployed. The next release after v0.1.5 needs those of #866: it stores `approvedAt` when a venue approves a reservation, which the older rules refuse, so venues couldn't approve.
+- **Before a release:** check that the rules on `main` are deployed. A release built from `main` writes what those rules allow, and older rules can refuse it: v0.1.6 stores `approvedAt` when a venue approves a reservation, which the rules before #866 refuse, so venues couldn't approve.
 
 ### Useful commands
 
