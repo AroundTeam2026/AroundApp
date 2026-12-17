@@ -51,6 +51,10 @@ object SandboxOnboardingStore : OnboardingStore {
   override suspend fun wasSeen(uid: String) = true
 
   override suspend fun markSeen(uid: String) = Unit
+
+  override suspend fun doneVersion(uid: String, tutorialId: String): Int? = null
+
+  override suspend fun markDone(uid: String, tutorialId: String, version: Int) = Unit
 }
 
 /** [PendingRoleStore] that lasts as long as the tutorial. */

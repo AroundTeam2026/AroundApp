@@ -26,6 +26,7 @@ import com.github.aroundteam2026.aroundapp.ui.profile.ExplorerProfileSetupGate
 import com.github.aroundteam2026.aroundapp.ui.profile.ProfileScreen
 import com.github.aroundteam2026.aroundapp.ui.profile.ProfileViewModel
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
+import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialSessionViewModel
 import com.github.aroundteam2026.aroundapp.ui.visibility.VisibilityViewModel
 
 /** Entry activity: shows the explorer or venue app depending on the signed-in role. */
@@ -79,11 +80,17 @@ class MainActivity : ComponentActivity() {
                 }
               },
               venueScreen = { uid ->
-                // Above the venue's NavHost, so a second home, opened by a notification, shares it
+                // Above the venue's NavHost, so a home opened by a notification shares them
                 val introPages: OnboardingViewModel =
                     viewModel(
                         key = "onboarding-$uid",
                         factory = OnboardingViewModel.factory(container, uid),
+                    )
+                val tutorials: TutorialSessionViewModel =
+                    viewModel(
+                        key = "tutorial-$uid",
+                        factory =
+                            TutorialSessionViewModel.factory(container, uid, applicationContext),
                     )
                 NotificationPermissionGate(Role.VENUE) {
                   VenueEntry(
@@ -91,7 +98,7 @@ class MainActivity : ComponentActivity() {
                       onSignOut = { venueSignOut(container, uid, profile::signOut) },
                       // Once the venue is set up, its first-run pages come before its home
                       homeGate = { home ->
-                        OnboardingGate(uid, Role.VENUE, introPages, home = home)
+                        OnboardingGate(uid, Role.VENUE, introPages, tutorials, home = home)
                       },
                   )
                 }

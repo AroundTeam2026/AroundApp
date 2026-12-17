@@ -10,7 +10,9 @@ import java.io.IOException
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -41,6 +43,35 @@ class OnboardingStoreSharedPrefsTest {
     store().markSeen(ALICE)
 
     assertFalse(store().wasSeen(BOB))
+  }
+
+  @Test
+  fun aFinishedTutorialIsKeptWithItsVersion_perAccountAndTutorial() = runTest {
+    store().markDone(ALICE, "first-quest", version = 1)
+    store().markDone(ALICE, "first-quest", version = 2)
+
+    assertEquals(2, store().doneVersion(ALICE, "first-quest"))
+    assertNull(store().doneVersion(ALICE, "another"))
+    assertNull(store().doneVersion(BOB, "first-quest"))
+  }
+
+  /** The file as v0.1.6 left it: nobody sees the pages again after the update. */
+  @Test
+  fun whoSawThePagesBeforeTheUpdateHasStillSeenThem_withNoTutorialDone() = runTest {
+    context
+        .getSharedPreferences("onboarding", Context.MODE_PRIVATE)
+        .edit()
+        .putBoolean("seen_$ALICE", true)
+        .commit()
+
+    assertTrue(store().wasSeen(ALICE))
+    assertNull(store().doneVersion(ALICE, "first-quest"))
+  }
+
+  @Test(expected = IOException::class)
+  fun aFailedWriteOfAFinishedTutorialIsReported() = runTest {
+    OnboardingStoreSharedPrefs(failingPrefsContext(), StandardTestDispatcher(testScheduler))
+        .markDone(ALICE, "first-quest", version = 1)
   }
 
   @Test(expected = IOException::class)
