@@ -301,7 +301,7 @@ class DashboardReservationRowTest {
   }
 
   @Test
-  fun goingOfflineClosesAnOpenDialog() {
+  fun goingOfflineClosesAnOpenDialogForGood() {
     val offline = mutableStateOf(false)
     compose.setContent {
       AroundAppTheme {
@@ -316,6 +316,11 @@ class DashboardReservationRowTest {
     node(C.Tag.DASHBOARD_ROW_DECLINE).performClick()
 
     offline.value = true
+    compose.waitForIdle()
+    node(C.Tag.DASHBOARD_ROW_DECLINE_CONFIRM).assertDoesNotExist()
+
+    // Back online, it doesn't come back on its own
+    offline.value = false
     compose.waitForIdle()
 
     node(C.Tag.DASHBOARD_ROW_DECLINE_CONFIRM).assertDoesNotExist()

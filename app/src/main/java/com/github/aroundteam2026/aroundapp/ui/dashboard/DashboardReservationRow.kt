@@ -30,6 +30,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -111,6 +112,10 @@ internal fun DashboardReservationRow(
   var asking by rememberSaveable { mutableStateOf<Answer?>(null) }
   val canDecline = !saving && !offline
   val canApprove = canDecline && reservation.approveBlock == null
+  val allowed = { answer: Answer -> if (answer == Answer.APPROVE) canApprove else canDecline }
+  // Offline, saving or blocked, confirming does nothing: the dialog closes, and stays closed once
+  // answering is possible again, rather than coming back on its own
+  LaunchedEffect(canDecline, canApprove) { if (asking?.let(allowed) == false) asking = null }
   Column(
       modifier
           .fillMaxWidth()
@@ -180,14 +185,12 @@ internal fun DashboardReservationRow(
             style = AroundTextStyles.Caption,
         )
       }
-      // Only while its button could be tapped: offline, saving or blocked, confirming does nothing
-      asking
-          ?.takeIf { if (it == Answer.APPROVE) canApprove else canDecline }
-          ?.let { answer ->
-            AnswerDialog(answer, reservation.explorerName, onClose = { asking = null }) {
-              if (answer == Answer.DECLINE) onDecline() else onApprove()
-            }
-          }
+      // Hidden at once, before the effect above forgets it
+      asking?.takeIf(allowed)?.let { answer ->
+        AnswerDialog(answer, reservation.explorerName, onClose = { asking = null }) {
+          if (answer == Answer.DECLINE) onDecline() else onApprove()
+        }
+      }
     }
   }
 }
