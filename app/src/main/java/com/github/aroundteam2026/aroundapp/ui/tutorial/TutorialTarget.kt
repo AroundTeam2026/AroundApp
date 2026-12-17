@@ -80,7 +80,6 @@ private class TargetNode(private var target: TutorialTarget) :
 
   /** Reports the element as [new] from now on, at once: it may not move, so no layout follows. */
   fun retarget(new: TutorialTarget) {
-    if (new == target) return
     targets?.remove(target)
     target = new
     if (targets != null) onGloballyPositioned(requireLayoutCoordinates())
