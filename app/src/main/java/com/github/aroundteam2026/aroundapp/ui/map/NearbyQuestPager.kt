@@ -47,6 +47,7 @@ import com.github.aroundteam2026.aroundapp.ui.quest.QuestChips
 import com.github.aroundteam2026.aroundapp.ui.quest.QuestLine
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
+import com.github.aroundteam2026.aroundapp.ui.tutorial.testTagAndTarget
 import com.github.aroundteam2026.aroundapp.ui.venuepage.AcceptQuestButton
 import com.github.aroundteam2026.aroundapp.ui.venuepage.AcceptStatus
 
@@ -326,7 +327,7 @@ private fun QuestCard(
       verticalArrangement = Arrangement.spacedBy(AroundSpacing.SectionGap),
   ) {
     Row(
-        Modifier.testTag(C.Tag.NEARBY_CARD)
+        Modifier.testTagAndTarget(C.Tag.NEARBY_CARD)
             .fillMaxWidth()
             .clickable(
                 onClickLabel = stringResource(R.string.map_nearby_open_details),

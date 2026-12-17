@@ -31,6 +31,7 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 import com.github.aroundteam2026.aroundapp.ui.theme.aroundFieldColors
+import com.github.aroundteam2026.aroundapp.ui.tutorial.testTagAndTarget
 
 /**
  * The title, description and requirements of the quest, each with its counter and error, and each a
@@ -116,7 +117,7 @@ internal fun QuestTextField(
                 capitalization = KeyboardCapitalization.Sentences,
                 imeAction = if (singleLine) ImeAction.Next else ImeAction.Default,
             ),
-        modifier = Modifier.fillMaxWidth().testTag(tag),
+        modifier = Modifier.fillMaxWidth().testTagAndTarget(tag),
     )
     Text(
         stringResource(R.string.create_quest_counter, value.trim().length, maxLength),

@@ -64,6 +64,7 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextButton
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
+import com.github.aroundteam2026.aroundapp.ui.tutorial.testTagAndTarget
 
 /**
  * The venue's Quests tab: its quests under a "My quests" heading, newest first, each with its
@@ -379,7 +380,7 @@ private fun NoQuests(onCreateQuest: () -> Unit) {
         modifier =
             Modifier.fillMaxWidth()
                 .heightIn(min = CREATE_FIRST_BUTTON_HEIGHT)
-                .testTag(C.Tag.VENUE_QUESTS_CREATE_FIRST),
+                .testTagAndTarget(C.Tag.VENUE_QUESTS_CREATE_FIRST),
     ) {
       AroundButtonLabel(stringResource(R.string.venue_quests_create_first))
     }

@@ -45,6 +45,7 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundButtonLabel
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextButton
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
+import com.github.aroundteam2026.aroundapp.ui.tutorial.testTagAndTarget
 
 /**
  * The sticky bar under the quest form: a one-line summary of the quest's rules, and "Create quest",
@@ -141,7 +142,7 @@ internal fun CreateQuestBar(
         modifier =
             Modifier.fillMaxWidth()
                 .heightIn(min = AroundButtonHeight)
-                .testTag(C.Tag.CREATE_QUEST_SUBMIT)
+                .testTagAndTarget(C.Tag.CREATE_QUEST_SUBMIT)
                 // On the button, not the spinner: the spinner's semantics aren't merged into the
                 // button, so TalkBack would read an unlabelled button while it has no text
                 .semantics { if (saving && !state.editing) contentDescription = savingLabel },

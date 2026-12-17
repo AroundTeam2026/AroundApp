@@ -59,6 +59,7 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
 import com.github.aroundteam2026.aroundapp.ui.theme.CompactButton
 import com.github.aroundteam2026.aroundapp.ui.theme.DISABLED_ALPHA
+import com.github.aroundteam2026.aroundapp.ui.tutorial.testTagAndTarget
 import java.time.Clock
 import kotlinx.coroutines.delay
 
@@ -490,7 +491,10 @@ private fun RowScope.RowButton(
     Button(
         onClick = onClick,
         modifier =
-            Modifier.weight(1f).fillMaxHeight().heightIn(min = ROW_BUTTON_HEIGHT).testTag(tag),
+            Modifier.weight(1f)
+                .fillMaxHeight()
+                .heightIn(min = ROW_BUTTON_HEIGHT)
+                .testTagAndTarget(tag),
         enabled = enabled,
         shape = AroundPillShape,
         colors =

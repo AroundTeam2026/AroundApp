@@ -32,6 +32,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.github.aroundteam2026.aroundapp.ui.LocalAppContainer
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
+import com.github.aroundteam2026.aroundapp.ui.tutorial.testTagAndTarget
 
 /**
  * Whether the device is offline, for a screen that places the offline banner itself, as Figma draws
@@ -123,7 +124,7 @@ internal fun <T : BottomTab> BottomTabScaffold(
                 // The label already names the tab, so the icon is decorative
                 icon = { Icon(painterResource(tab.icon), contentDescription = null) },
                 label = { Text(stringResource(tab.label)) },
-                modifier = Modifier.testTag(tab.tabTag),
+                modifier = Modifier.testTagAndTarget(tab.tabTag),
             )
           }
         }

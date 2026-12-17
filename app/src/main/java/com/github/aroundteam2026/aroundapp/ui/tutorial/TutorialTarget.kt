@@ -13,6 +13,7 @@ import androidx.compose.ui.node.GlobalPositionAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.node.requireLayoutCoordinates
+import androidx.compose.ui.platform.testTag
 import com.github.aroundteam2026.aroundapp.resources.C
 
 /**
@@ -69,6 +70,16 @@ val LocalTutorialTargets = staticCompositionLocalOf<TutorialTargets?> { null }
  * screen, and that it's gone once it leaves. Outside a tutorial, it does nothing.
  */
 fun Modifier.tutorialTarget(target: TutorialTarget): Modifier = this then TargetElement(target)
+
+/**
+ * Gives this element the test tag [tag] and, if a [TutorialTarget] has that tag, marks the element
+ * as that target ([tutorialTarget]). Lets a shared component that takes its tag as a parameter
+ * become a target without a second parameter.
+ */
+fun Modifier.testTagAndTarget(tag: String): Modifier {
+  val target = TutorialTarget.entries.find { it.tag == tag }
+  return testTag(tag).let { if (target == null) it else it.tutorialTarget(target) }
+}
 
 private data class TargetElement(val target: TutorialTarget) : ModifierNodeElement<TargetNode>() {
   override fun create() = TargetNode(target)
