@@ -13,6 +13,7 @@ import androidx.compose.ui.node.GlobalPositionAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.node.requireLayoutCoordinates
+import androidx.compose.ui.platform.InspectorInfo
 import com.github.aroundteam2026.aroundapp.resources.C
 
 /**
@@ -65,6 +66,11 @@ private data class TargetElement(val target: TutorialTarget) : ModifierNodeEleme
   override fun create() = TargetNode(target)
 
   override fun update(node: TargetNode) = node.retarget(target)
+
+  override fun InspectorInfo.inspectableProperties() {
+    name = "tutorialTarget"
+    value = target
+  }
 }
 
 private class TargetNode(private var target: TutorialTarget) :
