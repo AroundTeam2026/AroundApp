@@ -8,6 +8,8 @@ import com.github.aroundteam2026.aroundapp.model.user.User
 import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialTarget.ACCEPT_QUEST
 import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialTarget.MAP_TAB
 import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialTarget.NEARBY_QUEST_CARD
+import com.github.aroundteam2026.aroundapp.ui.tutorial.flows.ExplorerFirstQuest
+import com.github.aroundteam2026.aroundapp.ui.tutorial.flows.VenueFirstQuest
 import kotlin.time.Duration.Companion.seconds
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -122,7 +124,8 @@ class TutorialTest {
   }
 
   @Test
-  fun theAppShipsNoFlowYet() {
-    assertTrue(TutorialCatalog.App.all.isEmpty())
+  fun theAppShipsTheFirstQuestOfEachRole() {
+    assertEquals(listOf(ExplorerFirstQuest), TutorialCatalog.App.forRole(Role.EXPLORER))
+    assertEquals(listOf(VenueFirstQuest), TutorialCatalog.App.forRole(Role.VENUE))
   }
 }
