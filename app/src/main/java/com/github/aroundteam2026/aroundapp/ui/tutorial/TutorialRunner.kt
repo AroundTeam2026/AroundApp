@@ -11,6 +11,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
@@ -67,7 +69,8 @@ class TutorialRunner(
   private val session = viewModelScope.launch {
     tutorial.actors.forEach { actor -> launch { actor.play(world) } }
     combine(world.state, visibleTargets) { snapshot, visible -> TutorialState(snapshot, visible) }
-        .collect { advance(it) }
+        .onEach { advance(it) }
+        .launchIn(this)
   }
 
   /** Ends the tutorial at any step ("Leave"): the actors stop and no step moves any more. */

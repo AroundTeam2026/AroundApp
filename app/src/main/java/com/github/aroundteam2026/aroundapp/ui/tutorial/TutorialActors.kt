@@ -88,7 +88,8 @@ internal fun eachOnce(
     val acting = mutableMapOf<String, Job>()
     world.state.collect { snapshot ->
       val picked = pick(snapshot).toSet()
-      (acting.keys - picked).forEach { acting.remove(it)?.cancel() }
+      for (id in acting.keys - picked) acting.getValue(id).cancel()
+      acting.keys.retainAll(picked)
       for (id in picked - acting.keys) {
         acting[id] = launch {
           delay(after)
@@ -104,7 +105,7 @@ internal fun eachOnce(
  * can ask for up to MAX_PARTY_SIZE people, so made-up friends of the creator join if [members] has
  * too few.
  */
-private fun SandboxWorld.bookWithParty(questId: String, members: List<String>): Result<String> {
+internal fun SandboxWorld.bookWithParty(questId: String, members: List<String>): Result<String> {
   val world = state.value
   val quest =
       world.quests.find { it.id == questId }
