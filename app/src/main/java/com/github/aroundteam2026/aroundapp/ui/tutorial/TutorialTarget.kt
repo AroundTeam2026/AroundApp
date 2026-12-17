@@ -14,6 +14,7 @@ import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.node.requireLayoutCoordinates
 import androidx.compose.ui.platform.InspectorInfo
+import androidx.compose.ui.platform.testTag
 import com.github.aroundteam2026.aroundapp.resources.C
 
 /**
@@ -23,8 +24,24 @@ import com.github.aroundteam2026.aroundapp.resources.C
  */
 enum class TutorialTarget(val tag: String) {
   MAP_TAB(C.Tag.MAP_TAB),
+  NEARBY_QUESTS(C.Tag.NEARBY_BUTTON),
   NEARBY_QUEST_CARD(C.Tag.NEARBY_CARD),
   ACCEPT_QUEST(C.Tag.ACCEPT_QUEST_BUTTON),
+  VENUE_QUESTS_TAB(C.Tag.VENUE_QUESTS_TAB),
+  NEW_QUEST(C.Tag.VENUE_QUESTS_CREATE_FIRST),
+  QUEST_TITLE(C.Tag.CREATE_QUEST_TITLE),
+  QUEST_DESCRIPTION(C.Tag.CREATE_QUEST_DESCRIPTION),
+  QUEST_REQUIREMENTS(C.Tag.CREATE_QUEST_REQUIREMENTS),
+  TEXT_PROOF(C.Tag.CREATE_QUEST_PROOF_TEXT),
+  PUBLISH_QUEST(C.Tag.CREATE_QUEST_SUBMIT),
+  DASHBOARD_TAB(C.Tag.VENUE_DASHBOARD_TAB),
+  APPROVE_BOOKING(C.Tag.DASHBOARD_ROW_APPROVE),
+  SUBMIT_PROOF(C.Tag.SUBMIT_PROOF_BUTTON),
+  PROOF_ANSWER(C.Tag.COMPLETION_ANSWER),
+  SEND_PROOF(C.Tag.COMPLETION_SUBMIT),
+  /** A proof on the venue's dashboard, whose row's tag is this one followed by the proof's id. */
+  OPEN_PROOF(C.Tag.DASHBOARD_PROOF_ROW),
+  APPROVE_PROOF(C.Tag.REVIEW_PROOF_APPROVE),
 }
 
 /**
@@ -61,6 +78,16 @@ val LocalTutorialTargets = staticCompositionLocalOf<TutorialTargets?> { null }
  * screen, and that it's gone once it leaves. Outside a tutorial, it does nothing.
  */
 fun Modifier.tutorialTarget(target: TutorialTarget): Modifier = this then TargetElement(target)
+
+/**
+ * Gives this element the test tag [tag] and, if a [TutorialTarget] has that tag, marks the element
+ * as that target ([tutorialTarget]). Lets a shared component that takes its tag as a parameter
+ * become a target without a second parameter.
+ */
+fun Modifier.testTagAndTarget(tag: String): Modifier {
+  val target = TutorialTarget.entries.find { it.tag == tag }
+  return testTag(tag).let { if (target == null) it else it.tutorialTarget(target) }
+}
 
 private data class TargetElement(val target: TutorialTarget) : ModifierNodeElement<TargetNode>() {
   override fun create() = TargetNode(target)

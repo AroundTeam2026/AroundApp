@@ -5,6 +5,7 @@
     <string name="onboarding_skip">Skip</string>
     <string name="onboarding_next">Next</string>
     <string name="onboarding_get_started">Get started</string>
+    <string name="onboarding_start_practice">Try a practice quest</string>
     <string name="onboarding_page_position">Page %1$d of %2$d</string>
     <string name="onboarding_quests_title">Find quests around you</string>
     <string name="onboarding_quests_body">Cafés, bars and restaurants post quests. Find them on the map or in the list of quests nearby.</string>

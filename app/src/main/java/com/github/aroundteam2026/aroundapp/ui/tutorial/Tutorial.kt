@@ -5,6 +5,8 @@ import androidx.annotation.StringRes
 import com.github.aroundteam2026.aroundapp.model.common.Location
 import com.github.aroundteam2026.aroundapp.model.sandbox.SandboxSnapshot
 import com.github.aroundteam2026.aroundapp.model.user.Role
+import com.github.aroundteam2026.aroundapp.ui.tutorial.flows.ExplorerFirstQuest
+import com.github.aroundteam2026.aroundapp.ui.tutorial.flows.VenueFirstQuest
 
 // How a tutorial is written: flows are Kotlin data, checked by the compiler (docs/tutorials.md,
 // decision 4). A flow file calls tutorial(...) and is listed in TutorialCatalog.
@@ -161,7 +163,7 @@ class TutorialCatalog(val all: List<Tutorial>) {
   fun forRole(role: Role): List<Tutorial> = all.filter { it.role == role }
 
   companion object {
-    /** The app's flows. #1095 adds the explorer's and the venue's first quest. */
-    val App = TutorialCatalog(emptyList())
+    /** The app's flows. */
+    val App = TutorialCatalog(listOf(ExplorerFirstQuest, VenueFirstQuest))
   }
 }

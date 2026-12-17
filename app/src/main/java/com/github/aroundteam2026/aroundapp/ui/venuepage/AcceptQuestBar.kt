@@ -49,6 +49,7 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundCorners
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundPillShape
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
+import com.github.aroundteam2026.aroundapp.ui.tutorial.testTagAndTarget
 
 /**
  * The shared actions for the picked quest on its venue page and details screen. Before a proof is
@@ -203,7 +204,7 @@ private fun SubmitProofButton(onSubmitProof: () -> Unit) {
       modifier =
           Modifier.fillMaxWidth()
               .heightIn(min = ACCEPT_BAR_BUTTON_HEIGHT)
-              .testTag(C.Tag.SUBMIT_PROOF_BUTTON),
+              .testTagAndTarget(C.Tag.SUBMIT_PROOF_BUTTON),
   ) {
     AroundButtonLabel(stringResource(R.string.submit_proof))
   }
@@ -265,7 +266,8 @@ private fun AcceptButton(
           } else {
             ButtonDefaults.buttonColors()
           },
-      modifier = modifier.fillMaxWidth().heightIn(min = ACCEPT_BAR_BUTTON_HEIGHT).testTag(tag),
+      modifier =
+          modifier.fillMaxWidth().heightIn(min = ACCEPT_BAR_BUTTON_HEIGHT).testTagAndTarget(tag),
   ) {
     when (status) {
       AcceptStatus.ACCEPTED,

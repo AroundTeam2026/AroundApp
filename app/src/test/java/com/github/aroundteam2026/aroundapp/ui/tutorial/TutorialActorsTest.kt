@@ -1,8 +1,11 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.tutorial
 
+import com.github.aroundteam2026.aroundapp.model.quest.ProofType
 import com.github.aroundteam2026.aroundapp.model.quest.Quest
 import com.github.aroundteam2026.aroundapp.model.quest.QuestStatus
+import com.github.aroundteam2026.aroundapp.model.reservation.CompletionStatus
+import com.github.aroundteam2026.aroundapp.model.reservation.Proof
 import com.github.aroundteam2026.aroundapp.model.reservation.Reservation
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationStatus
 import com.github.aroundteam2026.aroundapp.model.sandbox.SandboxSnapshot
@@ -12,6 +15,8 @@ import com.github.aroundteam2026.aroundapp.model.sandbox.approveBooking
 import com.github.aroundteam2026.aroundapp.model.sandbox.book
 import com.github.aroundteam2026.aroundapp.model.sandbox.declineBooking
 import com.github.aroundteam2026.aroundapp.model.sandbox.joinParty
+import com.github.aroundteam2026.aroundapp.model.sandbox.rejectProof
+import com.github.aroundteam2026.aroundapp.model.sandbox.submitProof
 import com.github.aroundteam2026.aroundapp.model.testQuest
 import com.github.aroundteam2026.aroundapp.model.user.Role
 import com.github.aroundteam2026.aroundapp.model.user.User
@@ -198,6 +203,83 @@ class TutorialActorsTest {
     assertThrows(IllegalArgumentException::class.java) {
       ActorsBuilder().partyBooks(after = DELAY, members = emptyList())
     }
+  }
+
+  /** An approved booking of [questId], for "bea"'s party of one. */
+  private fun SandboxWorld.approvedBooking(questId: String = "quest"): String {
+    val booking = book(adasBooking(questId), creatorUid = "bea").getOrThrow()
+    approveBooking(booking).getOrThrow()
+    return booking
+  }
+
+  private fun SandboxWorld.proofs() = state.value.completions
+
+  @Test
+  fun theVenueApprovesAPendingProofOnceItsDelayHasPassed() = runTest {
+    val world = worldOf(testQuest(proofType = ProofType.TEXT))
+    play(world) { venueApprovesProofs(after = DELAY) }
+    val booking = world.approvedBooking()
+    world.submitProof(booking, "venue", "bea", Proof.Text("A latte")).getOrThrow()
+
+    advanceTimeBy(DELAY)
+    assertEquals(CompletionStatus.PENDING, world.proofs().single().status)
+    runCurrent()
+
+    assertEquals(CompletionStatus.APPROVED, world.proofs().single().status)
+  }
+
+  @Test
+  fun aPartySendsItsAnswerOnceItsBookingIsApproved() = runTest {
+    val world = worldOf(testQuest(proofType = ProofType.TEXT))
+    play(world) { partySendsProof(after = DELAY, from = "bea", answer = "A latte") }
+    val booking = world.approvedBooking()
+
+    waitTheDelay()
+
+    val proof = world.proofs().single()
+    assertEquals(booking, proof.reservationId)
+    assertEquals("bea", proof.explorerUid)
+    assertEquals(Proof.Text("A latte"), proof.proof)
+    assertEquals(CompletionStatus.PENDING, proof.status)
+  }
+
+  @Test
+  fun aPartySendsAProofForEachOfItsApprovedBookings() = runTest {
+    val world =
+        worldOf(
+            testQuest(id = "a", proofType = ProofType.TEXT),
+            testQuest(id = "b", proofType = ProofType.TEXT),
+        )
+    play(world) { partySendsProof(after = DELAY, from = "bea", answer = "A latte") }
+    val bookings = listOf(world.approvedBooking("a"), world.approvedBooking("b"))
+
+    waitTheDelay()
+
+    assertEquals(bookings, world.proofs().map { it.reservationId })
+  }
+
+  @Test
+  fun aPartySendsAgainAfterTheVenueRejects() = runTest {
+    val world = worldOf(testQuest(proofType = ProofType.TEXT))
+    play(world) { partySendsProof(after = DELAY, from = "bea", answer = "A latte") }
+    world.approvedBooking()
+    waitTheDelay()
+
+    world.rejectProof(world.proofs().single().id, "Blurry").getOrThrow()
+    waitTheDelay()
+
+    assertEquals(CompletionStatus.PENDING, world.proofs().single().status)
+  }
+
+  @Test
+  fun aPartySendsNoProofForAPhotoQuest() = runTest {
+    val world = worldOf(testQuest(proofType = ProofType.PHOTO))
+    play(world) { partySendsProof(after = DELAY, from = "bea", answer = "A latte") }
+    world.approvedBooking()
+
+    waitTheDelay()
+
+    assertTrue(world.proofs().isEmpty())
   }
 
   private fun SandboxWorld.publishEveryQuest() = write { world ->

@@ -15,13 +15,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
 import com.github.aroundteam2026.aroundapp.ui.theme.DISABLED_ALPHA
+import com.github.aroundteam2026.aroundapp.ui.tutorial.testTagAndTarget
 
 /** A card that shows whether it is [selected], in the light purple of a chosen option. */
 @Composable
@@ -47,7 +47,7 @@ internal fun SelectableOption(
       border =
           if (selected) BorderStroke(SELECTED_BORDER, MaterialTheme.colorScheme.primary)
           else BorderStroke(BORDER, MaterialTheme.colorScheme.outline),
-      modifier = modifier.alpha(if (enabled) 1f else DISABLED_ALPHA).testTag(tag),
+      modifier = modifier.alpha(if (enabled) 1f else DISABLED_ALPHA).testTagAndTarget(tag),
   ) {
     Column(
         Modifier.padding(padding),

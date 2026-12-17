@@ -53,11 +53,14 @@ class OnboardingGateTest {
   /** Back presses the gate let through, which would leave the app. */
   private var backsToTheActivity = 0
 
-  /** The gate over [home] on [store], as when [uid] reaches home. */
+  /**
+   * The gate over [home] on [store], as when [uid] reaches home, offering [catalog]'s tutorials.
+   */
   private fun show(
       uid: String = ALICE,
       role: Role = Role.EXPLORER,
       store: OnboardingStore = this.store,
+      catalog: TutorialCatalog = TutorialCatalog(emptyList()),
   ) {
     compose.runOnUiThread {
       compose.activity.onBackPressedDispatcher.addCallback(
@@ -70,7 +73,9 @@ class OnboardingGateTest {
     }
     val model = OnboardingViewModel(store, uid)
     compose.setContent {
-      WithAppContainer { AroundAppTheme { OnboardingGate(uid, role, model) { home.Content() } } }
+      WithAppContainer {
+        AroundAppTheme { OnboardingGate(uid, role, model, catalog = catalog) { home.Content() } }
+      }
     }
     compose.waitForIdle()
   }
@@ -112,6 +117,8 @@ class OnboardingGateTest {
     compose.onNodeWithTag(C.Tag.ONBOARDING_NEXT).performClick()
     assertPage("Prove it and get your reward", 3)
     compose.onNodeWithTag(C.Tag.ONBOARDING_NEXT).assertDoesNotExist()
+    // Without a practice to start, none is offered
+    compose.onNodeWithTag(C.Tag.ONBOARDING_START_PRACTICE).assertDoesNotExist()
 
     compose.onNodeWithTag(C.Tag.ONBOARDING_GET_STARTED).performClick()
     compose.waitForIdle()
@@ -231,6 +238,46 @@ class OnboardingGateTest {
     compose.waitForIdle()
 
     assertPage("Go with others", 2)
+  }
+
+  /** A catalog with a tutorial for each role. */
+  private fun bothRoles() =
+      TutorialCatalog(listOf(tutorialFor("v", Role.VENUE), tutorialFor("e", Role.EXPLORER)))
+
+  /** Goes to [role]'s last page, where "Try a practice quest" starts [role]'s tutorial. */
+  private fun startThePractice(role: Role) {
+    show(role = role, catalog = bothRoles())
+    compose.onNodeWithTag(C.Tag.ONBOARDING_START_PRACTICE).assertDoesNotExist()
+    compose.onNodeWithTag(C.Tag.ONBOARDING_NEXT).performClick()
+    compose.onNodeWithTag(C.Tag.ONBOARDING_NEXT).performClick()
+    compose.waitForIdle()
+    compose.onNodeWithTag(C.Tag.ONBOARDING_GET_STARTED).assertIsDisplayed()
+
+    compose.onNodeWithTag(C.Tag.ONBOARDING_START_PRACTICE).assertIsDisplayed().performClick()
+    compose.waitForIdle()
+
+    compose.onNodeWithTag(C.Tag.ONBOARDING).assertDoesNotExist()
+    compose.onNodeWithTag(C.Tag.TUTORIAL_LEAVE).assertIsDisplayed()
+    assertEquals(0, home.starts)
+  }
+
+  @Test fun anExplorersLastPageStartsItsPractice() = startThePractice(Role.EXPLORER)
+
+  @Test fun aVenuesLastPageStartsItsPractice() = startThePractice(Role.VENUE)
+
+  @Test
+  fun withAPracticeOfferedGetStartedStillOpensHome() {
+    show(catalog = bothRoles())
+    compose.onNodeWithTag(C.Tag.ONBOARDING_NEXT).performClick()
+    compose.onNodeWithTag(C.Tag.ONBOARDING_NEXT).performClick()
+    compose.waitForIdle()
+
+    compose.onNodeWithTag(C.Tag.ONBOARDING_GET_STARTED).performClick()
+    compose.waitForIdle()
+
+    compose.onNodeWithText(HomeProbe.TEXT).assertIsDisplayed()
+    compose.onNodeWithTag(C.Tag.TUTORIAL_LEAVE).assertDoesNotExist()
+    assertTrue(ALICE in store.seen)
   }
 
   @Test
