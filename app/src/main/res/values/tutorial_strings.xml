@@ -9,22 +9,24 @@
     <!-- ExplorerFirstQuest: the explorer's first practice quest (#1095). Nothing in it is sent or saved -->
     <string name="tutorial_explorer_first_quest">Your first quest</string>
     <string name="tutorial_cafe_name">Practice Café</string>
+    <string name="tutorial_player">You</string>
     <string name="tutorial_quest_title">Ask for the special of the day</string>
     <string name="tutorial_quest_description">A practice quest: nothing is sent, and no venue sees it.</string>
     <string name="tutorial_quest_requirements">Ask the barista for today\'s special, and type it in.</string>
     <string name="tutorial_reward">Coffee</string>
     <string name="tutorial_explorer_open_map">Quests near you show up on the map. Open the Map tab.</string>
-    <string name="tutorial_explorer_open_quest">Open the practice quest in the list of quests nearby.</string>
+    <string name="tutorial_explorer_list_nearby">Tap Nearby quests to list the quests around you.</string>
+    <string name="tutorial_explorer_open_quest">Tap the practice quest to open it.</string>
     <string name="tutorial_explorer_accept">Accept it to book your spot.</string>
     <string name="tutorial_explorer_wait_for_venue">Booked. The venue looks at your booking…</string>
-    <string name="tutorial_explorer_send_proof">Approved! At the café, you\'d do the quest now. Tap Submit proof, type the special, and send it.</string>
+    <string name="tutorial_explorer_send_proof">Approved! At the café, you\'d do the quest now. Open the quest, tap Submit proof, type the special, and send it.</string>
     <string name="tutorial_explorer_reward">Sent. Once the venue approves your proof, your reward is yours: show it at the counter.</string>
     <!-- VenueFirstQuest: the venue's first practice quest, at its own Practice Café (#1095) -->
     <string name="tutorial_venue_first_quest">Post your first quest</string>
     <string name="tutorial_party_leader">Sam</string>
     <string name="tutorial_venue_open_quests">Your quests live in the Quests tab. Open it.</string>
-    <string name="tutorial_venue_new_quest">Tap New quest to write one.</string>
-    <string name="tutorial_venue_write_quest">Write a practice quest that asks for a text answer, then publish it. Only you see it, and nothing is saved.</string>
+    <string name="tutorial_venue_new_quest">Tap Create your first quest to write one.</string>
+    <string name="tutorial_venue_write_quest">Write a practice quest, pick Text answer under Proof, and publish it. Only you see it, and nothing is saved. Published a photo one? Tap + to write another.</string>
     <string name="tutorial_venue_wait_for_booking">Published. Explorers nearby can see it now…</string>
     <string name="tutorial_venue_open_dashboard">Sam\'s party booked your quest. Open your dashboard.</string>
     <string name="tutorial_venue_approve">Approve the booking so they can come. When you\'re full, declining frees your quest for others.</string>

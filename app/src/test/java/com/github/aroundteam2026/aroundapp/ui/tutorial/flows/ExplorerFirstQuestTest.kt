@@ -11,10 +11,12 @@ import com.github.aroundteam2026.aroundapp.model.reservation.newPendingReservati
 import com.github.aroundteam2026.aroundapp.model.sandbox.SandboxWorld
 import com.github.aroundteam2026.aroundapp.model.sandbox.book
 import com.github.aroundteam2026.aroundapp.model.sandbox.submitProof
+import com.github.aroundteam2026.aroundapp.model.user.Role
 import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialEnd
 import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialRunner
 import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialTarget
 import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialTarget.ACCEPT_QUEST
+import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialTarget.NEARBY_QUESTS
 import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialTarget.NEARBY_QUEST_CARD
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
@@ -53,12 +55,17 @@ class ExplorerFirstQuestTest {
   private val onScreen = MutableStateFlow(emptySet<TutorialTarget>())
 
   @Test
-  fun itsWorldHoldsOnePracticeQuestAtPracticeCafeJustNorthOfTheUser() {
+  fun itsWorldHoldsThePlayer_andOnePracticeQuestAtPracticeCafeJustNorthOfThem() {
+    val player = world.state.value.users.single()
     val cafe = world.state.value.venues.single()
     val quest = world.state.value.quests.single()
 
+    assertEquals("ada", player.uid)
+    assertEquals(Role.EXPLORER, player.role)
     assertEquals("text ${R.string.tutorial_cafe_name}", cafe.name)
-    assertEquals(80.0, origin.distanceTo(cafe.location!!), 1.0)
+    // Inside the quest's radius, so the proof can be sent from where the user stands
+    assertEquals(30.0, origin.distanceTo(cafe.location!!), 1.0)
+    assertTrue(origin.distanceTo(cafe.location!!) < quest.radiusMeters)
     assertTrue(cafe.location!!.lat > origin.lat)
     assertEquals(cafe.id, quest.venueId)
     assertEquals(QuestStatus.ACTIVE, quest.status)
@@ -80,13 +87,13 @@ class ExplorerFirstQuestTest {
                     creatorUid = "ada",
                 )
                 .getOrThrow()
-        assertEquals(3, runner.uiState.value.stepIndex)
+        assertEquals(4, runner.uiState.value.stepIndex)
         advanceTimeBy(1.5.seconds)
         runCurrent()
-        assertEquals(4, runner.uiState.value.stepIndex)
+        assertEquals(5, runner.uiState.value.stepIndex)
 
         world.submitProof(booking, PRACTICE_CAFE_ID, "ada", Proof.Text("A latte")).getOrThrow()
-        assertEquals(5, runner.uiState.value.stepIndex)
+        assertEquals(6, runner.uiState.value.stepIndex)
         assertFalse(runner.uiState.value.isComplete)
         advanceTimeBy(1.5.seconds)
         runCurrent()
@@ -97,13 +104,24 @@ class ExplorerFirstQuestTest {
       }
 
   @Test
+  fun onTheMapItAsksToListTheQuestsNearby() =
+      runTest(dispatcher) {
+        val runner = TutorialRunner(ExplorerFirstQuest, world, onScreen)
+
+        onScreen.value = setOf(NEARBY_QUESTS)
+
+        assertEquals(1, runner.uiState.value.stepIndex)
+        runner.leave()
+      }
+
+  @Test
   fun aQuestOpenedFromElsewhereSkipsTheMap() =
       runTest(dispatcher) {
         val runner = TutorialRunner(ExplorerFirstQuest, world, onScreen)
 
         onScreen.value = setOf(ACCEPT_QUEST)
 
-        assertEquals(2, runner.uiState.value.stepIndex)
+        assertEquals(3, runner.uiState.value.stepIndex)
         runner.leave()
       }
 
@@ -119,7 +137,7 @@ class ExplorerFirstQuestTest {
             )
             .getOrThrow()
 
-        assertEquals(3, runner.uiState.value.stepIndex)
+        assertEquals(4, runner.uiState.value.stepIndex)
         runner.leave()
       }
 
@@ -136,7 +154,7 @@ class ExplorerFirstQuestTest {
             )
             .getOrThrow()
 
-        assertEquals(3, runner.uiState.value.stepIndex)
+        assertEquals(4, runner.uiState.value.stepIndex)
         runner.leave()
       }
 }

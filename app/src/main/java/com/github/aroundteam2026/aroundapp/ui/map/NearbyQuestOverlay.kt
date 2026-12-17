@@ -76,6 +76,7 @@ import com.github.aroundteam2026.aroundapp.ui.theme.AroundPillShape
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
+import com.github.aroundteam2026.aroundapp.ui.tutorial.testTagAndTarget
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
@@ -167,7 +168,7 @@ fun NearbyButton(
   ) {
     Button(
         onClick,
-        Modifier.testTag(tag).heightIn(min = NEARBY_BUTTON_HEIGHT).semantics {
+        Modifier.testTagAndTarget(tag).heightIn(min = NEARBY_BUTTON_HEIGHT).semantics {
           if (filtersOn) stateDescription = filtered
         },
         shape = AroundPillShape,

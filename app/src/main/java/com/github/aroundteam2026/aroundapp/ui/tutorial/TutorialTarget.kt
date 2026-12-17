@@ -24,6 +24,7 @@ import com.github.aroundteam2026.aroundapp.resources.C
  */
 enum class TutorialTarget(val tag: String) {
   MAP_TAB(C.Tag.MAP_TAB),
+  NEARBY_QUESTS(C.Tag.NEARBY_BUTTON),
   NEARBY_QUEST_CARD(C.Tag.NEARBY_CARD),
   ACCEPT_QUEST(C.Tag.ACCEPT_QUEST_BUTTON),
   VENUE_QUESTS_TAB(C.Tag.VENUE_QUESTS_TAB),

@@ -12,9 +12,12 @@ import com.github.aroundteam2026.aroundapp.model.reservation.CompletionStatus
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationStatus
 import com.github.aroundteam2026.aroundapp.model.sandbox.SandboxSnapshot
 import com.github.aroundteam2026.aroundapp.model.user.Role
+import com.github.aroundteam2026.aroundapp.model.user.User
 import com.github.aroundteam2026.aroundapp.model.venue.Venue
+import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialState
 import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialTarget.ACCEPT_QUEST
 import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialTarget.MAP_TAB
+import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialTarget.NEARBY_QUESTS
 import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialTarget.NEARBY_QUEST_CARD
 import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialTarget.PROOF_ANSWER
 import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialTarget.SEND_PROOF
@@ -30,27 +33,33 @@ internal const val PRACTICE_CAFE_ID = "practice-cafe"
 /** The practice quest's id in the explorer's world. */
 internal const val PRACTICE_QUEST_ID = "practice-quest"
 
-/** How far north of the user the practice café is: close enough to be first in "Nearby". */
-private const val CAFE_NORTH_METERS = 80.0
+/**
+ * How far north of the user the practice café is: inside the quest's unlock radius
+ * ([QuestLimits.DEFAULT_RADIUS_METERS]), so the proof can be sent from where the user stands.
+ */
+private const val CAFE_NORTH_METERS = 30.0
 
 /** Metres in one degree of latitude, anywhere on Earth. */
 private const val METERS_PER_DEGREE_OF_LATITUDE = 111_320.0
 
 /**
- * The explorer's first quest (#793): open the map, open the practice quest, accept it, send a text
- * proof once the practice venue approves the booking, and get the reward once it approves the
- * proof.
+ * The explorer's first quest (#793): open the map, list the quests nearby, open the practice quest,
+ * accept it, send a text proof once the practice venue approves the booking, and get the reward
+ * once it approves the proof.
  */
 val ExplorerFirstQuest =
     tutorial(id = "explorer-first-quest", version = 1, role = Role.EXPLORER) {
       title(R.string.tutorial_explorer_first_quest)
-      scenario { origin, _, string -> practiceQuestNearby(origin, string) }
+      scenario { origin, player, string -> practiceQuestNearby(origin, player, string) }
       actors {
         venueApprovesBookings(after = 1.5.seconds)
         venueApprovesProofs(after = 1.5.seconds)
       }
       step(R.string.tutorial_explorer_open_map, MAP_TAB, perform = tap(MAP_TAB)) {
-        NEARBY_QUEST_CARD in visible || ACCEPT_QUEST in visible || world.reservations.isNotEmpty()
+        NEARBY_QUESTS in visible || nearbyListed()
+      }
+      step(R.string.tutorial_explorer_list_nearby, NEARBY_QUESTS, perform = tap(NEARBY_QUESTS)) {
+        nearbyListed()
       }
       step(
           R.string.tutorial_explorer_open_quest,
@@ -79,6 +88,10 @@ val ExplorerFirstQuest =
       }
     }
 
+/** Whether the user got to the nearby quests' list, or past it. */
+private fun TutorialState.nearbyListed() =
+    NEARBY_QUEST_CARD in visible || ACCEPT_QUEST in visible || world.reservations.isNotEmpty()
+
 /** Practice Café, with the id [id], at [location]. */
 internal fun practiceCafe(id: String, location: Location, string: (Int) -> String) =
     Venue(
@@ -90,8 +103,15 @@ internal fun practiceCafe(id: String, location: Location, string: (Int) -> Strin
         createdAt = 0L,
     )
 
-/** Practice Café just north of [origin], with one active quest for a party of one. */
-private fun practiceQuestNearby(origin: Location, string: (Int) -> String): SandboxSnapshot {
+/**
+ * [player], who can only book with a profile, and Practice Café just north of [origin], with one
+ * active quest for a party of one.
+ */
+private fun practiceQuestNearby(
+    origin: Location,
+    player: String,
+    string: (Int) -> String,
+): SandboxSnapshot {
   val north = origin.copy(lat = origin.lat + CAFE_NORTH_METERS / METERS_PER_DEGREE_OF_LATITUDE)
   val cafe = practiceCafe(PRACTICE_CAFE_ID, north, string)
   val quest =
@@ -108,5 +128,6 @@ private fun practiceQuestNearby(origin: Location, string: (Int) -> String): Sand
           createdAt = 0L,
           updatedAt = 0L,
       )
-  return SandboxSnapshot(venues = listOf(cafe), quests = listOf(quest))
+  val you = User(player, string(R.string.tutorial_player), Role.EXPLORER, createdAt = 0L)
+  return SandboxSnapshot(users = listOf(you), venues = listOf(cafe), quests = listOf(quest))
 }
