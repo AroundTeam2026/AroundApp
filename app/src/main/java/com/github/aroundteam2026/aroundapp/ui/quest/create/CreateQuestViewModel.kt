@@ -414,11 +414,14 @@ class CreateQuestViewModel(
   /**
    * Applies [transform] to the form, unless it is being saved: the quest being saved is the one
    * submitted, so later edits would be lost. Edits are also ignored until the quest to edit is
-   * read, as its values would then overwrite them.
+   * read, as its values would then overwrite them. The form's content before the first edit is
+   * kept, to tell whether the venue changed anything.
    */
   private fun edit(transform: (CreateQuestUiState) -> CreateQuestUiState) {
     if (questId != null && editedQuest == null) return
-    _uiState.update { if (it.saveState == SaveState.Saving) it else transform(it) }
+    _uiState.update {
+      if (it.saveState == SaveState.Saving) it else transform(it.rememberingOriginal())
+    }
   }
 
   /**
@@ -445,7 +448,15 @@ class CreateQuestViewModel(
     _uiState.update {
       val placed = it.copy(venueName = venue.name, venueLocation = venue.location)
       if (radiusChosen) placed
-      else placed.copy(radiusMeters = radius, customRadius = !RadiusPreset.isPreset(radius))
+      else {
+        val custom = !RadiusPreset.isPreset(radius)
+        // The venue's radius isn't a change of theirs, even when it arrives after their first edit
+        placed.copy(
+            radiusMeters = radius,
+            customRadius = custom,
+            original = placed.original?.copy(radiusMeters = radius, customRadius = custom),
+        )
+      }
     }
   }
 

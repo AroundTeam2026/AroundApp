@@ -270,6 +270,8 @@ object C {
 
     const val CREATE_QUEST_SCREEN = "create_quest_screen"
     const val CREATE_QUEST_CLOSE = "create_quest_close"
+    const val CREATE_QUEST_DISCARD_CONFIRM = "create_quest_discard_confirm"
+    const val CREATE_QUEST_DISCARD_KEEP = "create_quest_discard_keep"
     const val CREATE_QUEST_SUMMARY = "create_quest_summary"
     const val CREATE_QUEST_SUBMIT = "create_quest_submit"
     const val CREATE_QUEST_VENUE_FAILED = "create_quest_venue_failed"

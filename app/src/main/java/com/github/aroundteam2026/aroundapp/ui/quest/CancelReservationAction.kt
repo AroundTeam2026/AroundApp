@@ -6,7 +6,6 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,9 +21,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.resources.C
+import com.github.aroundteam2026.aroundapp.ui.ConfirmDialog
+import com.github.aroundteam2026.aroundapp.ui.ConfirmDialogTexts
 import com.github.aroundteam2026.aroundapp.ui.OfflineHint
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
-import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextButton
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 
 /** The disabled action uses half-opacity muted text in both Figma themes. */
@@ -112,30 +112,17 @@ internal fun CancelReservationAction(
   }
   // A restored asking value can predate the current connectivity state.
   if (asking && !offline) {
-    AlertDialog(
-        onDismissRequest = { asking = false },
-        confirmButton = {
-          AroundTextButton(
-              onClick = {
-                asking = false
-                onCancel()
-              },
-              contentColor = colors.error,
-              modifier = Modifier.testTag(C.Tag.CANCEL_RESERVATION_CONFIRM),
-          ) {
-            Text(stringResource(texts.confirm))
-          }
-        },
-        dismissButton = {
-          AroundTextButton(
-              onClick = { asking = false },
-              modifier = Modifier.testTag(C.Tag.CANCEL_RESERVATION_KEEP),
-          ) {
-            Text(stringResource(texts.keep))
-          }
-        },
-        title = { Text(stringResource(texts.title)) },
-        text = { Text(stringResource(texts.text, venueName)) },
+    ConfirmDialog(
+        ConfirmDialogTexts(
+            title = stringResource(texts.title),
+            text = stringResource(texts.text, venueName),
+            confirm = stringResource(texts.confirm),
+            keep = stringResource(texts.keep),
+        ),
+        onConfirm = onCancel,
+        onDismiss = { asking = false },
+        confirmTag = C.Tag.CANCEL_RESERVATION_CONFIRM,
+        keepTag = C.Tag.CANCEL_RESERVATION_KEEP,
         modifier = Modifier.testTag(C.Tag.CANCEL_RESERVATION_DIALOG),
     )
   }

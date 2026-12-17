@@ -82,8 +82,19 @@ class CreateQuestDestinationTest {
   fun closingTheFormReturnsWithoutSaving() {
     fillValid()
     compose.onNodeWithTag(C.Tag.CREATE_QUEST_CLOSE).performClick()
+    // The form has changes, so it asks first (#1065)
+    compose.onNodeWithTag(C.Tag.CREATE_QUEST_DISCARD_CONFIRM).performClick()
     compose.onNodeWithTag(START).assertIsDisplayed()
     assertNull(runBlocking { quests.getQuest("quest-1") })
+  }
+
+  // An unchanged form has nothing to lose, so Back leaves it without asking (#1065)
+  @Test
+  fun backOnAnUnchangedFormLeavesWithoutAsking() {
+    compose.pressBack()
+
+    compose.onNodeWithTag(START).assertIsDisplayed()
+    compose.onNodeWithTag(C.Tag.CREATE_QUEST_DISCARD_CONFIRM).assertDoesNotExist()
   }
 
   @Test
@@ -105,6 +116,7 @@ class CreateQuestDestinationTest {
 
     answer.complete(Result.failure(IOException()))
     compose.pressBack()
+    compose.onNodeWithTag(C.Tag.CREATE_QUEST_DISCARD_CONFIRM).performClick()
     compose.onNodeWithTag(START).assertIsDisplayed()
   }
 

@@ -1007,6 +1007,62 @@ class CreateQuestViewModelTest {
     override fun instant(): Instant = instant
   }
 
+  // #1065: whether closing the form asks first
+  @Test
+  fun aNewFormHasNoChanges() {
+    newLoadedViewModel()
+
+    assertFalse(state.hasChanges)
+  }
+
+  @Test
+  fun typingIsAChangeAndPuttingItBackIsNot() {
+    newLoadedViewModel()
+
+    viewModel.updateTitle(VALID_TITLE)
+    assertTrue(state.hasChanges)
+
+    viewModel.updateTitle("")
+    assertFalse(state.hasChanges)
+  }
+
+  @Test
+  fun thePartySizeAndTheRewardAreChangesToo() {
+    newLoadedViewModel()
+
+    viewModel.incrementPartySize()
+    assertTrue(state.hasChanges)
+    viewModel.decrementPartySize()
+    assertFalse(state.hasChanges)
+
+    viewModel.selectRewardType(RewardType.FREE_ITEM)
+    assertTrue(state.hasChanges)
+  }
+
+  // Save on an empty form only shows what's missing: there is still nothing to lose
+  @Test
+  fun savingAnEmptyFormIsNotAChange() {
+    newLoadedViewModel()
+
+    viewModel.submit()
+
+    assertTrue(state.titleTouched)
+    assertFalse(state.hasChanges)
+  }
+
+  // The venue's radius is the app's doing, even when it arrives after the venue started typing
+  @Test
+  fun theVenuesRadiusArrivingAfterAnEditIsNotAChange() {
+    viewModel = newViewModelWithVenueRadius(73)
+    viewModel.updateTitle(VALID_TITLE)
+    viewModel.updateTitle("")
+
+    loadVenue()
+
+    assertEquals(73, state.radiusMeters)
+    assertFalse(state.hasChanges)
+  }
+
   private companion object {
     const val VENUE_ID = "venue-1"
     const val SAVED_AT = 5_000L

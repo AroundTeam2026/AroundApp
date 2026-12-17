@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
@@ -57,11 +56,12 @@ import com.github.aroundteam2026.aroundapp.model.quest.Quest
 import com.github.aroundteam2026.aroundapp.model.quest.QuestStatus
 import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.CenteredMessage
+import com.github.aroundteam2026.aroundapp.ui.ConfirmDialog
+import com.github.aroundteam2026.aroundapp.ui.ConfirmDialogTexts
 import com.github.aroundteam2026.aroundapp.ui.LoadFailed
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundButtonLabel
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundPillShape
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundSpacing
-import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextButton
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextStyles
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
 
@@ -257,30 +257,17 @@ private fun QuestCard(quest: Quest, onEdit: () -> Unit, onSetArchived: (Boolean)
 /** Asks before archiving the quest [title]: [onArchive] once confirmed; both buttons [onClose]. */
 @Composable
 private fun ArchiveDialog(title: String, onClose: () -> Unit, onArchive: () -> Unit) {
-  AlertDialog(
-      onDismissRequest = onClose,
-      confirmButton = {
-        AroundTextButton(
-            onClick = {
-              onClose()
-              onArchive()
-            },
-            contentColor = MaterialTheme.colorScheme.error,
-            modifier = Modifier.testTag(C.Tag.VENUE_QUEST_ARCHIVE_CONFIRM),
-        ) {
-          Text(stringResource(R.string.venue_quests_archive_confirm))
-        }
-      },
-      dismissButton = {
-        AroundTextButton(
-            onClick = onClose,
-            modifier = Modifier.testTag(C.Tag.VENUE_QUEST_ARCHIVE_KEEP),
-        ) {
-          Text(stringResource(R.string.venue_quests_archive_keep))
-        }
-      },
-      title = { Text(stringResource(R.string.venue_quests_archive_title)) },
-      text = { Text(stringResource(R.string.venue_quests_archive_text, title)) },
+  ConfirmDialog(
+      ConfirmDialogTexts(
+          title = stringResource(R.string.venue_quests_archive_title),
+          text = stringResource(R.string.venue_quests_archive_text, title),
+          confirm = stringResource(R.string.venue_quests_archive_confirm),
+          keep = stringResource(R.string.venue_quests_archive_keep),
+      ),
+      onConfirm = onArchive,
+      onDismiss = onClose,
+      confirmTag = C.Tag.VENUE_QUEST_ARCHIVE_CONFIRM,
+      keepTag = C.Tag.VENUE_QUEST_ARCHIVE_KEEP,
   )
 }
 
