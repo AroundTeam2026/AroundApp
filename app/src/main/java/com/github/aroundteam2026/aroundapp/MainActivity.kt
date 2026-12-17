@@ -90,7 +90,9 @@ class MainActivity : ComponentActivity() {
                       uid,
                       onSignOut = { venueSignOut(container, uid, profile::signOut) },
                       // Once the venue is set up, its first-run pages come before its home
-                      homeGate = { home -> OnboardingGate(uid, Role.VENUE, introPages, home) },
+                      homeGate = { home ->
+                        OnboardingGate(uid, Role.VENUE, introPages, home = home)
+                      },
                   )
                 }
               },

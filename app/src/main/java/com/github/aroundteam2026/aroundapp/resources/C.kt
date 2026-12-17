@@ -14,6 +14,7 @@ object C {
     const val ONBOARDING_SKIP = "onboarding_skip"
     const val ONBOARDING_NEXT = "onboarding_next"
     const val ONBOARDING_GET_STARTED = "onboarding_get_started"
+    const val ONBOARDING_START_PRACTICE = "onboarding_start_practice"
     const val ONBOARDING_DOTS = "onboarding_dots"
     const val ONBOARDING_TILE = "onboarding_tile"
     const val PICTURE_AVATAR = "picture_avatar"

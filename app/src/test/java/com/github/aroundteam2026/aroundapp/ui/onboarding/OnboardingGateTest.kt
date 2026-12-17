@@ -54,6 +54,7 @@ class OnboardingGateTest {
       uid: String = ALICE,
       role: Role = Role.EXPLORER,
       store: OnboardingStore = this.store,
+      onStartPractice: (() -> Unit)? = null,
   ) {
     compose.runOnUiThread {
       compose.activity.onBackPressedDispatcher.addCallback(
@@ -65,7 +66,9 @@ class OnboardingGateTest {
       )
     }
     val model = OnboardingViewModel(store, uid)
-    compose.setContent { AroundAppTheme { OnboardingGate(uid, role, model) { home.Content() } } }
+    compose.setContent {
+      AroundAppTheme { OnboardingGate(uid, role, model, onStartPractice) { home.Content() } }
+    }
     compose.waitForIdle()
   }
 
@@ -106,6 +109,8 @@ class OnboardingGateTest {
     compose.onNodeWithTag(C.Tag.ONBOARDING_NEXT).performClick()
     assertPage("Prove it and get your reward", 3)
     compose.onNodeWithTag(C.Tag.ONBOARDING_NEXT).assertDoesNotExist()
+    // Without a practice to start, none is offered
+    compose.onNodeWithTag(C.Tag.ONBOARDING_START_PRACTICE).assertDoesNotExist()
 
     compose.onNodeWithTag(C.Tag.ONBOARDING_GET_STARTED).performClick()
     compose.waitForIdle()
@@ -225,6 +230,44 @@ class OnboardingGateTest {
     compose.waitForIdle()
 
     assertPage("Go with others", 2)
+  }
+
+  /** Goes to [role]'s last page with a practice offered, and starts it. */
+  private fun startThePractice(role: Role) {
+    var practices = 0
+    show(role = role, onStartPractice = { practices++ })
+    compose.onNodeWithTag(C.Tag.ONBOARDING_START_PRACTICE).assertDoesNotExist()
+    compose.onNodeWithTag(C.Tag.ONBOARDING_NEXT).performClick()
+    compose.onNodeWithTag(C.Tag.ONBOARDING_NEXT).performClick()
+    compose.waitForIdle()
+    compose.onNodeWithTag(C.Tag.ONBOARDING_GET_STARTED).assertIsDisplayed()
+
+    compose.onNodeWithTag(C.Tag.ONBOARDING_START_PRACTICE).assertIsDisplayed().performClick()
+    compose.waitForIdle()
+
+    assertEquals(1, practices)
+    assertTrue(ALICE in store.seen)
+  }
+
+  @Test
+  fun anExplorersLastPageOffersThePractice_whichCountsAsSeen() = startThePractice(Role.EXPLORER)
+
+  @Test fun aVenuesLastPageOffersThePractice_whichCountsAsSeen() = startThePractice(Role.VENUE)
+
+  @Test
+  fun withAPracticeOfferedGetStartedStillOpensHome() {
+    var practices = 0
+    show(onStartPractice = { practices++ })
+    compose.onNodeWithTag(C.Tag.ONBOARDING_NEXT).performClick()
+    compose.onNodeWithTag(C.Tag.ONBOARDING_NEXT).performClick()
+    compose.waitForIdle()
+
+    compose.onNodeWithTag(C.Tag.ONBOARDING_GET_STARTED).performClick()
+    compose.waitForIdle()
+
+    compose.onNodeWithText(HomeProbe.TEXT).assertIsDisplayed()
+    assertEquals(0, practices)
+    assertTrue(ALICE in store.seen)
   }
 
   @Test

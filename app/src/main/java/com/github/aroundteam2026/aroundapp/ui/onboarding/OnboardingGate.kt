@@ -63,6 +63,8 @@ import kotlinx.coroutines.launch
  *
  * @param model decides whether to show them, on [LocalAppContainer]'s store of who has seen them;
  *   tests pass one built on a fake store.
+ * @param onStartPractice starts the role's practice quest, offered on the last page; none when
+ *   null. Starting it counts as having seen the pages, as "Get started" does.
  */
 @Composable
 fun OnboardingGate(
@@ -73,13 +75,25 @@ fun OnboardingGate(
             key = "onboarding-$uid",
             factory = OnboardingViewModel.factory(LocalAppContainer.current, uid),
         ),
+    onStartPractice: (() -> Unit)? = null,
     home: @Composable () -> Unit,
 ) {
   val state by model.state.collectAsStateWithLifecycle()
   when (state) {
     // Whether they were seen is read in a moment; nothing until then, so home can't start early
     OnboardingStatus.CHECKING -> Unit
-    OnboardingStatus.SHOWING -> OnboardingScreen(role, onDone = model::finish)
+    OnboardingStatus.SHOWING ->
+        OnboardingScreen(
+            role,
+            onDone = model::finish,
+            onStartPractice =
+                onStartPractice?.let { start ->
+                  {
+                    model.finish()
+                    start()
+                  }
+                },
+        )
     OnboardingStatus.DONE -> home()
   }
 }
@@ -133,9 +147,17 @@ private enum class OnboardingPage(
  * The pages of [role], swiped or gone through with "Next". "Skip" and, on the last page, "Get
  * started" call [onDone]. Back goes to the page before; on the first page it isn't caught, so it
  * leaves the app as it does on home. The open page is saved, so it survives rotation.
+ *
+ * @param onStartPractice when given, the last page offers "Try a practice quest" first, with "Get
+ *   started" under it.
  */
 @Composable
-internal fun OnboardingScreen(role: Role, onDone: () -> Unit, modifier: Modifier = Modifier) {
+internal fun OnboardingScreen(
+    role: Role,
+    onDone: () -> Unit,
+    modifier: Modifier = Modifier,
+    onStartPractice: (() -> Unit)? = null,
+) {
   val pages = remember(role) { OnboardingPage.entries.filter { it.role == role } }
   val pager = rememberPagerState { pages.size }
   val scope = rememberCoroutineScope()
@@ -159,14 +181,28 @@ internal fun OnboardingScreen(role: Role, onDone: () -> Unit, modifier: Modifier
     HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth()) { PageContent(pages[it]) }
     PageDots(pages.size, pager.currentPage)
     Spacer(Modifier.height(AroundSpacing.ExtraLarge))
-    AroundButton(
-        stringResource(if (last) R.string.onboarding_get_started else R.string.onboarding_next),
-        onClick = {
-          if (last) onDone() else scope.launch { pager.animateScrollToPage(pager.targetPage + 1) }
-        },
-        modifier =
-            Modifier.testTag(if (last) C.Tag.ONBOARDING_GET_STARTED else C.Tag.ONBOARDING_NEXT),
-    )
+    if (last && onStartPractice != null) {
+      AroundButton(
+          stringResource(R.string.onboarding_start_practice),
+          onClick = onStartPractice,
+          modifier = Modifier.testTag(C.Tag.ONBOARDING_START_PRACTICE),
+      )
+      AroundTextButton(
+          onClick = onDone,
+          modifier = Modifier.testTag(C.Tag.ONBOARDING_GET_STARTED),
+      ) {
+        Text(stringResource(R.string.onboarding_get_started), style = AroundTextStyles.Button)
+      }
+    } else {
+      AroundButton(
+          stringResource(if (last) R.string.onboarding_get_started else R.string.onboarding_next),
+          onClick = {
+            if (last) onDone() else scope.launch { pager.animateScrollToPage(pager.targetPage + 1) }
+          },
+          modifier =
+              Modifier.testTag(if (last) C.Tag.ONBOARDING_GET_STARTED else C.Tag.ONBOARDING_NEXT),
+      )
+    }
   }
 }
 
