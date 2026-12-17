@@ -527,5 +527,6 @@ object C {
     const val TUTORIAL_LEAVE = "tutorial_leave"
     const val TUTORIAL_FINISH = "tutorial_finish"
     const val TUTORIAL_HIGHLIGHT = "tutorial_highlight"
+    const val TUTORIAL_LOADING = "tutorial_loading"
   }
 }

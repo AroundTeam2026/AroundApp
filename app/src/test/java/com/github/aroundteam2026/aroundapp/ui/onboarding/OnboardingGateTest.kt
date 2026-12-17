@@ -3,6 +3,8 @@ package com.github.aroundteam2026.aroundapp.ui.onboarding
 
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -29,6 +31,8 @@ import com.github.aroundteam2026.aroundapp.resources.C
 import com.github.aroundteam2026.aroundapp.ui.HomeProbe
 import com.github.aroundteam2026.aroundapp.ui.WithAppContainer
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundAppTheme
+import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialCatalog
+import com.github.aroundteam2026.aroundapp.ui.tutorial.tutorial
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -65,7 +69,9 @@ class OnboardingGateTest {
       )
     }
     val model = OnboardingViewModel(store, uid)
-    compose.setContent { AroundAppTheme { OnboardingGate(uid, role, model) { home.Content() } } }
+    compose.setContent {
+      WithAppContainer { AroundAppTheme { OnboardingGate(uid, role, model) { home.Content() } } }
+    }
     compose.waitForIdle()
   }
 
@@ -267,10 +273,8 @@ class OnboardingGateTest {
   fun nothingShowsUntilItIsKnownWhetherThePagesWereSeen() {
     val answer = CompletableDeferred<Boolean>()
     val slow =
-        object : OnboardingStore {
+        object : OnboardingStore by store {
           override suspend fun wasSeen(uid: String) = answer.await()
-
-          override suspend fun markSeen(uid: String) = Unit
         }
     show(store = slow)
 
@@ -297,6 +301,62 @@ class OnboardingGateTest {
 
     compose.onNodeWithText(HomeProbe.TEXT).assertIsDisplayed()
     assertTrue(ALICE in store.seen)
+  }
+
+  /** The gate on pages with a button that starts the first tutorial of [catalog], if any. */
+  private fun showWithPractice(catalog: TutorialCatalog) {
+    compose.setContent {
+      WithAppContainer(TestAppContainer(onboarding = store)) {
+        AroundAppTheme {
+          OnboardingGate(
+              ALICE,
+              Role.EXPLORER,
+              catalog = catalog,
+              pages = { _, onPractice ->
+                if (onPractice == null) Text("No practice")
+                else Button(onClick = onPractice) { Text("Practice") }
+              },
+          ) {
+            home.Content()
+          }
+        }
+      }
+    }
+    compose.waitForIdle()
+  }
+
+  private fun tutorialFor(id: String, role: Role) =
+      tutorial(id, version = 1, role = role) {
+        title(android.R.string.ok)
+        step(android.R.string.copy) { false }
+      }
+
+  @Test
+  fun leavingTheTutorialStartedFromThePagesGoesHome_andCountsAsHavingSeenThem() {
+    showWithPractice(
+        TutorialCatalog(listOf(tutorialFor("v", Role.VENUE), tutorialFor("e", Role.EXPLORER)))
+    )
+
+    compose.onNodeWithText("Practice").performClick()
+    compose.waitForIdle()
+    compose.onNodeWithTag(C.Tag.APP).assertIsDisplayed()
+    assertEquals(0, home.starts)
+    assertTrue(store.seen.isEmpty())
+
+    compose.onNodeWithTag(C.Tag.TUTORIAL_LEAVE).performClick()
+    compose.waitForIdle()
+
+    compose.onNodeWithText(HomeProbe.TEXT).assertIsDisplayed()
+    assertEquals(1, home.starts)
+    assertTrue(ALICE in store.seen)
+    assertTrue(store.done.isEmpty())
+  }
+
+  @Test
+  fun aRoleWithoutATutorialIsNotOfferedOne() {
+    showWithPractice(TutorialCatalog(listOf(tutorialFor("v", Role.VENUE))))
+
+    compose.onNodeWithText("No practice").assertIsDisplayed()
   }
 
   @Test

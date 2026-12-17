@@ -269,7 +269,7 @@ Things the real screens do through Android itself, not repositories:
 
 ## Progress and entry points
 
-- `TutorialProgressStore` (today's `OnboardingStore`, generalized) keeps, per
+- `OnboardingStore`, which remembers who saw the intro pages, also keeps, per
   uid, the flows done and their version.
 - **First run:** the role's intro pages, then its first flow. Only explorers
   have intro pages on `main` (`OnboardingGate`, #743 and #783). The venue's
@@ -319,7 +319,7 @@ same list as a checklist for agents.
 | --- | --- | --- |
 | T1 (#790) | `AppContainer`, `FirebaseAppContainer`, `LocalAppContainer`, `TestAppContainer`; every factory takes the container; the other places that read providers (`MainActivity` and six more) move to it; `checkProvidersOnlyInContainer` | 9 h in two PRs (PO answer 4): the container with the factories, then the other sites and the check; `large-change` but mechanical |
 | T2 (#791) | `SandboxWorld` and the sandbox repositories, location, connectivity, upload queue and refused writes, with tests | 8 h |
-| T3 (#792) | Engine: DSL, `TutorialRunner`, `TutorialHost` with its own store, overlay, targets, `TutorialProgressStore` | 8 h |
+| T3 (#792) | Engine: DSL, `TutorialRunner`, `TutorialHost` with its own store, overlay, targets, the flows done in `OnboardingStore` | 8 h |
 | T4 (#793) | The explorer and venue first-quest flows, their targets and strings; the venue's intro pages (from the prototype's `homeGate`) and "Try a practice quest" on the last intro page of both roles | 7 h in at most two PRs (PO answer 5): the flows, then the intro pages and the button |
 | T5 (#794) | Flow and isolation device tests, this doc and the skill's status set to "built", a line in `AGENTS.md` | 3 h |
 | T6 (#795, done) | Figma: banner and highlight, light and dark | 1–2 h |
