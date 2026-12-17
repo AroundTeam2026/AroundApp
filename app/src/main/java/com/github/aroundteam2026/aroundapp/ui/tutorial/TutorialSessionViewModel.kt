@@ -21,6 +21,7 @@ import com.github.aroundteam2026.aroundapp.model.sandbox.SandboxWorld
 import com.github.aroundteam2026.aroundapp.ui.map.DEFAULT_MAP_CENTER
 import java.io.IOException
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -46,13 +47,19 @@ internal constructor(
 ) : ViewModelStoreOwner {
   override val viewModelStore = ViewModelStore()
 
-  /** The targets on screen, which the host reports and the runner reads. */
-  internal val visibleTargets = MutableStateFlow(emptySet<TutorialTarget>())
+  private val _visibleTargets = MutableStateFlow(emptySet<TutorialTarget>())
+  /** The targets on screen, as the host last reported them; the runner reads them. */
+  internal val visibleTargets: StateFlow<Set<TutorialTarget>> = _visibleTargets.asStateFlow()
 
   /** Moves through the steps; it ends with the session, as the other ViewModels do. */
   val runner: TutorialRunner =
       ViewModelProvider(viewModelStore, TutorialRunner.factory(tutorial, world, visibleTargets))[
           TutorialRunner::class.java]
+
+  /** Says that [targets] are now the ones on screen. */
+  internal fun showTargets(targets: Set<TutorialTarget>) {
+    _visibleTargets.value = targets
+  }
 }
 
 /** Whether a tutorial is being played. */
@@ -148,12 +155,14 @@ class TutorialSessionViewModel(
 
     /**
      * Builds the ViewModel for [uid] on the real app's [container], whose position and progress
-     * store are all a tutorial uses of it. Only the application of [context] is kept.
+     * store are all a tutorial uses of it. Only the application of [context] is kept. Photos are
+     * read on [ioDispatcher].
      */
     fun factory(
         container: AppContainer,
         uid: String,
         context: Context,
+        ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     ): ViewModelProvider.Factory {
       val app = context.applicationContext
       return viewModelFactory {
@@ -163,7 +172,7 @@ class TutorialSessionViewModel(
               container.onboarding,
               container.locations,
               readPhoto = { photo ->
-                withContext(Dispatchers.IO) {
+                withContext(ioDispatcher) {
                   app.contentResolver.readPhoto(photo, PROOF_PHOTO_LIMIT_BYTES)
                 }
               },

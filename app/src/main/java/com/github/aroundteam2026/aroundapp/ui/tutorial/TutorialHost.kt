@@ -89,7 +89,7 @@ private fun PlayedTutorial(
   val ui by session.runner.uiState.collectAsStateWithLifecycle()
   val targets = remember(session) { TutorialTargets() }
   LaunchedEffect(session, targets) {
-    snapshotFlow { targets.visible }.collect { session.visibleTargets.value = it }
+    snapshotFlow { targets.visible }.collect(session::showTargets)
   }
   // "Log out" only signs out of the sandbox, where there is no one else to be: back to the real app
   val leave by rememberUpdatedState(onLeave)

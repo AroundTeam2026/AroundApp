@@ -207,7 +207,7 @@ class TutorialSessionViewModelTest {
         shadowOf(context.contentResolver)
             .registerInputStream(photo, ByteArrayInputStream(byteArrayOf(1, 2)))
         val tutorials =
-            TutorialSessionViewModel.factory(TestAppContainer(), "ada", context)
+            TutorialSessionViewModel.factory(TestAppContainer(), "ada", context, dispatcher)
                 .create(TutorialSessionViewModel::class.java, CreationExtras.Empty)
         tutorials.start(flow())
         advanceUntilIdle()
