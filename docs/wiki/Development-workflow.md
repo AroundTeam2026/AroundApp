@@ -171,16 +171,16 @@ GitHub does **not** block a merge with unresolved comments, so check them yourse
 
 ## 12. Deploy rules or functions
 
-The CI deploys nothing. If the PR changed `firestore.rules`, `storage.rules` or `functions/`, production only gets the change when a team member with the Owner or Editor role deploys it by hand, after the merge, from an up-to-date `main`. The commands are in the README's [Cloud Functions](https://github.com/AroundTeam2026/AroundApp#cloud-functions) and [Security rules](https://github.com/AroundTeam2026/AroundApp#security-rules). Announce the deploy on the team's WhatsApp, then check it in the Firebase console.
+The CI deploys nothing. If the PR changed `firestore.rules`, `storage.rules`, `firestore.indexes.json` or `functions/`, production only gets the change when a team member with the Owner or Editor role deploys it by hand, after the merge, from an up-to-date `main`. The commands are in the README's [Cloud Functions](https://github.com/AroundTeam2026/AroundApp#cloud-functions), [Security rules](https://github.com/AroundTeam2026/AroundApp#security-rules) and [Indexes](https://github.com/AroundTeam2026/AroundApp#indexes). Announce the deploy on the team's WhatsApp, then check it in the Firebase console.
 
-Read `AGENTS.md`'s [Deploying to Firebase](https://github.com/AroundTeam2026/AroundApp/blob/main/AGENTS.md#deploying-to-firebase) first: a rules change that refuses what the released APK still writes waits for a new APK.
+Read `AGENTS.md`'s [Deploying to Firebase](https://github.com/AroundTeam2026/AroundApp/blob/main/AGENTS.md#deploying-to-firebase) first: a rules change that refuses what the released APK still writes waits for a new APK, and an index deploy must not delete the TTL policies.
 
 ## 13. Release the APK
 
 We release an APK from `main` at the end of each sprint:
 
 1. **Bump the version** in a PR: `versionName` and `versionCode` in `app/build.gradle.kts`, e.g. `chore(release): bump to 0.1.5` ([#862](https://github.com/AroundTeam2026/AroundApp/pull/862)).
-2. **Check the rules and functions on `main` are deployed**, so the new APK doesn't write what production refuses.
+2. **Check the rules, indexes and functions on `main` are deployed**, so the new APK doesn't write what production refuses.
 3. **Run the release:** in [Actions](https://github.com/AroundTeam2026/AroundApp/actions/workflows/release.yml), pick **Release APK**, then **Run workflow** on `main`. [`release.yml`](https://github.com/AroundTeam2026/AroundApp/blob/main/.github/workflows/release.yml) runs `check`, builds the APK with the team's shared debug keystore, tags it `v<versionName>` and publishes it on [Releases](https://github.com/AroundTeam2026/AroundApp/releases). It refuses a version that is already released.
 4. **Try it on a real phone:** install it and sign in with Google.
 5. **Update the wiki's [Home](https://github.com/AroundTeam2026/AroundApp/wiki):** its "APK — latest" section links the new release.

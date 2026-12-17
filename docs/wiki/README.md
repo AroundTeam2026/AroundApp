@@ -20,6 +20,8 @@ The other pages, such as Home, are edited on the wiki directly.
 3. Check the page's diff, its links, and that it renders on GitHub. A new page also gets an entry under **How we work** on `Home.md`, keeping teammates' changes.
 4. Commit with a Conventional Commit message and a `Co-authored-by` trailer, then push the wiki.
 
+If a page went live before its PR was merged, update it again from the merged source, so a change made in review reaches the wiki too.
+
 ## Maintenance
 
 When a rule or the code a page describes changes, update its source and the live wiki together. Code links are pinned to the commit each page names; recheck the excerpts and line numbers when moving a page to a newer commit. The sources link other wiki pages with absolute URLs, so they also render from this repository. Images go in as GitHub attachment URLs (`user-attachments`), not as files of this repository.
