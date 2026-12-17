@@ -15,16 +15,11 @@ const val PARTY_CODE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
 const val PARTY_CODE_LENGTH = 6
 
 /**
- * How many codes creating a reservation draws, each after the last was taken, before giving up.
- * With about 887 million codes, a second draw is already rare.
+ * How many codes creating a reservation draws, each after the last was refused, before giving up.
+ * With about 887 million codes, a second draw is already rare, and two taken codes in a row almost
+ * never happen, so a refusal of the second has another reason.
  */
-const val MAX_PARTY_CODE_ATTEMPTS = 5
-
-/**
- * The message of the [IllegalStateException] creating a reservation fails with when every one of
- * its [MAX_PARTY_CODE_ATTEMPTS] codes was taken.
- */
-const val EVERY_PARTY_CODE_TAKEN = "Every party code drawn was taken"
+const val MAX_PARTY_CODE_ATTEMPTS = 2
 
 /**
  * Where party codes are drawn from by default. Anyone who guesses a code can join its party, so the

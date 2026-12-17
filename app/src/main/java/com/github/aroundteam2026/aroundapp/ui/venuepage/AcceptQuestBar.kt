@@ -95,8 +95,9 @@ internal fun QuestActionBar(
  * - Accepted: disabled, saying the venue is yet to approve. Unavailable: disabled, saying why.
  * - Waiting to send: disabled, with a note that it is sent once the device is back online.
  * - Offline: disabled; the app-wide offline banner says why.
- * - A quest that needs more people says how many, whatever the state. Before it is accepted, that
- *   count leaves out the explorer, who isn't in the party yet, and the bar says so: "You + 3 more".
+ * - A quest that needs more people says how many, whatever the state, and that they join with the
+ *   party's code. Before it is accepted, the bar says accepting starts that party: accepting alone
+ *   is allowed, and the venue approves once the party is big enough.
  *
  * It draws nothing while no quest is picked. [footer] sits under the button.
  *
@@ -132,8 +133,8 @@ fun AcceptQuestBar(
     if (more > 0) {
       Note(
           pluralStringResource(
-              if (quest.questId in state.acceptedParties) R.plurals.accept_quest_needs_more
-              else R.plurals.accept_quest_needs_you_and_more,
+              if (quest.questId in state.acceptedParties) R.plurals.accept_quest_party_needs_more
+              else R.plurals.accept_quest_starts_party,
               more,
               more,
           ),

@@ -2,7 +2,6 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.model.reservation
 
-import com.github.aroundteam2026.aroundapp.model.party.EVERY_PARTY_CODE_TAKEN
 import com.github.aroundteam2026.aroundapp.model.party.FakePartyRepository
 import com.github.aroundteam2026.aroundapp.model.party.MAX_PARTY_CODE_ATTEMPTS
 import com.github.aroundteam2026.aroundapp.model.party.MAX_PARTY_SIZE
@@ -219,3 +218,9 @@ class FakeReservationRepository(
     return quests?.getQuest(questId)?.partyCapacity ?: MAX_PARTY_SIZE
   }
 }
+
+/**
+ * The message of the [IllegalStateException] the fake's creation fails with when every one of its
+ * [MAX_PARTY_CODE_ATTEMPTS] codes was taken.
+ */
+private const val EVERY_PARTY_CODE_TAKEN = "Every party code drawn was taken"

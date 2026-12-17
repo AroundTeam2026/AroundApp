@@ -22,6 +22,7 @@ import com.github.aroundteam2026.aroundapp.testing.emulatorClient
 import com.github.aroundteam2026.aroundapp.testing.signInNewUser
 import com.github.aroundteam2026.aroundapp.testing.withTimeoutBlocking
 import com.github.aroundteam2026.aroundapp.testing.writeBypassingRules
+import com.google.android.gms.tasks.Tasks
 import com.google.firebase.FirebaseApp
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
@@ -165,14 +166,15 @@ class ReservationRepositoryFirestoreTest {
     assertEquals(fresh, fetchAsVenue(second).partyCode)
     assertEquals(first, storedCodeTarget(taken))
     assertEquals(second, storedCodeTarget(fresh))
+    assertNoLookupCounted()
   }
 
   /**
-   * Bug: creating draws codes forever, reports success, or fails with a Firebase type a ViewModel
-   * can't name, when every code it draws is taken.
+   * Bug: creating draws codes forever or reports success when every code it draws is taken. Two
+   * taken codes in a row almost never happen, so the last refusal is returned as it is (#955).
    */
   @Test
-  fun createReservation_whenEveryPartyCodeIsTaken_failsWithIllegalStateAfterTheLastAttempt() =
+  fun createReservation_whenEveryPartyCodeIsTaken_failsWithPermissionDeniedAfterTheLastAttempt() =
       withTimeoutBlocking {
         val taken = newPartyCode()
         createAndSync(repository = repositoryDrawing(taken))
@@ -188,21 +190,75 @@ class ReservationRepositoryFirestoreTest {
               FIXED_NOW
             }
 
-        val error = repository.createReservation(reservation(), explorerUid).exceptionOrNull()
-
-        assertTrue(
-            "Expected an IllegalStateException but got $error",
-            error is IllegalStateException,
-        )
+        assertPermissionDenied(repository.createReservation(reservation(), explorerUid))
         assertEquals(MAX_PARTY_CODE_ATTEMPTS, draws)
       }
 
   /**
-   * Bug: every refusal is taken for a taken code, so a reservation the rules refuse for another
-   * reason is written again with new codes.
+   * Bug (#955): a reservation the rules refuse for another reason than its code reads the code to
+   * check whether it was taken, using up one of the explorer's party-code lookups, so about 10
+   * refused bookings keep them from joining a party by code for up to an hour. It only draws
+   * [MAX_PARTY_CODE_ATTEMPTS] codes and counts no lookup.
    */
   @Test
-  fun createReservation_refusedForAnotherReasonThanItsCode_drawsOnlyOneCode() =
+  fun createReservation_refusedForAnotherReasonThanItsCode_countsNoLookup() = withTimeoutBlocking {
+    var draws = 0
+    val repository =
+        ReservationRepositoryFirestore(
+            explorerDb,
+            newCode = {
+              draws++
+              newPartyCode()
+            },
+        ) {
+          FIXED_NOW
+        }
+
+    assertPermissionDenied(
+        repository.createReservation(reservation().copy(questId = "missing"), explorerUid)
+    )
+    assertNoLookupCounted()
+    assertEquals(MAX_PARTY_CODE_ATTEMPTS, draws)
+  }
+
+  /**
+   * Review of #955: a refused reservation whose retry gets no answer in time, e.g. offline, is
+   * reported as created, though once sent the retry is almost surely refused for the same reason.
+   */
+  @Test
+  fun createReservation_refusedThenRetriedOffline_returnsTheRefusal() = withTimeoutBlocking {
+    var draws = 0
+    val repository =
+        ReservationRepositoryFirestore(
+            explorerDb,
+            confirmTimeoutMs = SHORT_TIMEOUT_MS,
+            newCode = {
+              // Offline before the retry, so the server doesn't answer it in time
+              if (++draws == MAX_PARTY_CODE_ATTEMPTS) Tasks.await(explorerDb.disableNetwork())
+              newPartyCode()
+            },
+        ) {
+          FIXED_NOW
+        }
+
+    val result =
+        try {
+          repository.createReservation(reservation().copy(questId = "missing"), explorerUid)
+        } finally {
+          explorerDb.enableNetwork().await()
+        }
+    explorerDb.waitForPendingWrites().await()
+
+    assertPermissionDenied(result)
+    assertEquals(MAX_PARTY_CODE_ATTEMPTS, draws)
+  }
+
+  /**
+   * Bug: a write that fails for another reason than a refusal, here a document over Firestore's
+   * size limit, is taken for a taken code and written again with a new one.
+   */
+  @Test
+  fun createReservation_failedForAnotherReasonThanARefusal_drawsOnlyOneCode() =
       withTimeoutBlocking {
         var draws = 0
         val repository =
@@ -215,9 +271,17 @@ class ReservationRepositoryFirestoreTest {
             ) {
               FIXED_NOW
             }
+        val tooLarge = reservation().copy(explorerName = "x".repeat(MAX_DOCUMENT_BYTES + 1))
 
-        assertPermissionDenied(
-            repository.createReservation(reservation().copy(questId = "missing"), explorerUid)
+        val error = repository.createReservation(tooLarge, explorerUid).exceptionOrNull()
+
+        assertTrue(
+            "Expected a Firestore exception but got $error",
+            error is FirebaseFirestoreException,
+        )
+        assertNotEquals(
+            FirebaseFirestoreException.Code.PERMISSION_DENIED,
+            (error as FirebaseFirestoreException).code,
         )
         assertEquals(1, draws)
       }
@@ -574,25 +638,6 @@ class ReservationRepositoryFirestoreTest {
 
     assertTrue("${error.exceptionOrNull()}", error.exceptionOrNull() is IllegalStateException)
   }
-
-  /**
-   * Bug (#542): a lookup the rules refuse for another reason than the limit, here checking whether
-   * a drawn code that isn't one is taken, is reported as too many tries instead of the refusal.
-   */
-  @Test
-  fun createReservation_whenTheLookupOfItsCodeIsRefused_failsWithTheRefusal() =
-      withTimeoutBlocking {
-        val error =
-            repositoryDrawing(NOT_A_PARTY_CODE)
-                .createReservation(reservation(), explorerUid)
-                .exceptionOrNull()
-
-        assertEquals(
-            "$error",
-            FirebaseFirestoreException.Code.PERMISSION_DENIED,
-            (error as? FirebaseFirestoreException)?.code,
-        )
-      }
 
   /** Bug: offline, a code is reported as unknown, or found in the cache rather than the server. */
   @Test
@@ -1181,6 +1226,12 @@ class ReservationRepositoryFirestoreTest {
     return id
   }
 
+  /** Asserts the server has no `party_code_lookups` document of the explorer: none was counted. */
+  private suspend fun assertNoLookupCounted() {
+    val lookups = explorerDb.document("$PARTY_CODE_LOOKUPS/$explorerUid").get(Source.SERVER).await()
+    assertFalse("Lookups counted: ${lookups.data}", lookups.exists())
+  }
+
   /** The explorer's repository, drawing [codes] in turn as party codes. */
   private fun repositoryDrawing(vararg codes: String): ReservationRepositoryFirestore {
     val next = codes.iterator()
@@ -1266,6 +1317,9 @@ class ReservationRepositoryFirestoreTest {
 
     /** The time the test clock returns, in epoch ms; the non-zero ms catch precision loss. */
     const val FIXED_NOW = 1_700_000_000_123L
+
+    /** The most bytes a Firestore document may take: 1 MiB. */
+    const val MAX_DOCUMENT_BYTES = 1_048_576
 
     /** Each user's party code lookups, which the rules limit (#542). */
     const val PARTY_CODE_LOOKUPS = "party_code_lookups"
