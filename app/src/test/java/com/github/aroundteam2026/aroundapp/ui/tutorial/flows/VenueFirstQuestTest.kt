@@ -4,6 +4,7 @@ package com.github.aroundteam2026.aroundapp.ui.tutorial.flows
 import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.model.common.Location
 import com.github.aroundteam2026.aroundapp.model.quest.ProofType
+import com.github.aroundteam2026.aroundapp.model.quest.QuestStatus
 import com.github.aroundteam2026.aroundapp.model.reservation.Proof
 import com.github.aroundteam2026.aroundapp.model.reservation.ReservationStatus
 import com.github.aroundteam2026.aroundapp.model.sandbox.SandboxQuestRepository
@@ -116,13 +117,36 @@ class VenueFirstQuestTest {
       }
 
   @Test
-  fun aPhotoQuestDoesntFinishWritingTheQuest() =
+  fun onlyAnActiveTextQuestFinishesWritingTheQuest() =
       runTest(dispatcher) {
         val runner = TutorialRunner(VenueFirstQuest, world, onScreen)
+        onScreen.value = setOf(QUEST_TITLE)
 
         SandboxQuestRepository(world).createQuest(testQuest(venueId = "owner")).getOrThrow()
+        world
+            .write { it.copy(quests = it.quests + textQuest().copy(status = QuestStatus.DRAFT)) }
+            .getOrThrow()
 
         assertEquals(2, runner.uiState.value.stepIndex)
+        runner.leave()
+      }
+
+  @Test
+  fun answeringFromElsewhereSkipsTheDashboardAndTheProofsReview() =
+      runTest(dispatcher) {
+        val runner = TutorialRunner(VenueFirstQuest, world, onScreen)
+        SandboxQuestRepository(world).createQuest(textQuest()).getOrThrow()
+        advanceTimeBy(1.5.seconds)
+        runCurrent()
+        assertEquals(4, runner.uiState.value.stepIndex)
+
+        world.approveBooking(world.state.value.reservations.single().id).getOrThrow()
+        assertEquals(6, runner.uiState.value.stepIndex)
+        advanceTimeBy(1.5.seconds)
+        runCurrent()
+        world.approveProof(world.state.value.completions.single().id).getOrThrow()
+
+        assertTrue(runner.uiState.value.isComplete)
         runner.leave()
       }
 

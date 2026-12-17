@@ -51,7 +51,11 @@ val VenueFirstQuest =
       }
       actors {
         partyBooks(after = 1.5.seconds, members = listOf(PRACTICE_LEADER_UID))
-        partySendsProof(after = 1.5.seconds, answer = PRACTICE_PARTY_ANSWER)
+        partySendsProof(
+            after = 1.5.seconds,
+            from = PRACTICE_LEADER_UID,
+            answer = PRACTICE_PARTY_ANSWER,
+        )
       }
       step(R.string.tutorial_venue_open_quests, VENUE_QUESTS_TAB, perform = tap(VENUE_QUESTS_TAB)) {
         NEW_QUEST in visible || QUEST_TITLE in visible || world.quests.isNotEmpty()

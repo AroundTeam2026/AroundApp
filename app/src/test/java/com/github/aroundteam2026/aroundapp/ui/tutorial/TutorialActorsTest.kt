@@ -205,9 +205,9 @@ class TutorialActorsTest {
     }
   }
 
-  /** An approved booking of a text quest, for "bea"'s party of one. */
-  private fun SandboxWorld.approvedTextBooking(): String {
-    val booking = book(adasBooking(), creatorUid = "bea").getOrThrow()
+  /** An approved booking of [questId], for "bea"'s party of one. */
+  private fun SandboxWorld.approvedBooking(questId: String = "quest"): String {
+    val booking = book(adasBooking(questId), creatorUid = "bea").getOrThrow()
     approveBooking(booking).getOrThrow()
     return booking
   }
@@ -218,7 +218,7 @@ class TutorialActorsTest {
   fun theVenueApprovesAPendingProofOnceItsDelayHasPassed() = runTest {
     val world = worldOf(testQuest(proofType = ProofType.TEXT))
     play(world) { venueApprovesProofs(after = DELAY) }
-    val booking = world.approvedTextBooking()
+    val booking = world.approvedBooking()
     world.submitProof(booking, "venue", "bea", Proof.Text("A latte")).getOrThrow()
 
     advanceTimeBy(DELAY)
@@ -231,8 +231,8 @@ class TutorialActorsTest {
   @Test
   fun aPartySendsItsAnswerOnceItsBookingIsApproved() = runTest {
     val world = worldOf(testQuest(proofType = ProofType.TEXT))
-    play(world) { partySendsProof(after = DELAY, answer = "A latte") }
-    val booking = world.approvedTextBooking()
+    play(world) { partySendsProof(after = DELAY, from = "bea", answer = "A latte") }
+    val booking = world.approvedBooking()
 
     waitTheDelay()
 
@@ -244,10 +244,25 @@ class TutorialActorsTest {
   }
 
   @Test
+  fun aPartySendsAProofForEachOfItsApprovedBookings() = runTest {
+    val world =
+        worldOf(
+            testQuest(id = "a", proofType = ProofType.TEXT),
+            testQuest(id = "b", proofType = ProofType.TEXT),
+        )
+    play(world) { partySendsProof(after = DELAY, from = "bea", answer = "A latte") }
+    val bookings = listOf(world.approvedBooking("a"), world.approvedBooking("b"))
+
+    waitTheDelay()
+
+    assertEquals(bookings, world.proofs().map { it.reservationId })
+  }
+
+  @Test
   fun aPartySendsAgainAfterTheVenueRejects() = runTest {
     val world = worldOf(testQuest(proofType = ProofType.TEXT))
-    play(world) { partySendsProof(after = DELAY, answer = "A latte") }
-    world.approvedTextBooking()
+    play(world) { partySendsProof(after = DELAY, from = "bea", answer = "A latte") }
+    world.approvedBooking()
     waitTheDelay()
 
     world.rejectProof(world.proofs().single().id, "Blurry").getOrThrow()
@@ -259,8 +274,8 @@ class TutorialActorsTest {
   @Test
   fun aPartySendsNoProofForAPhotoQuest() = runTest {
     val world = worldOf(testQuest(proofType = ProofType.PHOTO))
-    play(world) { partySendsProof(after = DELAY, answer = "A latte") }
-    world.approvedTextBooking()
+    play(world) { partySendsProof(after = DELAY, from = "bea", answer = "A latte") }
+    world.approvedBooking()
 
     waitTheDelay()
 

@@ -97,6 +97,33 @@ class ExplorerFirstQuestTest {
       }
 
   @Test
+  fun aQuestOpenedFromElsewhereSkipsTheMap() =
+      runTest(dispatcher) {
+        val runner = TutorialRunner(ExplorerFirstQuest, world, onScreen)
+
+        onScreen.value = setOf(ACCEPT_QUEST)
+
+        assertEquals(2, runner.uiState.value.stepIndex)
+        runner.leave()
+      }
+
+  @Test
+  fun bookingFromElsewhereSkipsToWaitingForTheVenue() =
+      runTest(dispatcher) {
+        val runner = TutorialRunner(ExplorerFirstQuest, world, onScreen)
+
+        world
+            .book(
+                newPendingReservation(PRACTICE_QUEST_ID, PRACTICE_CAFE_ID, "Ada", 0L),
+                creatorUid = "ada",
+            )
+            .getOrThrow()
+
+        assertEquals(3, runner.uiState.value.stepIndex)
+        runner.leave()
+      }
+
+  @Test
   fun acceptingFromTheNearbyCardSkipsOpeningTheQuest() =
       runTest(dispatcher) {
         val runner = TutorialRunner(ExplorerFirstQuest, world, onScreen)
