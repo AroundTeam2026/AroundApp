@@ -1,6 +1,7 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.model.sandbox
 
+import android.util.Log
 import com.github.aroundteam2026.aroundapp.model.reservation.Proof
 import com.github.aroundteam2026.aroundapp.model.reservation.ProofUploadQueue
 import com.github.aroundteam2026.aroundapp.model.reservation.UploadFailure
@@ -40,7 +41,7 @@ class SandboxProofUploadQueue(
         }
     val proof = Proof.Photo(world.proofPhotos.add(reservationId, bytes))
     return world.submitProof(reservationId, venueId, explorerUid, proof).onSuccess {
-      withContext(io) { photo.delete() }
+      withContext(io) { if (!photo.delete()) Log.w(TAG, "Couldn't delete a sent photo's copy") }
     }
   }
 
@@ -60,4 +61,8 @@ class SandboxProofUploadQueue(
   override suspend fun cancel(reservationId: String): Result<Unit> = Result.success(Unit)
 
   override suspend fun cancelAll(): Result<Unit> = Result.success(Unit)
+
+  private companion object {
+    const val TAG = "SandboxProofUploadQueue"
+  }
 }
