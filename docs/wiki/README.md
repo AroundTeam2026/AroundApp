@@ -1,24 +1,25 @@
 <!-- Co-authored-by: OpenAI Codex <noreply@openai.com> -->
+<!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 
-# Wiki publication: team conventions
+# Wiki sources
 
-Review source for [#879](https://github.com/AroundTeam2026/AroundApp/issues/879). GitHub hosts the live wiki in a separate Git repository, which does not support pull requests. This source makes the proposed page reviewable before publication.
+GitHub hosts the live [wiki](https://github.com/AroundTeam2026/AroundApp/wiki) in a separate Git repository, `https://github.com/AroundTeam2026/AroundApp.wiki.git`, which does not support pull requests. This folder holds the sources of its longer pages, so a change to them is reviewed in a PR like code:
 
-## After review
+| Source | Live page |
+|---|---|
+| [Development-workflow.md](Development-workflow.md) | [Development workflow](https://github.com/AroundTeam2026/AroundApp/wiki/Development-workflow) |
+| [Hard-parts.md](Hard-parts.md) | [The hard parts](https://github.com/AroundTeam2026/AroundApp/wiki/Hard-parts) |
+| [Team-conventions.md](Team-conventions.md) | [Team conventions](https://github.com/AroundTeam2026/AroundApp/wiki/Team-conventions) |
 
-1. Use the approved revision of [Team-conventions.md](Team-conventions.md).
-2. Clone or update `https://github.com/AroundTeam2026/AroundApp.wiki.git`. Copy the approved page to `Team-conventions.md` in that checkout.
-3. Edit the latest wiki `Home.md`, preserving teammates' changes. Under **How we work**, add this entry:
+The other pages, such as Home, are edited on the wiki directly.
 
-   ```markdown
-   - **[Team conventions](Team-conventions)**: naming, MVVM boundaries, test fakes and tags, strings, theme tokens, verification and commits, with examples from the code.
-   ```
+## Publishing a change
 
-4. Acknowledge the contributor at the top of the edited Home page, following the wiki's HTML-comment convention. Check the page, links and Home diff; commit the two wiki files with a Conventional Commit message and a `Co-authored-by` trailer, then push the wiki update.
-5. Verify the published page and Home link, record the publication on #879, and complete its acceptance checklist before closing it.
-
-The review PR references #879; it does not automatically close it because wiki publication is still required. Do not publish the unreviewed draft.
+1. Change the source here in a PR, and get it reviewed. Do not publish an unreviewed draft.
+2. Once the PR is merged, clone or update the wiki repository, and copy the approved source over its page.
+3. Check the page's diff, its links, and that it renders on GitHub. A new page also gets an entry under **How we work** on `Home.md`, keeping teammates' changes.
+4. Commit with a Conventional Commit message and a `Co-authored-by` trailer, then push the wiki.
 
 ## Maintenance
 
-When conventions change, update this source and the live wiki together. The examples identify their reviewed app revision; recheck code excerpts and line links when refreshing that revision. The source uses absolute links to existing wiki pages so it also renders from the application repository.
+When a rule or the code a page describes changes, update its source and the live wiki together. Code links are pinned to the commit each page names; recheck the excerpts and line numbers when moving a page to a newer commit. The sources link other wiki pages with absolute URLs, so they also render from this repository. Images go in as GitHub attachment URLs (`user-attachments`), not as files of this repository.

@@ -52,7 +52,7 @@ The CI deploys nothing. Production (`around-67942`) only gets new rules and func
 - Before deploying rules, compare the rules live in the Firebase console with the history of `firestore.rules` and `storage.rules` on `main`, so nothing deployed early from a branch is lost, and say what the deploy adds.
 - If a rules change refuses data that the released APK still writes, release an APK with the change first and deploy the rules after. Otherwise that write fails on every phone running the old release.
 - Deploying needs the Owner or Editor role on the project, as the README's "Who" says, except for a scheduled function such as `notifyChatClosing`. Its deploy also sets who may invoke it, which needs permission to change IAM policies: Owner has it, Editor doesn't, so with Editor that function's deploy fails while the others succeed.
-- TTL policies and indexes are managed in the console (TTL policies: see the README's "Firebase configuration"). The repository doesn't track indexes, and `firebase.json` has no `indexes` entry, so don't deploy indexes from here.
+- TTL policies are managed in the console (see the README's "Firebase configuration"): the repository doesn't track them. Composite indexes are in `firestore.indexes.json`, which `firebase.json` names. The emulator doesn't check them, so a query that passes every test can still fail in production: deploy a changed index with `firebase deploy --only firestore:indexes --project around-67942`, under the same rules as the other deploys.
 
 ## How to work
 
