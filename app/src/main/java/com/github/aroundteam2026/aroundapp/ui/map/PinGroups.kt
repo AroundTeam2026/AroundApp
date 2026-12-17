@@ -8,11 +8,13 @@ import androidx.compose.runtime.snapshotFlow
 import com.github.aroundteam2026.aroundapp.model.common.Location
 import com.google.maps.android.compose.CameraPositionState
 import kotlin.math.PI
+import kotlin.math.atan
 import kotlin.math.hypot
 import kotlin.math.ln
 import kotlin.math.log2
 import kotlin.math.pow
 import kotlin.math.sin
+import kotlin.math.sinh
 import kotlinx.coroutines.flow.filter
 
 /**
@@ -20,8 +22,9 @@ import kotlinx.coroutines.flow.filter
  * one, else a group's showing how many pins it hides, as they overlap at the map's zoom.
  *
  * @property pins The pins under the marker, in key order; never empty.
- * @property zoomToSeparate The zoom the camera goes to when the group is tapped: a little past the
- *   one at which none of [pins] overlaps another any more. A single pin's is never used.
+ * @property zoomToSeparate A little past the zoom at which none of [pins] overlaps another any
+ *   more: where a tap on the group zooms, unless it would push some pins off the map (see
+ *   [cameraTarget]). A single pin's is never used.
  */
 internal data class PinGroup(val pins: List<VenuePin>, val zoomToSeparate: Float = 0f) {
   init {
@@ -102,6 +105,58 @@ private fun zoomToSeparate(points: List<WorldPoint>, overlapDp: Float): Float {
   return log2(overlapDp / closest).toFloat() + ZOOM_PAST_SEPARATION
 }
 
+/**
+ * Where a tap takes the camera.
+ *
+ * @property center Where the camera centres.
+ * @property zoom The camera's zoom, as the Maps SDK counts it.
+ */
+internal data class CameraTarget(val center: Location, val zoom: Float)
+
+/**
+ * Where a tap on this group takes the camera: the middle of its pins, at [PinGroup.zoomToSeparate],
+ * unless some of them would then leave the map. It then stops at the zoom at which they all still
+ * fit, [marginDp] inside its edges: the pins that still overlap there stay grouped, for another tap
+ * to separate. A map too small to hold them any closer than at [currentZoom], as a short one in
+ * split screen, still goes to [PinGroup.zoomToSeparate], as zooming out would undo the tap.
+ *
+ * @param mapWidthDp The map's width, in dp.
+ * @param mapHeightDp The map's height, in dp.
+ * @param marginDp How far inside the map's edges the pins stand: room for a marker around them.
+ */
+internal fun PinGroup.cameraTarget(
+    currentZoom: Float,
+    mapWidthDp: Float,
+    mapHeightDp: Float,
+    marginDp: Float,
+): CameraTarget {
+  val points = pins.map { worldPoint(it.location) }
+  val west = points.minOf { it.x }
+  val east = points.maxOf { it.x }
+  val north = points.minOf { it.y }
+  val south = points.maxOf { it.y }
+  val center = location(WorldPoint((west + east) / 2, (north + south) / 2))
+  val fits =
+      listOfNotNull(
+              zoomToFit(east - west, mapWidthDp - 2 * marginDp),
+              zoomToFit(south - north, mapHeightDp - 2 * marginDp),
+          )
+          .minOrNull()
+  val zoom = if (fits != null && fits > currentZoom) minOf(zoomToSeparate, fits) else zoomToSeparate
+  return CameraTarget(center, zoom)
+}
+
+/**
+ * The zoom at which [span], at zoom 0, takes up [roomDp] on screen; null for no span, which fits at
+ * any zoom, and minus infinity for no room, which fits at none.
+ */
+private fun zoomToFit(span: Double, roomDp: Float): Float? =
+    when {
+      span <= 0.0 -> null
+      roomDp <= 0f -> Float.NEGATIVE_INFINITY
+      else -> log2(roomDp / span).toFloat()
+    }
+
 /** A point of the world map at zoom 0, in dp: the Maps SDK's Web Mercator, [WORLD_SIZE_DP] wide. */
 private data class WorldPoint(val x: Double, val y: Double) {
   fun distanceTo(other: WorldPoint): Double = hypot(x - other.x, y - other.y)
@@ -115,6 +170,13 @@ private fun worldPoint(location: Location): WorldPoint {
       y = (HALF - ln((1 + sinLat) / (1 - sinLat)) / (4 * PI)) * WORLD_SIZE_DP,
   )
 }
+
+/** The location at [point] of the world map at zoom 0, the reverse of [worldPoint]. */
+private fun location(point: WorldPoint): Location =
+    Location(
+        lat = Math.toDegrees(atan(sinh(PI * (1 - 2 * point.y / WORLD_SIZE_DP)))),
+        lng = point.x / WORLD_SIZE_DP * FULL_TURN_DEGREES - HALF_TURN_DEGREES,
+    )
 
 /**
  * The camera's zoom, updated each time the camera stops moving, so pins don't regroup at each step

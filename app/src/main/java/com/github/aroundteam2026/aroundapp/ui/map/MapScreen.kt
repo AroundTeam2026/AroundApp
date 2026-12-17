@@ -60,9 +60,10 @@ import kotlinx.coroutines.launch
  *
  * Each venue on screen with valid quests has a pin that opens into a card, which opens the venue's
  * page; a tap on the map closes it. Pins that overlap at the camera's zoom show as one marker with
- * their count, which zooms in until they separate when tapped. The "Nearby quests" pill opens the
- * nearby quests over the map, closed by Back or by opening a card; pulled up, they stop under the
- * banners. Banners offer to turn the location on or, when the venues failed to load, to try again.
+ * their count, which zooms in when tapped: until they separate, or as far as keeps them all on the
+ * map, where those still overlapping stay grouped. The "Nearby quests" pill opens the nearby quests
+ * over the map, closed by Back or by opening a card; pulled up, they stop under the banners.
+ * Banners offer to turn the location on or, when the venues failed to load, to try again.
  *
  * @param cameraPositionState Where the camera is; tests pass their own to read it.
  * @param onFocusQuest Opens the page of the venue with this id, scrolled to the quest with this id
@@ -187,11 +188,23 @@ fun MapScreen(
         groupPins(state.pins, zoom, state.selectedPinKey, overlapDp)
       }
   val scope = rememberCoroutineScope()
+  // The map's size in pixels, so a tap on a group keeps all its pins on it
+  var mapSize by remember { mutableStateOf(IntSize.Zero) }
 
   fun zoomInto(group: PinGroup) {
+    val dimensions = markerStyle.dimensions
+    val target =
+        with(density) {
+          group.cameraTarget(
+              currentZoom = cameraPositionState.position.zoom,
+              mapWidthDp = mapSize.width.toDp().value,
+              mapHeightDp = mapSize.height.toDp().value,
+              marginDp = (dimensions.pinDiameter + dimensions.pointerHeight).value,
+          )
+        }
     scope.launch {
       cameraPositionState.animate(
-          CameraUpdateFactory.newLatLngZoom(group.location.toLatLng(), group.zoomToSeparate)
+          CameraUpdateFactory.newLatLngZoom(target.center.toLatLng(), target.zoom)
       )
     }
   }
@@ -219,7 +232,11 @@ fun MapScreen(
     val short = maxHeight < SHORT_MAP_HEIGHT
     val sheetLayer = Modifier.zIndex(if (short) 1f else 0f)
     GoogleMap(
-        modifier = Modifier.fillMaxSize().testTag(C.Tag.MAP).observeMapTaps(mapTaps),
+        modifier =
+            Modifier.fillMaxSize()
+                .testTag(C.Tag.MAP)
+                .onSizeChanged { mapSize = it }
+                .observeMapTaps(mapTaps),
         cameraPositionState = cameraPositionState,
         // Both need the permission, or the Maps SDK throws a SecurityException
         properties =
