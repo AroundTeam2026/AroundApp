@@ -30,6 +30,7 @@
     <string name="tutorial_venue_wait_for_booking">Published. Explorers nearby can see it now…</string>
     <string name="tutorial_venue_open_dashboard">Sam\'s party booked your quest. Open your dashboard.</string>
     <string name="tutorial_venue_approve">Approve the booking so they can come. When you\'re full, declining frees your quest for others.</string>
+    <string name="tutorial_venue_confirm_approve">Tap Approve in the dialog to confirm. Closed it? Tap Approve on the booking again.</string>
     <string name="tutorial_venue_wait_for_proof">Approved. Sam\'s party is doing your quest, and sends its proof…</string>
     <string name="tutorial_venue_open_proof">Their proof is in. Open it.</string>
     <string name="tutorial_venue_approve_proof">Approve it if it meets your quest, and they get the reward. If not, reject it with a reason, and they can try again.</string>

@@ -3,6 +3,7 @@ package com.github.aroundteam2026.aroundapp.ui.dashboard
 
 import android.content.Context
 import android.text.format.DateUtils
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -279,6 +281,64 @@ class DashboardReservationRowTest {
 
     assertEquals(0, approvals)
     node(C.Tag.DASHBOARD_ROW_APPROVE_KEEP).assertDoesNotExist()
+  }
+
+  @Test
+  fun anOpenDialogStaysOpenAcrossARecreation() {
+    val restoration = StateRestorationTester(compose)
+    restoration.setContent {
+      AroundAppTheme {
+        DashboardReservationRow(pending(), onDecline = { declines++ }, onApprove = {})
+      }
+    }
+    node(C.Tag.DASHBOARD_ROW_DECLINE).performClick()
+
+    restoration.emulateSavedInstanceStateRestore()
+
+    compose.onNodeWithText(string(R.string.dashboard_decline_title)).assertIsDisplayed()
+    node(C.Tag.DASHBOARD_ROW_DECLINE_CONFIRM).performClick()
+    assertEquals(1, declines)
+  }
+
+  @Test
+  fun goingOfflineClosesAnOpenDialog() {
+    val offline = mutableStateOf(false)
+    compose.setContent {
+      AroundAppTheme {
+        DashboardReservationRow(
+            pending(),
+            onDecline = { declines++ },
+            onApprove = {},
+            offline = offline.value,
+        )
+      }
+    }
+    node(C.Tag.DASHBOARD_ROW_DECLINE).performClick()
+
+    offline.value = true
+    compose.waitForIdle()
+
+    node(C.Tag.DASHBOARD_ROW_DECLINE_CONFIRM).assertDoesNotExist()
+    assertEquals(0, declines)
+  }
+
+  @Test
+  fun aBlockedApproveClosesItsDialogButNotDeclines() {
+    val reservation = mutableStateOf(pending())
+    compose.setContent {
+      AroundAppTheme {
+        DashboardReservationRow(reservation.value, onDecline = {}, onApprove = { approvals++ })
+      }
+    }
+    node(C.Tag.DASHBOARD_ROW_APPROVE).performClick()
+
+    reservation.value = pending().copy(approveBlock = ApproveBlock.TooFew(1))
+    compose.waitForIdle()
+
+    node(C.Tag.DASHBOARD_ROW_APPROVE_CONFIRM).assertDoesNotExist()
+    assertEquals(0, approvals)
+    node(C.Tag.DASHBOARD_ROW_DECLINE).performClick()
+    node(C.Tag.DASHBOARD_ROW_DECLINE_CONFIRM).assertIsDisplayed()
   }
 
   @Test

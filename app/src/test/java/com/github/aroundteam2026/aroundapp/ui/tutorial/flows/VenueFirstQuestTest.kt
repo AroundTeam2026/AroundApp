@@ -18,6 +18,7 @@ import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialRunner
 import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialTarget
 import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialTarget.APPROVE_BOOKING
 import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialTarget.APPROVE_PROOF
+import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialTarget.CONFIRM_APPROVE_BOOKING
 import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialTarget.NEW_QUEST
 import com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialTarget.QUEST_TITLE
 import kotlin.time.Duration.Companion.seconds
@@ -86,17 +87,21 @@ class VenueFirstQuestTest {
         assertEquals(4, runner.uiState.value.stepIndex)
 
         onScreen.value = setOf(APPROVE_BOOKING)
-        world.approveBooking(booking.id).getOrThrow()
+        assertEquals(5, runner.uiState.value.stepIndex)
+        // Approve asks first: its dialog opening moves on to confirming
+        onScreen.value = setOf(CONFIRM_APPROVE_BOOKING)
         assertEquals(6, runner.uiState.value.stepIndex)
+        world.approveBooking(booking.id).getOrThrow()
+        assertEquals(7, runner.uiState.value.stepIndex)
         advanceTimeBy(1.5.seconds)
         runCurrent()
 
         val proof = world.state.value.completions.single()
         assertEquals(PRACTICE_LEADER_UID, proof.explorerUid)
         assertEquals(Proof.Text(PRACTICE_PARTY_ANSWER), proof.proof)
-        assertEquals(7, runner.uiState.value.stepIndex)
-        onScreen.value = setOf(APPROVE_PROOF)
         assertEquals(8, runner.uiState.value.stepIndex)
+        onScreen.value = setOf(APPROVE_PROOF)
+        assertEquals(9, runner.uiState.value.stepIndex)
         assertFalse(runner.uiState.value.isComplete)
         world.approveProof(proof.id).getOrThrow()
 
@@ -141,7 +146,7 @@ class VenueFirstQuestTest {
         assertEquals(4, runner.uiState.value.stepIndex)
 
         world.approveBooking(world.state.value.reservations.single().id).getOrThrow()
-        assertEquals(6, runner.uiState.value.stepIndex)
+        assertEquals(7, runner.uiState.value.stepIndex)
         advanceTimeBy(1.5.seconds)
         runCurrent()
         world.approveProof(world.state.value.completions.single().id).getOrThrow()

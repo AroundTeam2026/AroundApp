@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTextButton
 import com.github.aroundteam2026.aroundapp.ui.theme.AroundTheme
+import com.github.aroundteam2026.aroundapp.ui.tutorial.testTagAndTarget
 
 /**
  * The words of a [ConfirmDialog].
@@ -36,7 +37,8 @@ data class ConfirmDialogTexts(
  * @param texts What the dialog says.
  * @param onConfirm Called once the user confirms, after [onDismiss].
  * @param onDismiss Called whenever the dialog closes.
- * @param confirmTag The confirm button's test tag.
+ * @param confirmTag The confirm button's test tag; a tutorial can wait for it when it is a
+ *   [com.github.aroundteam2026.aroundapp.ui.tutorial.TutorialTarget]'s.
  * @param keepTag The keep button's test tag.
  * @param modifier Applies to the dialog.
  * @param destructive Whether confirming loses something, as declining a reservation does: its
@@ -62,7 +64,7 @@ fun ConfirmDialog(
             },
             contentColor =
                 if (destructive) MaterialTheme.colorScheme.error else AroundTheme.colors.accentText,
-            modifier = Modifier.testTag(confirmTag),
+            modifier = Modifier.testTagAndTarget(confirmTag),
         ) {
           Text(texts.confirm)
         }

@@ -109,6 +109,8 @@ internal fun DashboardReservationRow(
   val colors = MaterialTheme.colorScheme
   val now = rememberNow(reservation.requestedAt, clock)
   var asking by rememberSaveable { mutableStateOf<Answer?>(null) }
+  val canDecline = !saving && !offline
+  val canApprove = canDecline && reservation.approveBlock == null
   Column(
       modifier
           .fillMaxWidth()
@@ -157,7 +159,7 @@ internal fun DashboardReservationRow(
             background = colors.background,
             content = colors.onSurface,
             tag = C.Tag.DASHBOARD_ROW_DECLINE,
-            enabled = !saving && !offline,
+            enabled = canDecline,
             onClick = { asking = Answer.DECLINE },
         )
         RowButton(
@@ -166,7 +168,7 @@ internal fun DashboardReservationRow(
             background = colors.primary,
             content = colors.onPrimary,
             tag = C.Tag.DASHBOARD_ROW_APPROVE,
-            enabled = !saving && !offline && reservation.approveBlock == null,
+            enabled = canApprove,
             onClick = { asking = Answer.APPROVE },
         )
       }
@@ -178,11 +180,14 @@ internal fun DashboardReservationRow(
             style = AroundTextStyles.Caption,
         )
       }
-      asking?.let { answer ->
-        AnswerDialog(answer, reservation.explorerName, onClose = { asking = null }) {
-          if (answer == Answer.DECLINE) onDecline() else onApprove()
-        }
-      }
+      // Only while its button could be tapped: offline, saving or blocked, confirming does nothing
+      asking
+          ?.takeIf { if (it == Answer.APPROVE) canApprove else canDecline }
+          ?.let { answer ->
+            AnswerDialog(answer, reservation.explorerName, onClose = { asking = null }) {
+              if (answer == Answer.DECLINE) onDecline() else onApprove()
+            }
+          }
     }
   }
 }

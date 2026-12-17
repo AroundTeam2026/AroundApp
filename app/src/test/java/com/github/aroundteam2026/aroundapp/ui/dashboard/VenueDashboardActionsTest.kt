@@ -101,12 +101,12 @@ class VenueDashboardActionsTest {
     return id
   }
 
-  /** The node tagged [tag] inside the row of the reservation [id]. */
   /** Confirms the answer the dialog asks about, through its button tagged [tag]. */
   private fun confirm(tag: String) {
     compose.onNodeWithTag(tag).performClick()
   }
 
+  /** The node tagged [tag] inside the row of the reservation [id]. */
   private fun inRow(id: String, tag: String): SemanticsNodeInteraction =
       compose.onNode(
           hasTestTag(tag) and hasAnyAncestor(hasTestTag("${C.Tag.DASHBOARD_ROW}_$id")),
