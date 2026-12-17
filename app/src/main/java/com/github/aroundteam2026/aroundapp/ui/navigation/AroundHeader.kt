@@ -47,13 +47,22 @@ fun AroundHeader(modifier: Modifier = Modifier) {
           .testTag(C.Tag.AROUND_HEADER),
       contentAlignment = Alignment.Center,
   ) {
-    Image(
-        painterResource(R.drawable.around_wordmark),
-        contentDescription = stringResource(R.string.app_name),
-        colorFilter = ColorFilter.tint(AroundTheme.colors.accentText),
-        modifier = Modifier.size(WORDMARK_WIDTH, WORDMARK_HEIGHT),
-    )
+    AroundWordmark()
   }
+}
+
+/**
+ * The Around wordmark in the accent text colour, at the size the [AroundHeader] shows it. The
+ * loading screen in [AppRoot] shows it too, so the app looks the same from its first screen.
+ */
+@Composable
+fun AroundWordmark(modifier: Modifier = Modifier) {
+  Image(
+      painterResource(R.drawable.around_wordmark),
+      contentDescription = stringResource(R.string.app_name),
+      colorFilter = ColorFilter.tint(AroundTheme.colors.accentText),
+      modifier = modifier.size(WORDMARK_WIDTH, WORDMARK_HEIGHT),
+  )
 }
 
 private val HEADER_ELEVATION = 8.dp

@@ -40,7 +40,8 @@ enum class AppDestination {
  * @param explorerHome content for the explorer's home, including tab navigation.
  * @param venueEntry content for entering the venue flow.
  * @param profileError content for a failed profile read; the caller supplies retry and sign-out.
- * @param loading content while the caller resolves the destination; defaults to a [LoadingScreen].
+ * @param loading content while the caller resolves the destination; defaults to a [LoadingScreen]
+ *   showing the [AroundWordmark], as at the top of the explorer's quests.
  */
 @Composable
 fun AppRoot(
@@ -50,7 +51,9 @@ fun AppRoot(
     explorerHome: @Composable () -> Unit,
     venueEntry: @Composable () -> Unit,
     profileError: @Composable () -> Unit,
-    loading: @Composable () -> Unit = { LoadingScreen(Modifier.testTag(C.Tag.APP_LOADING)) },
+    loading: @Composable () -> Unit = {
+      LoadingScreen(Modifier.testTag(C.Tag.APP_LOADING)) { AroundWordmark() }
+    },
 ) {
   when (destination) {
     AppDestination.LOADING -> loading()

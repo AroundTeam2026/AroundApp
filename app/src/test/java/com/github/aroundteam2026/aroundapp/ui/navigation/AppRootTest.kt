@@ -1,7 +1,9 @@
 // Co-authored-by: OpenAI Codex <noreply@openai.com>
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.github.aroundteam2026.aroundapp.ui.navigation
 
+import android.content.Context
 import androidx.compose.material3.Text
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateOf
@@ -9,9 +11,12 @@ import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.aroundteam2026.aroundapp.R
 import com.github.aroundteam2026.aroundapp.resources.C
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -74,8 +79,17 @@ class AppRootTest {
     }
   }
 
+  /** The "around" wordmark, found by the app's name it reads out. */
+  private fun wordmark() =
+      compose.onNodeWithContentDescription(
+          ApplicationProvider.getApplicationContext<Context>().getString(R.string.app_name)
+      )
+
+  private fun spinner() =
+      compose.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate))
+
   @Test
-  fun loadingDefaultsToAProgressIndicator() {
+  fun loadingDefaultsToTheWordmarkWithoutASpinner() {
     val destination = mutableStateOf(AppDestination.LOADING)
     compose.setContent {
       AppRoot(
@@ -88,19 +102,18 @@ class AppRootTest {
       )
     }
     compose.onNodeWithTag(C.Tag.APP_LOADING).assertIsDisplayed()
-    compose.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertIsDisplayed()
+    wordmark().assertIsDisplayed()
+    spinner().assertDoesNotExist()
     AppDestination.entries.forEach { compose.onNodeWithText(it.name).assertDoesNotExist() }
     AppDestination.entries.drop(1).forEach { selected ->
       compose.runOnIdle { destination.value = selected }
       assertOnly(selected)
       compose.onNodeWithTag(C.Tag.APP_LOADING).assertDoesNotExist()
-      compose
-          .onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate))
-          .assertDoesNotExist()
+      wordmark().assertDoesNotExist()
     }
     compose.runOnIdle { destination.value = AppDestination.LOADING }
     compose.onNodeWithTag(C.Tag.APP_LOADING).assertIsDisplayed()
-    compose.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertIsDisplayed()
+    wordmark().assertIsDisplayed()
     AppDestination.entries.forEach { compose.onNodeWithText(it.name).assertDoesNotExist() }
   }
 
@@ -124,7 +137,7 @@ class AppRootTest {
     }
     assertOnly(AppDestination.LOADING)
     compose.onNodeWithTag(C.Tag.APP_LOADING).assertDoesNotExist()
-    compose.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertDoesNotExist()
+    wordmark().assertDoesNotExist()
     compose.runOnIdle { destination.value = AppDestination.AUTH }
     assertOnly(AppDestination.AUTH)
     compose.runOnIdle { assertEquals(1, disposals) }
