@@ -4,6 +4,7 @@ package com.github.aroundteam2026.aroundapp.model.sandbox
 import com.github.aroundteam2026.aroundapp.model.party.PartyMember
 import com.github.aroundteam2026.aroundapp.model.party.partyMemberId
 import com.github.aroundteam2026.aroundapp.model.quest.Quest
+import com.github.aroundteam2026.aroundapp.model.reservation.Completion
 import com.github.aroundteam2026.aroundapp.model.reservation.Reservation
 import com.github.aroundteam2026.aroundapp.model.user.User
 import com.github.aroundteam2026.aroundapp.model.venue.Venue
@@ -25,6 +26,8 @@ import kotlinx.coroutines.flow.update
  * @property reservations Every booking, whatever its status, with unique ids.
  * @property members Every membership in the parties of [reservations], withdrawn ones included, at
  *   most one per explorer and reservation.
+ * @property completions The party's latest proof of each booking that has one, at most one per
+ *   booking.
  */
 data class SandboxSnapshot(
     val users: List<User> = emptyList(),
@@ -32,6 +35,7 @@ data class SandboxSnapshot(
     val quests: List<Quest> = emptyList(),
     val reservations: List<Reservation> = emptyList(),
     val members: List<PartyMember> = emptyList(),
+    val completions: List<Completion> = emptyList(),
 )
 
 /**
@@ -54,6 +58,9 @@ class SandboxWorld(
   /** What the world holds now, and after every change. */
   val state: StateFlow<SandboxSnapshot> = current.asStateFlow()
 
+  /** The photos sent as proofs, which [state]'s completions name by their location. */
+  internal val proofPhotos = SandboxPhotos("proofs")
+
   private val lastId = AtomicInteger()
 
   init {
@@ -62,6 +69,7 @@ class SandboxWorld(
     requireIds("quests", initial.quests.map { it.id })
     requireIds("reservations", initial.reservations.map { it.id })
     requireIds("members", initial.members.map { partyMemberId(it.reservationId, it.uid) })
+    requireIds("completions", initial.completions.map { it.id })
     requireIds("party codes", initial.reservations.mapNotNull { it.partyCode })
   }
 
