@@ -8,8 +8,6 @@ description: AroundApp tutorial flows (practice quests on the real app). Use whe
 
 # Tutorial flows
 
-**Status: not built yet (#803).** The engine, the sandbox and the flow tests this checklist names don't exist until G5.2 to G5.6 (#790 to #794) merge. Until then, use it only to review the design in `docs/tutorials.md`, not to add a flow.
-
 A tutorial runs the **real screens and ViewModels** against an in-memory
 sandbox, never Firebase. Read `docs/tutorials.md` first: it explains the app
 container, the sandbox, the engine and why each is built that way.
@@ -29,7 +27,7 @@ container, the sandbox, the engine and why each is built that way.
 
 ## Targets
 - [ ] A step points at a `TutorialTarget`, never at a test tag or coordinates directly
-- [ ] A new target gets the element's existing test tag, and `Modifier.tutorialTarget(...)` on that element; nothing else in the screen changes
+- [ ] A new target gets the element's existing test tag, and `Modifier.tutorialTarget(...)` on that element (or `Modifier.testTagAndTarget(tag)` on a shared component that takes its tag); nothing else in the screen changes
 
 ## Sandbox
 - [ ] Screens get repositories only from `LocalAppContainer`; a new factory takes the container as a required parameter, never a provider
@@ -42,5 +40,6 @@ container, the sandbox, the engine and why each is built that way.
 
 ## Done
 - [ ] `./gradlew ktfmtCheck check` passes, including `checkProvidersOnlyInContainer`
-- [ ] `./gradlew connectedDebugAndroidTest` passes: `TutorialFlowsDeviceTest` plays every flow to its end, and `TutorialIsolationDeviceTest` finds nothing written to Firestore
+- [ ] `./gradlew check` passes `PlayFlowsTest`, which plays every flow on Robolectric
+- [ ] `./gradlew connectedDebugAndroidTest`, with the Firebase emulators, passes: `TutorialFlowsDeviceTest` plays every flow to its end, and `TutorialIsolationDeviceTest` finds no Firestore document written and no WorkManager work queued
 - [ ] Light and dark screenshots of each new step in the PR

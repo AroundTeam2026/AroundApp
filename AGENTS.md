@@ -75,7 +75,7 @@ The CI deploys nothing. Production (`around-67942`) only gets new rules and func
 
 ## Skills
 
-`.github/skills/` holds the team's agent skills, one folder per skill with a `SKILL.md`. `pr-review` is the PR checklist: go through it before opening a PR and when reviewing one. If your tool doesn't load skills from `.github/skills/`, read the `SKILL.md` yourself.
+`.github/skills/` holds the team's agent skills, one folder per skill with a `SKILL.md`. `pr-review` is the PR checklist: go through it before opening a PR and when reviewing one. `tutorial-flows` is the checklist for adding or changing a tutorial flow, a tutorial target or sandbox data; `docs/tutorials.md` explains how tutorials are built. If your tool doesn't load skills from `.github/skills/`, read the `SKILL.md` yourself.
 
 ## Code style
 
